@@ -68,10 +68,14 @@ struct KeychainStore: SecretStore {
         guard let value else { return removed == errSecSuccess || removed == errSecItemNotFound }
         var q = query(name, home)
         q[kSecValueData as String] = value
-        q[kSecAttrAccessible as String] = home == .synchronised ? kSecAttrAccessibleAfterFirstUnlock
-            : whenUnlocked ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-            : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        q[kSecAttrAccessible as String] = Self.accessibility(home, whenUnlocked: whenUnlocked)
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+    }
+
+    /// When an item written to `home` can be read.
+    static func accessibility(_ home: SecretHome, whenUnlocked: Bool) -> CFString {
+        if home == .synchronised { return kSecAttrAccessibleAfterFirstUnlock }
+        return whenUnlocked ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     }
 
     func names(_ home: SecretHome) -> [String] {
