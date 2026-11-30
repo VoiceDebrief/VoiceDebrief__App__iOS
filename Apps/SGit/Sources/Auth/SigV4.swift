@@ -93,8 +93,8 @@ enum SigV4 {
         var key = Data("AWS4\(credentials.secretAccessKey)".utf8)
         for part in [day, region, service, "aws4_request"] { key = hmac(key, part) }
         let signature = hex(hmac(key, toSign))
-        let authorization = "\(algorithm) Credential=\(credentials.accessKeyID)/\(scope), "
-            + "SignedHeaders=\(signedHeaders), Signature=\(signature)"
+        let credential = "Credential=\(credentials.accessKeyID)/\(scope)"
+        let authorization = "\(algorithm) \(credential), SignedHeaders=\(signedHeaders), Signature=\(signature)"
         headers.append(Header(name: "Authorization", value: authorization))
         return Signed(canonicalRequest: canonical, stringToSign: toSign, signedHeaders: signedHeaders,
                       signature: signature, authorization: authorization, headers: headers)
@@ -140,16 +140,30 @@ enum SigV4 {
 
     /// Each name and value percent-decoded as sent, encoded again the AWS way, then sorted by name and value.
     static func canonicalQuery(_ query: String) -> String {
-        query.split(separator: "&", omittingEmptySubsequences: true)
-            .map { part -> (String, String) in
-                let pair = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-                let name = String(pair[0])
-                let value = pair.count > 1 ? String(pair[1]) : ""
-                return (uriEncode(name.removingPercentEncoding ?? name), uriEncode(value.removingPercentEncoding ?? value))
-            }
-            .sorted { $0.0 != $1.0 ? $0.0 < $1.0 : $0.1 < $1.1 }
-            .map { "\($0.0)=\($0.1)" }
-            .joined(separator: "&")
+        // Written out step by step: as one chain of closures it is too much for the type checker.
+        var pairs: [QueryPair] = []
+        for part in query.split(separator: "&", omittingEmptySubsequences: true) {
+            let halves = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            let name = String(halves[0])
+            let value: String = halves.count > 1 ? String(halves[1]) : ""
+            let decodedName: String = name.removingPercentEncoding ?? name
+            let decodedValue: String = value.removingPercentEncoding ?? value
+            pairs.append(QueryPair(name: uriEncode(decodedName), value: uriEncode(decodedValue)))
+        }
+        pairs.sort(by: QueryPair.ordered)
+        var parts: [String] = []
+        for pair in pairs { parts.append(pair.name + "=" + pair.value) }
+        return parts.joined(separator: "&")
+    }
+
+    private struct QueryPair {
+        let name: String
+        let value: String
+
+        static func ordered(_ a: QueryPair, _ b: QueryPair) -> Bool {
+            if a.name != b.name { return a.name < b.name }
+            return a.value < b.value
+        }
     }
 
     /// Names in lower case, sorted; a repeated name's values joined by commas in the order sent; each value
@@ -158,12 +172,16 @@ enum SigV4 {
         var values: [String: [String]] = [:]
         for header in headers {
             let value = header.value
-                .split(whereSeparator: { $0 == " " || $0 == "\t" || $0.isNewline })
+                .split(whereSeparator: isFoldedSpace)
                 .joined(separator: " ")
             values[header.name.lowercased(), default: []].append(value)
         }
-        let names = values.keys.sorted()
-        let block = names.map { "\($0):\(values[$0, default: []].joined(separator: ","))\n" }.joined()
+        let names: [String] = values.keys.sorted()
+        var block = ""
+        for name in names {
+            let joined: String = (values[name] ?? []).joined(separator: ",")
+            block += name + ":" + joined + "\n"
+        }
         return (block, names.joined(separator: ";"))
     }
 
@@ -172,12 +190,9 @@ enum SigV4 {
     static func uriEncode(_ text: String) -> String {
         var out = ""
         for byte in text.utf8 {
-            switch byte {
-            case UInt8(ascii: "A")...UInt8(ascii: "Z"), UInt8(ascii: "a")...UInt8(ascii: "z"),
-                 UInt8(ascii: "0")...UInt8(ascii: "9"),
-                 UInt8(ascii: "-"), UInt8(ascii: "."), UInt8(ascii: "_"), UInt8(ascii: "~"):
+            if isUnreserved(byte) {
                 out.unicodeScalars.append(Unicode.Scalar(byte))
-            default:
+            } else {
                 out += String(format: "%%%02X", byte)
             }
         }
@@ -194,6 +209,17 @@ enum SigV4 {
     }
 
     // MARK: Helpers
+
+    private static func isUnreserved(_ byte: UInt8) -> Bool {
+        if byte >= 0x41 && byte <= 0x5A { return true }     // A-Z
+        if byte >= 0x61 && byte <= 0x7A { return true }     // a-z
+        if byte >= 0x30 && byte <= 0x39 { return true }     // 0-9
+        return byte == 0x2D || byte == 0x2E || byte == 0x5F || byte == 0x7E   // - . _ ~
+    }
+
+    private static func isFoldedSpace(_ c: Character) -> Bool {
+        c == " " || c == "\t" || c.isNewline
+    }
 
     private static func set(_ headers: inout [Header], _ name: String, _ value: String) {
         headers.removeAll { $0.name.lowercased() == name.lowercased() }

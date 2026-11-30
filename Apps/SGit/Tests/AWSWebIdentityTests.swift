@@ -21,8 +21,9 @@ struct AWSWebIdentityTests {
             #expect(AWSWebIdentity.allowedDurations(roleID: id, risk: .look, roleCap: 3600) == 900...3600)
         }
         // Look roles that are not on the app's list, look-sensitive ones (read-activity is), and change roles.
-        for (id, risk) in [("read-iam", AWSRisk.look), ("read-s3-list", .look), ("read-activity", .lookSensitive),
-                           ("read-logs", .lookSensitive), ("dns-edit-records", .changeWide), ("s3-set-cors", .change)] {
+        let others: [(String, AWSRisk)] = [("read-iam", .look), ("read-s3-list", .look), ("read-activity", .lookSensitive),
+                                           ("read-logs", .lookSensitive), ("dns-edit-records", .changeWide), ("s3-set-cors", .change)]
+        for (id, risk) in others {
             #expect(!AWSWebIdentity.mayKeep(roleID: id, risk: risk))
             #expect(AWSWebIdentity.allowedDurations(roleID: id, risk: risk, roleCap: 3600) == 900...900)
         }
@@ -97,7 +98,7 @@ struct AWSWebIdentityTests {
             let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
             fields[kv[0]] = kv[1].removingPercentEncoding
         }
-        #expect(fields == [
+        let expected: [String: String] = [
             "Action": "AssumeRoleWithWebIdentity",
             "Version": "2011-06-15",
             "RoleArn": "arn:aws:iam::123456789012:role/sws-aws-platform-read-billing",
@@ -105,7 +106,8 @@ struct AWSWebIdentityTests {
             "DurationSeconds": "3600",
             "Policy": Self.policy,
             "WebIdentityToken": "id-token-part",
-        ])
+        ]
+        #expect(fields == expected)
         #expect(throws: AWSWebIdentity.Refusal.badRegion) { try AWSWebIdentity.request(Self.step(), region: "eu-west-2; x") }
     }
 
