@@ -9,6 +9,7 @@ import Foundation
 // the app's settings. Only the floor is code, and it holds whatever the data says:
 // - roles-admin and cfn-roles, and any role of risk admin, are never asked for from the device;
 // - anything that is not a look role is exactly 900 seconds and never stored;
+// - credentials are kept only for a look role on the app's keep-list that the catalogue also allows to be stored;
 // - a look role lasts at most its catalogue duration and the hour;
 // - every step names itself plan-<id>-s<step> and carries its demands, placeholders filled, as the session policy;
 // - a placeholder value can never widen a demand (no wildcards, no ARN syntax).
@@ -180,6 +181,10 @@ enum AWSWebIdentity {
     static let policyLimit = 2048
     /// Never asked for from the device, whatever the catalogue says. Matched as a role's id or the end of its name.
     static let neverOnDevice: [String] = ["roles-admin", "cfn-roles"]
+    /// The one exception to "role ids are data" (security.aws.a's condition 4, the lead's decision): the only roles
+    /// whose credentials may be kept after their step, and then only if the catalogue also allows it. Fails closed:
+    /// a role renamed in the catalogue is simply not kept until this list is updated.
+    static let keepList: Set<String> = ["read-billing", "read-dns", "read-stacks"]
 
     // MARK: The floor
 
@@ -191,9 +196,11 @@ enum AWSWebIdentity {
     }
 
     /// Whether a role's credentials may be kept after the step (in the Keychain, this device only, behind biometry):
-    /// only a look role whose catalogue entry says it may be stored. Everything else lives in memory for its step.
+    /// only a look role on `keepList` whose catalogue entry also says it may be stored. Everything else lives in
+    /// memory for its step.
     static func mayKeep(_ role: AWSCatalogue.Role) -> Bool {
-        guard role.risk == .look, !isForbidden(role), let stored = role.stored?.lowercased() else { return false }
+        guard role.risk == .look, keepList.contains(role.id), !isForbidden(role),
+              let stored = role.stored?.lowercased() else { return false }
         return !stored.isEmpty && !stored.hasPrefix("never")
     }
 

@@ -74,6 +74,25 @@ struct AWSWebIdentityTests {
         #expect(!AWSWebIdentity.mayKeep(try Self.role("read-activity")))
     }
 
+    @Test func onlyTheKeepListIntersectedWithTheCatalogueIsKept() throws {
+        #expect(AWSWebIdentity.keepList == ["read-billing", "read-dns", "read-stacks"])
+        let catalogue = try Self.catalogue()
+        let kept = Set(catalogue.roles.filter(AWSWebIdentity.mayKeep).map(\.id))
+        #expect(kept == ["read-billing", "read-dns", "read-stacks"])
+        // Look roles the catalogue would store, but which are not on the list.
+        for id in ["read-s3-list", "read-iam"] {
+            let role = try Self.role(id)
+            #expect(role.risk == .look)
+            #expect(role.stored?.hasPrefix("never") == false)
+            #expect(!AWSWebIdentity.mayKeep(role), "\(id)")
+        }
+        // On the list but the data says never, or not a look role: not kept.
+        #expect(!AWSWebIdentity.mayKeep(Self.role("read-dns", risk: .look, stored: "never")))
+        #expect(!AWSWebIdentity.mayKeep(Self.role("read-dns", risk: .lookSensitive)))
+        // Renamed in a revised catalogue: fails closed.
+        #expect(!AWSWebIdentity.mayKeep(Self.role("see-costs", risk: .look)))
+    }
+
     @Test func theFloorHoldsWhateverTheDataSays() {
         // A non-look role that the data says to keep for a day: 900 s, never kept.
         let change = Self.role("x", risk: .change, duration: 86_400, stored: "sealed store, for the hour")
@@ -83,8 +102,8 @@ struct AWSWebIdentityTests {
         #expect(AWSWebIdentity.allowedDurations(Self.role("y", risk: .look, duration: 43_200)) == 900...3600)
         #expect(AWSWebIdentity.allowedDurations(Self.role("y", risk: .look, duration: 1200)) == 900...1200)
         #expect(AWSWebIdentity.allowedDurations(Self.role("y", risk: .look, duration: nil)) == 900...900)
-        #expect(!AWSWebIdentity.mayKeep(Self.role("y", risk: .look, stored: "never")))
-        #expect(!AWSWebIdentity.mayKeep(Self.role("y", risk: .look, stored: nil)))
+        #expect(!AWSWebIdentity.mayKeep(Self.role("read-billing", risk: .look, stored: "never")))
+        #expect(!AWSWebIdentity.mayKeep(Self.role("read-billing", risk: .look, stored: nil)))
     }
 
     @Test func aStepBecomesASessionWithItsDemandsAsThePolicy() throws {
