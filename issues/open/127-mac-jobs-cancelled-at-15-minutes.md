@@ -10,7 +10,7 @@ Three jobs on macOS runners were cancelled at exactly 15 minutes after they star
 |---|---|---|
 | ios | 46484058046 (first attempt) | work/sgit-app-people-clock |
 | ios | 46492427525 (attempts 1 and 2) | work/sgit-app-github-auth |
-| sgit-app-screens, iPhone job | 46511853069 | work/sgit-app-signins |
+| sgit-app-screens, iPhone job | 46511853069 (attempts 1 and 2) | work/sgit-app-signins |
 
 ## What it is not
 
