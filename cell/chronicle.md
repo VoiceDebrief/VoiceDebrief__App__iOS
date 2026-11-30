@@ -14,3 +14,4 @@
 - 19:58 UTC: work/sgit-app-aws-sigv4 green at b0751a3 (all three workflows); its rows kept in cell/landing/aws-sigv4.md until Dinis says to land it.
 - 20:24 UTC: work/sgit-app-github-auth green at d2b4755; rows in cell/landing/github-auth.md. auth.ios.sgit moves to X1 (the Sign-ins screen against a stand-in).
 - 21:00 UTC: work/sgit-app-signins green at 684191b (contains both auth branches); screens dispatched; rows in cell/landing/signins.md.
+- 22:44 UTC: signins at 1f571e9 green with the GitHub request builders and a home picture showing the Sign-ins row (screens run 46529839142). The cell stops adding scope until Dinis lands or redirects.
