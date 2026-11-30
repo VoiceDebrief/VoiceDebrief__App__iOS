@@ -1,0 +1,7 @@
+{
+  "updated": "2026-11-30",
+  "doing": ["First pass: state note, GitHub and AWS specs, backlog, team"],
+  "next": ["S0", "G0", "A0", "A1"],
+  "waiting_on_dinis": ["GitHub App client id", "AWS design choice and Identity Center start URL", "yes to the team", "permission for the cell's sgit pki key"],
+  "done": []
+}

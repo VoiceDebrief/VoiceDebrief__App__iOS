@@ -1,0 +1,7 @@
+# Chronicle
+
+## 30 November 2026
+
+- About 17:55 UTC: cl-1.maestro started cl-1.ios.sgit at Dinis's word, to set up a cell for the SGit iOS app with OAuth access to GitHub and AWS.
+- First pass: read the app, the seven `work/sgit-app*` branches and CI. Six branches landed; the share extension branch did not. Found that `sgit-app.yml` builds only `work/sgit-app*`, so the cell's code branches use that prefix.
+- Wrote the specs: GitHub App with the device flow (no client secret anywhere); AWS through Identity Center device authorisation into a role wallet, 900 s sessions named `plan-<id>-s<step>`, pending the platform's agreement.

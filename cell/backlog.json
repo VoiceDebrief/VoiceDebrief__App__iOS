@@ -1,0 +1,19 @@
+{
+  "cell": "AgileCell__App__SGit-iOS",
+  "updated": "2026-11-30",
+  "rule": "Each item is one branch work/sgit-app-<topic> (so sgit-app.yml builds it), with tests, green before it is offered for dev. Pushes to dev wait for Dinis.",
+  "items": [
+    {"id": "S0", "title": "Content-level check of the seven work/sgit-app* branches; land or close the share extension branch (issue 105)", "branch": "none (report)", "needs": []},
+    {"id": "G0", "title": "Record real GitHub device-flow responses with a throwaway GitHub App; confirm whether code exchange and refresh need client_secret", "branch": "work/sgit-app-github-fixtures", "needs": []},
+    {"id": "G1", "title": "GitHubAuth: device flow, client id entered in Settings, tokens in Keychain ThisDeviceOnly, sign out; replayed-response tests", "branch": "work/sgit-app-github-auth", "needs": ["G0", "Dinis: GitHub App client id"]},
+    {"id": "G2", "title": "GitHubClient read-only: who am I, the repositories the installation allows, read a file; a GitHub section in the app", "branch": "work/sgit-app-github-read", "needs": ["G1"]},
+    {"id": "G3", "title": "Issues and pull requests, read-only", "branch": "work/sgit-app-github-issues", "needs": ["G2", "Dinis: add Issues read, Pull requests read"]},
+    {"id": "G4", "title": "First write (comment on an issue), confirmed per call, the repository named on screen", "branch": "work/sgit-app-github-write", "needs": ["G3", "security review", "Dinis: add Issues write"]},
+    {"id": "A0", "title": "Agree the AWS design with a.conductor.aws, iam.aws.a, security.aws.a (option A, B or C); write the decision", "branch": "none (decision)", "needs": []},
+    {"id": "A1", "title": "SigV4 in CryptoKit against AWS's published vectors", "branch": "work/sgit-app-aws-sigv4", "needs": []},
+    {"id": "A2", "title": "AWSAuth: Identity Center device authorisation, token in Keychain; recorded-response tests", "branch": "work/sgit-app-aws-auth", "needs": ["A0", "Dinis: start URL and region"]},
+    {"id": "A3", "title": "AWSRoleWallet read-only: GetCallerIdentity, list the wallet's roles, assume one read role for 900 s as plan-<id>-s<step>", "branch": "work/sgit-app-aws-read", "needs": ["A1", "A2", "iam.aws.a: wallet entry and first read role"]},
+    {"id": "A4", "title": "A first change role, 900 s, one action, shown and confirmed", "branch": "work/sgit-app-aws-change", "needs": ["A3", "security.aws.a review", "Dinis"]},
+    {"id": "X1", "title": "Sign-ins screen: GitHub and AWS, what is held, its expiry, sign out; the reality file and Guide updated", "branch": "work/sgit-app-signins", "needs": ["G1"]}
+  ]
+}

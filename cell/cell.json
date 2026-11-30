@@ -1,0 +1,16 @@
+{
+  "name": "AgileCell__App__SGit-iOS",
+  "work": "SGit Vaults for iOS (Apps/SGit, ai.sgit.vaults.app) in voicedebrief/VoiceDebrief__App__iOS",
+  "goal": "OAuth sign-in to GitHub and AWS in the SGit iOS app, on top of its sgit vaults",
+  "instructs": "Dinis Cruz",
+  "started_by": "cl-1.maestro",
+  "team": [
+    {"name": "cl-1.ios.sgit", "role": "lead and Scrum Master", "status": "running"},
+    {"name": "auth.ios.sgit", "role": "auth engineer (GitHub and AWS sign-in, Keychain, SigV4)", "status": "proposed"},
+    {"name": "security.aws.a", "role": "security review of the AWS design and policies", "status": "proposed (existing)"},
+    {"name": "b.security", "role": "security review of keys and tokens on the device", "status": "proposed (existing)"},
+    {"name": "cl-1.design", "role": "the sign-in and role screens", "status": "proposed (existing)"},
+    {"name": "a.ios", "role": "owner of the shared Xcode project and packages; release path", "status": "proposed (existing, part time)"},
+    {"name": "cl-4.apple", "role": "entitlements, App Store Connect, TestFlight", "status": "consulted"}
+  ]
+}
