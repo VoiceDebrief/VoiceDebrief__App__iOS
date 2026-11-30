@@ -91,6 +91,8 @@ struct GitHubAPITests {
         #expect(line.contains("Authorization: \(Redact.mark)"))
         #expect(line.hasPrefix("GET https://api.github.com/repos/a/r/contents/x.md"))
         #expect(line.contains("X-GitHub-Api-Version: 2022-11-28"))
+        #expect(line.contains("User-Agent: SGit-Vaults-iOS"))
+        #expect(line.hasSuffix("Authorization: \(Redact.mark)"))
         // A token that slipped into the URL some other way is still taken out by Redact.
         var leaked = request
         leaked.url = URL(string: "https://api.github.com/user?access_token=\(Self.token)")

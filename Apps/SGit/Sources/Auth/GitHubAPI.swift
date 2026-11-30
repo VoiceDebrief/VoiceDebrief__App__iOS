@@ -78,12 +78,15 @@ enum GitHubAPI {
     }
 
     /// The one line a request may be logged as: method, URL and the headers, the `Authorization` value replaced,
-    /// and `Redact` over the whole line in case anything token-shaped got in another way.
+    /// and `Redact` over the whole line in case anything token-shaped got in another way. `Authorization` comes last,
+    /// because `Redact` takes everything after it to the end of the line.
     static func logLine(_ request: URLRequest) -> String {
         var headers: [String] = []
+        var authorized = false
         for (name, value) in (request.allHTTPHeaderFields ?? [:]).sorted(by: { $0.key < $1.key }) {
-            headers.append(name.lowercased() == "authorization" ? "\(name): \(Redact.mark)" : "\(name): \(value)")
+            if name.lowercased() == "authorization" { authorized = true } else { headers.append("\(name): \(value)") }
         }
+        if authorized { headers.append("Authorization: \(Redact.mark)") }
         let line = "\(request.httpMethod ?? "GET") \(request.url?.absoluteString ?? "") " + headers.joined(separator: "; ")
         return Redact.text(line)
     }
