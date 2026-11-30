@@ -35,9 +35,13 @@ extension SecretStore {
 /// same without "this device only": iCloud Keychain carries it.
 struct KeychainStore: SecretStore {
     let service: String
+    /// Items on this device only that are readable only while the device is unlocked
+    /// (`WhenUnlockedThisDeviceOnly`), for sign-in tokens; otherwise after the first unlock.
+    let whenUnlocked: Bool
 
-    init(service: String = "ai.sgit.vaults.app.vaults") {
+    init(service: String = "ai.sgit.vaults.app.vaults", whenUnlocked: Bool = false) {
         self.service = service
+        self.whenUnlocked = whenUnlocked
     }
 
     /// The home is always part of the query: a query that does not say finds only device items.
@@ -65,7 +69,8 @@ struct KeychainStore: SecretStore {
         var q = query(name, home)
         q[kSecValueData as String] = value
         q[kSecAttrAccessible as String] = home == .synchronised ? kSecAttrAccessibleAfterFirstUnlock
-                                                                : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            : whenUnlocked ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
