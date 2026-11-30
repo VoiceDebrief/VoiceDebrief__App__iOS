@@ -46,6 +46,13 @@ at all, Face ID per action. Costs: the identity is an Apple account rather than 
 names it; Apple tokens are short and cannot be refreshed without a server, so each action asks for Face ID (which some
 will call a feature).
 
+### D. A Cognito identity pool
+
+A Cognito user pool (or another OIDC provider) signs the person in; the identity pool exchanges that for a role through
+`AssumeRoleWithWebIdentity`. It adds an AWS-hosted sign-in that is not Identity Center, and a user directory to look
+after. Note: "sign in with GitHub" cannot feed AWS directly. GitHub's OIDC tokens are for Actions workflows only, so
+GitHub as the identity would need a broker, which is a backend.
+
 ## Recommendation
 
 A, with the wallet entry being the platform's role wallet, if a.conductor.aws confirms it fits the roles-ui design; C
@@ -70,6 +77,9 @@ held as the fallback that needs no Identity Center. B only if AWS opens client r
   `^plan-[A-Za-z0-9]+-s[0-9]+$`.
 
 ## What Dinis does himself
+
+Three decisions, one line each: which AWS account or accounts; which identity source (A, C or D); and the first role,
+as exact actions and resources (read-only, nothing account-wide) and its session length.
 
 1. Decide with a.conductor.aws whether the app joins the platform's role wallet (option A) and which account and region.
 2. If A: confirm IAM Identity Center is on (https://console.aws.amazon.com/singlesignon), send the cell the AWS access
