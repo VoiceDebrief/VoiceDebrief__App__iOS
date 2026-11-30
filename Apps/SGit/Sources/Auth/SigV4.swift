@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-// AWS Signature Version 4, in CryptoKit, with no AWS SDK (cell spec cell/specs/aws-access.md, item A1).
+// AWS Signature Version 4, in CryptoKit, with no AWS SDK (cell/specs/aws-access.md, item A1).
 // Checked against AWS's own published test suite (Tests/SigV4SuiteVectors.swift).
 
 /// Temporary AWS credentials for one step. They are never printed: `description`, `debugDescription` and the
