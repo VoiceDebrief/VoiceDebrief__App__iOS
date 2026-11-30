@@ -121,6 +121,7 @@ struct VaultsView: View {
                 } label: {
                     sectionRow(.signins)
                 }
+                .accessibilityIdentifier("sg.home.signins")
                 Button { showSettings = true } label: {
                     sectionRow(.settings)
                 }

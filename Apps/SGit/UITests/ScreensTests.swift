@@ -16,7 +16,7 @@ final class ScreensTests: XCTestCase {
                         "vault.adding-refused", "vault-dark", "share.key-dark", "vault-large", "share-large",
                         "secrets", "secret", "questions", "guide",
                         "people-empty", "people-home", "people-you", "people-contacts", "people-inbox", "keys-and-access", "trust-map", "share-with-people", "photo-gallery", "move",
-                        "signins", "signins-signedin", "signins-notsetup"]
+                        "signins", "signins-signedin", "signins-notsetup", "vaults-signins"]
 
     @MainActor func test01_vaults() { shoot("vaults") }
     @MainActor func test02_vaults_empty() { shoot("vaults", set: "empty") }
@@ -62,9 +62,11 @@ final class ScreensTests: XCTestCase {
     @MainActor func test37_signins() { shoot("signins", wait: 5) }
     @MainActor func test38_signins_signedin() { shoot("signins", set: "signedin", wait: 5) }
     @MainActor func test39_signins_notsetup() { shoot("signins", set: "notsetup") }
+    // The home screen scrolled to its second group, so the Sign-ins row is in a picture.
+    @MainActor func test40_vaults_signins() { shoot("vaults", set: "signins", scrollTo: "sg.home.signins") }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 39)
+        XCTAssertEqual(Self.shots.count, 40)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
@@ -73,7 +75,8 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor
-    private func shoot(_ screen: String, set: String = "full", look: String? = nil, wait: UInt32 = 4) {
+    private func shoot(_ screen: String, set: String = "full", look: String? = nil, wait: UInt32 = 4,
+                       scrollTo target: String? = nil) {
         // Landscape on iPad: where the folder tree sits beside the files.
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCUIDevice.shared.orientation = .landscapeLeft
@@ -87,6 +90,16 @@ final class ScreensTests: XCTestCase {
         let marker = app.descendants(matching: .any).matching(identifier: "sg.screen.\(screen)").firstMatch
         let opened = marker.waitForExistence(timeout: 40)
         sleep(wait)
+        if let target {
+            let element = app.descendants(matching: .any).matching(identifier: target).firstMatch
+            var swipes = 0
+            while !(element.exists && element.isHittable) && swipes < 8 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(element.exists, "\(target) is not on \(screen)")
+            sleep(1)
+        }
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = (set == "full" ? screen : "\(screen)-\(set)") + (look.map { "-" + $0 } ?? "")
         attachment.lifetime = .keepAlways
