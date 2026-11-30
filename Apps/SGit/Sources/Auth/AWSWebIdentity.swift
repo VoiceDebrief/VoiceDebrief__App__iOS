@@ -85,11 +85,24 @@ struct AWSCatalogue: Decodable, Sendable {
         let roleName: String
         let durationSeconds: Int?
         let stored: String?
+        /// What it can do, in one line.
+        let plain: String?
 
         enum CodingKeys: String, CodingKey {
-            case id, name, risk, stored
+            case id, name, risk, stored, plain
             case roleName = "role_name"
             case durationSeconds = "duration_seconds"
+        }
+
+        init(id: String, name: String, risk: AWSRisk, roleName: String, durationSeconds: Int?, stored: String?,
+             plain: String? = nil) {
+            self.id = id
+            self.name = name
+            self.risk = risk
+            self.roleName = roleName
+            self.durationSeconds = durationSeconds
+            self.stored = stored
+            self.plain = plain
         }
     }
 

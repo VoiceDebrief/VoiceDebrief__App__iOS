@@ -22,6 +22,31 @@ struct URLSessionAuthHTTP: AuthHTTP {
     }
 }
 
+/// Where the device flow's answers come from, as typed events: GitHub over `AuthHTTP` in the app, a stand-in in
+/// debug builds and tests. `GitHubAuth` runs the state machine over it.
+protocol DeviceFlowSource: Sendable {
+    func start(clientID: String) async throws -> DeviceCode
+    func poll(clientID: String, code: DeviceCode) async throws -> DeviceFlow.PollReply
+}
+
+/// GitHub's endpoints, over a transport.
+struct GitHubDeviceFlowSource: DeviceFlowSource {
+    static let codeEndpoint = URL(string: "https://github.com/login/device/code")!
+    static let tokenEndpoint = URL(string: "https://github.com/login/oauth/access_token")!
+    var http: any AuthHTTP = URLSessionAuthHTTP()
+
+    func start(clientID: String) async throws -> DeviceCode {
+        try await DeviceFlow.start(http: http, endpoint: Self.codeEndpoint, clientID: clientID, scope: nil)
+    }
+
+    func poll(clientID: String, code: DeviceCode) async throws -> DeviceFlow.PollReply {
+        let (status, body) = try await http.postForm(Self.tokenEndpoint, ["client_id": clientID,
+                                                                         "device_code": code.deviceCode,
+                                                                         "grant_type": DeviceFlow.deviceGrant])
+        return DeviceFlow.parsePoll(status: status, body: body)
+    }
+}
+
 /// What the person is shown: a code to enter at a page. `deviceCode` is the app's handle for the polls and is
 /// never shown.
 struct DeviceCode: Sendable, Equatable {
@@ -149,30 +174,6 @@ enum DeviceFlow {
         if let scope, !scope.isEmpty { fields["scope"] = scope }
         let (status, body) = try await http.postForm(endpoint, fields)
         return try parseCode(status: status, body: body)
-    }
-
-    /// Polls until the person approves, refuses, or the code expires. `sleep` waits that many seconds (tests
-    /// record it and return at once); `now` is the clock. Cancelling the task stops it.
-    static func poll(http: any AuthHTTP, endpoint: URL, clientID: String, code: DeviceCode,
-                     sleep: @Sendable (Int) async throws -> Void,
-                     now: @Sendable () -> Date) async throws -> DeviceToken {
-        let deadline = now().addingTimeInterval(TimeInterval(code.expiresIn))
-        var interval = code.interval
-        while true {
-            try await sleep(interval)
-            try Task.checkCancellation()
-            guard now() < deadline else { throw DeviceFlowFailure.expired }
-            let (status, body) = try await http.postForm(endpoint, ["client_id": clientID,
-                                                                    "device_code": code.deviceCode,
-                                                                    "grant_type": deviceGrant])
-            let step = next(after: parsePoll(status: status, body: body), interval: interval)
-            interval = step.interval
-            switch step.next {
-            case .poll: continue
-            case .done(let token): return token
-            case .stop(let failure): throw failure
-            }
-        }
     }
 
     // MARK: Helpers

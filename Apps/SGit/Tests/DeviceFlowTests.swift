@@ -93,7 +93,7 @@ struct GitHubAuthTests {
     }
 
     @Test func signingInWithoutAClientIdIsRefusedBeforeAnyCall() async {
-        let auth = GitHubAuth(store: MemoryStore(), defaults: Self.defaults(), http: NoNetwork())
+        let auth = GitHubAuth(store: MemoryStore(), defaults: Self.defaults(), source: NoSource())
         await #expect(throws: GitHubAuth.Problem.noClient) { try await auth.signIn() }
     }
 
@@ -121,10 +121,15 @@ struct GitHubAuthTests {
     }
 }
 
-/// A transport that fails the test if anything calls it.
-struct NoNetwork: AuthHTTP {
-    func postForm(_ url: URL, _ fields: [String: String]) async throws -> (status: Int, body: Data) {
-        Issue.record("no call was expected, got \(url)")
+/// A source that fails the test if anything asks it.
+struct NoSource: DeviceFlowSource {
+    func start(clientID: String) async throws -> DeviceCode {
+        Issue.record("no call was expected")
+        throw URLError(.notConnectedToInternet)
+    }
+
+    func poll(clientID: String, code: DeviceCode) async throws -> DeviceFlow.PollReply {
+        Issue.record("no call was expected")
         throw URLError(.notConnectedToInternet)
     }
 }
