@@ -74,7 +74,7 @@
     },
     {
       "id": "A3",
-      "title": "AWSWebIdentity and the wallet, read-only: AssumeRoleWithWebIdentity into read-billing as plan-<id>-s<step>, the step's demands as session policy; then read-dns, read-stacks, read-activity",
+      "title": "AWSWebIdentity and the wallet, read-only: AssumeRoleWithWebIdentity into read-billing as plan-<id>-s<step>, the step's demands as session policy; then read-dns, read-stacks (read-activity is look-sensitive: A4)",
       "branch": "work/sgit-app-aws-read",
       "needs": [
         "A1",

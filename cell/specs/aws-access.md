@@ -32,14 +32,15 @@ and the roles-ui and behaviour-policies briefs (work/conductor.aws.a-2).
 3. The call is made, its result shown, and the credentials dropped (or, for a look role, kept for its hour, see below).
 
 **The one AWS change:** add the iOS client id to the `aud` condition of each **everyday** role's trust policy
-(the look roles first; change roles only when they are wired). This is a foundation (console-only) change: Dinis's yes,
+(the look roles `read-billing`, `read-dns`, `read-stacks` first; change roles only when they are wired). This is a foundation (console-only) change: Dinis's yes,
 security.aws.a's review, applied by iam.aws.a with the other v3.1 foundation items. Never on `roles-admin` or `cfn-roles`.
 The `sub` condition stays Dinis's Google subject, unchanged.
 
 ## Order of roles
 
-1. `read-billing` (See costs), 2. `read-dns`, 3. `read-stacks`, 4. `read-activity`. All look roles. Then look-sensitive
-roles (`read-s3-objects`, `read-logs`, `read-lambda`) at 900 s, never stored. Change roles not before the plan flow.
+1. `read-billing` (See costs), 2. `read-dns`, 3. `read-stacks`: look roles, which may be kept for their hour. Then
+`read-activity` and the other look-sensitive roles (`read-s3-objects`, `read-logs`, `read-lambda`) at 900 s, on a press,
+never stored (a.conductor.aws's correction: read-activity is look-sensitive). Change roles not before the plan flow.
 
 ## On the device
 
@@ -60,7 +61,8 @@ demands and the clock.
 
 `GoogleIdentity` (sign-in, tokens), `AWSWebIdentity` (`AssumeRoleWithWebIdentity` over `URLSession`, parsing the STS XML),
 `AWSRoleWallet` (held roles, expiry, drop), `SigV4` (CryptoKit) and `AWSClient` for the calls. The catalogue and
-behaviours are read as published files from the platform's repository at a pinned commit, bundled, never edited by the app.
+behaviours are read as published files from the platform's repository at a pinned commit (for development
+`work/iam.aws.a` 6be8db6; the release pin comes from a.conductor.aws once v3.1 is on its dev), bundled, never edited by the app.
 No AWS SDK.
 
 ## Tests
