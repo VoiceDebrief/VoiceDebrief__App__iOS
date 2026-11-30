@@ -15,5 +15,7 @@
     "yes to the foundation trust change (via a.conductor.aws)",
     "permission for the cell repository's signing setup"
   ],
-  "done": []
+  "done": [
+    "Device check of the home screen (Dinis, 18:29 UTC): four real vaults on the device"
+  ]
 }
