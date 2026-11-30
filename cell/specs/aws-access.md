@@ -54,7 +54,9 @@ never stored (a.conductor.aws's correction: read-activity is look-sensitive). Ch
   session, one tap in `ASWebAuthenticationSession`. A stolen refresh token would keep minting ID tokens for every role that
   admits the iOS client, and STS cannot revoke what it has issued.
 - **Nonce**: each sign-in request carries a random nonce, and the app checks it in the ID token before any use.
-- **Look-role credentials**: may be kept for their hour in the Keychain, this device only, behind biometry
+- **Look-role credentials**: kept only for a role that the catalogue marks storable AND that is on the app's own keep-list
+  (`read-billing`, `read-dns`, `read-stacks`, one constant, security.aws.a's condition 4; it fails closed if the catalogue
+  renames them). They may be kept for their hour in the Keychain, this device only, behind biometry
   (`SecAccessControl` with `.biometryCurrentSet`).
 - **Look-sensitive and change credentials**: never written anywhere; memory for the step only.
 - No credential, token or `Authorization` header is ever shown, logged, put in the activity log or written to a vault.
