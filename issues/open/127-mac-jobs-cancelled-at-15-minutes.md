@@ -19,3 +19,7 @@ None of the workflows sets 15 minutes: the Mac jobs have `timeout-minutes: 60` a
 ## What to find out
 
 Whether the 15 minutes is a hosted-runner limit, an organisation or repository Actions setting, or a lost runner reported as cancelled. Until then a re-run of failed jobs is the workaround; it costs time, not correctness.
+
+## Earlier cases and a likely cause (a.ios, 30 November 2026)
+
+The same happened on 23 November: ios runs 45234502145 (work/owner-mode), 45243830185, 45245405173 and 45264106696 (work/sites), each cancelled at exactly 15:00. Their job listings showed `runner_id` 0 and an empty `runner_name`: the job never got a Mac, and no step ran. The cancels came while other sessions' Mac jobs were queued. So it looks like a 15-minute limit on waiting in the queue for a macos-26 runner, set by GitHub or by the organisation's runner-group or Actions settings, not by the workflows. An organisation owner can check those settings.
