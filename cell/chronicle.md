@@ -11,3 +11,4 @@
 - 18:30 UTC: Dinis sent two screenshots of the home screen from his iPhone: four real shared vaults on the device, all sections rendering. Notes in device-check-2026-11-30.md.
 - 18:37 UTC: second device look, 0.1.147 (164): a 1.30 GB shared vault browsed natively, a photo grid, two vault apps in the web Vault. Four rows of the reality file moved to built.
 - 18:48 UTC: Dinis moved AWS IAM administration to his own console login; v3.1 on hold while the catalogue is revised. Role names and the aud list wait for the new commit from a.conductor.aws.
+- 19:58 UTC: work/sgit-app-aws-sigv4 green at b0751a3 (all three workflows); its rows kept in cell/landing/aws-sigv4.md until Dinis says to land it.
