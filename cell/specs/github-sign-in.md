@@ -67,6 +67,8 @@ No account or organisation permissions. No webhooks (the app has no server to re
   app shows which repositories the installation allows (`GET /user/installations/{id}/repositories`).
 - Sign out deletes the Keychain items and links to the app's page on GitHub to revoke it.
 
+Security review (b.security, decision 005): device flow only, expiring tokens, webhooks off, installed on selected repositories only; the token in the Keychain without `.userPresence` is acceptable; logs follow decision 005.
+
 ## Tests
 
 - Unit tests replay recorded GitHub responses (device code, `authorization_pending`, `slow_down`, success, `expired_token`,
