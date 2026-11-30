@@ -6,6 +6,11 @@ Read against `SovereignWebsite/Site__Platform__AWS`: `docs/iam/roles/catalogue.j
 `docs/iam/behaviours/README.md` and `behaviours.json` (6be8db6), the escalation catalogue 0.3 (work/security.aws.a 2b3a07f),
 and the roles-ui and behaviour-policies briefs (work/conductor.aws.a-2).
 
+> **Hold, 30 November 2026, 18:48 UTC (via cl-1.maestro):** Dinis has moved all AWS IAM administration to his own console
+> login. roles-admin and cfn-roles leave the browser, the admin Google tier probably goes, and template v3.1 is on hold
+> while iam.aws.a revises the catalogue. The look-roles-only plan below should stand, but no role name, ARN or `aud` list
+> is fixed in code until a.conductor.aws gives the revised catalogue's commit. Until then the code takes role ids as data.
+
 ## The rules it keeps
 
 - The app uses **the platform's own roles**, `sws-aws-platform-*`, from the catalogue: no second set of rights, no
