@@ -1,0 +1,3 @@
+# 003: AWS through the site's own roles by Google web identity (proposed)
+
+30 November 2026. a.conductor.aws answered that Identity Center does not fit: the `sws-aws-platform-*` roles trust only the owner's Google sign-in, and Identity Center would be a second source of rights the catalogue, boundaries and checker cannot see. The app signs in to Google (iOS client, PKCE) and calls AssumeRoleWithWebIdentity straight into the catalogue's roles, one step per session, the step's demands as session policy. The only AWS change is the iOS client id in the everyday roles' `aud`, a foundation change for Dinis. Under review by security.aws.a.

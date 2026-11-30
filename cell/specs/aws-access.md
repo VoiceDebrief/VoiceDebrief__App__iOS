@@ -1,87 +1,89 @@
-# Spec: short-lived AWS credentials in SGit Vaults (proposed)
+# Spec: short-lived AWS credentials in SGit Vaults (proposed, revision 2)
 
-Status: proposed, 30 November 2026, cl-1.ios.sgit. Nothing here is built. **Not yet checked against the platform's
-own design**: this cell could not read `SovereignWebsite/Site__Platform__AWS` (the roles-ui and behaviour-policies
-specs on `work/conductor.aws.a-2`) from this session. The design below is written to fit what the brief says of it
-(small roles, a role wallet, behaviour policies) and goes to a.conductor.aws, iam.aws.a and security.aws.a before any code.
+Status: proposed, 30 November 2026, cl-1.ios.sgit. Nothing here is built. Revision 2 replaces Identity Center with
+option A', at a.conductor.aws's answer (18:12 UTC) and security.aws.a's preliminary conditions (work/security.aws.a 14b791d).
+Read against `SovereignWebsite/Site__Platform__AWS`: `docs/iam/roles/catalogue.json` (iam.aws.a v3.1, work/iam.aws.a),
+`docs/iam/behaviours/README.md` and `behaviours.json` (6be8db6), the escalation catalogue 0.3 (work/security.aws.a 2b3a07f),
+and the roles-ui and behaviour-policies briefs (work/conductor.aws.a-2).
 
-## The rules it must keep
+## The rules it keeps
 
-- Small roles; the app never holds the union of them. One action, one role, one session.
-- Short sessions: **900 seconds** for change roles (the STS minimum); read roles no longer than they need.
-- Every session named `plan-<id>-s<step>` (the plan and the step it serves), so CloudTrail shows which plan step did what.
-  `SourceIdentity` set to Dinis's identity so it carries through role chaining and cannot be changed by the session.
-- Read-only first. No change role is wired until the read path has run on a device and been reviewed.
-- No long-lived AWS keys on the device, ever. No backend of ours.
+- The app uses **the platform's own roles**, `sws-aws-platform-*`, from the catalogue: no second set of rights, no
+  permission sets, no role chaining. Every boundary denies `sts:AssumeRole*`, and the app does not need it.
+- One step, one role, one session. The app never holds the union.
+- Durations by risk level: **look** roles up to 3,600 s; **look-sensitive and change** roles 900 s, one step.
+- Every session is named `plan-<id>-s<step>` (for example `plan-7f3a9c-s2`), as in the behaviours README. The name is
+  bookkeeping, not a control: CloudTrail also ties calls to a step by access key id.
+- Each step sends its demands from `behaviours.json` as the session `Policy`, placeholders filled from the plan. The role's
+  boundary is the control; the session policy is defence in depth.
+- Read-only first. Until Dinis applies v3 (R-029), the app never uses `sws-aws-platform-change`. Change roles come only
+  after the site's plan flow ships.
+- **Never on the phone:** `roles-admin` and `cfn-roles`.
+- No long-lived AWS keys on the device, no backend of ours, no client secret.
 
-## Options
+## Option A' (agreed in principle by a.conductor.aws; under review by security.aws.a)
 
-### A. IAM Identity Center, device authorisation, then the role wallet (recommended, subject to the platform)
+1. **Google sign-in on iOS**: OAuth for installed apps with PKCE in `ASWebAuthenticationSession`, with a **separate iOS
+   OAuth client id** (an iOS client has no secret). Scopes `openid` only (plus `email` if the trust needs it); the app
+   wants the ID token, not access to any Google API. The pattern is the CRM app's `GoogleAuth.swift`.
+2. **`sts:AssumeRoleWithWebIdentity`** with that ID token straight into the step's role: `RoleArn` from the catalogue,
+   `RoleSessionName=plan-<id>-s<step>`, `DurationSeconds` by level, `Policy` = the step's demands. This call is unsigned
+   (no AWS credentials are needed to make it), so the only thing the device holds before a step is the Google token.
+3. The call is made, its result shown, and the credentials dropped (or, for a look role, kept for its hour, see below).
 
-1. The app registers itself as a public client at run time: `sso-oidc:RegisterClient` (no secret is pre-registered; the
-   client secret it returns is per-device, short-lived and kept in the Keychain).
-2. `StartDeviceAuthorization` with the start URL; the app opens the verification URL in an `ASWebAuthenticationSession`
-   sheet; Dinis signs in on AWS's page (with his passkey or MFA); the app polls `CreateToken`.
-3. With the access token, `sso:GetRoleCredentials` for **one** permission set, the wallet entry: its only right is
-   `sts:AssumeRole` (and `sts:SetSourceIdentity`, `sts:TagSession`) on the platform's small roles.
-4. For each action, `sts:AssumeRole` into the one small role it needs, `DurationSeconds=900`,
-   `RoleSessionName=plan-<id>-s<step>`, then the call, then the credentials are dropped.
+**The one AWS change:** add the iOS client id to the `aud` condition of each **everyday** role's trust policy
+(the look roles first; change roles only when they are wired). This is a foundation (console-only) change: Dinis's yes,
+security.aws.a's review, applied by iam.aws.a with the other v3.1 foundation items. Never on `roles-admin` or `cfn-roles`.
+The `sub` condition stays Dinis's Google subject, unchanged.
 
-Fits: AWS hosts the sign-in; no secret in the binary; MFA and passkeys come from Identity Center; the wallet entry
-holds no rights to resources. Cost: Identity Center must be on in the organisation; the entry permission set's own
-session is at least an hour (it can only assume roles, so that is the hour of the wallet, not of a change right).
+## Order of roles
 
-### B. The AWS sign-in OAuth flow (`aws login`)
+1. `read-billing` (See costs), 2. `read-dns`, 3. `read-stacks`, 4. `read-activity`. All look roles. Then look-sensitive
+roles (`read-s3-objects`, `read-logs`, `read-lambda`) at 900 s, never stored. Change roles not before the plan flow.
 
-The authorisation code flow with PKCE that the AWS CLI uses against `signin.aws.amazon.com` for console sign-in.
-Today its client is AWS's own (the CLI); as far as this cell knows, a third-party app cannot register its own client.
-To verify with a.conductor.aws; if the platform has "its own OAuth client" in mind, this is the place it would come
-from, and the role wallet in A step 4 is unchanged.
+## On the device
 
-### C. Sign in with Apple as a web identity
+- **Google tokens**: the ID token in memory only. The refresh token, if kept, in the Keychain with
+  `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, not synchronised, not in backups, cleared on sign-out.
+- **Look-role credentials**: may be kept for their hour in the Keychain, this device only, behind biometry
+  (`SecAccessControl` with `.biometryCurrentSet`).
+- **Look-sensitive and change credentials**: never written anywhere; memory for the step only.
+- No credential, token or `Authorization` header is ever shown, logged, put in the activity log or written to a vault.
 
-Each small role trusts Apple's OIDC provider (`appleid.apple.com`, audience `ai.sgit.vaults.app`, subject Dinis's Apple
-user id); the app calls `AssumeRoleWithWebIdentity` with a fresh Apple identity token per action, 900 s. No AWS sign-in
-at all, Face ID per action. Costs: the identity is an Apple account rather than an AWS one; every role's trust policy
-names it; Apple tokens are short and cannot be refreshed without a server, so each action asks for Face ID (which some
-will call a feature).
+## The wallet screen (ux.aws.a's design 12)
 
-### D. A Cognito identity pool
+Each held role: its catalogue name, what it can do in one line, minutes left, and a Drop button. Look roles green, change
+roles amber. No admin role exists on the device. Before each step the screen shows the role, the session name, the
+demands and the clock.
 
-A Cognito user pool (or another OIDC provider) signs the person in; the identity pool exchanges that for a role through
-`AssumeRoleWithWebIdentity`. It adds an AWS-hosted sign-in that is not Identity Center, and a user directory to look
-after. Note: "sign in with GitHub" cannot feed AWS directly. GitHub's OIDC tokens are for Actions workflows only, so
-GitHub as the identity would need a broker, which is a backend.
+## Code
 
-## Recommendation
-
-A, with the wallet entry being the platform's role wallet, if a.conductor.aws confirms it fits the roles-ui design; C
-held as the fallback that needs no Identity Center. B only if AWS opens client registration.
-
-## How it works in the app
-
-- `AWSAuth` (device authorisation and the Identity Center token, Keychain, `ThisDeviceOnly`), `AWSRoleWallet` (lists the
-  small roles from the platform's published list, assumes one per action), `AWSClient` (SigV4 signing with CryptoKit,
-  `URLSession`; no AWS SDK).
-- The screen shows, before each call, the role, the session name and its 900 s clock. Credentials are never shown,
-  logged or written to a vault.
-- Read-only actions first: who am I (`sts:GetCallerIdentity`), list the roles the wallet offers, read a bucket listing
-  or a CloudTrail lookup under a read role.
+`GoogleIdentity` (sign-in, tokens), `AWSWebIdentity` (`AssumeRoleWithWebIdentity` over `URLSession`, parsing the STS XML),
+`AWSRoleWallet` (held roles, expiry, drop), `SigV4` (CryptoKit) and `AWSClient` for the calls. The catalogue and
+behaviours are read as published files from the platform's repository at a pinned commit, bundled, never edited by the app.
+No AWS SDK.
 
 ## Tests
 
-- SigV4 against AWS's published test vectors (they are real, not invented).
-- Recorded responses for `RegisterClient`, `StartDeviceAuthorization`, `CreateToken` (pending, slow down, success,
-  expired) and `AssumeRole`, recorded once against a sandbox account with the credentials replaced.
-- A test that every `AssumeRole` request carries `DurationSeconds=900` for a change role and a session name matching
-  `^plan-[A-Za-z0-9]+-s[0-9]+$`.
+- SigV4 against AWS's published test vectors.
+- Recorded STS responses (success, expired token, access denied, invalid identity token), recorded once with the
+  credentials replaced; no invented responses.
+- Every request: session name matches `^plan-[A-Za-z0-9]+-s[0-9]+$`; duration within the role's cap and its level's
+  ceiling; the `Policy` equals the step's demands; no `roles-admin` or `cfn-roles` ARN can be built.
+- No credential reaches the activity log; look-sensitive and change credentials never reach the Keychain.
+
+## Options set aside
+
+- **Identity Center** (revision 1's recommendation): a second identity path the catalogue, boundaries and checker cannot
+  see; reaching the platform's roles would need duplicate permission sets or widened trust; and turning it on is an
+  organisation-level change. Its device-code flow is also a known phishing route.
+- **Sign in with Apple** as the web identity: a second identity in every trust policy.
+- **Cognito identity pool**: adds a user directory to look after.
+- **The AWS sign-in OAuth flow** (`aws login`): its client is AWS's own.
 
 ## What Dinis does himself
 
-Three decisions, one line each: which AWS account or accounts; which identity source (A, C or D); and the first role,
-as exact actions and resources (read-only, nothing account-wide) and its session length.
-
-1. Decide with a.conductor.aws whether the app joins the platform's role wallet (option A) and which account and region.
-2. If A: confirm IAM Identity Center is on (https://console.aws.amazon.com/singlesignon), send the cell the AWS access
-   portal start URL and region (not secrets), and let iam.aws.a create the wallet entry permission set and the first
-   read role. The cell prepares the exact policy JSON for iam.aws.a and security.aws.a to review; no AWS change is made by this cell.
+1. In Google Cloud, in the same project as the site's OAuth client, create an **iOS OAuth client** for the bundle
+   `ai.sgit.vaults.app` (https://console.cloud.google.com/apis/credentials). Send the cell the client id; it is not a secret.
+2. Say yes to the foundation change, when a.conductor.aws puts it to you with the v3.1 items: the iOS client id added to
+   the `aud` of the everyday roles' trust, look roles first.
