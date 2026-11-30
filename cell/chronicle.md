@@ -9,3 +9,4 @@
 - 18:20 UTC: AWS spec revision 2. a.conductor.aws: Identity Center does not fit; use the site's roles by Google web identity (option A'). security.aws.a's preliminary conditions folded in. auth.ios.sgit started by cl-1.maestro (session_018yvwtP8FPTaEFCiYCEt3A9).
 - 18:15 UTC: security.aws.a agreed revision 2 with three conditions (aud one role at a time; a nonce checked in the ID token; behaviours bundled at build with the app's own floor) and answers: look-role credentials may be kept for their hour behind biometry; no Google refresh token.
 - 18:30 UTC: Dinis sent two screenshots of the home screen from his iPhone: four real shared vaults on the device, all sections rendering. Notes in device-check-2026-11-30.md.
+- 18:37 UTC: second device look, 0.1.147 (164): a 1.30 GB shared vault browsed natively, a photo grid, two vault apps in the web Vault. Four rows of the reality file moved to built.

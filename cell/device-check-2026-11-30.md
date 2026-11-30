@@ -26,3 +26,18 @@ what is held, its expiry, sign out; and from there the AWS wallet (design 12). F
 
 - Two ways to Settings (the gear and the row). Fine, or drop one.
 - The footer paragraphs are long for a phone; one line each would read faster.
+
+## Second look, 18:34 to 18:37 UTC
+
+- **The build:** SGit Vaults 0.1.147 (164), released 18 November 2026, TestFlight, 78 days left.
+- **A shared vault on the server opened natively:** "Everything here is on dev.send.sgraph.ai. Checked just now." Three
+  folders with counts and sizes; 136 files, 1.30 GB in all, including two videos of 1.15 GB. Large files work end to end.
+- **A folder of photos:** the grid with each photo's picture, name and size, and the cloud mark for files not yet on the
+  device. One `.mov` showed the plain video placeholder, not a frame: video thumbnails are still to do (as the last
+  session said).
+- **The web Vault inside the app:** two vaults' own pages rendered, Read-only, with App and Files to switch. Both are
+  web apps kept in vaults, opened first as the vault's own app.
+
+Marked built on this evidence in `website/sgit-app/built/index.md`: Vaults on the device, Browsing, The web Vault inside
+the app, A vault's own app first. Still unverified: adding files from the phone, sharing, sync, Secrets, People, the
+Gallery, history, video playback.
