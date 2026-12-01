@@ -75,13 +75,14 @@ struct DecisionsView: View {
                     }
                 }
                 if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.footnote) }
+                ForEach(team.crm.stageProblems, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red) }
             }
             if team.decisions.isEmpty {
                 Text("No decisions in this vault.").foregroundStyle(.secondary)
             }
-            ForEach(team.decisions, id: \.orgID) { d in
+            ForEach(team.decisions, id: \.decisionKey) { d in
                 NavigationLink {
-                    DecisionDetail(team: team, org: d.orgID, myName: $myName)
+                    DecisionDetail(team: team, org: d.decisionKey, myName: $myName)
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(d["question"]?.string ?? "").font(.headline)
@@ -154,7 +155,7 @@ struct DecisionDetail: View {
                 ContentUnavailableView("No such decision", systemImage: "questionmark")
             }
         }
-        .navigationTitle(team.crm.org(org)?["name"]?.string ?? org)
+        .navigationTitle(team.crm.decisionGraph(org: org)?.name ?? org)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: Binding(get: { chosen.map(Choice.init) }, set: { chosen = $0?.option })) { choice in
             NavigationStack { confirm(choice.option) }.presentationDetents([.medium])
@@ -169,6 +170,9 @@ struct DecisionDetail: View {
     @ViewBuilder
     private func buttons(_ d: OrderedJSON) -> some View {
         VStack(spacing: 12) {
+            if WebCRM.isTaskDecision(d) {
+                Label("A decision about a task: answer it on the web CRM for now.", systemImage: "info.circle").font(.footnote)
+            }
             ForEach(Array((d["options"]?.array ?? []).enumerated()), id: \.offset) { _, o in
                 let id = o["id"]?.string ?? ""
                 Button { chosen = o } label: {
@@ -182,7 +186,7 @@ struct DecisionDetail: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(id == "yes" ? .green : id == "no" ? .red : .gray)
-                .disabled(!team.canWrite)
+                .disabled(!team.canWrite || WebCRM.isTaskDecision(d) || !team.crm.stageProblems.isEmpty)
             }
         }
     }
@@ -280,6 +284,8 @@ struct GraphView: View {
 
 extension OrderedJSON {
     var orgID: String { self["org"]?.string ?? "" }
+    /// The company or task a decision is about: its file name under crm/decisions/.
+    var decisionKey: String { WebCRM.key(of: self) ?? "" }
 
     /// The label of the option a decision was answered with.
     var answerLabel: String? {

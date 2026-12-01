@@ -5,7 +5,12 @@ import Foundation
 /// the decision screen needs, ported line for line: reading the vault, `checkDecision`, `answerFiles`,
 /// `leadEditFile` and `decisionGraph`. Files are written exactly as the web CRM writes them.
 struct WebCRM: Sendable {
-    struct Stage: Equatable, Sendable { let id: String; let name: String }
+    struct Stage: Equatable, Sendable {
+        let id: String
+        let name: String
+        /// The one stage an answered decision moves its lead to (crm.stages/1 `done: true`, patch B2).
+        var done = false
+    }
 
     /// One file to write: its path, the record, and the exact text.
     struct FileOut: Equatable, Sendable {
@@ -31,6 +36,7 @@ struct WebCRM: Sendable {
     var stages: [Stage] = WebCRM.defaultStages
     var leads: [OrderedJSON] = []
     var decisions: [OrderedJSON] = []
+    var tasks: [OrderedJSON] = []
     /// Files that are not valid JSON, by path: shown, never written over.
     var unreadable: [String] = []
 
@@ -51,11 +57,24 @@ struct WebCRM: Sendable {
         orgs = Self.readFolders(parsed, dir: "orgs", leaf: "org")
         people = Self.readFolders(parsed, dir: "people", leaf: "person")
         if let list = parsed["crm/stages.json"]?["stages"]?.array {
-            stages = list.compactMap { s in s["id"]?.string.map { Stage(id: $0, name: s["name"]?.string ?? $0) } }
+            stages = list.compactMap { s in s["id"]?.string.map { Stage(id: $0, name: s["name"]?.string ?? $0, done: s["done"] == .bool(true)) } }
         }
         leads = Self.under(parsed, "crm/leads/")
         decisions = Self.under(parsed, "crm/decisions/")
+        tasks = Self.under(parsed, "crm/tasks/")
     }
+
+    /// checkCrm's stage rule: at most one stage may be marked done.
+    var stageProblems: [String] { stages.filter(\.done).count > 1 ? ["stages: more than one stage marked done"] : [] }
+
+    /// `decisionKey`: a decision is about a task or a company; its file is crm/decisions/<that id>.json.
+    static func key(of d: OrderedJSON) -> String? {
+        if let t = d["task"], t != .null { return t.string }
+        return d["org"]?.string
+    }
+
+    /// Whether a decision is about a task (crm.task/1), which iOS shows but does not answer yet.
+    static func isTaskDecision(_ d: OrderedJSON) -> Bool { if let t = d["task"], t != .null { return true }; return false }
 
     /// `under(files, prefix)`: every JSON file under the prefix, by path order.
     static func under(_ files: [String: OrderedJSON], _ prefix: String) -> [OrderedJSON] {
@@ -88,7 +107,8 @@ struct WebCRM: Sendable {
 
     func org(_ id: String) -> OrderedJSON? { orgs.first { $0["id"]?.string == id } }
     func lead(_ org: String) -> OrderedJSON? { leads.first { $0["org"]?.string == org } }
-    func decision(for org: String) -> OrderedJSON? { decisions.first { $0["org"]?.string == org } }
+    func decision(for id: String) -> OrderedJSON? { decisions.first { Self.key(of: $0) == id } }
+    func task(_ id: String) -> OrderedJSON? { tasks.first { $0["id"]?.string == id } }
     func person(_ id: String) -> OrderedJSON? { people.first { $0["id"]?.string == id } }
 
     /// Whether the open vault says it holds only made-up data.
@@ -100,15 +120,22 @@ struct WebCRM: Sendable {
         guard let text else { return false }
         return text.range(of: pattern, options: .regularExpression) != nil
     }
-    static func isISO(_ t: String?) -> Bool { matches(t, #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"#) }
+    /// ISO times are read with or without fractional seconds, and written without them (crm.mjs ISO, isoSeconds).
+    static func isISO(_ t: String?) -> Bool { matches(t, #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$"#) }
+    static func isoSeconds(_ t: String) -> String { t.replacingOccurrences(of: #"\.\d{1,9}Z$"#, with: "Z", options: .regularExpression) }
+    /// `wIso`: the time without fractional seconds, or nil when it is not an ISO time.
+    static func writeISO(_ t: String) -> String? { isISO(t) ? isoSeconds(t) : nil }
     static func isDay(_ t: String?) -> Bool { matches(t, #"^\d{4}-\d{2}-\d{2}$"#) }
     static func isOptionID(_ t: String?) -> Bool { matches(t, #"^[a-z0-9-]{1,32}$"#) }
 
     func checkDecision(_ d: OrderedJSON) -> [String] {
-        let whereText = "decision \(d["org"]?.string ?? "?")"
+        let whereText = "decision \(Self.key(of: d).flatMap { $0.isEmpty ? nil : $0 } ?? "?")"
         guard d.isObject, d["schema"]?.string == "crm.decision/1" else { return ["\(whereText): not crm.decision/1"] }
         var e: [String] = []
-        if !orgs.contains(where: { $0["id"]?.string == d["org"]?.string }) { e.append("\(whereText): no such company") }
+        let hasOrg = d["org"].map { $0 != .null } ?? false, hasTask = Self.isTaskDecision(d)
+        if hasOrg && hasTask { e.append("\(whereText): about a company or a task, not both") }
+        else if hasTask { if !tasks.contains(where: { $0["id"]?.string == d["task"]?.string }) { e.append("\(whereText): no such task") } }
+        else if !orgs.contains(where: { $0["id"]?.string == d["org"]?.string }) { e.append("\(whereText): no such company") }
         if (d["question"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { e.append("\(whereText): no question") }
         let options = d["options"]?.array
         if let options, (2...6).contains(options.count) {
@@ -143,7 +170,7 @@ struct WebCRM: Sendable {
         guard stages.contains(where: { $0.id == stage }) else { throw Problem.refused("unknown stage \(stage)") }
         guard !owner.isEmpty else { throw Problem.refused("a lead needs an owner") }
         if !nextStepDue.isEmpty, !Self.isDay(nextStepDue) { throw Problem.refused("the due date must be yyyy-mm-dd") }
-        guard Self.isISO(at) else { throw Problem.refused("needs the time, as an ISO time") }
+        guard let at = Self.writeISO(at) else { throw Problem.refused("needs the time, as an ISO time") }
         var lead = lead(org) ?? .object([])
         lead = lead.setting("schema", .string("crm.lead/1")).setting("org", .string(org)).setting("stage", .string(stage))
             .setting("owner", .string(owner)).setting("updated_at", .string(at))
@@ -157,16 +184,19 @@ struct WebCRM: Sendable {
     /// The files an answer writes: the decision with its answer, and the board item moved to Done.
     func answerFiles(org: String, option: String, note: String = "", by: String, at: String) throws -> [FileOut] {
         guard let d = decision(for: org) else { throw Problem.refused("no decision for \(org)") }
+        if Self.isTaskDecision(d) { throw Problem.refused("a decision about a task: answer it on the web CRM for now") }
         guard let opt = (d["options"]?.array ?? []).first(where: { $0["id"]?.string == option }) else { throw Problem.refused("unknown option \(option)") }
         guard !by.isEmpty else { throw Problem.refused("an answer needs who gave it") }
-        guard Self.isISO(at) else { throw Problem.refused("needs the time, as an ISO time") }
+        guard let at = Self.writeISO(at) else { throw Problem.refused("needs the time, as an ISO time") }
         var answer: [(String, OrderedJSON)] = [("option", .string(option))]
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { answer.append(("note", .string(Self.slice(trimmed, 500)))) }
         answer.append(("by", .string(by)))
         answer.append(("at", .string(at)))
         let record = d.setting("answer", .object(answer))
-        let done = stages.contains { $0.id == "won" } ? "won" : (stages.last?.id ?? "won")
+        // The lead moves only to the stage the vault marks done; with none marked, only the decision is written (B2).
+        let record0 = record
+        guard let done = stages.first(where: \.done)?.id else { return [FileOut(path: "crm/decisions/\(org).json", record: record0)] }
         let label = opt["label"]?.string ?? option
         let then = opt["then"]?.string ?? ""
         let nextStep = Self.slice("Decided: \(label)" + (then.isEmpty ? "" : " (\(then))"), 200)
@@ -182,11 +212,16 @@ struct WebCRM: Sendable {
 
     func decisionGraph(org: String) -> Graph? {
         guard let d = decision(for: org) else { return nil }
+        let isTask = Self.isTaskDecision(d)
         let blocks = (d["blocks"]?.array ?? []).compactMap(\.string).map { id -> GraphPerson in
             if let p = person(id) { return GraphPerson(id: id, name: p["name"]?.string ?? id, type: p["type"]?.string ?? "contact") }
             return GraphPerson(id: id, name: id, type: "unknown")
         }
         let answered: Bool = { if let a = d["answer"], a != .null { return true }; return false }()
+        if isTask {
+            let t = task(org)
+            return Graph(org: org, name: t?["title"]?.string ?? org, answered: answered, owner: t?["owner"]?.string, blocks: blocks)
+        }
         return Graph(org: org, name: self.org(org)?["name"]?.string ?? org, answered: answered,
                      owner: lead(org)?["owner"]?.string, blocks: blocks)
     }

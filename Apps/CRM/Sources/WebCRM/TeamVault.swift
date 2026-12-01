@@ -145,6 +145,7 @@ final class TeamVault {
     /// Returns the commit id (or "made-up" when nothing was written).
     @discardableResult
     func answer(org: String, option: String, note: String, by: String, at: Date = Date()) async throws -> String {
+        if let problem = crm.stageProblems.first { throw WebCRM.Problem.refused(problem) }
         let out = try crm.answerFiles(org: org, option: option, note: note, by: by, at: WebCRM.isoNow(at))
         if madeUp {
             for f in out { memoryFiles[f.path] = f.data }

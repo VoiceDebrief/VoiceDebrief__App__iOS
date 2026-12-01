@@ -23,6 +23,16 @@ struct WebCRMTests {
         return files.mapValues { Data($0.utf8) }
     }
 
+    /// The stages with "won" marked done and named Done, as crm.test.mjs does and as m330f3fd has them (patch B2).
+    static let stagesDone = #"{"schema":"crm.stages/1","stages":[{"id":"new","name":"New"},{"id":"contacted","name":"Contacted"},{"id":"talking","name":"Talking"},{"id":"proposal","name":"Proposal"},{"id":"won","name":"Done","done":true},{"id":"parked","name":"Parked"}]}"#
+
+    /// The made-up decision in a vault whose Done stage is marked.
+    static var madeUpDone: [String: Data] {
+        var f = MadeUpDecision.data
+        f["crm/stages.json"] = Data(stagesDone.utf8)
+        return f
+    }
+
     @Test func theWebCRMsOwnDecisionTest() throws {
         var files = Self.testFiles
         var v = WebCRM(files: files)
@@ -30,6 +40,13 @@ struct WebCRMTests {
         #expect(v.checkDecision(d) == [])
         #expect(d["question"]?.string == "Rotate the key?")
         #expect(v.decisionGraph(org: "org-dec00001")?.blocks.map(\.name) == ["agent.one"])
+
+        // With no stage marked done, the answer is recorded and the lead stays.
+        let kept = try v.answerFiles(org: "org-dec00001", option: "yes", by: "Owner A", at: Self.at)
+        #expect(kept.map(\.path) == ["crm/decisions/org-dec00001.json"])
+        // A vault whose Done stage is marked moves the item there.
+        files["crm/stages.json"] = Data(Self.stagesDone.utf8)
+        v = WebCRM(files: files)
 
         let out = try v.answerFiles(org: "org-dec00001", option: "yes", note: "go", by: "Owner A", at: Self.at)
         #expect(out.map(\.path) == ["crm/decisions/org-dec00001.json", "crm/leads/org-dec00001.json"])
@@ -76,7 +93,7 @@ struct WebCRMTests {
     }
 
     @Test func answeringKeepsTheFileAsTheWebCRMWritesIt() throws {
-        let v = WebCRM(files: MadeUpDecision.data)
+        let v = WebCRM(files: Self.madeUpDone)
         let original = try #require(MadeUpDecision.files["crm/decisions/o03.json"])
         // Read and written back unchanged, byte for byte (the file came from JSON.stringify(d, null, 2)).
         #expect(try OrderedJSON.parse(original).stringified() == original.trimmingCharacters(in: .newlines))
@@ -84,6 +101,7 @@ struct WebCRMTests {
         let out = try v.answerFiles(org: "o03", option: "yes", note: "go", by: "Owner A", at: Self.at)
         let answered = out[0].text
         // Recorded by cl-1.conductor.crm from crm.mjs answerFiles on twin.json, 1 December 2026: 1074 and 236 characters.
+        // (Then the demo's won stage moved the lead; since patch B2 that needs "done": true, as here and in m330f3fd.)
         #expect(answered.utf16.count == 1074)
         #expect(out[1].text.utf16.count == 236)
         #expect(answered.hasPrefix(String(original.dropLast(original.hasSuffix("\n}") ? 2 : 1))))
@@ -112,8 +130,46 @@ struct WebCRMTests {
         """)
     }
 
-    @Test func anAnswerWithNoNoteHasNoNote() throws {
+    @Test func theDemoAsItIsWritesOnlyTheDecision() throws {
+        // twin.json's stages mark none done, so answering there leaves the lead alone (patch B2).
         let v = WebCRM(files: MadeUpDecision.data)
+        let out = try v.answerFiles(org: "o03", option: "yes", note: "go", by: "Owner A", at: Self.at)
+        #expect(out.map(\.path) == ["crm/decisions/o03.json"])
+        #expect(out[0].text.utf16.count == 1074)
+    }
+
+    @Test func twoDoneStagesAreAProblem() {
+        var f = MadeUpDecision.data
+        f["crm/stages.json"] = Data(#"{"stages":[{"id":"won","name":"Won","done":true},{"id":"parked","name":"Parked","done":true}]}"#.utf8)
+        #expect(WebCRM(files: f).stageProblems == ["stages: more than one stage marked done"])
+        #expect(WebCRM(files: Self.madeUpDone).stageProblems == [])
+    }
+
+    @Test func aTaskDecisionIsShownButNotAnsweredHere() throws {
+        var f = Self.madeUpDone
+        f["crm/tasks/org-task0006.json"] = Data(#"{"schema":"crm.task/1","id":"org-task0006","title":"Line the iOS app up","stage":"working","owner":"Owner A"}"#.utf8)
+        f["crm/decisions/org-task0006.json"] = Data(#"{"schema":"crm.decision/1","task":"org-task0006","question":"Ship it?","options":[{"id":"yes","label":"Yes"},{"id":"no","label":"No"}]}"#.utf8)
+        let v = WebCRM(files: f)
+        let d = try #require(v.decision(for: "org-task0006"))
+        #expect(WebCRM.isTaskDecision(d))
+        #expect(v.checkDecision(d) == [])
+        #expect(v.decisionGraph(org: "org-task0006")?.name == "Line the iOS app up")
+        #expect(throws: WebCRM.Problem.refused("a decision about a task: answer it on the web CRM for now")) {
+            try v.answerFiles(org: "org-task0006", option: "yes", by: "A", at: Self.at)
+        }
+        let both = try OrderedJSON.parse(#"{"schema":"crm.decision/1","org":"o03","task":"org-task0006","question":"Q","options":[{"id":"a","label":"A"},{"id":"b","label":"B"}]}"#)
+        #expect(v.checkDecision(both).contains("decision org-task0006: about a company or a task, not both"))
+    }
+
+    @Test func fractionalTimesAreWrittenToTheSecond() throws {
+        let v = WebCRM(files: Self.madeUpDone)
+        let out = try v.answerFiles(org: "o03", option: "no", by: "A", at: "2026-12-01T13:05:00.123Z")
+        #expect(out[0].record["answer"]?["at"]?.string == "2026-12-01T13:05:00Z")
+        #expect(out[1].record["updated_at"]?.string == "2026-12-01T13:05:00Z")
+    }
+
+    @Test func anAnswerWithNoNoteHasNoNote() throws {
+        let v = WebCRM(files: Self.madeUpDone)
         let out = try v.answerFiles(org: "o03", option: "later", note: "   ", by: "Dinis Cruz", at: "2026-12-01T13:05:00Z")
         #expect(out[0].record["answer"] == .object([("option", .string("later")), ("by", .string("Dinis Cruz")), ("at", .string("2026-12-01T13:05:00Z"))]))
         #expect(out[1].record["next_step"]?.string == "Decided: Ask again in January (the lead waits)")
@@ -171,7 +227,7 @@ struct TeamVaultTests {
         let created = try await VaultCreate.create(signer: signer, accessToken: nil, writer: transport)
         let seed = SGitVault(address: VaultAddress(vaultId: created.key.vaultId), readKey: created.key.readKey,
                              cache: try temporary("seed"), log: VaultTrafficLog(), transport: transport)
-        _ = try await seed.commit(MadeUpDecision.data.mapValues { Optional($0) }, message: "Made-up decision", branch: "current",
+        _ = try await seed.commit(WebCRMTests.madeUpDone.mapValues { Optional($0) }, message: "Made-up decision", branch: "current",
                                   signer: signer, writeKey: try #require(created.key.writeKey), accessToken: nil, writer: transport)
 
         let store = MemoryStore()
@@ -179,7 +235,7 @@ struct TeamVaultTests {
         try await team.open(keyText: created.keyText)
         #expect(team.vaultID == created.key.vaultId)
         #expect(team.canWrite)
-        #expect(team.decisions.map(\.orgID) == ["o03"])
+        #expect(team.decisions.map(\.decisionKey) == ["o03"])
 
         let commit = try await team.answer(org: "o03", option: "no", note: "", by: "Owner A",
                                            at: ISO8601DateFormatter().date(from: "2026-12-01T13:00:00Z")!)
