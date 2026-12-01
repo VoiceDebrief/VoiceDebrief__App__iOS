@@ -28,6 +28,20 @@ struct CRMAskView: View {
             ForEach(Array(records.enumerated().reversed()), id: \.offset) { _, r in
                 Section(r.question) {
                     if let problem = r.problem { Text(problem).foregroundStyle(.red) } else { Text(r.answer).textSelection(.enabled) }
+                    if !r.calls.isEmpty {
+                        let replayed = CRMAskToolbox(crm: team.crm).replay(r)
+                        let changed = replayed.filter { !$0.same }.count
+                        DisclosureGroup(changed == 0 ? "Replay: the CRM still says the same" : "Replay: \(changed) of \(replayed.count) call\(replayed.count == 1 ? "" : "s") would now say something else") {
+                            ForEach(replayed) { x in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Label("\(x.call.name)(\(x.call.arguments))", systemImage: x.same ? "equal.circle" : "arrow.triangle.2.circlepath")
+                                        .font(.caption.monospaced().bold()).foregroundStyle(x.same ? Color.secondary : .orange)
+                                    if !x.same { Text(x.result).font(.caption2.monospaced()).foregroundStyle(.secondary) }
+                                }
+                            }
+                        }
+                        .font(.footnote)
+                    }
                     DisclosureGroup("\(r.calls.count) tool call\(r.calls.count == 1 ? "" : "s"), \(r.seconds.formatted(.number.precision(.fractionLength(1)))) s") {
                         ForEach(r.calls) { c in
                             VStack(alignment: .leading, spacing: 2) {

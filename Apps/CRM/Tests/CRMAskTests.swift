@@ -139,3 +139,20 @@ struct AgentToolsFixtureTests {
         }
     }
 }
+
+extension CRMAskTests {
+    @Test func aRecordReplaysAgainstTheCRMAsItIsNow() throws {
+        let calls = [CRMAskCall(id: 1, name: "decisions", arguments: "true", result: box.decisions(openOnly: true).text, ok: true),
+                     CRMAskCall(id: 2, name: "due", arguments: "2", result: box.due(days: 2).text, ok: true),
+                     CRMAskCall(id: 3, name: "moon", arguments: "", result: "?", ok: true)]
+        let record = CRMAskRecord(question: "What waits?", answer: "", calls: calls)
+        #expect(box.replay(record).map(\.same) == [true, true, false])
+
+        var files = WebCRMTests.madeUpDone
+        for f in try WebCRM(files: files).answerFiles(org: "o03", option: "no", by: "Owner A", at: "2026-12-01T10:00:00Z") { files[f.path] = f.data }
+        let later = CRMAskToolbox(crm: WebCRM(files: files), now: Self.now).replay(record)
+        #expect(later.map(\.same) == [false, false, false])
+        #expect(later[0].result == "No decision waits for an answer.")
+        #expect(later[2].result == "There is no tool called moon.")
+    }
+}

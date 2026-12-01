@@ -224,6 +224,39 @@ struct CRMAskToolbox: Sendable {
     }
 }
 
+extension CRMAskToolbox {
+    /// Runs one tool by its name and its recorded argument text, as the model called it. Unknown names fail plainly.
+    func run(_ name: String, _ arguments: String) -> Result {
+        switch name {
+        case "crm_summary": return summary()
+        case "board": return board(stage: arguments)
+        case "company": return company(arguments)
+        case "decisions": return decisions(openOnly: arguments == "true")
+        case "decision": return decision(arguments)
+        case "find_person": return findPerson(arguments)
+        case "due": return due(days: Int(arguments) ?? 0)
+        default: return Result(text: "There is no tool called \(name).", ok: false)
+        }
+    }
+
+    /// Replays a question's recorded tool calls against the CRM as it is now (Dinis Cruz, 1 December 2026: agents must
+    /// be visible, understandable and replayable). For each call: whether the tool says the same thing today.
+    func replay(_ record: CRMAskRecord) -> [CRMAskReplay] {
+        record.calls.map { c in
+            let now = run(c.name, c.arguments)
+            return CRMAskReplay(call: c, result: now.text, same: now.text == c.result)
+        }
+    }
+}
+
+/// One recorded call, run again.
+struct CRMAskReplay: Equatable, Sendable, Identifiable {
+    let call: CRMAskCall
+    let result: String
+    let same: Bool
+    var id: Int { call.id }
+}
+
 /// One call the model made, as the screen shows it.
 struct CRMAskCall: Equatable, Sendable, Identifiable {
     let id: Int
