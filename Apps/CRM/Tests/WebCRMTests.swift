@@ -83,6 +83,9 @@ struct WebCRMTests {
 
         let out = try v.answerFiles(org: "o03", option: "yes", note: "go", by: "Owner A", at: Self.at)
         let answered = out[0].text
+        // Recorded by cl-1.conductor.crm from crm.mjs answerFiles on twin.json, 1 December 2026: 1074 and 236 characters.
+        #expect(answered.utf16.count == 1074)
+        #expect(out[1].text.utf16.count == 236)
         #expect(answered.hasPrefix(String(original.dropLast(original.hasSuffix("\n}") ? 2 : 1))))
         #expect(answered.hasSuffix("""
           "due": "2026-11-25",
