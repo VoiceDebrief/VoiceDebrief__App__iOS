@@ -29,7 +29,7 @@ struct CRMAskTests {
         let later = CRMAskToolbox(crm: WebCRM(files: WebCRMTests.madeUpDone), now: ISO8601DateFormatter().date(from: "2026-12-05T09:00:00Z")!)
         #expect(later.summary().text.contains("1 next step is overdue."))
         #expect(later.board(stage: "").text.hasSuffix("due 2026-12-03 (overdue)"))
-        #expect(box.due(days: 1).text == "Nothing is due in the next 1 days.")
+        #expect(box.due(days: 1).text == "Nothing is due in the next 1 day.")
         #expect(box.due(days: 2).text.hasPrefix("Example Security (demo)"))
     }
 
@@ -56,6 +56,7 @@ struct CRMAskTests {
     @Test func aPersonByName() {
         #expect(box.findPerson("inês").text == "Inês Costa, CISO at Example Security (demo); met at Web Summit 2026")
         #expect(box.findPerson("zoe").text == "Nobody called zoe.")
+        #expect(box.findPerson("ines").text == box.findPerson("inês").text)
     }
 
     @Test func answeredDecisionsAreNotWaiting() throws {
@@ -65,6 +66,36 @@ struct CRMAskTests {
         #expect(b.summary().text.contains("No decision waits for an answer."))
         #expect(b.decisions(openOnly: true).text == "No decision waits for an answer.")
         #expect(b.decisions(openOnly: false).text.hasSuffix("answered No by Owner A"))
+    }
+
+    @Test func anAnsweredDecisionSaysWhenAndWhy() throws {
+        var files = WebCRMTests.madeUpDone
+        for f in try WebCRM(files: files).answerFiles(org: "o03", option: "later", note: "after the holidays", by: "Owner A", at: "2026-12-01T10:00:00Z") { files[f.path] = f.data }
+        let b = CRMAskToolbox(crm: WebCRM(files: files), now: Self.now)
+        #expect(b.decision("o03").text.hasSuffix("Answered Ask again in January by Owner A on 2026-12-01: after the holidays."))
+    }
+
+    @Test func secretsAreHidden() {
+        let pem = String(repeating: "-", count: 5)
+        #expect(CRMAskToolbox.unsecret("key \(pem)BEGIN PRIVATE KEY\(pem)\nabc\n\(pem)END PRIVATE KEY\(pem) end") == "key [hidden] end")
+        #expect(CRMAskToolbox.unsecret("vault sgit_private_vault_" + "abcdefgh12:xyz here") == "vault [hidden] here")
+        #expect(CRMAskToolbox.unsecret("token gh" + "p_" + String(repeating: "a", count: 36)) == "token [hidden]")
+        #expect(CRMAskToolbox.unsecret("nothing secret, Inês") == "nothing secret, Inês")
+    }
+
+    @Test func longListsAreCappedAtFortyRows() {
+        var files: [String: Data] = ["crm/stages.json": Data(WebCRMTests.stagesDone.utf8)]
+        for i in 1...45 {
+            let id = String(format: "c%02d", i)
+            files["orgs/\(id).json"] = Data(#"{"schema":"crm.org/1","id":"\#(id)","name":"Company \#(id) (made up)"}"#.utf8)
+            files["crm/leads/\(id).json"] = Data(#"{"schema":"crm.lead/1","org":"\#(id)","stage":"new","owner":"Owner A"}"#.utf8)
+        }
+        let text = CRMAskToolbox(crm: WebCRM(files: files), now: Self.now).board(stage: "").text
+        let rows = text.split(separator: "\n")
+        #expect(rows.count == 41)
+        #expect(rows.last == "and 5 more.")
+        #expect(text.utf16.count <= CRMAskToolbox.maxCharacters)
+        #expect(CRMAskToolbox(crm: WebCRM(files: [:]), now: Self.now).board(stage: "").text == "No company is on the board.")
     }
 
     @Test func theGreetingNamesThePerson() {

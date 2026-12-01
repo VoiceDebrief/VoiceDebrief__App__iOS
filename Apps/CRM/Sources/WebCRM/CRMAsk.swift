@@ -36,9 +36,15 @@ struct CRMAskToolbox: Sendable {
 
     func isOpen(_ d: OrderedJSON) -> Bool { !(d["answer"].map { $0 != .null } ?? false) }
 
+    /// A stage is done when it is marked done: true, or its id is won (as the browser's tools count it).
+    func isDone(_ lead: OrderedJSON) -> Bool {
+        let id = lead["stage"]?.string
+        return id == "won" || (crm.stages.first { $0.id == id }?.done ?? false)
+    }
+
     func isOverdue(_ lead: OrderedJSON) -> Bool {
         guard let due = lead["next_step_due"]?.string, WebCRM.isDay(due) else { return false }
-        return due < today && !(crm.stages.first { $0.id == lead["stage"]?.string }?.done ?? false)
+        return due < today && !isDone(lead)
     }
 
     private func leadLine(_ l: OrderedJSON) -> String {
@@ -49,18 +55,58 @@ struct CRMAskToolbox: Sendable {
         return parts.joined(separator: "; ")
     }
 
-    private func capped(_ lines: [String], empty: String) -> Result {
-        guard !lines.isEmpty else { return Result(text: empty, ok: true) }
+    static let maxCharacters = 4000
+
+    /// At most 40 rows, then "and N more."; the whole text at most 4,000 characters (UTF-16, as JavaScript counts),
+    /// cut at a whole row. Every row has secret-shaped text hidden first.
+    private func capped(_ rows: [String], empty: String) -> Result {
+        guard !rows.isEmpty else { return Result(text: empty, ok: true) }
+        let lines = rows.map(Self.unsecret)
         var shown = Array(lines.prefix(Self.most))
-        if lines.count > Self.most { shown.append("and \(lines.count - Self.most) more") }
-        return Result(text: shown.joined(separator: "\n"), ok: true)
+        func text(_ s: [String]) -> String {
+            let more = lines.count - s.count
+            return (s + (more > 0 ? ["and \(more) more."] : [])).joined(separator: "\n")
+        }
+        while shown.count > 1 && text(shown).utf16.count > Self.maxCharacters { shown.removeLast() }
+        return Result(text: text(shown), ok: true)
+    }
+
+    private func done(_ lines: [String], separator: String = "\n", ok: Bool = true) -> Result {
+        Result(text: Self.unsecret(lines.joined(separator: separator)), ok: ok)
+    }
+
+    // MARK: Never show a secret (crm/llm/llm.mjs unsecret, copied; built from parts so this file does not match itself)
+
+    static let secretPattern: NSRegularExpression = {
+        let dash5 = String(repeating: "-", count: 5)
+        let parts = [
+            "\(dash5)BEGIN [A-Z0-9 ]*PRIVATE KEY\(dash5)[\\s\\S]*?\(dash5)END [A-Z0-9 ]*PRIVATE KEY\(dash5)",
+            #"\b[km]1\.[A-Za-z0-9_.-]{60,}"#,
+            #"\bs"# + #"k-(?:ant-|or-v1-)?[A-Za-z0-9_-]{20,}"#,
+            #"\bsgit_(?:private_vault|private_read|vk1|rk1)_[A-Za-z0-9:]{8,}"#,
+            #"\bgh[pousr]_[A-Za-z0-9]{36,}"#, #"\bgithub_pat_[A-Za-z0-9_]{22,}"#,
+            #"\bya29\.[A-Za-z0-9_-]{20,}"#, #"\bAI"# + #"za[0-9A-Za-z_-]{35}\b"#,
+            #"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"#,
+            #"\b(?:AK"# + #"IA|ASIA)[0-9A-Z]{16}\b"#, #"\bxox[abprs]-[A-Za-z0-9-]{10,}"#,
+        ]
+        return try! NSRegularExpression(pattern: parts.joined(separator: "|"))
+    }()
+
+    static func unsecret(_ text: String) -> String {
+        let range = NSRange(text.startIndex..., in: text)
+        return secretPattern.stringByReplacingMatches(in: text, range: range, withTemplate: "[hidden]")
+    }
+
+    /// Accent- and case-insensitive containment ("ines" finds Inês).
+    static func folds(_ text: String, _ wanted: String) -> Bool {
+        text.range(of: wanted, options: [.caseInsensitive, .diacriticInsensitive]) != nil
     }
 
     // MARK: The tools
 
     func summary() -> Result {
-        let name = crm.manifest?["name"]?.string ?? "This CRM vault"
-        var lines = [crm.synthetic ? "\(name) holds made-up data only." : "\(name)."]
+        let name = crm.manifest?["name"]?.string
+        var lines = [crm.synthetic ? "\(name ?? "This CRM vault") holds made-up data only." : (name.map { "\($0)." } ?? "This is a CRM vault.")]
         if let about = crm.manifest?["about"]?.string { lines.append(about) }
         lines.append("\(crm.orgs.count) compan\(crm.orgs.count == 1 ? "y" : "ies") and \(crm.people.count) \(crm.people.count == 1 ? "person" : "people").")
         let byStage = crm.stages.compactMap { s -> String? in
@@ -73,7 +119,7 @@ struct CRMAskToolbox: Sendable {
         let overdue = crm.leads.filter(isOverdue)
         if !overdue.isEmpty { lines.append("\(overdue.count) next step\(overdue.count == 1 ? " is" : "s are") overdue.") }
         lines.append("Today is \(today).")
-        return Result(text: lines.joined(separator: " "), ok: true)
+        return done(lines, separator: " ")
     }
 
     func board(stage: String) -> Result {
@@ -88,7 +134,7 @@ struct CRMAskToolbox: Sendable {
         if rows.isEmpty && !wanted.isEmpty && !crm.stages.contains(where: { $0.id == wanted || $0.name.lowercased() == wanted }) {
             return Result(text: "There is no stage called \(stage). The stages are: \(crm.stages.map(\.name).joined(separator: ", ")).", ok: false)
         }
-        return capped(rows.map(leadLine), empty: "No company is at that stage.")
+        return capped(rows.map(leadLine), empty: crm.leads.isEmpty ? "No company is on the board." : "No company is at that stage.")
     }
 
     func company(_ text: String) -> Result {
@@ -110,7 +156,7 @@ struct CRMAskToolbox: Sendable {
         if let d = crm.decision(for: id) {
             lines.append("decision: \(d["question"]?.string ?? "") (\(isOpen(d) ? "waiting for an answer" : "answered: \(d.answerLabel ?? "")"))")
         }
-        return Result(text: lines.joined(separator: "\n"), ok: true)
+        return done(lines)
     }
 
     func decisions(openOnly: Bool) -> Result {
@@ -124,7 +170,7 @@ struct CRMAskToolbox: Sendable {
             if let due = d["due"]?.string { line += "; due \(due)" }
             if !isOpen(d) { line += "; answered \(d.answerLabel ?? "") by \(d["answer"]?["by"]?.string ?? "?")" }
             return line
-        }, empty: openOnly ? "No decision waits for an answer." : "This vault has no decisions.")
+        }, empty: openOnly ? "No decision waits for an answer." : "There are no decisions.")
     }
 
     func decision(_ id: String) -> Result {
@@ -142,16 +188,23 @@ struct CRMAskToolbox: Sendable {
             lines.append("waiting on it: \(blocks.map(\.name).joined(separator: ", "))")
         }
         if let by = d["asked_by"]?.string { lines.append("asked by \(by)") }
-        lines.append(isOpen(d) ? "Not answered yet." : "Answered: \(d.answerLabel ?? "") by \(d["answer"]?["by"]?.string ?? "?").")
-        return Result(text: lines.joined(separator: "\n"), ok: true)
+        if isOpen(d) {
+            lines.append("Not answered yet.")
+        } else {
+            let a = d["answer"]
+            let day = String((a?["at"]?.string ?? "").prefix(10))
+            let note = a?["note"]?.string.flatMap { $0.isEmpty ? nil : $0 }
+            lines.append("Answered \(d.answerLabel ?? "") by \(a?["by"]?.string ?? "?") on \(day)" + (note.map { ": \($0)." } ?? "."))
+        }
+        return done(lines)
     }
 
     func findPerson(_ text: String) -> Result {
         let wanted = text.trimmingCharacters(in: .whitespaces).lowercased()
         guard !wanted.isEmpty else { return Result(text: "Name a person.", ok: false) }
-        let found = crm.people.filter { ($0["name"]?.string ?? "").lowercased().contains(wanted) }
+        let found = crm.people.filter { Self.folds($0["name"]?.string ?? "", wanted) }
         return capped(found.map { p in
-            "\(p["name"]?.string ?? "?")" + (p["role"]?.string.map { ", \($0)" } ?? "") + " at \(orgName(p["org"]?.string))"
+            "\(p["name"]?.string ?? "?")" + (p["role"]?.string.map { ", \($0)" } ?? "") + (p["org"]?.string.map { " at \(orgName($0))" } ?? "")
                 + (p["type"]?.string.map { " (\($0))" } ?? "") + (p["met"]?.string.map { "; met at \($0)" } ?? "")
         }, empty: "Nobody called \(text).")
     }
@@ -160,9 +213,12 @@ struct CRMAskToolbox: Sendable {
         let horizon = String(WebCRM.isoNow(now.addingTimeInterval(Double(max(0, min(days, 60))) * 86_400)).prefix(10))
         let rows = crm.leads.filter { l in
             guard let due = l["next_step_due"]?.string, WebCRM.isDay(due) else { return false }
-            return due <= horizon && !(crm.stages.first { $0.id == l["stage"]?.string }?.done ?? false)
-        }.sorted { ($0["next_step_due"]?.string ?? "") < ($1["next_step_due"]?.string ?? "") }
-        return capped(rows.map(leadLine), empty: "Nothing is due in the next \(days) days.")
+            return due <= horizon && !isDone(l)
+        }.sorted {
+            let a = $0["next_step_due"]?.string ?? "", b = $1["next_step_due"]?.string ?? ""
+            return a != b ? a < b : orgName($0["org"]?.string) < orgName($1["org"]?.string)
+        }
+        return capped(rows.map(leadLine), empty: "Nothing is due in the next \(days) day\(days == 1 ? "" : "s").")
     }
 }
 
