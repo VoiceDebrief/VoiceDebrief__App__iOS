@@ -107,7 +107,9 @@ struct CRMAskToolbox: Sendable {
     func summary() -> Result {
         let name = crm.manifest?["name"]?.string
         var lines = [crm.synthetic ? "\(name ?? "This CRM vault") holds made-up data only." : (name.map { "\($0)." } ?? "This is a CRM vault.")]
-        if let about = crm.manifest?["about"]?.string { lines.append(about) }
+        if let about = crm.manifest?["about"]?.string?.trimmingCharacters(in: .whitespaces), !about.isEmpty {
+            lines.append(".!?".contains(about.last!) ? about : about + ".")
+        }
         lines.append("\(crm.orgs.count) compan\(crm.orgs.count == 1 ? "y" : "ies") and \(crm.people.count) \(crm.people.count == 1 ? "person" : "people").")
         let byStage = crm.stages.compactMap { s -> String? in
             let n = crm.leads.filter { $0["stage"]?.string == s.id }.count

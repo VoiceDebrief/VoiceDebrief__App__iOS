@@ -103,3 +103,38 @@ struct CRMAskTests {
         #expect(CRMAsk.greeting(name: " ").hasPrefix("Greet the person"))
     }
 }
+
+/// The shared fixture with the browser's Ask panel (cl-1.crm.llm): the same 25 calls on the same made-up vaults
+/// must give the same text, word for word, in both.
+struct AgentToolsFixtureTests {
+    static func vault(_ text: String) throws -> WebCRM {
+        let json = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        let files = try #require(json["files"] as? [String: String])
+        return WebCRM(files: files.mapValues { Data($0.utf8) })
+    }
+
+    @Test func everyCallGivesTheBrowsersText() throws {
+        let expected = try #require(try JSONSerialization.jsonObject(with: Data(AgentToolsFixture.expected.utf8)) as? [String: Any])
+        let now = try #require(ISO8601DateFormatter().date(from: try #require(expected["now"] as? String)))
+        let vaults = ["vault-o03.json": try Self.vault(AgentToolsFixture.vaultO03), "vault-many.json": try Self.vault(AgentToolsFixture.vaultMany)]
+        let calls = try #require(expected["calls"] as? [[String: Any]])
+        #expect(calls.count == 25)
+        for call in calls {
+            let box = CRMAskToolbox(crm: try #require(vaults[call["vault"] as? String ?? ""]), now: now)
+            let args = call["args"] as? [String: Any] ?? [:]
+            let tool = call["tool"] as? String ?? ""
+            let text: String
+            switch tool {
+            case "crm_summary": text = box.summary().text
+            case "board": text = box.board(stage: args["stage"] as? String ?? "").text
+            case "company": text = box.company(args["name_or_id"] as? String ?? "").text
+            case "decisions": text = box.decisions(openOnly: args["open_only"] as? Bool ?? false).text
+            case "decision": text = box.decision(args["id"] as? String ?? "").text
+            case "find_person": text = box.findPerson(args["name"] as? String ?? "").text
+            case "due": text = box.due(days: args["days"] as? Int ?? 0).text
+            default: Issue.record("unknown tool \(tool)"); continue
+            }
+            #expect(text == call["text"] as? String, "\(call["vault"] ?? "") \(tool) \(args)")
+        }
+    }
+}
