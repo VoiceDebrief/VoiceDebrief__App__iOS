@@ -35,7 +35,7 @@ struct DecisionsView: View {
     private var setup: some View {
         Form {
             Section {
-                Text("Open the CRM vault whose decisions you answer. Its key comes from the person who holds it, as a QR code or copied text.")
+                Text("Open the CRM vault whose decisions you answer. Its key comes from the person who holds it, as a QR picture you scan.")
                 TextField("Vault key", text: $keyText, axis: .vertical)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().font(.footnote.monospaced())
                 HStack {
