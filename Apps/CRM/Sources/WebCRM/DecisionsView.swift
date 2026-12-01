@@ -308,7 +308,6 @@ extension OrderedJSON {
 struct DeviceKeyView: View {
     let team: TeamVault
     @AppStorage("crm.myName") private var myName = ""
-    @State private var copied = false
 
     private var label: String {
         let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
@@ -325,9 +324,8 @@ struct DeviceKeyView: View {
                             .frame(maxWidth: 280).frame(maxWidth: .infinity)
                     }
                     Text(fp).font(.body.monospaced()).textSelection(.enabled)
-                    Button(copied ? "Copied" : "Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = fp; copied = true }
                 } footer: {
-                    Text("The QR holds this device's public signing key and its fingerprint, labelled \(label): safe to show. The private key never leaves this device's Keychain.")
+                    Text("The QR holds this device's public signing key and its fingerprint, labelled \(label): safe to show. Hand it over only as this QR picture (Dinis Cruz, 1 December 2026); the fingerprint is here to check by eye. The private key never leaves this device's Keychain.")
                 }
             } else {
                 Text("This device has no signing key yet.").foregroundStyle(.secondary)
