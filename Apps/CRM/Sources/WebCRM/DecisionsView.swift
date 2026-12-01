@@ -78,13 +78,26 @@ struct DecisionsView: View {
                 if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.footnote) }
                 ForEach(team.crm.stageProblems, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red) }
             }
+            let layout = CRMLayout.make(crm: team.crm, fingerprint: team.deviceFingerprint)
+            Section {
+                ForEach(layout.main) { section in sectionRow(section) }
+                if !layout.more.isEmpty {
+                    DisclosureGroup("More") { ForEach(layout.more) { section in sectionRow(section) } }
+                }
+            } header: {
+                Text(layout.person == nil ? "Sections" : "Your sections")
+            } footer: {
+                Text(layout.fromFile ? "As your own layout in this vault sets them." : "The \(layout.profile) layout, until you have a layout file of your own.")
+            }
             Section {
                 NavigationLink { DeviceKeyView(team: team) } label: { Label("This device's key", systemImage: "iphone.gen3") }
             } footer: {
-                Text("To have this device recognised as you, add its key to your own record from a browser already in the vault.")
+                Text(layout.person == nil ? "This device is not on your record yet. Show its key's QR to a browser already in the vault, and add it to your own record." : "This device is on your record.")
             }
-            Section {
-                NavigationLink { CRMAskView(team: team) } label: { Label("Ask the CRM (Apple Intelligence, on this device)", systemImage: "sparkles") }
+            if layout.feature("ask") {
+                Section {
+                    NavigationLink { CRMAskView(team: team) } label: { Label("Ask the CRM (Apple Intelligence, on this device)", systemImage: "sparkles") }
+                }
             }
             if team.decisions.isEmpty {
                 Text("No decisions in this vault.").foregroundStyle(.secondary)
@@ -235,6 +248,18 @@ struct DecisionDetail: View {
                 }
                 .disabled(saving || myName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+        }
+    }
+}
+
+/// One section: Decisions is this screen; the others open the web CRM at that section.
+@ViewBuilder
+private func sectionRow(_ section: CRMLayout.Section) -> some View {
+    if section.native {
+        Label(section.title, systemImage: "hand.raised.square").foregroundStyle(.primary)
+    } else {
+        Link(destination: section.webURL) {
+            Label("On the web: \(section.title)", systemImage: "safari")
         }
     }
 }

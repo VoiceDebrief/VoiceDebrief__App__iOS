@@ -37,12 +37,14 @@ struct WebCRM: Sendable {
     var leads: [OrderedJSON] = []
     var decisions: [OrderedJSON] = []
     var tasks: [OrderedJSON] = []
+    /// ux/<person-id>.json, crm.ux/1: what each person sees.
+    var uxFiles: [OrderedJSON] = []
     /// Files that are not valid JSON, by path: shown, never written over.
     var unreadable: [String] = []
 
     /// The prefixes the decision screen reads; the rest of a vault (mail, drafts, files) is left on the server.
     static func wanted(_ path: String) -> Bool {
-        path == "manifest.json" || (path.hasSuffix(".json") && (path.hasPrefix("crm/") || path.hasPrefix("orgs/") || path.hasPrefix("people/")))
+        path == "manifest.json" || (path.hasSuffix(".json") && (path.hasPrefix("crm/") || path.hasPrefix("orgs/") || path.hasPrefix("people/") || path.hasPrefix("ux/")))
     }
 
     // MARK: readVault
@@ -62,6 +64,7 @@ struct WebCRM: Sendable {
         leads = Self.under(parsed, "crm/leads/")
         decisions = Self.under(parsed, "crm/decisions/")
         tasks = Self.under(parsed, "crm/tasks/")
+        uxFiles = Self.under(parsed, "ux/")
     }
 
     /// checkCrm's stage rule: at most one stage may be marked done.
