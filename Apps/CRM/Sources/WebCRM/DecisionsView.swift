@@ -307,20 +307,27 @@ extension OrderedJSON {
 /// (people/<id>.json keys[], kind "ios") from a browser already in the vault. Nothing is written from here.
 struct DeviceKeyView: View {
     let team: TeamVault
+    @AppStorage("crm.myName") private var myName = ""
     @State private var copied = false
+
+    private var label: String {
+        let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        let name = myName.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? "SGit CRM on an \(device)" : "\(name)'s \(device)"
+    }
 
     var body: some View {
         List {
             if let fp = team.deviceFingerprint {
                 Section {
-                    if let image = PeopleQR.image(fp) {
+                    if let text = team.deviceQRText(label: label), let image = PeopleQR.image(text) {
                         Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
                             .frame(maxWidth: 280).frame(maxWidth: .infinity)
                     }
                     Text(fp).font(.body.monospaced()).textSelection(.enabled)
                     Button(copied ? "Copied" : "Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = fp; copied = true }
                 } footer: {
-                    Text("Its public signing fingerprint: safe to show. The private key never leaves this device's Keychain.")
+                    Text("The QR holds this device's public signing key and its fingerprint, labelled \(label): safe to show. The private key never leaves this device's Keychain.")
                 }
             } else {
                 Text("This device has no signing key yet.").foregroundStyle(.secondary)

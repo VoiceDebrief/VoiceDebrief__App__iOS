@@ -301,3 +301,16 @@ struct DeviceFingerprintTests {
         #expect(team.deviceFingerprint == fp)
     }
 }
+
+extension DeviceFingerprintTests {
+    @Test func theQRCarriesThePublicKeyInTheAgreedShape() throws {
+        let pem = """
+        -----BEGIN PUBLIC KEY-----
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzPpmglosXMiGdBL6ZP8VJ5gxp9OT
+        VGUYYcLb+Ab1qke833fIvlM3elVmYjQWQHMn09I5qXkozJDybSuMCCt6RA==
+        -----END PUBLIC KEY-----
+        """
+        let text = try #require(TeamVault.deviceQRText(pem: pem, label: "Owner A's iPad"))
+        #expect(text == #"{"v":1,"kind":"crm/device-key/v1","fp":"sha256:31457c5ac145651e","label":"Owner A's iPad","sign":"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzPpmglosXMiGdBL6ZP8VJ5gxp9OTVGUYYcLb-Ab1qke833fIvlM3elVmYjQWQHMn09I5qXkozJDybSuMCCt6RA"}"#)
+    }
+}

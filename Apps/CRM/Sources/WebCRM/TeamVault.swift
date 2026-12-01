@@ -74,6 +74,35 @@ final class TeamVault {
         return Self.signingFingerprint(pem: signer.publicKeyPEM)
     }
 
+    /// The device key as a QR code's text (crm/device-key/v1, agreed with cl-1.crm.design): the public signing key itself,
+    /// so the browser recomputes the fingerprint rather than trusting it. No k1 code: this key has no RSA half.
+    func deviceQRText(label: String) -> String? {
+        guard let signer = try? signer() else { return nil }
+        return Self.deviceQRText(pem: signer.publicKeyPEM, label: label)
+    }
+
+    nonisolated static func deviceQRText(pem: String, label: String) -> String? {
+        guard let key = try? P256.Signing.PublicKey(pemRepresentation: pem), let fp = signingFingerprint(pem: pem) else { return nil }
+        let sign = key.derRepresentation.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        let object: OrderedJSON = .object([("v", .number("1")), ("kind", .string("crm/device-key/v1")), ("fp", .string(fp)),
+                                           ("label", .string(WebCRM.slice(label.trimmingCharacters(in: .whitespacesAndNewlines), 80))),
+                                           ("sign", .string(sign))])
+        return compact(object)
+    }
+
+    /// JSON.stringify(value) with no spaces.
+    nonisolated static func compact(_ v: OrderedJSON) -> String {
+        switch v {
+        case .null: return "null"
+        case .bool(let b): return b ? "true" : "false"
+        case .number(let n): return n
+        case .string(let s): return OrderedJSON.quote(s)
+        case .array(let a): return "[" + a.map(compact).joined(separator: ",") + "]"
+        case .object(let o): return "{" + o.map { OrderedJSON.quote($0.0) + ":" + compact($0.1) }.joined(separator: ",") + "}"
+        }
+    }
+
     nonisolated static func signingFingerprint(pem: String) -> String? {
         guard let key = try? P256.Signing.PublicKey(pemRepresentation: pem) else { return nil }
         let hex = SHA256.hash(data: key.derRepresentation).map { String(format: "%02x", $0) }.joined()
