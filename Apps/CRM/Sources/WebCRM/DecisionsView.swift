@@ -1,3 +1,4 @@
+import SGitPeople
 import SwiftUI
 import UIKit
 
@@ -76,6 +77,11 @@ struct DecisionsView: View {
                 }
                 if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.footnote) }
                 ForEach(team.crm.stageProblems, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red) }
+            }
+            Section {
+                NavigationLink { DeviceKeyView(team: team) } label: { Label("This device's key", systemImage: "iphone.gen3") }
+            } footer: {
+                Text("To have this device recognised as you, add its key to your own record from a browser already in the vault.")
             }
             Section {
                 NavigationLink { CRMAskView(team: team) } label: { Label("Ask the CRM (Apple Intelligence, on this device)", systemImage: "sparkles") }
@@ -294,5 +300,32 @@ extension OrderedJSON {
     var answerLabel: String? {
         guard let a = self["answer"], a != .null, let option = a["option"]?.string else { return nil }
         return (self["options"]?.array ?? []).first { $0["id"]?.string == option }?["label"]?.string ?? option
+    }
+}
+
+/// This device's signing key, as a fingerprint and a QR code, so a person can add it to their own record
+/// (people/<id>.json keys[], kind "ios") from a browser already in the vault. Nothing is written from here.
+struct DeviceKeyView: View {
+    let team: TeamVault
+    @State private var copied = false
+
+    var body: some View {
+        List {
+            if let fp = team.deviceFingerprint {
+                Section {
+                    if let image = PeopleQR.image(fp) {
+                        Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
+                            .frame(maxWidth: 280).frame(maxWidth: .infinity)
+                    }
+                    Text(fp).font(.body.monospaced()).textSelection(.enabled)
+                    Button(copied ? "Copied" : "Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = fp; copied = true }
+                } footer: {
+                    Text("Its public signing fingerprint: safe to show. The private key never leaves this device's Keychain.")
+                }
+            } else {
+                Text("This device has no signing key yet.").foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("This device's key")
     }
 }

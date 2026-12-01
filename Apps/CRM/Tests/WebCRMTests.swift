@@ -279,3 +279,25 @@ struct TeamVaultTests {
         await #expect(throws: TeamVault.Problem.readOnly) { try await team.answer(org: "o03", option: "yes", note: "", by: "Me") }
     }
 }
+
+/// The device key's fingerprint, as the web CRM computes it (pki.sgit.ai keys.js fingerprint), on cl-1.crm.design's
+/// public signing key (SovereignWebsite/Site__Agent__Design site/keys/cl-1.crm.design.json).
+struct DeviceFingerprintTests {
+    @Test func matchesTheWebForAPublicKey() {
+        let pem = """
+        -----BEGIN PUBLIC KEY-----
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzPpmglosXMiGdBL6ZP8VJ5gxp9OT
+        VGUYYcLb+Ab1qke833fIvlM3elVmYjQWQHMn09I5qXkozJDybSuMCCt6RA==
+        -----END PUBLIC KEY-----
+        """
+        #expect(TeamVault.signingFingerprint(pem: pem) == "sha256:31457c5ac145651e")
+        #expect(TeamVault.signingFingerprint(pem: "not a key") == nil)
+    }
+
+    @MainActor @Test func aDeviceHasOneStableFingerprint() throws {
+        let team = TeamVault(store: MemoryStore())
+        let fp = try #require(team.deviceFingerprint)
+        #expect(fp.range(of: #"^sha256:[0-9a-f]{16}$"#, options: .regularExpression) != nil)
+        #expect(team.deviceFingerprint == fp)
+    }
+}

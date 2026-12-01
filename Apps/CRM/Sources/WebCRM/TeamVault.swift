@@ -67,6 +67,19 @@ final class TeamVault {
         return made
     }
 
+    /// This device's signing fingerprint, as the CRM keeps it in a person's keys[].fp (pki.sgit.ai keys.js
+    /// `fingerprint`): "sha256:" and the first 16 hex of SHA-256 over the key's DER SubjectPublicKeyInfo.
+    var deviceFingerprint: String? {
+        guard let signer = try? signer() else { return nil }
+        return Self.signingFingerprint(pem: signer.publicKeyPEM)
+    }
+
+    nonisolated static func signingFingerprint(pem: String) -> String? {
+        guard let key = try? P256.Signing.PublicKey(pemRepresentation: pem) else { return nil }
+        let hex = SHA256.hash(data: key.derRepresentation).map { String(format: "%02x", $0) }.joined()
+        return "sha256:" + hex.prefix(16)
+    }
+
     var hasSavedKey: Bool { store.get(Self.keyName) != nil }
     var canWrite: Bool { madeUp || key?.writeKey != nil }
 
