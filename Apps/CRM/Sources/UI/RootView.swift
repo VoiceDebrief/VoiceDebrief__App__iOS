@@ -7,9 +7,10 @@ struct RootView: View {
     let apps: VaultApps
     let keys: KeysModel
     let google: GoogleAuth
+    let team: TeamVault
     var problem: String?
     @Binding var sample: Bool
-    @State private var selection: CRMSection? = .followUps
+    @State private var selection: CRMSection? = .decisions
 
     var body: some View {
         NavigationSplitView {
@@ -44,7 +45,7 @@ struct RootView: View {
             }
         } detail: {
             NavigationStack {
-                SectionScreen(section: selection ?? .followUps, crm: crm, apps: apps, keys: keys, google: google, sample: $sample)
+                SectionScreen(section: selection ?? .followUps, crm: crm, apps: apps, keys: keys, google: google, team: team, sample: $sample)
             }
         }
     }
@@ -57,6 +58,7 @@ struct SectionScreen: View {
     let apps: VaultApps
     let keys: KeysModel
     let google: GoogleAuth
+    let team: TeamVault
     @Binding var sample: Bool
 
     var body: some View {
@@ -83,6 +85,8 @@ struct SectionScreen: View {
                 DraftsView(crm: crm)
             case .inbox:
                 InboxView(crm: crm, auth: google)
+            case .decisions:
+                DecisionsView(team: team)
             case .people:
                 PeopleList(crm: crm)
             case .organisations:
@@ -153,5 +157,6 @@ struct AboutView: View {
     RootView(crm: CRMVault(store: MemoryStore(), root: FileManager.default.temporaryDirectory.appending(path: "crm-preview")),
              apps: VaultApps(store: MemoryStore(), defaults: UserDefaults(suiteName: "crm-preview") ?? .standard),
              keys: KeysModel(peopleKeychain: MemoryKeychain(), secretsKeychain: MemoryKeychain(), folder: nil),
-             google: GoogleAuth(store: MemoryStore(), defaults: UserDefaults(suiteName: "crm-preview") ?? .standard), sample: $sample)
+             google: GoogleAuth(store: MemoryStore(), defaults: UserDefaults(suiteName: "crm-preview") ?? .standard),
+             team: TeamVault(store: MemoryStore()), sample: $sample)
 }

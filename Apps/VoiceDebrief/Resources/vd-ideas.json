@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 28,
-  "built-untried": 120,
+  "built-untried": 121,
   "in-progress": 47,
   "proposed": 59,
   "parked": 6
@@ -4335,6 +4335,24 @@
    "detail": [
     "Apps/CRM/Sources/Mail/ (workflow W13, at the owner's request, 17 November 2026): Inbox signs in to Google on Google's own page (OAuth for installed apps with PKCE, ASWebAuthenticationSession, scopes gmail.readonly and gmail.send; the refresh token in this device's Keychain, revoked on sign out), lists the inbox from the Gmail API (search, pull to refresh, unread, \"In your CRM\"), opens a message with its text, adds its sender to the CRM, and replies or writes a new email that is sent through Gmail only after Send and a confirmation; mail sent to CRM people is kept as an interaction. The iOS OAuth client id is entered in the app (pasted or scanned); none is built in and no client secret exists",
     "Unit tests (MailTests): PKCE against RFC 7636's example, the redirect, the scopes asked for, the client id either way round, the RFC 5322 message, header injection refused, replies threaded, headers and HTML read. and only a person sends (OnlyAPersonSendsTests): Gmail's send call takes a consent that only the confirmation dialog can make, for that very message, and no lane, agent, vault app, import or engine code refers to Gmail. Gmail itself not tried: it needs the owner's iOS OAuth client and a device"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.sgit.crm.decisions.from.a.crm.vault",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "SGit CRM, decisions from a CRM vault",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Apps/CRM/Sources/WebCRM/ (workflow W14, for cl-1.conductor.crm, 1 December 2026): the web CRM's model (crm/model/crm.mjs in AgentiCCells__Cell__Email, branch work/crm.dev.a) is now the one model; the app reads a CRM vault in its layout (person and company folders, crm.lead/1, crm.decision/1, stages, manifest), opened by a key a person gives by QR code or pasted text (kept in the Keychain)....",
+   "detail": [
+    "Apps/CRM/Sources/WebCRM/ (workflow W14, for cl-1.conductor.crm, 1 December 2026): the web CRM's model (crm/model/crm.mjs in AgentiCCells__Cell__Email, branch work/crm.dev.a) is now the one model; the app reads a CRM vault in its layout (person and company folders, crm.lead/1, crm.decision/1, stages, manifest), opened by a key a person gives by QR code or pasted text (kept in the Keychain). Decisions shows each question with a big button per answer, the recommendation and why, the context, and a graph of the owner and who waits on it. Answering writes what answerFiles writes (the answer last in the decision; the lead to Done with \"Decided: …\" and no due date), byte for byte as JSON.stringify(record, null, 2), as one signed commit; writes to the vault server need its access token. A made-up decision from the web CRM's demo (o03) can be tried with nothing written",
+    "Unit tests (WebCRMTests, TeamVaultTests): crm.test.mjs's own decision test ported, the made-up decision checked and answered with the exact files, files kept byte for byte, the folder winning over the flat file, a decision answered in a vault in a folder and read back by a second device, a read key refused. Not tried on a device; not yet against the CRM team vault (waits on the owner)"
    ],
    "places": [],
    "issues": [],

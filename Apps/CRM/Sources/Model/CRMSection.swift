@@ -5,6 +5,7 @@ import Foundation
 /// Reality discipline: a section that is not built says so on its own screen, with the step of the
 /// brief (`cells/crm-ios/brief.md`) that builds it. A test checks that nothing claims more than this.
 enum CRMSection: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case decisions
     case followUps
     case people
     case organisations
@@ -22,6 +23,7 @@ enum CRMSection: String, CaseIterable, Identifiable, Hashable, Sendable {
 
     var title: String {
         switch self {
+        case .decisions: return "Decisions"
         case .followUps: return "Follow-ups"
         case .people: return "People"
         case .organisations: return "Organisations"
@@ -39,6 +41,7 @@ enum CRMSection: String, CaseIterable, Identifiable, Hashable, Sendable {
 
     var systemImage: String {
         switch self {
+        case .decisions: return "hand.raised.square"
         case .followUps: return "checklist"
         case .people: return "person.2"
         case .organisations: return "building.2"
@@ -57,6 +60,7 @@ enum CRMSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// What the section is for, in one plain sentence.
     var purpose: String {
         switch self {
+        case .decisions: return "Questions waiting for your answer in a CRM vault, each with a big button per answer, the context and who waits on it."
         case .followUps: return "Who needs what from you: what is due, overdue, and waiting on someone else."
         case .people: return "Everyone you met, each value with where it came from."
         case .organisations: return "The companies and teams those people belong to."
@@ -75,12 +79,12 @@ enum CRMSection: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// The step of the brief that builds this section, or nil when it is built.
     var step: Int? {
         switch self {
-        case .followUps, .introductions, .drafts, .inbox, .people, .organisations, .importing, .workflows, .labs, .keys, .agents, .about: return nil
+        case .decisions, .followUps, .introductions, .drafts, .inbox, .people, .organisations, .importing, .workflows, .labs, .keys, .agents, .about: return nil
         }
     }
 
     var isBuilt: Bool { step == nil }
 
     /// The sections the sidebar lists, in order.
-    static let sidebar: [CRMSection] = [.followUps, .inbox, .people, .organisations, .introductions, .drafts, .importing, .keys, .agents, .workflows, .labs]
+    static let sidebar: [CRMSection] = [.decisions, .followUps, .inbox, .people, .organisations, .introductions, .drafts, .importing, .keys, .agents, .workflows, .labs]
 }
