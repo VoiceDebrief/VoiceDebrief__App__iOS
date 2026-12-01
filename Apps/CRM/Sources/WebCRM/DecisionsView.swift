@@ -92,7 +92,7 @@ struct DecisionsView: View {
             Section {
                 NavigationLink { DeviceKeyView(team: team) } label: { Label("This device's key", systemImage: "iphone.gen3") }
             } footer: {
-                Text(layout.person == nil ? "This device is not on your record yet. Show its key's QR to a browser already in the vault, and add it to your own record." : "This device is on your record.")
+                Text(layout.person == nil ? "Add this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") to your record so the CRM knows it's you: open You on a browser you already use, then scan this device's QR." : "This device is on your record.")
             }
             if layout.feature("ask") {
                 Section {
