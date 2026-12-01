@@ -115,7 +115,8 @@ struct AgentToolsFixtureTests {
 
     @Test func everyCallGivesTheBrowsersText() throws {
         let expected = try #require(try JSONSerialization.jsonObject(with: Data(AgentToolsFixture.expected.utf8)) as? [String: Any])
-        let now = try #require(ISO8601DateFormatter().date(from: try #require(expected["now"] as? String)))
+        let nowText = try #require(expected["now"] as? String)
+        let now = try #require(ISO8601DateFormatter().date(from: nowText))
         let vaults = ["vault-o03.json": try Self.vault(AgentToolsFixture.vaultO03), "vault-many.json": try Self.vault(AgentToolsFixture.vaultMany)]
         let calls = try #require(expected["calls"] as? [[String: Any]])
         #expect(calls.count == 25)
