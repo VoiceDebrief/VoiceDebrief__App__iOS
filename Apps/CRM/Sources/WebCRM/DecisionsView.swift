@@ -77,6 +77,9 @@ struct DecisionsView: View {
                 if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.footnote) }
                 ForEach(team.crm.stageProblems, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red) }
             }
+            Section {
+                NavigationLink { CRMAskView(team: team) } label: { Label("Ask the CRM (Apple Intelligence, on this device)", systemImage: "sparkles") }
+            }
             if team.decisions.isEmpty {
                 Text("No decisions in this vault.").foregroundStyle(.secondary)
             }
