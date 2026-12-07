@@ -1,0 +1,40 @@
+{
+ "v": 1,
+ "agent": "cl-1.ios.sgit@dinis",
+ "account": "A",
+ "asked_at": "2026-12-07T15:10:00Z",
+ "session": "https://claude.ai/code/session_018yvwtPgHi8SagU4ign1wRv",
+ "checks": [
+  "not applicable: no code change"
+ ],
+ "id": "2026-12-07__github-app-and-google-client",
+ "title": "Create the GitHub App (device flow, no client secret) and the iOS Google OAuth client for ai.sgit.vaults.app; send both client ids",
+ "change": {
+  "repository": "voicedebrief/VoiceDebrief__App__iOS",
+  "branch": "work/sgit-app-github-auth",
+  "paths": [
+   "Apps/SGit/**"
+  ],
+  "commits": [],
+  "patch_ids": []
+ },
+ "why": "Unblocks backlog G1 (GitHub sign-in) and A2 (Google identity into the platform's AWS read roles). Client ids are public; no client secret or private key is ever made or stored (decision 002). App settings per decision 005: device flow only, expiring user tokens, least permissions, webhooks off, selected repositories in voicedebrief and SovereignWebsite. Needs the owner's GitHub and Google consoles.",
+ "kind": "access",
+ "flags": {
+  "main": false,
+  "money": false,
+  "legal": false,
+  "one_way_door": false,
+  "private_person": false,
+  "unfixed_vulnerability": false
+ },
+ "options": [
+  "a) create both and send the two client ids",
+  "b) GitHub App only for now",
+  "c) neither yet; the Sign-ins screen stays 'Not set up yet'"
+ ],
+ "recommendation": "a)",
+ "links": [
+  "https://github.com/voicedebrief/VoiceDebrief__App__iOS/tree/work/sgit-ios-cell/cell"
+ ]
+}

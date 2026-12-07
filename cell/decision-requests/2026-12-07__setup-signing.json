@@ -1,0 +1,39 @@
+{
+ "v": 1,
+ "agent": "cl-1.ios.sgit@dinis",
+ "account": "A",
+ "asked_at": "2026-12-07T15:10:00Z",
+ "session": "https://claude.ai/code/session_018yvwtPgHi8SagU4ign1wRv",
+ "checks": [
+  "not applicable: no code change"
+ ],
+ "id": "2026-12-07__setup-signing",
+ "title": "Allow tools/setup-signing.sh to run in cl-1.ios.sgit's session, for the cell repository and the agent home",
+ "change": {
+  "repository": "SovereignWebsite/AgileCell__App__SGit-iOS",
+  "branch": "dev",
+  "paths": [
+   "tools/setup-signing.sh"
+  ],
+  "commits": [],
+  "patch_ids": []
+ },
+ "why": "Every push to the cell repository and the agent home must be signed with the agent's own published key. The session's permission check refused the script twice in gen 1 (session_018yvwtLtEUPKn4wmcouUAhb). Without it the agent stays 🟣 and its cell files stay on a branch of the work repository.",
+ "kind": "access",
+ "flags": {
+  "main": false,
+  "money": false,
+  "legal": false,
+  "one_way_door": false,
+  "private_person": false,
+  "unfixed_vulnerability": false
+ },
+ "options": [
+  "a) allow the script in this session (or set up the key another way the decisions agent knows works)",
+  "b) keep cell files on work/sgit-ios-cell unsigned until the agent home exists"
+ ],
+ "recommendation": "a)",
+ "links": [
+  "https://github.com/voicedebrief/VoiceDebrief__App__iOS/tree/work/sgit-ios-cell/cell"
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "v": 1,
+ "agent": "cl-1.ios.sgit@dinis",
+ "account": "A",
+ "asked_at": "2026-12-07T15:10:00Z",
+ "session": "https://claude.ai/code/session_018yvwtPgHi8SagU4ign1wRv",
+ "checks": [
+  "not applicable: no code change"
+ ],
+ "id": "2026-12-07__macos-actions-cancelled",
+ "title": "Fix the organisation Actions setting that cancels queued macOS jobs at exactly 15 minutes (issue 127)",
+ "change": {
+  "repository": "voicedebrief/VoiceDebrief__App__iOS",
+  "branch": "work/sgit-ios-cell",
+  "paths": [
+   "issues/open/127-*"
+  ],
+  "commits": [],
+  "patch_ids": []
+ },
+ "why": "On 7 Dec the first Mac job of the v0.1.149 release was cancelled while still queued at 15 minutes; a re-run passed. Every Swift change depends on CI (CI is the compiler), so this delays every release.",
+ "kind": "access",
+ "flags": {
+  "main": false,
+  "money": false,
+  "legal": false,
+  "one_way_door": false,
+  "private_person": false,
+  "unfixed_vulnerability": false
+ },
+ "options": [
+  "a) owner checks the organisation's Actions runner and concurrency settings",
+  "b) accept it and re-run by hand when it happens"
+ ],
+ "recommendation": "a)",
+ "links": [
+  "https://github.com/voicedebrief/VoiceDebrief__App__iOS/tree/work/sgit-ios-cell/cell"
+ ]
+}

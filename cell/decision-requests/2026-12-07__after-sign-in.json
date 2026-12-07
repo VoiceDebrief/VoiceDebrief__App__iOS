@@ -1,0 +1,41 @@
+{
+ "v": 1,
+ "agent": "cl-1.ios.sgit@dinis",
+ "account": "A",
+ "asked_at": "2026-12-07T15:10:00Z",
+ "session": "https://claude.ai/code/session_018yvwtPgHi8SagU4ign1wRv",
+ "checks": [
+  "not applicable: no code change"
+ ],
+ "id": "2026-12-07__after-sign-in",
+ "title": "What the SGit iOS cell does after sign-in",
+ "change": {
+  "repository": "voicedebrief/VoiceDebrief__App__iOS",
+  "branch": "dev",
+  "paths": [
+   "Apps/SGit/**"
+  ],
+  "commits": [],
+  "patch_ids": []
+ },
+ "why": "Orders the backlog once sign-in is unblocked. New since: F1, send and receive files through the revised send.sgit.ai on dev.vault.sgraph.ai (Dinis, 7 Dec), which needs none of the sign-ins and can start now.",
+ "kind": "choice",
+ "flags": {
+  "main": false,
+  "money": false,
+  "legal": false,
+  "one_way_door": false,
+  "private_person": false,
+  "unfixed_vulnerability": false
+ },
+ "options": [
+  "a) F1 send and receive files first, then review fixes (issues 110 to 116)",
+  "b) review fixes first",
+  "c) video thumbnails",
+  "d) share extension (issue 105)"
+ ],
+ "recommendation": "a)",
+ "links": [
+  "https://github.com/voicedebrief/VoiceDebrief__App__iOS/tree/work/sgit-ios-cell/cell"
+ ]
+}
