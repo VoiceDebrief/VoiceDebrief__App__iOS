@@ -4,8 +4,8 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 
 | Status | Meaning | How many |
 |---|---|---|
-| Seen working | Built, and a run proved it: CI, a device or a server. | 28 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 120 |
+| Seen working | Built, and a run proved it: CI, a device or a server. | 35 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 116 |
 | In progress | Begun: part of it is built or a release has touched it. | 47 |
 | Proposed | Asked for or described; nothing of it is built. | 59 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 6 |
@@ -42,6 +42,13 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | TestFlight upload | Feature | SGit Vaults | SGit Vaults: Gallery; SGit Vaults: a vault; SGit Vaults: Share |   | [reality file](../sgit-app/built/index.md) |
 | A vault made on this device | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 | A picture of every screen | Feature | SGit Vaults | SGit Vaults: Gallery; SGit Vaults: a vault; SGit Vaults: Share |   | [reality file](../sgit-app/built/index.md) |
+| Vaults on the device | Feature | SGit Vaults | SGit Vaults: Share |   | [reality file](../sgit-app/built/index.md) |
+| Browsing | Feature | SGit Vaults | SGit Vaults: a vault; SGit Vaults: Share |   | [reality file](../sgit-app/built/index.md) |
+| The web Vault inside the app | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
+| A vault's own app, first | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
+| AWS request signing and step sessions as code and tests; nothing calls AWS yet | Feature | SGit Vaults | SGit Vaults |   | [reality file](../sgit-app/built/index.md) |
+| GitHub sign-in groundwork: the device flow with no client secret as code and tests; no client id and no call to GitHub yet | Feature | SGit Vaults | SGit Vaults: Settings |   | [reality file](../sgit-app/built/index.md) |
+| Sign-ins as a screen; it signs in to nothing yet | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 
 ## Built, untried
 
@@ -143,14 +150,10 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | A folder tree on a wide screen | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 | A gallery of vaults | Feature | SGit Vaults | SGit Vaults: Gallery |   | [reality file](../sgit-app/built/index.md) |
 | Published vaults in the gallery | Feature | SGit Vaults | SGit Vaults: Gallery |   | [reality file](../sgit-app/built/index.md) |
-| Vaults on the device | Feature | SGit Vaults | SGit Vaults |   | [reality file](../sgit-app/built/index.md) |
 | Adding photos, videos and files, the screens | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
-| Browsing | Feature | SGit Vaults | SGit Vaults: a vault; SGit Vaults: Share |   | [reality file](../sgit-app/built/index.md) |
 | Playing a video | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 | A small picture and the facts beside each file | Feature | SGit Vaults | SGit Vaults: a vault; SGit Vaults: Settings |   | [reality file](../sgit-app/built/index.md) |
 | Saving a folder out | Feature | SGit Vaults | SGit Vaults: a vault; SGit Vaults: Share |   | [reality file](../sgit-app/built/index.md) |
-| The web Vault inside the app | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
-| A vault's own app, first | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 | Show as a gallery, and a gallery page | Feature | SGit Vaults | SGit Vaults: Gallery |   | [reality file](../sgit-app/built/index.md) |
 | Moving files | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 | Where a file is | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |

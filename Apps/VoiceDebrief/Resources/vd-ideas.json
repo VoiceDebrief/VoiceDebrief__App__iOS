@@ -28,8 +28,8 @@
   }
  ],
  "counts": {
-  "seen-working": 28,
-  "built-untried": 120,
+  "seen-working": 35,
+  "built-untried": 116,
   "in-progress": 47,
   "proposed": 59,
   "parked": 6
@@ -5089,17 +5089,19 @@
    "kind": "feature",
    "app": "SGit Vaults",
    "title": "Vaults on the device",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
    "summary": "UI/VaultsView.swift: add by key, read key or web link, pasted or scanned as a QR code; create; keys, access token and signing key in this app's Keychain",
    "detail": [
     "UI/VaultsView.swift: add by key, read key or web link, pasted or scanned as a QR code; create; keys, access token and signing key in this app's Keychain",
-    "Compiles. The Keychain, the camera and the live server: never run"
+    "Compiles. The Keychain, the camera and the live server: never run. Seen on the owner's iPhone, 0.1.147 (164), 30 November 2026: four shared vaults listed, two made on a laptop and added to the phone."
    ],
    "places": [
-    "SGit Vaults"
+    "SGit Vaults: Share"
    ],
-   "issues": [],
+   "issues": [
+    "164"
+   ],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
    "source": "The reality file",
    "versions": []
@@ -5129,18 +5131,20 @@
    "kind": "feature",
    "app": "SGit Vaults",
    "title": "Browsing",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
    "summary": "UI/VaultView.swift, UI/FileView.swift: folders, a grid or a list, thumbnails for images, an image at full size, a video player, Quick Look, Save to Photos, Share, rename, delete",
    "detail": [
     "UI/VaultView.swift, UI/FileView.swift: folders, a grid or a list, thumbnails for images, an image at full size, a video player, Quick Look, Save to Photos, Share, rename, delete",
-    "The listing has unit tests. The screens have never been seen"
+    "The listing has unit tests. The screens have never been seen. Seen on the owner's iPhone, 0.1.147 (164), 30 November 2026: a shared vault on dev.send.sgraph.ai of 136 files and 1.30 GB opened (folders with counts and sizes, two videos of 1.15 GB), and a folder of photos in the grid with their pictures and the not-on-this-device mark. A video showed the placeholder, not a picture (video thumbnails are not built)."
    ],
    "places": [
     "SGit Vaults: a vault",
     "SGit Vaults: Share"
    ],
-   "issues": [],
+   "issues": [
+    "164"
+   ],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
    "source": "The reality file",
    "versions": []
@@ -5212,17 +5216,19 @@
    "kind": "feature",
    "app": "SGit Vaults",
    "title": "The web Vault inside the app",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
    "summary": "UI/WebVaultView.swift: \"Open in the web Vault\" on a vault's three dots and on a file. The page dev.vault.sgraph.ai/en-gb/vault/?embed=1 is loaded in a web view that keeps nothing, announces itself, and is handed the vault key by a posted message (the web Vault's embed protocol); the key is not in the address. It opens looking only. \"Allow changes\" hands the page this device's access key for the...",
    "detail": [
     "UI/WebVaultView.swift: \"Open in the web Vault\" on a vault's three dots and on a file. The page dev.vault.sgraph.ai/en-gb/vault/?embed=1 is loaded in a web view that keeps nothing, announces itself, and is handed the vault key by a posted message (the web Vault's embed protocol); the key is not in the address. It opens looking only. \"Allow changes\" hands the page this device's access key for the visit, after a warning; it is not offered for a vault that holds large files, because the web Vault rewrites a folder without the mark that says a file is large",
-    "The protocol was tried on 14 November 2026 against the live page in Chromium with a throwaway vault made by sgit: opened by message, HTML preview shown, a deep link to a file honoured, nothing of the key in the address or in storage, and the access-key event turned \"Read-only\" into \"Synced\". The production host vault.sgraph.ai did not answer the handshake. The Swift has unit tests for the words and the host rule; the web view itself has never run on a device or a simulator"
+    "The protocol was tried on 14 November 2026 against the live page in Chromium with a throwaway vault made by sgit: opened by message, HTML preview shown, a deep link to a file honoured, nothing of the key in the address or in storage, and the access-key event turned \"Read-only\" into \"Synced\". The production host vault.sgraph.ai did not answer the handshake. The Swift has unit tests for the words and the host rule; the web view itself has never run on a device or a simulator. Seen on the owner's iPhone, 0.1.147 (164), 30 November 2026: two vaults opened in the web Vault inside the app, Read-only, with App and Files."
    ],
    "places": [
     "SGit Vaults: a vault"
    ],
-   "issues": [],
+   "issues": [
+    "164"
+   ],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
    "source": "The reality file",
    "versions": []
@@ -5232,17 +5238,19 @@
    "kind": "feature",
    "app": "SGit Vaults",
    "title": "A vault's own app, first",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
    "summary": "UI/WebVaultView.swift, UI/VaultView.swift: a vault on the server with an app.json (at the top or in .vault/) opens in its own app the first time it is opened in a session, full screen, with an App / Files switch at the top; \"This vault has its own app\" opens it again. A vault with only an index.html opens on that page in the file browser. Tried on the live page on 15 November 2026: the page loaded...",
    "detail": [
     "UI/WebVaultView.swift, UI/VaultView.swift: a vault on the server with an app.json (at the top or in .vault/) opens in its own app the first time it is opened in a session, full screen, with an App / Files switch at the top; \"This vault has its own app\" opens it again. A vault with only an index.html opens on that page in the file browser. Tried on the live page on 15 November 2026: the page loaded decides (/en-gb/app/?embed=1 runs the app, /en-gb/vault/?embed=1 is the file browser) and the message's mode is not used by either; the app page, given a vault with no app, goes to the sign-in page and loses the key, which the app notices and answers by switching to the file browser. Allow changes is offered on the files view only",
-    "Unit tests for where a vault starts and for noticing the sign-in page; tried in Chromium against two published vaults with apps and one without; not yet compiled when written"
+    "Unit tests for where a vault starts and for noticing the sign-in page; tried in Chromium against two published vaults with apps and one without; not yet compiled when written. Seen on the owner's iPhone, 0.1.147 (164), 30 November 2026: two vaults' own pages (index.html) rendered first, with Files beside."
    ],
    "places": [
     "SGit Vaults: a vault"
    ],
-   "issues": [],
+   "issues": [
+    "164"
+   ],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
    "source": "The reality file",
    "versions": []
@@ -5570,6 +5578,66 @@
    ],
    "places": [
     "SGit Vaults: History"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "sgit-feature.aws.request.signing.and.step.sessions.as.code.and.tests.noth",
+   "kind": "feature",
+   "app": "SGit Vaults",
+   "title": "AWS request signing and step sessions as code and tests; nothing calls AWS yet",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
+   "summary": "Apps/SGit/Sources/Auth/SigV4.swift (Signature Version 4 in CryptoKit, no AWS SDK; credentials never print), AWSWebIdentity.swift (the platform's role catalogue and behaviours read as data; one plan step becomes an unsigned AssumeRoleWithWebIdentity request whose session policy is that step's demands; the app's own floor: never roles-admin or cfn-roles, non-look roles exactly 900 s and never kept...",
+   "detail": [
+    "Apps/SGit/Sources/Auth/SigV4.swift (Signature Version 4 in CryptoKit, no AWS SDK; credentials never print), AWSWebIdentity.swift (the platform's role catalogue and behaviours read as data; one plan step becomes an unsigned AssumeRoleWithWebIdentity request whose session policy is that step's demands; the app's own floor: never roles-admin or cfn-roles, non-look roles exactly 900 s and never kept, credentials kept only for read-billing, read-dns and read-stacks)",
+    "SigV4Tests: all 34 cases of AWS's published SigV4 test suite (botocore 8ccc694). AWSWebIdentityTests against the platform catalogue at Site__Platform__AWS 6be8db6, development only. No STS reply is parsed until one is recorded"
+   ],
+   "places": [
+    "SGit Vaults"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "sgit-feature.github.sign.in.groundwork.the.device.flow.with.no.client.sec",
+   "kind": "feature",
+   "app": "SGit Vaults",
+   "title": "GitHub sign-in groundwork: the device flow with no client secret as code and tests; no client id and no call to GitHub yet",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
+   "summary": "Apps/SGit/Sources/Auth/DeviceFlow.swift (RFC 8628 state machine), GitHubAuth.swift (client id entered in Settings; tokens in the Keychain on this device only, only while unlocked, never synchronised, forgotten on sign-out or expiry), Redact.swift; Engine/SecretStore.swift gains whenUnlocked (default unchanged)",
+   "detail": [
+    "Apps/SGit/Sources/Auth/DeviceFlow.swift (RFC 8628 state machine), GitHubAuth.swift (client id entered in Settings; tokens in the Keychain on this device only, only while unlocked, never synchronised, forgotten on sign-out or expiry), Redact.swift; Engine/SecretStore.swift gains whenUnlocked (default unchanged)",
+    "DeviceFlowTests, KeychainHomeTests: the state machine, errors, storage rule, expiry, sign-out and redaction, with no invented replies. A real Keychain write needs a device check"
+   ],
+   "places": [
+    "SGit Vaults: Settings"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "sgit-feature.sign.ins.as.a.screen.it.signs.in.to.nothing.yet",
+   "kind": "feature",
+   "app": "SGit Vaults",
+   "title": "Sign-ins as a screen; it signs in to nothing yet",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
+   "summary": "Apps/SGit/Sources/Auth: SignInsView.swift (GitHub: paste the client id, Sign in, the code, GitHub's device page only, the states, Sign out; AWS: the held roles per design 12 with minutes left and Drop, green look and amber the rest), SignInsSetup.swift (a release build shows \"Not set up yet\"), SignInsStandIn.swift (debug builds only, marked on screen), AWSWallet.swift; GitHubAPI.swift: the...",
+   "detail": [
+    "Apps/SGit/Sources/Auth: SignInsView.swift (GitHub: paste the client id, Sign in, the code, GitHub's device page only, the states, Sign out; AWS: the held roles per design 12 with minutes left and Drop, green look and amber the rest), SignInsSetup.swift (a release build shows \"Not set up yet\"), SignInsStandIn.swift (debug builds only, marked on screen), AWSWallet.swift; GitHubAPI.swift: the read-only GitHub requests (who am I, installations, their repositories, a file or folder), API version pinned, token only in the Authorization header, names and paths checked so no value reaches another endpoint, tested as requests with no reply read yet ; GitHubAuth runs the device flow over typed events; the Sign-ins row on the home screen",
+    "SignInsTests on the CI simulator: the device flow end to end over typed events (approval after a slow-down, refusal, expiry on the app's clock, cancel), that a release build never shows the stand-in, that only github.com/login/device is opened, the wallet (order, expiry, forbidden roles never listed, minutes, Drop). Pictures: signins, signins-signedin, signins-notsetup. The release build shows \"Not set up yet\" by test of its rule, not yet seen on a device"
+   ],
+   "places": [
+    "SGit Vaults: a vault"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
