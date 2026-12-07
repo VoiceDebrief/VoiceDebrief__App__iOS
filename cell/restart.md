@@ -23,6 +23,9 @@ Written by gen 1 (session_018yvwtLtEUPKn4wmcouUAhb) on 7 December 2026 at about 
 5. Google refresh token: none (recommended; security.aws.a) or Keychain with .userPresence (b.security). Decision 005.
 6. What comes after sign-in: video thumbnails, share extension (issue 105), review fixes (issues 110 to 116).
 
+## New feature asked by Dinis (7 Dec)
+- Send and receive files using the revised send.sgit.ai infrastructure, still leveraging dev.vault.sgraph.ai. Backlog F1. Start with a spec (how send.sgit.ai works now, what the app already does with dev.vault.sgraph.ai and dev.send.sgraph.ai, options), then a branch.
+
 ## Waiting on others
 - a.conductor.aws: the revised AWS role catalogue commit (v3.1 on hold since Dinis moved IAM administration to his console); then the aud trust change for read-billing, read-dns, read-stacks only, one role at a time.
 

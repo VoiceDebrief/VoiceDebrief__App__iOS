@@ -99,6 +99,15 @@
       "needs": [
         "G1"
       ]
+    },
+    {
+      "id": "F1",
+      "title": "Send and receive files through the revised send.sgit.ai infrastructure, still using dev.vault.sgraph.ai (Dinis, 7 Dec 2026). First step: read how send.sgit.ai now works and write a spec with options before code",
+      "branch": "work/sgit-app-send (after the spec)",
+      "needs": [
+        "spec",
+        "the current send.sgit.ai and dev.vault.sgraph.ai docs or their owners"
+      ]
     }
   ]
 }

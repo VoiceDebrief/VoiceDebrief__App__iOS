@@ -17,3 +17,4 @@
 - 22:44 UTC: signins at 1f571e9 green with the GitHub request builders and a home picture showing the Sign-ins row (screens run 46529839142). The cell stops adding scope until Dinis lands or redirects.
 - 23:07 UTC: b.security's design answers in decision 005. One open point for Dinis: the Google refresh token (none, recommended, or Keychain with .userPresence).
 - 7 Dec: Dinis asked whether a release was done: no, waiting on his yes. Gen 1 past recycle (744k); restart.md written; agent site requested.
+- 7 Dec: Dinis added a feature: send and receive files through the revised send.sgit.ai, still using dev.vault.sgraph.ai (backlog F1).
