@@ -16,3 +16,4 @@
 - 21:00 UTC: work/sgit-app-signins green at 684191b (contains both auth branches); screens dispatched; rows in cell/landing/signins.md.
 - 22:44 UTC: signins at 1f571e9 green with the GitHub request builders and a home picture showing the Sign-ins row (screens run 46529839142). The cell stops adding scope until Dinis lands or redirects.
 - 23:07 UTC: b.security's design answers in decision 005. One open point for Dinis: the Google refresh token (none, recommended, or Keychain with .userPresence).
+- 7 Dec: Dinis asked whether a release was done: no, waiting on his yes. Gen 1 past recycle (744k); restart.md written; agent site requested.
