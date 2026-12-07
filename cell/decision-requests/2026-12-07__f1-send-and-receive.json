@@ -1,0 +1,43 @@
+{
+ "v": 1,
+ "id": "2026-12-07__f1-send-and-receive",
+ "agent": "cl-1.ios.sgit@dinis",
+ "account": "A",
+ "asked_at": "2026-12-07T15:40:00Z",
+ "session": "https://claude.ai/code/session_018yvwtPgHi8SagU4ign1wRv",
+ "title": "F1, send and receive files in SGit Vaults: which send.sgit.ai, which links, and in what order",
+ "change": {
+  "repository": "voicedebrief/VoiceDebrief__App__iOS",
+  "branch": "work/sgit-app-send",
+  "paths": [
+   "Packages/SGitSend/**",
+   "Apps/SGit/**"
+  ],
+  "commits": [],
+  "patch_ids": []
+ },
+ "why": "Unblocks backlog F1 (Dinis, 7 Dec). Spec: cell/specs/send-and-receive.md on work/sgit-ios-cell. Also asks for a yes to record one real throwaway transfer round trip on dev.send.sgraph.ai (create, upload, complete, info, download, delete) as test fixtures, per decision 004.",
+ "checks": [
+  "not applicable: spec only"
+ ],
+ "kind": "choice",
+ "flags": {
+  "main": false,
+  "money": false,
+  "legal": false,
+  "one_way_door": false,
+  "private_person": false,
+  "unfixed_vulnerability": false
+ },
+ "options": [
+  "a) build against send.sgit.ai v0.1.4 and api.send.sgit.ai v0.1.1 as live; links open at https://send.sgit.ai/open/; receive first, then send; record the round trip now",
+  "b) wait for a newer revision of send.sgit.ai (say where it is)",
+  "c) as a) but send and receive in one branch"
+ ],
+ "recommendation": "a)",
+ "links": [
+  "https://send.sgit.ai/llms.txt",
+  "https://api.send.sgit.ai/docs/contracts/index.md",
+  "https://github.com/voicedebrief/VoiceDebrief__App__iOS/blob/work/sgit-ios-cell/cell/specs/send-and-receive.md"
+ ]
+}
