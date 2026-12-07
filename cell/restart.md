@@ -10,7 +10,7 @@ Written by gen 1 (session_018yvwtLtEUPKn4wmcouUAhb) on 7 December 2026 at about 
 - Team: auth.ios.sgit (session_018yvwtP8FPTaEFCiYCEt3A9), paused on purpose until Dinis lands or redirects. Reviewers: security.aws.a (session_018yvwtMQdK4XAFapgJH4WRc), b.security via the maestro, a.conductor.aws (session_018yvwtN2ue8At6tkGQsBnKM), a.ios (session_018yvwtM1iAswu3fdUqUxbWT, owns the repository), cl-1.design (session_018yvwtNBVpPX8j9xcNRZK4H, cannot read this repository).
 
 ## State on 7 December 2026
-- Released on 7 Dec at Dinis's yes ("yes, release it"): work/sgit-app-signins at a6be42f (reality-file rows and a `next` versions row added) pushed to dev at 13:28 UTC. CI tagged v0.1.149. External TestFlight (no [internal]). Check the sgit app run for the TestFlight build number if gen 1 did not record it below.
+- Released on 7 Dec at Dinis's yes ("yes, release it"): work/sgit-app-signins at a6be42f (reality-file rows and a `next` versions row added) pushed to dev at 13:28 UTC. CI tagged v0.1.149. SGit Vaults 0.1.149 (180) uploaded and submitted for Beta App Review to the external group at 14:32 UTC (the first Mac job was cancelled in the queue, issue 127; the re-run passed).
 - What it holds: the Sign-ins screen (both cards "Not set up yet"), GitHub device-flow groundwork, AWS SigV4 and step sessions, the People clock test fix. Nothing signs in yet.
 
 ## Open for Dinis (one list, in this order)

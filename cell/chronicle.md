@@ -19,3 +19,4 @@
 - 7 Dec: Dinis asked whether a release was done: no, waiting on his yes. Gen 1 past recycle (744k); restart.md written; agent site requested.
 - 7 Dec: Dinis added a feature: send and receive files through the revised send.sgit.ai, still using dev.vault.sgraph.ai (backlog F1).
 - 7 Dec 13:28 UTC: Dinis said "yes, release it". work/sgit-app-signins (a6be42f, rows from cell/landing/signins.md and a `next` versions row) pushed to dev; CI tagged v0.1.149; external TestFlight.
+- 7 Dec 14:32 UTC: SGit Vaults 0.1.149 (180) uploaded, added to the external group and submitted for Beta App Review. The first Mac job was cancelled after 37 minutes in the queue (runner 0, issue 127); the re-run passed.
