@@ -5,10 +5,10 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 35 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 116 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 117 |
 | In progress | Begun: part of it is built or a release has touched it. | 47 |
 | Proposed | Asked for or described; nothing of it is built. | 59 |
-| Parked | Waiting: on the owner, on Apple, or scheduled for later. | 6 |
+| Parked | Waiting: on the owner, on Apple, or scheduled for later. | 7 |
 
 ## Seen working
 
@@ -75,6 +75,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Record or open a voice note | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Debrief on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| A debrief without Apple Intelligence, local model spike | Feature | VoiceDebrief | Settings: Diagnostics |   | [reality file](../built/index.md) |
 | Live text and a level display while recording | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | A send tries again, and says it went | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Send a picture | Feature | VoiceDebrief | Library tab; Record tab |   | [reality file](../built/index.md) |
@@ -296,4 +297,5 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Judge Apple's models on real voice notes (spike S2) | Issue | VoiceDebrief | Settings: Diagnostics |   | [010](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/010-judge-the-models.md) |
 | The larger Apple model on Private Cloud Compute, as an option | Issue | VoiceDebrief | Settings: Experiments, the Lab; The repository: CI |   | [015](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/015-private-cloud-compute.md) |
 | Telling speakers apart | Issue | VoiceDebrief | Settings: Identity; Settings: Experiments, the Lab |   | [042](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/042-speaker-separation.md) |
+| A debrief on devices without Apple Intelligence (local model spike) | Issue | VoiceDebrief | A note: Clean text; Settings: Experiments, the Lab; Settings: Diagnostics |   | [054](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/054-debrief-without-apple-intelligence.md) |
 | A read-only share that can be taken back | Issue | SGit Vaults | SGit Vaults: Share |   | [104](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/104-revocable-read-only-share.md) |

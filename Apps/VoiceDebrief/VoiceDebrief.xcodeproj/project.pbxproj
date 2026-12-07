@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A1B2C3D4E5F60718293A4B5C /* SGitVault in Frameworks */ = {isa = PBXBuildFile; productRef = B2C3D4E5F60718293A4B5C6D /* SGitVault */; };
 		5E0A1B2C3D4E5F6071829301 /* SGitPeople in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0A1B2C3D4E5F6071829302 /* SGitPeople */; };
+		0C1A1B2C3D4E5F6071829401 /* LocalLLM in Frameworks */ = {isa = PBXBuildFile; productRef = 0C1A1B2C3D4E5F6071829402 /* LocalLLM */; };
 		5A4E000000000000000000AB /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A4E000000000000000000A1 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -98,6 +99,7 @@
 			files = (
 				A1B2C3D4E5F60718293A4B5C /* SGitVault in Frameworks */,
 				5E0A1B2C3D4E5F6071829301 /* SGitPeople in Frameworks */,
+				0C1A1B2C3D4E5F6071829401 /* LocalLLM in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -176,6 +178,7 @@
 			packageProductDependencies = (
 				B2C3D4E5F60718293A4B5C6D /* SGitVault */,
 				5E0A1B2C3D4E5F6071829302 /* SGitPeople */,
+				0C1A1B2C3D4E5F6071829402 /* LocalLLM */,
 			);
 			productName = VoiceDebrief;
 			productReference = 610642B90E8AA3738B598607;
@@ -289,6 +292,7 @@
 			packageReferences = (
 				C3D4E5F60718293A4B5C6D7E /* XCLocalSwiftPackageReference "../../Packages/SGitVault" */,
 				5E0A1B2C3D4E5F6071829303 /* XCLocalSwiftPackageReference "../../Packages/SGitPeople" */,
+				0C1A1B2C3D4E5F6071829403 /* XCLocalSwiftPackageReference "../../Packages/LocalLLM" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BA0D98B62092BE1F80CD54D3 /* Products */;
@@ -647,6 +651,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../Packages/SGitPeople;
 		};
+		0C1A1B2C3D4E5F6071829403 /* XCLocalSwiftPackageReference "../../Packages/LocalLLM" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/LocalLLM;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -659,6 +667,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5E0A1B2C3D4E5F6071829303 /* XCLocalSwiftPackageReference "../../Packages/SGitPeople" */;
 			productName = SGitPeople;
+		};
+		0C1A1B2C3D4E5F6071829402 /* LocalLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0C1A1B2C3D4E5F6071829403 /* XCLocalSwiftPackageReference "../../Packages/LocalLLM" */;
+			productName = LocalLLM;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
