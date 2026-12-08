@@ -10,3 +10,8 @@ Opened 8 December 2026 at Dinis's request (focus: uploading large files, first p
 Confirmed by reading (8 Dec): the live browser sender's pool (`upload-engine.js:146-151`, `var p` closure) does not hold its limit of 5 after the first five parts and can call complete before the last part ends.
 
 Dinis's brief for this work: to come (`03-brief.md`).
+
+## Live tests on dev.send.sgraph.ai (8 December 2026, with SG_SEND_ACCESS_TOKEN, given by Dinis for tests)
+
+- **Transfer, 25 MiB, three parts**: create, presigned initiate, three bare S3 PUTs (1.5 to 2.8 s each from the container), complete ("assembled"), transfers/complete, download-url, a Range read (206), whole download, decrypt: identical. A part PUT twice returns the same ETag: a retry is safe. Recording: `recordings/2026-12-08__dev-transfer-multipart-25MiB.json`; tool: `tools/transfer_roundtrip.py`.
+- **Vault, 25 MiB file, with sgit-ai 0.27.0**: init, commit, push (large blob in three parts, then the commit; 24.6 s), clone into a second folder (47.4 s), byte for byte identical. The throwaway vault was then deleted from the server. This is the same route our Swift `VaultLargeTransport` uses, so the server side is proven; the Swift side still is not (issue 102).
