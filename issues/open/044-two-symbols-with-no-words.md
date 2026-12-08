@@ -1,6 +1,6 @@
 # 044: Two symbols with no words at the top of the first screen
 
-**Built (untried on a device): the counter and the badge are text ("Test credit £4.85", "v0.1.x"), not labels that the bar shows as symbols; Discard is on the right while recording, the language menu hidden then.**
+**Built (untried on a device): the counter and the badge are text ("Test credit £4.85", "v0.1.x"), not labels that the bar shows as symbols; Discard is on the right while recording, the language menu hidden then; since 8 December 2026 the counter and the badge are hidden while recording too, so Discard is alone at the top.**
 
 **Status:** open. From review round 3 (14 November 2026, `website/reviews/round-3/index.md`). **Owner:** the main session (`RecordView`, `LibraryView`, `VersionBadge`); the credit session (`CreditCounter`).
 
