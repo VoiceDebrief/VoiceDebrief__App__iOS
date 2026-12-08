@@ -244,7 +244,7 @@ struct LabSendView: View {
             if shelf.token == nil {
                 Text("Add the access key for the server in Settings first.")
             } else {
-                Text("Parts in flight can be changed while it runs; 0 pauses. Bring files in with POC 1.")
+                Text("Parts in flight can be changed while it runs; 0 pauses. Bring files in with POC 1; share the result or the log with an agent in POC 8.")
             }
         }
     }
