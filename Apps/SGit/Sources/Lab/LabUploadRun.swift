@@ -1,3 +1,4 @@
+import BackgroundTasks
 import CryptoKit
 import Foundation
 import Observation
@@ -113,6 +114,12 @@ final class LabUploadRun {
     var restored = false
     static let logName = "poc2-last-run"
     @ObservationIgnored private var keepOnServer = false
+    /// POC 3: ask iOS to let the upload go on when the phone locks or the app goes to the background.
+    var continueWhenLocked = true
+    /// What iOS answered, for the screen.
+    var continuedStatus: String?
+    @ObservationIgnored private var continued: BGContinuedProcessingTask?
+    @ObservationIgnored private var continuedLastReport = Date.distantPast
     @ObservationIgnored private var ramp: Task<Void, Never>?
     /// Part size in MiB: smaller parts show progress sooner and lose less when one must be sent again (S3's minimum is 5).
     var partMiB = 10
@@ -235,6 +242,73 @@ final class LabUploadRun {
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "lab.upload") { [weak self] in
             MainActor.assumeIsolated { self?.backgroundExpired() }
         }
+        continued = nil
+        continuedStatus = nil
+        if continueWhenLocked { askToContinue() }
+    }
+
+    // MARK: POC 3, keep going when the phone locks
+
+    /// Submits a continued-processing task for this upload, which the person just started by pressing a button. iOS
+    /// shows its title, subtitle and progress in a Live Activity, where the person can also cancel it.
+    private func askToContinue() {
+        let identifier = "ai.sgit.vaults.app.lab.upload.\(UUID().uuidString.prefix(8).lowercased())"
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { [weak self] task in
+            guard let task = task as? BGContinuedProcessingTask else { task.setTaskCompleted(success: false); return }
+            Task { @MainActor in self?.attach(task) }
+        }
+        guard registered else {
+            continuedStatus = "iOS refused to register the task"
+            log(1, "app", "Keep going when locked: iOS refused to register \(identifier)")
+            return
+        }
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Sending \(fileName)",
+                                                       subtitle: "Encrypted on this phone, in parts")
+        request.strategy = .fail
+        do {
+            try BGTaskScheduler.shared.submit(request)
+            continuedStatus = "Asked iOS to keep going when the phone locks"
+            log(2, "app", "Keep going when locked: asked iOS (\(identifier))")
+        } catch {
+            continuedStatus = "iOS said no: \(error.localizedDescription)"
+            log(1, "app", "Keep going when locked: iOS said no (\(error.localizedDescription)); the upload runs only while the app is in front")
+        }
+    }
+
+    private func attach(_ task: BGContinuedProcessingTask) {
+        guard running else { task.setTaskCompleted(success: true); return }
+        continued = task
+        continuedStatus = "iOS is keeping it going: progress on the Lock Screen"
+        task.progress.totalUnitCount = Int64(max(ciphertextBytes, 1))
+        task.progress.completedUnitCount = Int64(movedBytes)
+        task.expirationHandler = { [weak self] in
+            Task { @MainActor in self?.continuedExpired() }
+        }
+        log(1, "app", "iOS started the continued task: the upload may go on while the phone is locked")
+    }
+
+    /// The person cancelled it from the Live Activity, or iOS needed the resources: pause, keeping what is sent.
+    private func continuedExpired() {
+        log(1, "app", "The continued task was ended (cancelled on the Lock Screen, or by iOS): pausing and keeping what is sent")
+        continued = nil
+        continuedStatus = "Ended by the Lock Screen or by iOS"
+        if running { pause() }
+    }
+
+    /// Progress for the system's Live Activity: bytes confirmed plus bytes moving, at most a few times a second.
+    private func reportContinued() {
+        guard let continued, Date().timeIntervalSince(continuedLastReport) >= 0.5 else { return }
+        continuedLastReport = Date()
+        continued.progress.totalUnitCount = Int64(max(ciphertextBytes, 1))
+        continued.progress.completedUnitCount = Int64(movedBytes)
+        continued.updateTitle("Sending \(fileName)", subtitle: "\(sentParts) of \(parts.count) parts · \(String(format: "%.1f", liveMbps)) Mbit/s")
+    }
+
+    private func finishContinued(success: Bool) {
+        guard let continued else { return }
+        continued.progress.completedUnitCount = continued.progress.totalUnitCount
+        continued.setTaskCompleted(success: success)
+        self.continued = nil
     }
 
     /// With "slow on mobile data" and the phone on mobile data: one part in flight, then one more every 15 s.
@@ -280,6 +354,7 @@ final class LabUploadRun {
         UIApplication.shared.isIdleTimerDisabled = false
         endBackgroundTask()
         ramp?.cancel()
+        finishContinued(success: phase == .done)
         journal?.finished = phase == .done
         journal?.paused = phase == .stopped && keepOnServer
         journal?.save()
@@ -316,6 +391,7 @@ final class LabUploadRun {
         if let first = samples.first, let last = samples.last, last.0.timeIntervalSince(first.0) > 0.5 {
             liveMbps = Double(last.1 - first.1) * 8 / last.0.timeIntervalSince(first.0) / 1_000_000
         }
+        reportContinued()
         if now.timeIntervalSince(lastPartLog[number] ?? .distantPast) >= 10 {
             lastPartLog[number] = now
             log(3, "upload", "part \(number): \(LabFormat.bytes(sent)) of \(LabFormat.bytes(parts[number - 1].bytes)) sent", part: number)
@@ -374,6 +450,7 @@ final class LabUploadRun {
         part.mbps = ms > 0 ? Double(part.bytes) * 8 / Double(ms) / 1000 : 0
         parts[number - 1] = part
         sentBytes += part.bytes
+        reportContinued()
         journal?.parts[number - 1] = part
         journal?.save()
         let check = part.etag == part.md5 ? "ETag = MD5 of the part" : "ETag differs from MD5"

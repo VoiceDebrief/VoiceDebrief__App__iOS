@@ -54,11 +54,17 @@ struct LabHome: View {
                 NavigationLink { LabSendView(shelf: shelf).tracked("lab.poc2") } label: {
                     row("POC 2: Encrypt and send in parts", "An SG/Send transfer: encrypted while it uploads, parts in parallel (you set how many), every part, hash and request on screen, then verified by downloading it back.", built: true)
                 }
+                NavigationLink { LabLockView(shelf: shelf).tracked("lab.poc3") } label: {
+                    row("POC 3: Keep going when the phone locks", "Asks iOS for a continued-processing task when you press Send: the upload goes on in the background, with its progress on the Lock Screen.", built: true)
+                }
                 NavigationLink { LabResumeView(shelf: shelf).tracked("lab.poc4") } label: {
                     row("POC 4: Resume after a stop", "Pause keeps the parts on the server; resume sends only the missing ones, the file encrypted again with the same key.", built: true)
                 }
                 NavigationLink { LabMediaView().tracked("lab.poc5") } label: {
                     row("POC 5: See it, cut it, make it smaller", "Watch a video, choose the part to send or split it into pieces, and make it 1080p, 720p, 540p, 480p or sound only.", built: true)
+                }
+                NavigationLink { LabTranscriptView(people: people).tracked("lab.poc6") } label: {
+                    row("POC 6: Transcript on the phone", "The sound of a file transcribed on the phone with Apple's speech model, kept as text and sendable to an agent.", built: true)
                 }
                 NavigationLink { LabNetworkView().tracked("lab.poc7") } label: {
                     row("POC 7: Wi-Fi only, or slow on mobile data", "The network the phone is on, and the rule uploads follow.", built: true)
@@ -75,8 +81,8 @@ struct LabHome: View {
                 Text("Everything sent is encrypted on this phone first. The server only ever holds ciphertext.")
             }
             Section("Planned") {
-                row("POC 3: Keep going when the phone locks", "The system's continued-processing task, with its progress on the Lock Screen.", built: false)
-                row("POC 6: Transcript on the phone", "The audio transcribed on the device, sent beside or instead of the video.", built: false)
+                Text("Uploads through a background session (parts as files, handed to iOS), and asking the SG/Send team to sign part URLs again so a resume can wait more than an hour.")
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
         }
         .navigationTitle("Large file lab")
@@ -264,6 +270,8 @@ struct LabSendView: View {
             .disabled(run.running)
             Stepper("Parts in flight: \(run.workers)\(run.workers == 0 ? " (paused)" : "")", value: $run.workers, in: 0...16)
             Toggle("Keep the screen on while sending", isOn: $run.keepAwake)
+            Toggle("Keep going when the phone locks (POC 3)", isOn: $run.continueWhenLocked)
+                .disabled(run.running)
             if run.running {
                 Button { run.pause() } label: { Label("Pause, keep what is sent", systemImage: "pause.circle") }
                 Button("Stop and drop it", role: .destructive) { run.stop() }
@@ -320,6 +328,7 @@ struct LabSendView: View {
                 }
             }
             if run.encryptSeconds > 0 { LabValue(name: "AES time", value: String(format: "%.2f s", run.encryptSeconds)) }
+            if let continued = run.continuedStatus { LabValue(name: "When locked", value: continued) }
             if let id = run.transferId { LabValue(name: "Transfer", value: id) }
         }
     }
