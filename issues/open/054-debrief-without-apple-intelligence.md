@@ -62,3 +62,6 @@ published SHA-256; mlx-swift is pinned exactly and `Package.resolved` is committ
 `DebriefReach.current` follows the local model: where Apple's model cannot write a debrief and the local model is
 downloaded, it is `.localModel`, which can debrief, so the "Transcripts, no debriefs" card and the "Transcript only"
 rows go away and a note can be run again to add a debrief. `DebriefReach.appleReach` is what Apple's model alone says.
+
+Known gap: `DebriefReach.localModel` does not look at free memory, so the screen can say a debrief will be written
+and the run then says "Not enough free memory". Acceptable for a spike; the device run shows whether it happens.

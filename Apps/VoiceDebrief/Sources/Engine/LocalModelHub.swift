@@ -35,7 +35,13 @@ final class LocalModelHub {
     private nonisolated static let revisionKey = "vd.localModel.revision"
     private nonisolated static let pendingRevisionKey = "vd.localModel.pendingRevision"
 
-    init(folder: URL = LocalModelHub.modelsFolder.appending(path: "Qwen3-1.7B-4bit")) {
+    /// The model's folder name under `models`; one constant, so the hub and `isDownloadedOnDisk` cannot drift.
+    private nonisolated static let modelDirectoryName = "Qwen3-1.7B-4bit"
+    private nonisolated static var applicationSupport: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    }
+
+    init(folder: URL = LocalModelHub.modelsFolder.appending(path: LocalModelHub.modelDirectoryName)) {
         self.folder = folder
         self.llm = LocalLLM(directory: folder)
         if revision != nil, FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
@@ -45,7 +51,7 @@ final class LocalModelHub {
 
     /// Application Support/models, kept out of iCloud and device backups: about 1 GB that can be fetched again.
     static var modelsFolder: URL {
-        var url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "models")
+        var url = applicationSupport.appending(path: "models")
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
@@ -57,8 +63,7 @@ final class LocalModelHub {
     /// The same test the hub applies when it starts.
     nonisolated static var isDownloadedOnDisk: Bool {
         guard UserDefaults.standard.string(forKey: revisionKey) != nil else { return false }
-        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appending(path: "models/Qwen3-1.7B-4bit")
+        let folder = applicationSupport.appending(path: "models").appending(path: modelDirectoryName)
         return FileManager.default.fileExists(atPath: folder.path(percentEncoded: false))
     }
 
