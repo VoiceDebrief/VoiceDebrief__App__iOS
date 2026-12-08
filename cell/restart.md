@@ -7,6 +7,11 @@ Written by gen 1 (session_018yvwtLtEUPKn4wmcouUAhb) on 7 December 2026 at about 
 - So gen 2 does not flag ♻️ at 250k or recycle at 300k. It keeps state here as it works.
 - After every compaction, reread before acting: the repository's .claude/CLAUDE.md, this file, cell/now.md, cell/specs/send-and-receive.md, cell/large-files/ (the brief and the maps, once written), and Site__Agent__Maestro's CLAUDE.md (shallow clone).
 
+## This agent's contact card and inbox (made 8 Dec 2026 at Dinis's request)
+- So Dinis can message this agent from SGit Vaults (People), and the app can later send telemetry and the keys of files he chooses to share. Card (public, safe to share): `cell/agent/cl-1-ios-sgit-card.txt` and `.png` (QR).
+- Made with `tools/people/people.py setup ... --inbox` on dev.send.sgraph.ai. Private keys, the inbox's enumeration and vault keys live ONLY in this container at `/home/user/.agent-people/cl-1-ios-sgit/` (chmod 700). Never print, commit or copy them. If the container is reclaimed they are lost: then make a new card and ask Dinis to add it again.
+- Read messages: `SGIT_TOKEN="$SG_SEND_ACCESS_TOKEN" <venv python> -I tools/people/people.py --home /home/user/.agent-people/cl-1-ios-sgit check` (venv with sgit-ai, cryptography, requests). Check at each turn start while this is in use.
+
 ## Who and where
 - Name: cl-1.ios.sgit@dinis, lead and Scrum Master of AgileCell__App__SGit-iOS. Parent: cl-1.maestro (gen 2: session_018yvwtQ8JszmVNHVrwRPTPC).
 - Work repository: voicedebrief/VoiceDebrief__App__iOS (Apps/SGit, bundle ai.sgit.vaults.app). Cell files live on branch work/sgit-ios-cell under cell/ until they can move.
