@@ -669,25 +669,10 @@ struct RecordView: View {
             // Finish and send in one press, then stay here to record the next (issue 026). Only the
             // person's own recipients: the developer of the test build always asks first.
             if isRecording, !RecipientStore.shared.added.filter({ $0.link != addressee }).isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(RecipientStore.shared.added.filter { $0.link != addressee }) { recipient in
-                            Button {
-                                Task {
-                                    if let id = await session.stopRecording() {
-                                        session.send(noteId: id, to: recipient)
-                                        queuedFor = recipient.name
-                                        queuedNoteId = id
-                                    }
-                                }
-                            } label: {
-                                Label("Finish and send to \(recipient.name)", systemImage: "paperplane.fill")
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(.capsule)
-                        }
-                    }
-                    .padding(.horizontal, 16)
+                // Centred when it fits (iPad landscape), scrolling when it does not (issue 043, item 6).
+                ViewThatFits(in: .horizontal) {
+                    finishAndSendButtons.frame(maxWidth: .infinity)
+                    ScrollView(.horizontal, showsIndicators: false) { finishAndSendButtons }
                 }
             }
 
@@ -704,6 +689,27 @@ struct RecordView: View {
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
+    }
+
+    private var finishAndSendButtons: some View {
+        HStack(spacing: 8) {
+            ForEach(RecipientStore.shared.added.filter { $0.link != addressee }) { recipient in
+                Button {
+                    Task {
+                        if let id = await session.stopRecording() {
+                            session.send(noteId: id, to: recipient)
+                            queuedFor = recipient.name
+                            queuedNoteId = id
+                        }
+                    }
+                } label: {
+                    Label("Finish and send to \(recipient.name)", systemImage: "paperplane.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+            }
+        }
+        .padding(.horizontal, 16)
     }
 
     private var caption: String {
