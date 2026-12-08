@@ -65,7 +65,7 @@
     },
     {
       "id": "A2",
-      "title": "GoogleIdentity: iOS OAuth client, PKCE in ASWebAuthenticationSession, openid only; ID token in memory, refresh token in Keychain ThisDeviceOnly",
+      "title": "GoogleIdentity: iOS OAuth client, PKCE in ASWebAuthenticationSession, openid only; ID token in memory, no refresh token: discard (and preferably revoke) the one Google returns, enforced in code (decision 2026-12-07__google-refresh-token, cl-1.decisions, 8 Dec)",
       "branch": "work/sgit-app-aws-google",
       "needs": [
         "A0",
