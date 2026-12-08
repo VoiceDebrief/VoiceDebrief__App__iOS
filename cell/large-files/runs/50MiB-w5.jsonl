@@ -1,0 +1,39 @@
+{"t_ms": 1260, "level": 3, "stage": "api", "event": "capabilities", "method": "GET", "path": "/api/presigned/capabilities", "status": 200, "ms": 1260}
+{"t_ms": 1261, "level": 1, "stage": "plan", "event": "planned", "file": "test-50.bin", "file_bytes": 52428800, "ciphertext_bytes": 52428866, "part_size": 10485760, "parts": 6, "workers": 5, "host": "dev.send.sgraph.ai"}
+{"t_ms": 11523, "level": 3, "stage": "api", "event": "transfers/create", "method": "POST", "path": "/api/transfers/create", "status": 200, "ms": 10262}
+{"t_ms": 12686, "level": 3, "stage": "api", "event": "presigned/initiate", "method": "POST", "path": "/api/presigned/initiate", "status": 200, "ms": 1162}
+{"t_ms": 12687, "level": 2, "stage": "upload", "event": "initiated", "transfer_id": "6586c455f907", "part_urls": 6, "url_expires_s": 3600, "server_part_size": 8738145}
+{"t_ms": 12749, "level": 3, "stage": "encrypt", "event": "part ready", "part": 1, "bytes": 10485760, "sha256": "43a55e4f8506e395932c7d860980d1956f341d1ceaf1bc38d093fe2e8b941e95", "md5": "0cf4590077bac055afc18c886ee88131"}
+{"t_ms": 12755, "level": 3, "stage": "upload", "event": "part start", "part": 1, "attempt": 1, "worker": 0, "bytes": 10485760}
+{"t_ms": 12808, "level": 3, "stage": "encrypt", "event": "part ready", "part": 2, "bytes": 10485760, "sha256": "d5dec75c8d691d4ed8e669249f8c5c2db9d6f82be73837ba31981698b620d18f", "md5": "0aa74d363ac58bcc54bc1600e175ffc5"}
+{"t_ms": 12814, "level": 3, "stage": "upload", "event": "part start", "part": 2, "attempt": 1, "worker": 1, "bytes": 10485760}
+{"t_ms": 12861, "level": 3, "stage": "encrypt", "event": "part ready", "part": 3, "bytes": 10485760, "sha256": "02098ada3b1d1bfaa922c9add8378093d01d1d5adcb90d913c13d3d921c63b7c", "md5": "93c3520051584feb6cb614540cad11b0"}
+{"t_ms": 12869, "level": 3, "stage": "upload", "event": "part start", "part": 3, "attempt": 1, "worker": 2, "bytes": 10485760}
+{"t_ms": 12921, "level": 3, "stage": "encrypt", "event": "part ready", "part": 4, "bytes": 10485760, "sha256": "f1d2fd10b4ece9ab10e76687f16d0dd467066fe78fa06e17e539d6122c93e3ec", "md5": "e835e7d0e937e290c9ad8213b76869eb"}
+{"t_ms": 12927, "level": 3, "stage": "upload", "event": "part start", "part": 4, "attempt": 1, "worker": 3, "bytes": 10485760}
+{"t_ms": 12977, "level": 3, "stage": "encrypt", "event": "part ready", "part": 5, "bytes": 10485760, "sha256": "0b7135763457866ac599ea753299bbce225c0111da9ad06d51462657b61a9c11", "md5": "05c56b1cbfb4e9d54a39974225b851ca"}
+{"t_ms": 12983, "level": 3, "stage": "encrypt", "event": "part ready", "part": 6, "bytes": 66, "sha256": "e122cf196d2eb84a5e79720c76fa17df16eecddadd8c8c00fb9748730ab288e5", "md5": "2dd9da4a1ce9eeea0890f0b749c848a6"}
+{"t_ms": 12983, "level": 2, "stage": "encrypt", "event": "encrypted", "seconds": 0.292, "cipher_seconds": 0.01, "plaintext_sha256": "a42fb9b426cb46588022558b5c919d30a60331566e3ae386b3687eea77d2b079", "ciphertext_sha256": "3edc47a360589820ec24da8f54d7ca4749cb1aa62af941c089947c090d7dbcf5"}
+{"t_ms": 12983, "level": 3, "stage": "upload", "event": "part start", "part": 5, "attempt": 1, "worker": 4, "bytes": 10485760}
+{"t_ms": 14613, "level": 3, "stage": "upload", "event": "part done", "part": 3, "attempt": 1, "worker": 2, "status": 200, "ms": 1726, "bytes": 10485760, "mbps": 48.6, "etag": "93c3520051584feb6cb614540cad11b0", "etag_is_md5": true, "sha256": "02098ada3b1d1bfaa922c9add8378093d01d1d5adcb90d913c13d3d921c63b7c", "s3_request_id": "CVG4GMPCZS4XVNMP"}
+{"t_ms": 14613, "level": 3, "stage": "upload", "event": "part start", "part": 6, "attempt": 1, "worker": 2, "bytes": 66}
+{"t_ms": 14695, "level": 3, "stage": "upload", "event": "part done", "part": 4, "attempt": 1, "worker": 3, "status": 200, "ms": 1750, "bytes": 10485760, "mbps": 47.93, "etag": "e835e7d0e937e290c9ad8213b76869eb", "etag_is_md5": true, "sha256": "f1d2fd10b4ece9ab10e76687f16d0dd467066fe78fa06e17e539d6122c93e3ec", "s3_request_id": "CVG32H81298MFXYZ"}
+{"t_ms": 14787, "level": 3, "stage": "upload", "event": "part done", "part": 2, "attempt": 1, "worker": 1, "status": 200, "ms": 1951, "bytes": 10485760, "mbps": 43.0, "etag": "0aa74d363ac58bcc54bc1600e175ffc5", "etag_is_md5": true, "sha256": "d5dec75c8d691d4ed8e669249f8c5c2db9d6f82be73837ba31981698b620d18f", "s3_request_id": "CVG310A07SMTR3DE"}
+{"t_ms": 15042, "level": 3, "stage": "upload", "event": "part done", "part": 6, "attempt": 1, "worker": 2, "status": 200, "ms": 429, "bytes": 66, "mbps": 0.0, "etag": "2dd9da4a1ce9eeea0890f0b749c848a6", "etag_is_md5": true, "sha256": "e122cf196d2eb84a5e79720c76fa17df16eecddadd8c8c00fb9748730ab288e5", "s3_request_id": "CVGB3SPBPHR7V8QF"}
+{"t_ms": 16701, "level": 3, "stage": "upload", "event": "part done", "part": 5, "attempt": 1, "worker": 4, "status": 200, "ms": 3700, "bytes": 10485760, "mbps": 22.67, "etag": "05c56b1cbfb4e9d54a39974225b851ca", "etag_is_md5": true, "sha256": "0b7135763457866ac599ea753299bbce225c0111da9ad06d51462657b61a9c11", "s3_request_id": "CH203CJWF4VF45ZR"}
+{"t_ms": 16924, "level": 3, "stage": "upload", "event": "part done", "part": 1, "attempt": 1, "worker": 0, "status": 200, "ms": 4151, "bytes": 10485760, "mbps": 20.21, "etag": "0cf4590077bac055afc18c886ee88131", "etag_is_md5": true, "sha256": "43a55e4f8506e395932c7d860980d1956f341d1ceaf1bc38d093fe2e8b941e95", "s3_request_id": "CH2FDW2TSZE0FY3X"}
+{"t_ms": 16925, "level": 2, "stage": "upload", "event": "parts uploaded", "seconds": 4.239, "mbps": 98.95}
+{"t_ms": 17893, "level": 3, "stage": "api", "event": "presigned/complete", "method": "POST", "path": "/api/presigned/complete", "status": 200, "ms": 967}
+{"t_ms": 17893, "level": 3, "stage": "upload", "event": "assembled", "status_text": "assembled", "s3_etag": "ba705fbf703fee3e4ee6ea257fb71475-6"}
+{"t_ms": 19453, "level": 3, "stage": "api", "event": "transfers/complete", "method": "POST", "path": "/api/transfers/complete/6586c455f907", "status": 200, "ms": 1559}
+{"t_ms": 19998, "level": 3, "stage": "api", "event": "transfers/info", "method": "GET", "path": "/api/transfers/info/6586c455f907", "status": 200, "ms": 545}
+{"t_ms": 19998, "level": 1, "stage": "upload", "event": "sent", "transfer_id": "6586c455f907", "seconds": 19.999, "stored_bytes": 52428866}
+{"t_ms": 20602, "level": 3, "stage": "api", "event": "presigned/download-url", "method": "GET", "path": "/api/presigned/download-url/6586c455f907", "status": 200, "ms": 603}
+{"t_ms": 21990, "level": 3, "stage": "download", "event": "range done", "part": 4, "status": 206, "ms": 1378, "bytes": 10485760, "sha256": "f1d2fd10b4ece9ab10e76687f16d0dd467066fe78fa06e17e539d6122c93e3ec"}
+{"t_ms": 22073, "level": 3, "stage": "download", "event": "range done", "part": 3, "status": 206, "ms": 1458, "bytes": 10485760, "sha256": "02098ada3b1d1bfaa922c9add8378093d01d1d5adcb90d913c13d3d921c63b7c"}
+{"t_ms": 22159, "level": 3, "stage": "download", "event": "range done", "part": 5, "status": 206, "ms": 1545, "bytes": 10485760, "sha256": "0b7135763457866ac599ea753299bbce225c0111da9ad06d51462657b61a9c11"}
+{"t_ms": 22321, "level": 3, "stage": "download", "event": "range done", "part": 1, "status": 206, "ms": 1706, "bytes": 10485760, "sha256": "43a55e4f8506e395932c7d860980d1956f341d1ceaf1bc38d093fe2e8b941e95"}
+{"t_ms": 22484, "level": 3, "stage": "download", "event": "range done", "part": 6, "status": 206, "ms": 493, "bytes": 66, "sha256": "e122cf196d2eb84a5e79720c76fa17df16eecddadd8c8c00fb9748730ab288e5"}
+{"t_ms": 22518, "level": 3, "stage": "download", "event": "range done", "part": 2, "status": 206, "ms": 1906, "bytes": 10485760, "sha256": "d5dec75c8d691d4ed8e669249f8c5c2db9d6f82be73837ba31981698b620d18f"}
+{"t_ms": 22519, "level": 2, "stage": "download", "event": "downloaded", "seconds": 1.917}
+{"t_ms": 22622, "level": 1, "stage": "verify", "event": "verified", "ciphertext_sha256_match": true, "plaintext_sha256_match": true, "gcm_tag": "valid"}
