@@ -1,0 +1,272 @@
+{
+ "host": "dev.send.sgraph.ai",
+ "when_utc": "2026-12-08T17:35:35Z",
+ "plaintext_bytes": 26214400,
+ "ciphertext_bytes": 26214476,
+ "parts": 3,
+ "round_trip_identical": true,
+ "note": "Recorded by cl-1.ios.sgit gen 2 with tools/transfer_roundtrip.py. Token never recorded; presigned URL signatures, credentials and tokens replaced by [redacted]. Throwaway random bytes; the key was never stored.",
+ "exchanges": [
+  {
+   "label": "capabilities",
+   "method": "GET",
+   "url": "{host}/api/presigned/capabilities",
+   "request_headers": [],
+   "request_bytes": 0,
+   "status": 200,
+   "ms": 4232,
+   "response_headers": {
+    "Content-Length": "163",
+    "Content-Type": "application/json"
+   },
+   "response_json": {
+    "presigned_upload": true,
+    "multipart_upload": true,
+    "presigned_download": true,
+    "direct_upload": true,
+    "max_part_size": 10485760,
+    "min_part_size": 5242880,
+    "max_parts": 10000
+   }
+  },
+  {
+   "label": "transfers/create",
+   "method": "POST",
+   "url": "{host}/api/transfers/create",
+   "request_headers": [
+    "x-sgraph-access-token",
+    "content-type"
+   ],
+   "request_bytes": 127,
+   "status": 200,
+   "ms": 8087,
+   "response_headers": {
+    "Content-Length": "80",
+    "Content-Type": "application/json"
+   },
+   "response_json": {
+    "transfer_id": "b4e2387aac12",
+    "upload_url": "/api/transfers/upload/b4e2387aac12"
+   }
+  },
+  {
+   "label": "presigned/initiate",
+   "method": "POST",
+   "url": "{host}/api/presigned/initiate",
+   "request_headers": [
+    "x-sgraph-access-token",
+    "content-type"
+   ],
+   "request_bytes": 76,
+   "status": 200,
+   "ms": 921,
+   "response_headers": {
+    "Content-Length": "5717",
+    "Content-Type": "application/json"
+   },
+   "response_json": {
+    "transfer_id": "b4e2387aac12",
+    "upload_id": "[redacted: opaque S3 upload id, 172 chars]",
+    "part_urls": [
+     {
+      "part_number": 1,
+      "upload_url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?uploadId=%5Bredacted%5D&partNumber=1&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173519Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D"
+     },
+     {
+      "part_number": 2,
+      "upload_url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?uploadId=%5Bredacted%5D&partNumber=2&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173519Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D"
+     },
+     {
+      "part_number": 3,
+      "upload_url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?uploadId=%5Bredacted%5D&partNumber=3&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173519Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D"
+     }
+    ],
+    "part_size": 8738159
+   }
+  },
+  {
+   "label": "S3 PUT part 1",
+   "method": "PUT",
+   "url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?uploadId=%5Bredacted%5D&partNumber=1&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173519Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D",
+   "request_headers": [],
+   "request_bytes": 10485760,
+   "status": 200,
+   "ms": 1474,
+   "response_headers": {
+    "x-amz-request-id": "EMN9C3PZJ7WKH09J",
+    "ETag": "\"1d192ae5d202f87b6070986e0d5a6c0c\"",
+    "Content-Length": "0"
+   },
+   "response_bytes": 0
+  },
+  {
+   "label": "S3 PUT part 2",
+   "method": "PUT",
+   "url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?uploadId=%5Bredacted%5D&partNumber=2&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173519Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D",
+   "request_headers": [],
+   "request_bytes": 10485760,
+   "status": 200,
+   "ms": 1795,
+   "response_headers": {
+    "x-amz-request-id": "WTKNXV8BZA50NVQ6",
+    "ETag": "\"b87e436bf9c9bf0873f27a9f344ae839\"",
+    "Content-Length": "0"
+   },
+   "response_bytes": 0
+  },
+  {
+   "label": "S3 PUT part 3",
+   "method": "PUT",
+   "url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?uploadId=%5Bredacted%5D&partNumber=3&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173519Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D",
+   "request_headers": [],
+   "request_bytes": 5242956,
+   "status": 200,
+   "ms": 2835,
+   "response_headers": {
+    "x-amz-request-id": "S5E3XC4VRBVK9GQ2",
+    "ETag": "\"626ca2dd9592d963f6725e2a01b4ae18\"",
+    "Content-Length": "0"
+   },
+   "response_bytes": 0
+  },
+  {
+   "label": "S3 PUT part 1 again",
+   "method": "PUT",
+   "url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?uploadId=%5Bredacted%5D&partNumber=1&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173519Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D",
+   "request_headers": [],
+   "request_bytes": 10485760,
+   "status": 200,
+   "ms": 3451,
+   "response_headers": {
+    "x-amz-request-id": "C4JVJHQWDCAMXVVJ",
+    "ETag": "\"1d192ae5d202f87b6070986e0d5a6c0c\"",
+    "Content-Length": "0"
+   },
+   "response_bytes": 0
+  },
+  {
+   "label": "presigned/complete",
+   "method": "POST",
+   "url": "{host}/api/presigned/complete",
+   "request_headers": [
+    "x-sgraph-access-token",
+    "content-type"
+   ],
+   "request_bytes": 435,
+   "status": 200,
+   "ms": 1064,
+   "response_headers": {
+    "Content-Length": "99",
+    "Content-Type": "application/json"
+   },
+   "response_json": {
+    "transfer_id": "b4e2387aac12",
+    "status": "assembled",
+    "etag": "\"b65eadaf0c703f43e45824a831fcd21a-3\""
+   }
+  },
+  {
+   "label": "transfers/complete",
+   "method": "POST",
+   "url": "{host}/api/transfers/complete/b4e2387aac12",
+   "request_headers": [
+    "x-sgraph-access-token"
+   ],
+   "request_bytes": 0,
+   "status": 200,
+   "ms": 1441,
+   "response_headers": {
+    "Content-Length": "387",
+    "Content-Type": "application/json"
+   },
+   "response_json": {
+    "transfer_id": "b4e2387aac12",
+    "download_url": "/d/b4e2387aac12",
+    "transparency": {
+     "ip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "timestamp": "2026-12-08T17:35:18.412231+00:00",
+     "file_size_bytes": 26214476,
+     "stored_fields": [
+      "ip_hash",
+      "file_size_bytes",
+      "created_at",
+      "content_type_hint"
+     ],
+     "encrypted": [
+      "file_name",
+      "file_content"
+     ],
+     "not_stored": [
+      "decryption_key",
+      "raw_ip"
+     ]
+    }
+   }
+  },
+  {
+   "label": "transfers/info",
+   "method": "GET",
+   "url": "{host}/api/transfers/info/b4e2387aac12",
+   "request_headers": [],
+   "request_bytes": 0,
+   "status": 200,
+   "ms": 359,
+   "response_headers": {
+    "Content-Length": "280",
+    "Content-Type": "application/json"
+   },
+   "response_json": {
+    "transfer_id": "b4e2387aac12",
+    "status": "completed",
+    "file_size_bytes": 26214476,
+    "content_type_hint": "application/octet-stream",
+    "created_at": "2026-12-08T17:35:18.412231+00:00",
+    "download_count": 0,
+    "max_downloads": 0,
+    "expires_at": 1796754910515,
+    "downloads_remaining": 0,
+    "is_expired": false
+   }
+  },
+  {
+   "label": "presigned/download-url",
+   "method": "GET",
+   "url": "{host}/api/presigned/download-url/b4e2387aac12",
+   "request_headers": [],
+   "request_bytes": 0,
+   "status": 200,
+   "ms": 415,
+   "response_headers": {
+    "Content-Length": "1659",
+    "Content-Type": "application/json"
+   },
+   "response_json": {
+    "transfer_id": "b4e2387aac12",
+    "download_url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173532Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D",
+    "expires_in": 3600
+   }
+  },
+  {
+   "label": "S3 GET range 0-1023",
+   "status": 206,
+   "bytes": 1024,
+   "content_range": "bytes 0-1023/26214476"
+  },
+  {
+   "label": "S3 GET whole",
+   "method": "GET",
+   "url": "https://{account}--sgraph-send-transfers--eu-west-2.s3.amazonaws.com/sg-send__data/sg-send-api__v1.0/shared/transfers/b4/b4e2387aac12/payload?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=%5Bredacted%5D&X-Amz-Date=20261208T173532Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Security-Token=%5Bredacted%5D&X-Amz-Signature=%5Bredacted%5D",
+   "request_headers": [],
+   "request_bytes": 0,
+   "status": 200,
+   "ms": 2166,
+   "response_headers": {
+    "x-amz-request-id": "GQ0JY185MXTB78Q0",
+    "Content-Length": "26214476",
+    "ETag": "\"b65eadaf0c703f43e45824a831fcd21a-3\"",
+    "Content-Type": "application/octet-stream"
+   },
+   "response_bytes": 26214476
+  }
+ ]
+}
