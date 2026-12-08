@@ -25,3 +25,12 @@ At Black Hat EU he recorded a video of himself with another speaker: about **3 G
 - **The agent waiting** for the video is the first customer: files are a way to communicate with agents, so they should be as small as possible at the quality needed. Experiment.
 - **Side work, in parallel:** an agent looking at the Google sign-in ("we're doing some really cool Google signing in, and I think that might not be very hard to add"). Also ask for a briefing on the PKI work.
 - Video post-processing needs mapping too.
+
+## Addendum (Dinis, 8 December 2026, about 17:40 UTC)
+
+- **Transfers first, vaults later**: "let's first do this using the SG/Send file, then we'll do the vaults ... the vault also going to complicate the whole thing."
+- **The one-hour limit**: is it for the whole thing, or can we upload in bits? We can ask the SG/Send team for features that help, for example uploads that take **several hours**. "It's okay if the user is limited by their own bandwidth. What's not okay is for the thing to fail and have to start again." Hence visibility: how much is done, how much is missing, and never lose any of it.
+- **Variants**: upload different versions of a video at different resolutions, or subsets (the first couple of minutes, a selected part).
+- **The competitive advantage**: survive network changes, crashes, start, stop, start, resume; the integrity of the files is sacrosanct; never lose an upload, however long it takes and however the speed changes.
+- **Network policy**: wait for Wi-Fi and then use all of it; on 4G (if the user chooses) start slow.
+- **Parts on screen**: how many parts uploaded, how many missing; capture stats to show, **including all the hashes**.
