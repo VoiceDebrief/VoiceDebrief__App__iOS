@@ -21,7 +21,14 @@ struct VaultsView: View {
                 SectionBannerRow(tab: .vaults)
                 Section {
                     if book.vaults.isEmpty {
-                        Text("None yet.").foregroundStyle(.secondary)
+                        // What a vault is for, then where to make one (issue 046).
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("No vaults yet").font(.headline)
+                            Text("A vault keeps your notes encrypted, on this device first. Once you have one, every finished note is saved into it. Make one under Create, below.")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
                     }
                     ForEach(book.vaults) { vault in
                         NavigationLink(value: vault) {
@@ -142,6 +149,7 @@ struct VaultsView: View {
                     NavigationLink("Every step") { TrafficView(log: book.log) }
                 }
             }
+            .readableWidth()
             .navigationTitle("Vaults")
             .navigationDestination(for: SavedVault.self) { vault in
                 VaultDetailView(book: book, vault: vault)
@@ -240,6 +248,7 @@ struct RemoteDetailView: View {
                 Text("Vaults kept on this device stay, with no server. A vault that exists only on this server must be copied to this device, or forgotten, first.")
             }
         }
+        .readableWidth()
         .navigationTitle(remote.name)
     }
 }
@@ -329,7 +338,7 @@ struct VaultDetailView: View {
                             VaultFileView(book: book, vault: vault, file: file)
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(file.path).font(.callout.monospaced())
+                                Text(Self.breakable(file.path)).font(.callout.monospaced())
                                 Text("\(file.size.vaultByteString) · \(file.contentType ?? "unknown type")")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
@@ -390,9 +399,16 @@ struct VaultDetailView: View {
                 Text(Self.forgetWarning(now, server: book.remote(now.remoteId)?.name))
             }
         }
+        .readableWidth()
         .navigationTitle(vault.name)
         .refreshable { await load() }
         .task { await load() }
+    }
+
+    /// A path that wraps after a slash rather than in the middle of a name (issue 035): a zero-width
+    /// space after each slash, for display only.
+    static func breakable(_ path: String) -> String {
+        path.replacingOccurrences(of: "/", with: "/\u{200B}")
     }
 
     private func load() async {
@@ -455,6 +471,8 @@ struct VaultFileView: View {
                 }
             }
             .padding()
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle(file.path.split(separator: "/").last.map(String.init) ?? file.path)
         .navigationBarTitleDisplayMode(.inline)
@@ -492,13 +510,14 @@ struct TrafficView: View {
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    Text(event.path).font(.footnote.monospaced())
+                    Text(VaultDetailView.breakable(event.path)).font(.footnote.monospaced())
                     if !event.detail.isEmpty {
                         Text(event.detail).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }
         }
+        .readableWidth()
         .navigationTitle("Every step")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

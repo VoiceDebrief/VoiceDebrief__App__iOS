@@ -1,5 +1,7 @@
 # 046: Every empty screen says what to do next
 
+**Built (8 December 2026, untried on a device):** the Library, Vaults and Recipients rows below, as proposed; the Library's button opens Record. Contacts' Your activity still to read.
+
 **Status:** open. Asked for by the owner, 14 November 2026, through the Sherpa brief: "an empty state for every screen that says what to do next". From the Sherpa session's reading of the empty pictures (screens.yml run 39, sgit-app-screens.yml run 19). **Owner:** each screen's own session; the Sherpa session writes the words.
 
 The rule, from SGit Vaults' own first screen, which already does it: an empty screen says what this place is for in one sentence, then the one thing to do, as a button where one fits. It does not only say that nothing is here.

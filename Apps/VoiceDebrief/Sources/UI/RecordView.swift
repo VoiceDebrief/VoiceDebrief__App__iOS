@@ -148,8 +148,11 @@ struct RecordView: View {
             .navigationTitle("VoiceDebrief")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { CreditCounter() }
-                ToolbarItem(placement: .topBarLeading) { VersionBadge() }
+                // While recording the only thing at the top is Discard (issue 044).
+                if !isRecording {
+                    ToolbarItem(placement: .topBarLeading) { CreditCounter() }
+                    ToolbarItem(placement: .topBarLeading) { VersionBadge() }
+                }
                 ToolbarItem(placement: .topBarTrailing) { WorkStatusIcons(session: session) }
                 if !isRecording {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -256,7 +259,9 @@ struct RecordView: View {
             if session.store.notes.isEmpty {
                 // The first visit: below the control, what happens, in a picture and one line.
                 SectionHero(tab: .record, title: "Your first voice note",
-                            line: "Saved as you speak, then transcribed and debriefed on this device.",
+                            line: reach.canDebrief
+                                ? "Saved as you speak, then transcribed and debriefed on this device."
+                                : "Saved as you speak, then transcribed on this device.",
                             height: 210, image: "VDArt-hero")
             }
 
@@ -325,11 +330,61 @@ struct RecordView: View {
                         .font(.callout)
                 }
             }
+            reachCard
             if !wide {
                 recent
                 explore
             }
         }
+    }
+
+    // MARK: Devices without Apple Intelligence
+
+    /// Whether this device can write a debrief now. Not observable, so it is read again when the app
+    /// comes back to the front, and every 30 seconds while Apple's model is downloading.
+    @State private var reach = DebriefReach.current
+    @Environment(\.scenePhase) private var scenePhase
+    /// The reach last dismissed with "Got it", so the card comes back if the reason changes.
+    @AppStorage("vd.reachSeen") private var reachSeen = ""
+
+    private var deviceWord: String {
+        switch UIDevice.current.userInterfaceIdiom {
+        case .pad: "iPad"
+        case .phone: "iPhone"
+        default: "device"
+        }
+    }
+
+    /// Before the first recording on a device without Apple Intelligence (Joey's A16 iPad): what
+    /// still works and what does not, so a note without a debrief is expected rather than a fault.
+    @ViewBuilder private var reachCard: some View {
+        let reach = self.reach
+        if !reach.canDebrief, reachSeen != "\(reach)" {
+            card {
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(reach.headline(device: deviceWord)).font(.callout.weight(.semibold))
+                        Text(reach.message(device: deviceWord)).font(.callout).foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "text.bubble").foregroundStyle(DS.Palette.amber)
+                }
+                Button("Got it") { reachSeen = "\(reach)" }
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .accessibilityElement(children: .contain)
+        }
+        Color.clear.frame(height: 0)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { self.reach = DebriefReach.current }
+            }
+            .task(id: reach) {
+                while self.reach == .downloading, !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(30))
+                    self.reach = DebriefReach.current
+                }
+            }
     }
 
     /// Every other part of the app, one illustrated tile each, so that a person can find and try it.
@@ -760,7 +815,7 @@ struct NoteRow: View {
                 : note.createdAt.formatted(.dateTime.day().month(.abbreviated)) + " "
         }
         var parts = [day + time]
-        if let seconds = note.run.audioSeconds { parts.append(Timecode.duration(seconds: seconds)) }
+        if let seconds = note.run.audioSeconds { parts.append(Timecode.format(ms: Int((seconds * 1000).rounded()))) }
         // What is working, and a failed send, are said by the mark below; the rest is said here.
         if working == nil, note.stateLine != "On this device" { parts.append(note.stateLine) }
         if working == nil, note.sendProblem == nil {

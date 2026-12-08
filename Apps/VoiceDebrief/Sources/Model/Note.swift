@@ -55,6 +55,8 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
         if run.debrief == nil {
             let why = run.steps.last(where: { $0.name == "Debrief" })?.note ?? ""
             if why.hasPrefix("Too short") { return "Too short to summarise" }
+            // No Apple Intelligence (an A16 iPad) is said as such, not as a fault (issue 036).
+            if let reach = DebriefReach.recorded(why) { return reach.rowLine }
             if !why.isEmpty { return "Transcript only: no debrief" }
             return "Transcript only"
         }

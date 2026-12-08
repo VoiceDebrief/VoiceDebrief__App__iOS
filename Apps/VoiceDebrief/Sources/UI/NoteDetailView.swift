@@ -70,6 +70,14 @@ struct NoteDetailView: View {
                     PlayerSection(url: url, player: player)
                 }
 
+                if let why = noDebriefReason(note) {
+                    Section("Debrief") {
+                        Label(why, systemImage: "text.bubble")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 RunSections(run: note.run, oneSentenceShown: oneSentence(note) != nil,
                             onLine: session.store.audioURL(for: noteId) == nil ? nil : { player.play(fromMs: $0) })
 
@@ -82,7 +90,7 @@ struct NoteDetailView: View {
                 }
 
                 Section {
-                    Button(note.run.transcript == nil ? "Transcribe and debrief" : "Transcribe and debrief again") {
+                    Button(rerunTitle(note)) {
                         session.reprocess(noteId, localeId: localeId)
                     }
                     .disabled(session.isBusy || localeId.isEmpty)
@@ -125,6 +133,35 @@ struct NoteDetailView: View {
 
     private func isRecording(_ id: String) -> Bool { session.recordingNote == id }
 
+    private var deviceWord: String {
+        switch UIDevice.current.userInterfaceIdiom {
+        case .pad: "iPad"
+        case .phone: "iPhone"
+        default: "device"
+        }
+    }
+
+    /// For a finished note with a transcript and no debrief because Apple's model could not run:
+    /// why, and whether running it again would help now (issue 036).
+    private func noDebriefReason(_ note: Note) -> String? {
+        guard note.run.debrief == nil, !note.processing, session.workingText(for: noteId) == nil,
+              note.run.transcript?.isEmpty == false,
+              let step = note.run.steps.last(where: { $0.name == "Debrief" }),
+              let recorded = DebriefReach.recorded(step.note) else { return nil }
+        let now = DebriefReach.current
+        return (now.canDebrief ? now : recorded).noteMessage(device: deviceWord)
+    }
+
+    /// Says what running the note again does here: no "debrief" where none can be written, and no
+    /// "again" for a note that has no words yet (issue 036).
+    private func rerunTitle(_ note: Note) -> String {
+        let hasWords = note.run.transcript?.isEmpty == false
+        if DebriefReach.current.canDebrief {
+            return hasWords ? "Transcribe and debrief again" : "Transcribe and debrief"
+        }
+        return hasWords ? "Transcribe again" : "Transcribe"
+    }
+
     private func oneSentence(_ note: Note) -> String? {
         note.run.debrief.flatMap { Note.oneSentence(in: $0) }
     }
@@ -138,7 +175,7 @@ struct NoteDetailView: View {
 
     private func meta(_ note: Note) -> String {
         var parts: [String] = []
-        if let seconds = note.run.audioSeconds { parts.append(Timecode.duration(seconds: seconds)) }
+        if let seconds = note.run.audioSeconds { parts.append(Timecode.format(ms: Int((seconds * 1000).rounded()))) }
         parts.append(LocaleNames.name(note.run.localeId))
         parts.append(note.run.source)
         return parts.joined(separator: " · ")
