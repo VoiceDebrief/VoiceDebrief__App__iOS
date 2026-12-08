@@ -118,6 +118,12 @@
         "cell/specs/google-sign-in-briefing.md",
         "PKI briefing from account B"
       ]
+    },
+    {
+      "id": "P2",
+      "title": "People, from Dinis's first use (8 Dec): (a) after Send, clear feedback where the button is (the 'Sent.' row sits under the keyboard) and the message shown in a thread; (b) send the card automatically with the first message to a contact and whenever it changes, no separate button; (c) say plainly when your own card has no inbox (nobody can reply); (d) pasting a card failed while the QR worked; (e) scrolling dismisses the keyboard (also in POC 2).",
+      "branch": "work/sgit-app-people-polish",
+      "needs": []
     }
   ]
 }
