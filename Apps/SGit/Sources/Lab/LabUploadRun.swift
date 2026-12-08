@@ -69,6 +69,21 @@ final class LabUploadRun {
     /// One run for the whole app, so leaving the screen never loses an upload in progress.
     static let shared = LabUploadRun()
 
+    private init() {
+        let center = NotificationCenter.default
+        let watched: [(Notification.Name, String)] = [
+            (UIApplication.didEnterBackgroundNotification, "The app went to the background"),
+            (UIApplication.willEnterForegroundNotification, "The app came back to the front"),
+            (UIApplication.protectedDataWillBecomeUnavailableNotification, "The phone is locking"),
+            (UIApplication.protectedDataDidBecomeAvailableNotification, "The phone was unlocked"),
+        ]
+        for (name, text) in watched {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.lifecycle(text) }
+            }
+        }
+    }
+
     enum Phase: String { case idle, preparing, sending, completing, done, failed, stopped }
 
     var phase: Phase = .idle
@@ -92,6 +107,13 @@ final class LabUploadRun {
     var verifyText: String?
     var verifying = false
     var keepAwake = true
+    /// Part size in MiB: smaller parts show progress sooner and lose less when one must be sent again (S3's minimum is 5).
+    var partMiB = 10
+    /// Bytes per second over the last ten seconds, from what every request reports.
+    var liveMbps = 0.0
+    @ObservationIgnored private var samples: [(Date, Int)] = []
+    @ObservationIgnored private var lastPartLog: [Int: Date] = [:]
+    @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
     var workers = 5 {
         didSet {
             let value = workers
@@ -113,6 +135,8 @@ final class LabUploadRun {
     var mbps: Double { elapsed > 0 ? Double(sentBytes) * 8 / elapsed / 1_000_000 : 0 }
     var sentParts: Int { parts.filter { $0.state == .sent }.count }
     var sendingParts: Int { parts.filter { $0.state == .sending }.count }
+    var inFlightBytes: Int { parts.filter { $0.state == .sending }.reduce(0) { $0 + $1.sentBytes } }
+    var movedBytes: Int { sentBytes + inFlightBytes }
 
     func log(_ level: Int, _ stage: String, _ text: String, part: Int? = nil) {
         events.append(LabEvent(ms: Int(Date().timeIntervalSince(clock) * 1000), level: level, stage: stage, text: text, part: part))
@@ -137,6 +161,13 @@ final class LabUploadRun {
         let key = SymmetricKey(size: .bits256)
         self.key = key
         if keepAwake { UIApplication.shared.isIdleTimerDisabled = true }
+        samples = []
+        liveMbps = 0
+        lastPartLog = [:]
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "lab.upload") { [weak self] in
+            MainActor.assumeIsolated { self?.backgroundExpired() }
+        }
+        let partMiB = self.partMiB
         let client = LabSendClient(server: server, token: token)
         let throttle = self.throttle
         let workers = self.workers
@@ -144,7 +175,7 @@ final class LabUploadRun {
         task = Task.detached { [weak self] in
             guard let self else { return }
             await throttle.set(workers)
-            await self.run(file: file, client: client, key: key, throttle: throttle)
+            await self.run(file: file, client: client, key: key, throttle: throttle, partMiB: partMiB)
         }
     }
 
@@ -157,11 +188,47 @@ final class LabUploadRun {
         self.phase = phase
         finishedAt = Date()
         UIApplication.shared.isIdleTimerDisabled = false
+        endBackgroundTask()
         journal?.finished = phase == .done
         journal?.save()
     }
 
+    private func lifecycle(_ text: String) {
+        guard running else { return }
+        var line = text
+        if UIApplication.shared.applicationState == .background {
+            let remaining = UIApplication.shared.backgroundTimeRemaining
+            line += remaining < 10_000 ? String(format: "; iOS allows about %.0f s more in the background", remaining) : "; iOS has not yet set a time limit"
+        }
+        log(1, "app", line)
+    }
+
+    private func backgroundExpired() {
+        log(1, "app", "iOS ended the background time: requests in flight will be stopped until the app is opened again")
+        endBackgroundTask()
+    }
+
+    private func endBackgroundTask() {
+        if backgroundTask != .invalid { UIApplication.shared.endBackgroundTask(backgroundTask) }
+        backgroundTask = .invalid
+    }
+
     // MARK: Called from the upload task
+
+    private func partProgress(_ number: Int, sent: Int) {
+        guard parts.indices.contains(number - 1), parts[number - 1].state == .sending else { return }
+        parts[number - 1].sentBytes = sent
+        let now = Date()
+        samples.append((now, movedBytes))
+        samples.removeAll { now.timeIntervalSince($0.0) > 10 }
+        if let first = samples.first, let last = samples.last, last.0.timeIntervalSince(first.0) > 0.5 {
+            liveMbps = Double(last.1 - first.1) * 8 / last.0.timeIntervalSince(first.0) / 1_000_000
+        }
+        if now.timeIntervalSince(lastPartLog[number] ?? .distantPast) >= 10 {
+            lastPartLog[number] = now
+            log(3, "upload", "part \(number): \(LabFormat.bytes(sent)) of \(LabFormat.bytes(parts[number - 1].bytes)) sent", part: number)
+        }
+    }
 
     private func planned(fileBytes: Int, ciphertextBytes: Int, partBytes: Int, count: Int) {
         self.fileBytes = fileBytes
@@ -194,6 +261,7 @@ final class LabUploadRun {
     private func partSending(_ number: Int, attempt: Int) {
         guard parts.indices.contains(number - 1) else { return }
         parts[number - 1].state = .sending
+        parts[number - 1].sentBytes = 0
         parts[number - 1].attempts = attempt
         log(3, "upload", "part \(number) PUT to S3, attempt \(attempt)", part: number)
     }
@@ -246,7 +314,7 @@ final class LabUploadRun {
 
     private nonisolated func ms(since start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1000) }
 
-    private nonisolated func run(file: URL, client: LabSendClient, key: SymmetricKey, throttle: LabThrottle) async {
+    private nonisolated func run(file: URL, client: LabSendClient, key: SymmetricKey, throttle: LabThrottle, partMiB: Int) async {
         var uploadId: String?
         var transferId: String?
         do {
@@ -261,7 +329,8 @@ final class LabUploadRun {
             guard caps.multipart_upload == true else {
                 throw LabSendClient.Failure(path: "capabilities", status: 200, body: "this server cannot take uploads in parts")
             }
-            let partBytes = caps.max_part_size ?? 10 * 1024 * 1024
+            let wanted = partMiB * 1024 * 1024
+            let partBytes = min(caps.max_part_size ?? wanted, max(caps.min_part_size ?? 5 * 1024 * 1024, wanted))
             let count = LabEnvelope.parts(ciphertextBytes: cipherBytes, partBytes: partBytes)
             await planned(fileBytes: fileBytes, ciphertextBytes: cipherBytes, partBytes: partBytes, count: count)
 
@@ -350,37 +419,70 @@ final class LabUploadRun {
 
     private func setPhase(_ value: Phase) { phase = value }
 
+    /// One part: PUT to its signed URL, with progress, a watchdog that calls it stalled after 45 s without a byte
+    /// moving, and up to six attempts. A part sent twice is safe: S3 keeps the last one, with the same ETag.
     private nonisolated func put(_ chunk: Data, to url: URL, number: Int) async throws -> String {
-        var request = URLRequest(url: url)
-        request.httpMethod = "PUT"
-        request.timeoutInterval = 300
-        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        for attempt in 1...5 {
+        let request: URLRequest = {
+            var made = URLRequest(url: url)
+            made.httpMethod = "PUT"
+            made.timeoutInterval = 120
+            made.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+            return made
+        }()
+        for attempt in 1...6 {
             try Task.checkCancellation()
             await partSending(number, attempt: attempt)
             let started = Date()
+            let watcher = LabTaskWatcher { [weak self] sent in
+                Task { @MainActor in self?.partProgress(number, sent: sent) }
+            }
+            let meter = watcher.meter
+            let attemptTask = Task { try await URLSession.shared.upload(for: request, from: chunk, delegate: watcher) }
+            let dog = Task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(5))
+                    if meter.idleSeconds >= labStallSeconds {
+                        meter.markStalled()
+                        attemptTask.cancel()
+                        return
+                    }
+                }
+            }
             do {
-                let (_, response) = try await URLSession.shared.upload(for: request, from: chunk)
+                let (_, response) = try await withTaskCancellationHandler {
+                    try await attemptTask.value
+                } onCancel: {
+                    attemptTask.cancel()
+                }
+                dog.cancel()
                 let http = response as? HTTPURLResponse
                 let status = http?.statusCode ?? 0
+                let timing = LabTiming.from(watcher.metrics, name: "part \(number)", kind: "upload", bytes: chunk.count,
+                                            fallbackMs: ms(since: started))
+                await log(3, "timing", timing.line, part: number)
                 if (200..<300).contains(status), let etag = http?.value(forHTTPHeaderField: "ETag"), !etag.isEmpty {
                     await partSent(number, etag: etag, ms: ms(since: started))
                     return etag
                 }
-                await log(3, "upload", "part \(number) attempt \(attempt): S3 answered \(status) in \(ms(since: started)) ms", part: number)
+                await log(2, "upload", "part \(number) attempt \(attempt): S3 answered \(status) in \(ms(since: started)) ms", part: number)
                 if status == 403 {
                     throw LabSendClient.Failure(path: "part \(number)", status: 403, body: "the part URL has expired or was refused")
                 }
             } catch let failure as LabSendClient.Failure {
+                dog.cancel()
                 throw failure
-            } catch is CancellationError {
-                throw CancellationError()
             } catch {
-                await log(3, "upload", "part \(number) attempt \(attempt): \(error.localizedDescription)", part: number)
+                dog.cancel()
+                if Task.isCancelled { throw CancellationError() }
+                if meter.stalled {
+                    await log(2, "upload", "part \(number) attempt \(attempt): no byte moved for \(Int(labStallSeconds)) s after \(LabFormat.bytes(meter.sent)); trying again", part: number)
+                } else {
+                    await log(2, "upload", "part \(number) attempt \(attempt) failed after \(ms(since: started)) ms and \(LabFormat.bytes(meter.sent)): \(error.localizedDescription)", part: number)
+                }
             }
             try await Task.sleep(for: .seconds(min(30, 1 << attempt)))
         }
-        throw LabSendClient.Failure(path: "part \(number)", status: 0, body: "gave up after 5 attempts")
+        throw LabSendClient.Failure(path: "part \(number)", status: 0, body: "gave up after 6 attempts")
     }
 
     // MARK: Verify: download in ranges, decrypt, compare hashes
@@ -458,7 +560,10 @@ final class LabUploadRun {
 
 enum LabFormat {
     static func bytes(_ value: Int) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(value), countStyle: .binary)
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .binary
+        formatter.allowsNonnumericFormatting = false
+        return formatter.string(fromByteCount: Int64(value))
     }
 
     static func duration(_ seconds: TimeInterval) -> String {

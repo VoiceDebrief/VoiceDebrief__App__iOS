@@ -24,6 +24,7 @@ struct LabPart: Identifiable, Sendable, Codable, Equatable {
     enum State: String, Sendable, Codable { case waiting, encrypting, ready, sending, sent, failed }
     let number: Int
     var bytes = 0
+    var sentBytes = 0
     var state: State = .waiting
     var sha256 = ""
     var md5 = ""

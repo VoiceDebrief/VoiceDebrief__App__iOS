@@ -78,4 +78,25 @@ struct LabTests {
         #expect(text.count == 43)
         #expect(!text.contains("+") && !text.contains("/") && !text.contains("="))
     }
+
+    @Test func aTimingWithoutMetricsKeepsItsTotalAndSpeed() {
+        let timing = LabTiming.from(nil, name: "part 1", kind: "upload", bytes: 1_000_000, fallbackMs: 1000)
+        #expect(timing.totalMs == 1000)
+        #expect(abs(timing.mbps - 8.0) < 0.001)
+        #expect(timing.line.contains("total 1000 ms"))
+    }
+
+    @Test func theByteMeterCountsIdleTimeFromTheLastChange() {
+        let meter = LabByteMeter()
+        meter.update(10)
+        #expect(meter.sent == 10)
+        #expect(meter.idleSeconds < 1)
+        #expect(!meter.stalled)
+        meter.markStalled()
+        #expect(meter.stalled)
+    }
+
+    @Test func byteCountsNeverSayZeroInWords() {
+        #expect(!LabFormat.bytes(0).lowercased().contains("zero"))
+    }
 }
