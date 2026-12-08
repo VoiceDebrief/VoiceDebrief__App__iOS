@@ -2,6 +2,7 @@ import Foundation
 import LocalLLM
 import Observation
 import os
+import UIKit
 
 /// The local model (spike, issue 054): Qwen3 1.7B in 4 bits, run on this device's GPU through MLX, for
 /// devices where Apple's model is not available. Nothing is downloaded until the person presses
@@ -20,8 +21,10 @@ final class LocalModelHub {
     }
 
     private(set) var state: State = .absent
-    /// True while a request (a debrief or a test) is using the model.
+    /// True while a run (a debrief or a test) holds the model. Runs take turns: a second waits in
+    /// `begin()` until the first calls `finished()`, so two generations never share the GPU and memory.
     private(set) var busy = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
     private(set) var lastStats: LocalRunStats?
     private(set) var lastTestAnswer: String?
     private(set) var lastTestError: String?
@@ -30,14 +33,24 @@ final class LocalModelHub {
     private let llm: LocalLLM
     private var downloadTask: Task<Void, Never>?
     private static let revisionKey = "vd.localModel.revision"
+    private static let pendingRevisionKey = "vd.localModel.pendingRevision"
 
-    init(folder: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appending(path: "models/Qwen3-1.7B-4bit")) {
+    init(folder: URL = LocalModelHub.modelsFolder.appending(path: "Qwen3-1.7B-4bit")) {
         self.folder = folder
         self.llm = LocalLLM(directory: folder)
         if revision != nil, FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
             state = .downloaded
         }
+    }
+
+    /// Application Support/models, kept out of iCloud and device backups: about 1 GB that can be fetched again.
+    static var modelsFolder: URL {
+        var url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "models")
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+        return url
     }
 
     /// The Hugging Face commit the files came from, once the download has finished.
@@ -68,9 +81,15 @@ final class LocalModelHub {
         guard downloadTask == nil else { return }
         state = .downloading(done: 0, total: LocalModelFacts.approximateBytes)
         let folder = self.folder
+        // The first attempt pins the commit `main` points at; a retry fetches the same commit, so a
+        // download that was cut off cannot mix files from two revisions.
+        let pinned = UserDefaults.standard.string(forKey: Self.pendingRevisionKey)
         downloadTask = Task {
             do {
-                let sha = try await ModelDownload.fetch(repo: LocalModelFacts.repo, into: folder) { done, total in
+                let sha = try await ModelDownload.fetch(repo: LocalModelFacts.repo, revision: pinned ?? "main", into: folder,
+                                                        pinned: { sha in
+                    Task { @MainActor in UserDefaults.standard.set(sha, forKey: LocalModelHub.pendingRevisionKey) }
+                }) { done, total in
                     Task { @MainActor in
                         if case .downloading = LocalModelHub.shared.state {
                             LocalModelHub.shared.state = .downloading(done: done, total: total)
@@ -78,6 +97,7 @@ final class LocalModelHub {
                     }
                 }
                 UserDefaults.standard.set(sha, forKey: Self.revisionKey)
+                UserDefaults.standard.removeObject(forKey: Self.pendingRevisionKey)
                 state = .downloaded
             } catch is CancellationError {
                 state = .absent
@@ -96,6 +116,7 @@ final class LocalModelHub {
     func delete() {
         downloadTask?.cancel()
         UserDefaults.standard.removeObject(forKey: Self.revisionKey)
+        UserDefaults.standard.removeObject(forKey: Self.pendingRevisionKey)
         try? FileManager.default.removeItem(at: folder)
         state = .absent
         lastStats = nil
@@ -103,11 +124,22 @@ final class LocalModelHub {
 
     // MARK: Requests
 
-    /// One request: load, ask, keep the numbers. The caller unloads with `finished()` when its run is over,
-    /// so the parts of a long note share one load.
+    /// Waits for the model to be free and takes it. Every `begin()` is paired with one `finished()`.
+    func begin() async {
+        if busy {
+            await withCheckedContinuation { waiting.append($0) }
+        }
+        busy = true
+    }
+
+    /// One request inside a run that has called `begin()`: load if needed, ask, keep the numbers. The parts of a
+    /// long note share one load.
     func respond(to prompt: String) async throws -> (text: String, stats: LocalRunStats) {
         guard isDownloaded else { throw ModelError.unavailable("The local model is not downloaded.") }
-        busy = true
+        // iOS does not let an app use the GPU in the background; MLX would fail there, perhaps by crashing.
+        guard UIApplication.shared.applicationState != .background else {
+            throw ModelError.failed("The app went to the background. Keep VoiceDebrief open while the local model writes the debrief, then run the note again.")
+        }
         do {
             let loadSeconds = try await llm.load()
             let reply = try await llm.respond(to: prompt, maxTokens: LocalModelFacts.maxAnswerTokens)
@@ -121,20 +153,24 @@ final class LocalModelHub {
             lastStats = stats
             return (reply.text, stats)
         } catch {
-            await finished()
             throw ModelError.failed("The local model failed: \(error.localizedDescription)")
         }
     }
 
-    /// Lets the model's memory go.
+    /// Ends a run: lets the model's memory go and hands the model to the next run waiting, if any.
     func finished() async {
         await llm.unload()
-        busy = false
+        if waiting.isEmpty {
+            busy = false
+        } else {
+            waiting.removeFirst().resume()  // busy stays true: the next run holds it now
+        }
     }
 
     /// Runs the debrief prompt on an invented note, so the numbers can be read without recording.
     func runTest(portuguese: Bool) async {
         guard !busy else { return }
+        await begin()
         lastTestAnswer = nil
         lastTestError = nil
         let voice = DebriefPrompt.voice(forLocale: portuguese ? "pt-PT" : "en-GB")

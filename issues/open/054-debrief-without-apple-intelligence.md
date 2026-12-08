@@ -29,6 +29,17 @@ Scope: the debrief only. Clean text, the Lab and the games still ask Apple's mod
 - Does MLX run at all on the A16 iPad (4-core GPU) from a TestFlight build?
 - Load time, tokens per second in and out, peak memory, and whether iOS ends the app.
 - Whether the English and, above all, the European Portuguese debriefs are usable (issue 010's question).
+- What happens when the app goes to the background mid-debrief. A request is refused before it starts when the app
+  is in the background, but one already running may fail, or crash inside MLX.
+- Whether the 1.5 GB free-memory floor holds against the default limit on a 6 GB iPad (often about 3 GB at best),
+  or whether the increased memory limit entitlement is needed now.
+
+The first merge to `dev` carries `[internal]` in its commit message, so the build goes to internal testers only.
+PR CI builds for the simulator only; the build for a device first happens on `dev`.
+
+Since the first review: runs take turns on the model (`LocalModelHub.begin()` / `finished()`); the models folder is
+kept out of backups; a download pins the commit on its first attempt and checks every weights file against its
+published SHA-256; mlx-swift is pinned exactly and `Package.resolved` is committed.
 
 ## Why it breaks two standing rules (the owner decides)
 
@@ -45,3 +56,10 @@ Scope: the debrief only. Clean text, the Lab and the games still ask Apple's mod
 - Core AI and `apple/coreai-models` (Apple-authored, iOS 27, needs the `xcode-27` runner), and MLX's
   `MLXLanguageModel` behind `LanguageModelSession`, so one code path serves both models.
 - The increased memory limit entitlement, if the numbers show the default limit is too tight.
+
+## To reconcile with PR 2 (the Designer's wording)
+
+PR 2 adds `Model/DebriefReach.swift`, which tells people without Apple Intelligence "Transcripts, no debriefs" and
+reads the debrief step's English text. Once the local model is downloaded that is untrue, and this spike changes the
+step's text (the download hint, the not-enough-memory reason). Whichever of the two merges second makes
+`DebriefReach.canDebrief` follow `LocalModelHub.debriefChoice()` (its `tier`, not its words).

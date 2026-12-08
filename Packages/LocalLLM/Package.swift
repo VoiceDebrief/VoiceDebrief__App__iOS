@@ -5,7 +5,7 @@
 //
 // Pinned exactly, so a build is the same build next week:
 //   mlx-swift-lm 3.33.0   (MIT, Apple's ml-explore org): model code, loading, generation
-//   mlx-swift    0.33.x   (MIT, Apple's ml-explore org): the array library and its Metal kernels
+//   mlx-swift    0.33.1   (MIT, Apple's ml-explore org): the array library and its Metal kernels
 //   swift-transformers 1.1.9 (Apache-2.0, Hugging Face): the tokenizer and its chat template.
 //     1.1.9 is the last release that does not pull in swift-huggingface (and through it swift-nio).
 import PackageDescription
@@ -18,7 +18,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ml-explore/mlx-swift-lm", exact: "3.33.0"),
-        .package(url: "https://github.com/ml-explore/mlx-swift", .upToNextMinor(from: "0.33.0")),
+        .package(url: "https://github.com/ml-explore/mlx-swift", exact: "0.33.1"),
         .package(url: "https://github.com/huggingface/swift-transformers", exact: "1.1.9"),
     ],
     targets: [

@@ -569,6 +569,7 @@ final class DebriefSession {
         }
         current.modelContextSize = contextSize
         var localRuns: [LocalRunStats] = []
+        if choice.tier == .local { await hub.begin() }  // waits while a test or another note holds the model
         func ask(_ prompt: String) async throws -> String {
             guard choice.tier == .local else { return try await OnDeviceModel.respond(to: prompt) }
             let reply = try await hub.respond(to: prompt)
