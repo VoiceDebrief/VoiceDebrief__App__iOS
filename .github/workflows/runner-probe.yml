@@ -1,0 +1,36 @@
+name: runner probe
+
+# Which hosted Mac labels have capacity and carry the Xcode this repository builds with. Read the
+# job summary; the time a job waited is its started_at minus the run's created_at.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['work/runner-probe']
+    paths: ['.github/workflows/runner-probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [macos-26, macos-15, macos-26-intel, macos-latest]
+    runs-on: ${{ matrix.label }}
+    timeout-minutes: 10
+    steps:
+      - name: What this Mac is
+        run: |
+          {
+            echo "### ${{ matrix.label }}"
+            echo '```'
+            sw_vers
+            uname -m
+            xcodebuild -version
+            swift --version 2>&1 | head -2
+            ls /Applications | grep -i '^Xcode' || true
+            xcrun simctl list runtimes | grep -i ios || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
