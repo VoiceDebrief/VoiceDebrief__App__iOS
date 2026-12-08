@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 35 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 120 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 121 |
 | In progress | Begun: part of it is built or a release has touched it. | 46 |
 | Proposed | Asked for or described; nothing of it is built. | 58 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 6 |
@@ -71,6 +71,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The same vaults on every device | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Secrets as files in vaults | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Questions for the owner, by voice | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
+| Choosing the Mac for a hand-started build | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Capture without loss | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
 | Library on the device | Feature | VoiceDebrief | Library, then a note; Library tab |   | [reality file](../built/index.md) |
 | The shell | Feature | VoiceDebrief | Record tab; Settings: Diagnostics; Settings tab |   | [reality file](../built/index.md) |

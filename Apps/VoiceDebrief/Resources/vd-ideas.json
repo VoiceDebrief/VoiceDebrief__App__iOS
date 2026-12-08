@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 35,
-  "built-untried": 120,
+  "built-untried": 121,
   "in-progress": 46,
   "proposed": 58,
   "parked": 6
@@ -2785,6 +2785,26 @@
    "detail": [
     "Apps/VoiceDebrief/: a universal iPhone and iPad target, iOS 26.0, SwiftUI, bundle ai.voicedebrief.app",
     "Unit tests in Apps/VoiceDebrief/Tests/, run by CI on an iPhone and an iPad simulator"
+   ],
+   "places": [
+    "The repository: CI"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.choosing.the.mac.for.a.hand.started.build",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Choosing the Mac for a hand-started build",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": ".github/workflows/ios.yml: the runner input of workflow_dispatch (macos-26, the default, or macos-26-intel); a push always uses macos-26",
+   "detail": [
+    ".github/workflows/ios.yml: the runner input of workflow_dispatch (macos-26, the default, or macos-26-intel); a push always uses macos-26",
+    "Probed on 8 December 2026: macos-26-intel reports macOS 26.6.1, Xcode 26.6, Swift 6.3.3. No ios build has yet been run on it: whether the simulator tests behave the same there is untried, and the TestFlight upload is skipped from it until one run has gone green on a work/ branch. MLX (the local-model spike) may not build for an Intel simulator"
    ],
    "places": [
     "The repository: CI"
