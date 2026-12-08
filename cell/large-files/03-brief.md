@@ -41,3 +41,9 @@ At Black Hat EU he recorded a video of himself with another speaker: about **3 G
 - **Find the limits of what exists now**: try 50 MB, 500 MB, 1 GB with the current server.
 - **Level-3 visibility in phase one**: "almost a mini dashboard that shows me all of this happening", so that (a) we understand it, (b) whoever debugs it can see, and (c) we develop it effectively.
 - **Google sign-in is not the focus.** What would be good is signing files with it: a package of a file plus its signature, maybe a zip. **Another agent (a developer) does that**, not the one doing large-file upload. Do not work on the Google code here.
+
+## Third addendum (Dinis, on the phone, 8 December 2026, 19:35 to 19:42 UTC, build 0.1.150 (184))
+
+- POC 1 worked (see README findings). POC 2 on a slow 5G link: create took 8.2 s, the small part 3 went in 2.5 s, then the two 10 MB parts showed no progress for minutes; after switching away from the app and back it looked stuck at 2%; Stop and try again stuck the same way, the log stopping at part 3.
+- **Make the logs usable**: the top scrolls away, so it is hard to see what is going on.
+- **A bandwidth tester** with several options, visual, "really cool tool to understand": known file sizes, upload and download tests, and where the time goes (handshake, upload, download). Ask a designer to help.
