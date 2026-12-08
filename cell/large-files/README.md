@@ -15,3 +15,8 @@ Dinis's brief for this work: to come (`03-brief.md`).
 
 - **Transfer, 25 MiB, three parts**: create, presigned initiate, three bare S3 PUTs (1.5 to 2.8 s each from the container), complete ("assembled"), transfers/complete, download-url, a Range read (206), whole download, decrypt: identical. A part PUT twice returns the same ETag: a retry is safe. Recording: `recordings/2026-12-08__dev-transfer-multipart-25MiB.json`; tool: `tools/transfer_roundtrip.py`.
 - **Vault, 25 MiB file, with sgit-ai 0.27.0**: init, commit, push (large blob in three parts, then the commit; 24.6 s), clone into a second folder (47.4 s), byte for byte identical. The throwaway vault was then deleted from the server. This is the same route our Swift `VaultLargeTransport` uses, so the server side is proven; the Swift side still is not (issue 102).
+
+## Findings on the phone (Dinis, SGit Vaults 0.1.150 (184), 8 December 2026)
+
+- **POC 1, Photos, a 20.3 MB .mov kept in iCloud**: Photos offered `com.apple.quicktime-movie` first (the original; also a mail export and two thumbnails). First copy 6.2 s (3 MiB/s): the original was downloaded from iCloud. Second and third copies of the same video 0.1 s (249 MiB/s): Photos then holds it on the phone. Same SHA-256 every time (429094de…f2ddeaf4d), so the original comes through unchanged. Hash speed 555 to 1003 MiB/s.
+- So for a large video the cost is the iCloud download, not the copy or the hash. Next: show that download with progress (PHAssetResourceManager with network access), and spot a file already in the lab by its hash instead of keeping copies.
