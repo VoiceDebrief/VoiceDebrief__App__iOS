@@ -947,7 +947,7 @@
    "title": "A send that can be seen, stopped and not lost",
    "status": "built-untried",
    "why": "The issue says: \"Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on...\"",
-   "summary": "Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say waiting, not sent or sent with a time; the briefing says could not be sent; an already-sent recipient asks first.",
+   "summary": "Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say waiting, not sent or sent with a time; the briefing says could not be sent; an already-sent recipient asks first; the Finish and send buttons are centred when they fit (item 6).",
    "detail": [
     "New findings 1, 2, 3, 7 and 13. Screens record.recording, record.working, library, record-briefing, note.finished. Found by four of five users, and in the code.",
     "Finishing and sending in one press (issue 026) is what the fifth user wanted: two taps from a thought to \"Maria has it\". That stands. Around it:",
