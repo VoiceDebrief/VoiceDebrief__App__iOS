@@ -35,6 +35,22 @@ on:
       - '.github/workflows/ios.yml'
       - '.github/scripts/**'
   workflow_dispatch:
+    inputs:
+      runner:
+        description: >-
+          Which hosted Mac to build on. macos-26 (Apple silicon) is the default. When its queue is
+          jammed, macos-26-intel has the same Xcode 26.6 and answered in minutes when probed on
+          8 December 2026; it does not upload to TestFlight until one Intel run has gone green on a work/ branch, so try it there first.
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
+      intel_upload:
+        description: >-
+          Allow the TestFlight upload from macos-26-intel. Off unless the owner has said to, because
+          no Intel run has yet gone green on a work/ branch (8 December 2026: the owner said to, to
+          get a build out while macos-26 was jammed).
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,7 +68,8 @@ env:
 jobs:
   mac:
     name: Build and test (one Mac)
-    runs-on: macos-26
+    # A push always uses macos-26; only a hand-started run can choose another Mac.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -131,7 +148,9 @@ jobs:
       # TestFlight: only for a green push to dev (or a manual run), and only when the signing
       # secrets exist. Everything above passed, or this step does not run.
       - name: TestFlight (archive, sign, upload)
-        if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+        # Not from the Intel Mac until one Intel run has gone green on a work/ branch (PR 3): an untried
+        # toolchain must not reach the external testers.
+        if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request' && ((inputs.runner || 'macos-26') == 'macos-26' || inputs.intel_upload)
         timeout-minutes: 30
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

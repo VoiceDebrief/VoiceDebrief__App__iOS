@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Security
 import SGitVault
 
 // The large-file lab (8 December 2026): proofs of concept for sending very large files, each one showing
@@ -133,6 +134,38 @@ struct LabJournal: Codable, Sendable {
     var plaintextSHA256 = ""
     var ciphertextSHA256 = ""
     var finished = false
+    // For POC 4 (resume). Optional, so journals written before they existed still read. The key is not here: it is
+    // in the Keychain (LabKeychain), this device only.
+    var uploadId: String?
+    var ivHex: String?
+    var partURLs: [String: String]?
+    var server: String?
+    var filePath: String?
+    var urlsIssued: Date?
+    var paused: Bool?
+    /// True once Stop told the server to drop the parts: it cannot be resumed.
+    var dropped: Bool?
+
+    /// Seconds the part URLs have left, or nil when unknown.
+    var urlSecondsLeft: TimeInterval? {
+        guard let issued = urlsIssued, let life = urlExpiresSeconds else { return nil }
+        return issued.addingTimeInterval(TimeInterval(life)).timeIntervalSinceNow
+    }
+
+    var sentCount: Int { parts.filter { !$0.etag.isEmpty }.count }
+
+    static func all() -> [LabJournal] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.compactMap { try? decoder.decode(LabJournal.self, from: Data(contentsOf: $0)) }
+            .sorted { $0.started > $1.started }
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: Self.folder.appending(path: "\(transferId).json"))
+        LabKeychain.remove(transferId)
+    }
 
     static var folder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -160,5 +193,84 @@ enum LabKeyText {
         key.withUnsafeBytes { Data($0) }.base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
+    }
+}
+
+/// A run's log written line by line to the app's folder, so the last run can still be read and sent after the app
+/// was closed.
+enum LabLogFile {
+    static func url(_ name: String) -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "lab/\(name).jsonl")
+    }
+
+    static func reset(_ name: String) {
+        let target = url(name)
+        try? FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data().write(to: target, options: .atomic)
+    }
+
+    static func append(_ name: String, _ event: LabEvent) {
+        guard var line = try? JSONEncoder().encode(event) else { return }
+        line.append(0x0A)
+        let target = url(name)
+        if let handle = try? FileHandle(forWritingTo: target) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: line)
+        } else {
+            try? FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? line.write(to: target)
+        }
+    }
+
+    static func load(_ name: String) -> [LabEvent] {
+        guard let data = try? Data(contentsOf: url(name)) else { return [] }
+        return data.split(separator: 0x0A).compactMap { try? JSONDecoder().decode(LabEvent.self, from: Data($0)) }
+    }
+}
+
+/// A transfer's key, kept for resuming, in the Keychain on this device only (decision 005: keys never in files).
+enum LabKeychain {
+    private static let service = "ai.sgit.vaults.app.lab"
+
+    static func save(_ transferId: String, key: SymmetricKey) {
+        remove(transferId)
+        let data = key.withUnsafeBytes { Data($0) }
+        let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                   kSecAttrAccount as String: transferId, kSecValueData as String: data,
+                                   kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        SecItemAdd(item as CFDictionary, nil)
+    }
+
+    static func load(_ transferId: String) -> SymmetricKey? {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                    kSecAttrAccount as String: transferId, kSecReturnData as String: true]
+        var found: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
+        return SymmetricKey(data: data)
+    }
+
+    static func remove(_ transferId: String) {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                    kSecAttrAccount as String: transferId]
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
+extension Data {
+    var labHex: String { map { String(format: "%02x", $0) }.joined() }
+
+    init?(labHex text: String) {
+        guard text.count % 2 == 0 else { return nil }
+        var out = Data(capacity: text.count / 2)
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(index, offsetBy: 2)
+            guard let byte = UInt8(text[index..<next], radix: 16) else { return nil }
+            out.append(byte)
+            index = next
+        }
+        self = out
     }
 }

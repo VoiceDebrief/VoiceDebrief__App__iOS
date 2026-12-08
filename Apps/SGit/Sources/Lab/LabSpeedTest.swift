@@ -31,10 +31,14 @@ final class LabSpeedRun {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var lastTransfer: (id: String, bytes: Int)?
 
-    private init() {}
+    private init() { events = LabLogFile.load(Self.logName) }
+
+    static let logName = "poc9-last-test"
 
     func log(_ level: Int, _ stage: String, _ text: String) {
-        events.append(LabEvent(ms: Int(Date().timeIntervalSince(clock) * 1000), level: level, stage: stage, text: text))
+        let event = LabEvent(ms: Int(Date().timeIntervalSince(clock) * 1000), level: level, stage: stage, text: text)
+        events.append(event)
+        LabLogFile.append(Self.logName, event)
     }
 
     private func setStep(_ text: String) {
@@ -60,19 +64,24 @@ final class LabSpeedRun {
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
-    enum Which: Sendable { case all, handshake, upload, download }
+    enum Which: Sendable { case all, handshake, upload, download, mlab }
 
     func start(_ which: Which, server: URL, token: String) {
         guard !running else { return }
         running = true
         problem = nil
-        if which == .all { results = []; timings = []; events = []; clock = Date() }
+        if which == .all { results = []; timings = []; events = []; clock = Date(); LabLogFile.reset(Self.logName) }
         UIApplication.shared.isIdleTimerDisabled = true
         let client = LabSendClient(server: server, token: token)
         let previous = lastTransfer
         task = Task.detached { [weak self] in
             guard let self else { return }
             do {
+                if which == .mlab {
+                    try await self.mlab()
+                    await self.finish(nil)
+                    return
+                }
                 if which == .all || which == .handshake { try await self.handshakes(server: server) }
                 if which == .all || which == .upload { try await self.uploads(client: client) }
                 if which == .all || which == .download {
@@ -224,6 +233,111 @@ final class LabSpeedRun {
         await add(Result(name: "download 4 ranges in parallel", kind: "download", bytes: received, seconds: Date().timeIntervalSince(started)))
     }
 
+    // MARK: M-Lab (ndt7), only when the person asks, after the note that M-Lab publishes the IP address and results
+
+    private nonisolated func mlab() async throws {
+        await setStep("M-Lab: finding the nearest server")
+        var components = URLComponents(string: "https://locate.measurementlab.net/v2/nearest/ndt/ndt7")!
+        components.queryItems = [URLQueryItem(name: "client_name", value: "sgit-vaults-lab"),
+                                 URLQueryItem(name: "client_version", value: "1")]
+        var request = URLRequest(url: components.url!)
+        request.setValue("sgit-vaults-lab/1", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 30
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 204 { throw LabSendClient.Failure(path: "M-Lab", status: 204, body: "M-Lab has no capacity right now; try again later") }
+        guard status == 200 else { throw LabSendClient.Failure(path: "M-Lab locate", status: status, body: String(decoding: data.prefix(160), as: UTF8.self)) }
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        guard let first = (json?["results"] as? [[String: Any]])?.first, let urls = first["urls"] as? [String: String],
+              let down = urls["wss:///ndt/v7/download"].flatMap(URL.init(string:)),
+              let up = urls["wss:///ndt/v7/upload"].flatMap(URL.init(string:)) else {
+            throw LabSendClient.Failure(path: "M-Lab locate", status: status, body: "no server in the answer")
+        }
+        let location = first["location"] as? [String: Any]
+        let place = [location?["city"] as? String, location?["country"] as? String].compactMap { $0 }.joined(separator: ", ")
+        let machine = (first["machine"] as? String) ?? "?"
+        await log(2, "m-lab", "Server \(machine)\(place.isEmpty ? "" : " in \(place)")")
+
+        await setStep("M-Lab: download, about 10 s")
+        let downloaded = try await mlabDownload(down)
+        await add(Result(name: "M-Lab download\(place.isEmpty ? "" : " (\(place))")", kind: "m-lab", bytes: downloaded.bytes, seconds: downloaded.seconds))
+        if let rtt = downloaded.minRTTms { await log(1, "m-lab", String(format: "Smallest round trip to M-Lab: %.1f ms", rtt)) }
+
+        try Task.checkCancellation()
+        await setStep("M-Lab: upload, about 10 s")
+        let uploaded = try await mlabUpload(up)
+        await add(Result(name: "M-Lab upload\(place.isEmpty ? "" : " (\(place))")", kind: "m-lab", bytes: uploaded.bytes, seconds: uploaded.seconds))
+    }
+
+    private nonisolated func mlabDownload(_ url: URL) async throws -> (bytes: Int, seconds: Double, minRTTms: Double?) {
+        let socket = URLSession.shared.webSocketTask(with: url, protocols: ["net.measurementlab.ndt.v7"])
+        socket.resume()
+        let started = Date()
+        var bytes = 0
+        var minRTT: Double?
+        while Date().timeIntervalSince(started) < 13 {
+            try Task.checkCancellation()
+            let message: URLSessionWebSocketTask.Message
+            do { message = try await socket.receive() } catch { break }   // the server closes when the test ends
+            switch message {
+            case .data(let chunk): bytes += chunk.count
+            case .string(let text):
+                if let measured = Self.measurement(text), let rtt = measured.minRTTus { minRTT = Double(rtt) / 1000 }
+            @unknown default: break
+            }
+        }
+        socket.cancel(with: .normalClosure, reason: nil)
+        return (bytes, Date().timeIntervalSince(started), minRTT)
+    }
+
+    private nonisolated func mlabUpload(_ url: URL) async throws -> (bytes: Int, seconds: Double) {
+        let socket = URLSession.shared.webSocketTask(with: url, protocols: ["net.measurementlab.ndt.v7"])
+        socket.resume()
+        let server = LabServerCount()
+        let listener = Task {
+            while !Task.isCancelled {
+                guard let message = try? await socket.receive() else { return }
+                if case .string(let text) = message, let measured = Self.measurement(text), let received = measured.bytesReceived,
+                   let elapsed = measured.elapsedUs, elapsed > 0 {
+                    server.set(bytes: received, seconds: Double(elapsed) / 1_000_000)
+                }
+            }
+        }
+        // Random bytes, so nothing on the way can compress them; messages grow from 8 KiB as the spec suggests.
+        var buffer = Data(count: 1 << 20)
+        buffer.withUnsafeMutableBytes { raw in
+            for index in 0..<raw.count { raw[index] = UInt8.random(in: 0...255) }
+        }
+        var size = 1 << 13
+        var total = 0
+        let started = Date()
+        while Date().timeIntervalSince(started) < 10 {
+            try Task.checkCancellation()
+            do { try await socket.send(.data(buffer.prefix(size))) } catch { break }
+            total += size
+            if size < (1 << 20) && size < total / 16 { size *= 2 }
+        }
+        let seconds = Date().timeIntervalSince(started)
+        try? await Task.sleep(for: .milliseconds(500))
+        listener.cancel()
+        socket.cancel(with: .normalClosure, reason: nil)
+        if let measured = server.value, measured.seconds > 0 {
+            await log(3, "m-lab", "Upload measured by the M-Lab server: \(LabFormat.bytes(measured.bytes)) in \(String(format: "%.1f", measured.seconds)) s; by this phone: \(LabFormat.bytes(total)) in \(String(format: "%.1f", seconds)) s")
+            return (measured.bytes, measured.seconds)
+        }
+        return (total, seconds)
+    }
+
+    private struct NDTMeasurement { var minRTTus: Int?; var bytesReceived: Int?; var elapsedUs: Int? }
+
+    private nonisolated static func measurement(_ text: String) -> NDTMeasurement? {
+        guard let json = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return nil }
+        let tcp = json["TCPInfo"] as? [String: Any]
+        return NDTMeasurement(minRTTus: (tcp?["MinRTT"] as? NSNumber)?.intValue,
+                           bytesReceived: (tcp?["BytesReceived"] as? NSNumber)?.intValue,
+                           elapsedUs: (tcp?["ElapsedTime"] as? NSNumber)?.intValue)
+    }
+
     /// The whole test as JSON, for an agent.
     func telemetry() -> String {
         struct Report: Encodable {
@@ -244,6 +358,7 @@ struct LabSpeedView: View {
     let shelf: VaultShelf
     @Bindable private var run = LabSpeedRun.shared
     @AppStorage("lab.server") private var serverText = "https://dev.send.sgraph.ai"
+    @State private var consent = false
 
     private static let phases = ["dns", "tcp", "tls", "send", "wait", "receive"]
 
@@ -264,6 +379,22 @@ struct LabSpeedView: View {
                 Text("Test")
             } footer: {
                 Text("Uploads send random bytes, encrypted, to \(serverText) as throwaway transfers that expire in an hour. Everything uses mobile data if you are not on Wi-Fi.")
+            }
+            Section {
+                Text("M-Lab runs the speed test Google shows. It measures this phone's connection to a nearby M-Lab server, so it can be compared with the tests above, which measure the path to our own server and S3.")
+                    .font(.callout)
+                Toggle("I understand that M-Lab stores and publishes my IP address and the results of this test", isOn: $consent)
+                Button {
+                    consent = false
+                    go(.mlab)
+                } label: {
+                    Label("Run the M-Lab test (about 25 s)", systemImage: "globe")
+                }
+                .disabled(!consent || run.running)
+            } header: {
+                Text("M-Lab speed test (opt in, every time)")
+            } footer: {
+                Text("Off unless you switch it on for this one run. M-Lab is Measurement Lab: it publishes every test, with the IP address, as open research data.")
             }
             if !run.results.isEmpty {
                 Section("Speed") {
@@ -323,4 +454,12 @@ struct LabSpeedView: View {
         }
         run.start(which, server: server, token: token)
     }
+}
+
+/// What the M-Lab server reported it received, written by the listening task and read at the end.
+final class LabServerCount: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: (bytes: Int, seconds: Double)?
+    func set(bytes: Int, seconds: Double) { lock.lock(); stored = (bytes, seconds); lock.unlock() }
+    var value: (bytes: Int, seconds: Double)? { lock.lock(); defer { lock.unlock() }; return stored }
 }

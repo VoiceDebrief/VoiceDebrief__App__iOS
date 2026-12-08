@@ -5,9 +5,9 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 35 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 118 |
-| In progress | Begun: part of it is built or a release has touched it. | 47 |
-| Proposed | Asked for or described; nothing of it is built. | 59 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 122 |
+| In progress | Begun: part of it is built or a release has touched it. | 46 |
+| Proposed | Asked for or described; nothing of it is built. | 58 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 7 |
 
 ## Seen working
@@ -55,11 +55,13 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | What | Kind | App | Where in the app | Versions | Detail |
 |---|---|---|---|---|---|
 | Say what Send does, on the note | Issue | VoiceDebrief | A note: the send bar; Library, then a note; Settings: Recipients |   | [031](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/031-say-what-send-does.md) |
+| A readable width on iPad | Issue | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [035](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/035-a-readable-width-on-ipad.md) |
 | States that say what to do next | Issue | VoiceDebrief | Library, then a note; Library tab; Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [036](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/036-states-that-say-what-to-do.md) |
 | A copy off the phone that anyone can make | Issue | VoiceDebrief | Library, then a note | [v0.1.29](../versions/v0.1.29/index.md) | [039](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/039-a-copy-off-the-phone.md) |
 | A way to say no in each confirmation | Issue | VoiceDebrief | A note: the send bar; Library, then a note; Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [040](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/040-a-way-to-say-no.md) |
 | A send that can be seen, stopped and not lost | Issue | VoiceDebrief | A note: the send bar; Library, then a note; Library tab | [v0.1.40](../versions/v0.1.40/index.md) | [043](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/043-a-send-that-can-be-seen-stopped-and-not-lost.md) |
 | Two symbols with no words at the top of the first screen | Issue | VoiceDebrief | Library tab; Record tab; The balance in the top bar | [v0.1.40](../versions/v0.1.40/index.md) | [044](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/044-two-symbols-with-no-words.md) |
+| Every empty screen says what to do next | Issue | VoiceDebrief | Library tab; Settings: Identity; Settings: Recipients |   | [046](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/046-an-empty-state-that-says-what-to-do-next.md) |
 | Vaults are local first; a server is a remote | Issue | VoiceDebrief | Vaults tab |   | [011](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/011-local-vaults-and-remotes.md) |
 | Vault keys and server tokens in iCloud Keychain, on by default | Issue | VoiceDebrief | Vaults tab; Settings: Identity | [v0.1.33](../versions/v0.1.33/index.md) | [017](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/017-key-sync.md) |
 | Play a recording, and show how long an interrupted one is | Issue | VoiceDebrief | A note: the player; Library, then a note |   | [029](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/029-play-a-recording.md) |
@@ -69,6 +71,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The same vaults on every device | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Secrets as files in vaults | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Questions for the owner, by voice | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
+| Choosing the Mac for a hand-started build | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Capture without loss | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
 | Library on the device | Feature | VoiceDebrief | Library, then a note; Library tab |   | [reality file](../built/index.md) |
 | The shell | Feature | VoiceDebrief | Record tab; Settings: Diagnostics; Settings tab |   | [reality file](../built/index.md) |
@@ -76,6 +79,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Debrief on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | A debrief without Apple Intelligence, local model spike | Feature | VoiceDebrief | Settings: Diagnostics |   | [reality file](../built/index.md) |
+| Saying when a device cannot debrief | Feature | VoiceDebrief | Library, then a note; Record tab |   | [reality file](../built/index.md) |
 | Live text and a level display while recording | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | A send tries again, and says it went | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Send a picture | Feature | VoiceDebrief | Library tab; Record tab |   | [reality file](../built/index.md) |
@@ -193,7 +197,6 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The device key signs every commit, and the vault says whose device it is | Issue | VoiceDebrief | Vaults tab; Settings: Identity |   | [028](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/028-device-key-signs-commits.md) |
 | Explain the balance where it is shown | Issue | VoiceDebrief | Record tab; The balance in the top bar | [v0.1.29](../versions/v0.1.29/index.md) | [032](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/032-explain-the-balance.md) |
 | The log cannot tell a server from the device | Issue | VoiceDebrief | Settings: Recipients; Settings: Every step the vault engine took |   | [033](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/033-the-log-cannot-tell-a-server-from-the-device.md) |
-| A readable width on iPad | Issue | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [035](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/035-a-readable-width-on-ipad.md) |
 | A vault, for someone who has never met one | Issue | VoiceDebrief | Vaults tab |   | [037](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/037-a-vault-for-someone-who-has-never-met-one.md) |
 | What the pictures could not show | Issue | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [038](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/038-what-the-pictures-could-not-show.md) |
 | Diagnostics describes a pasted lane that nothing uses | Issue | VoiceDebrief | A note: the send bar; Settings: Recipients; Settings: Diagnostics | [v0.1.29](../versions/v0.1.29/index.md) | [041](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/041-diagnostics-describes-a-lane-nothing-uses.md) |
@@ -235,7 +238,6 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Several vaults and several lanes, by name (build C of the design) | Issue | VoiceDebrief |   |   | [014](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/014-vaults-and-lanes-register.md) |
 | Show the flow as it happens | Issue | VoiceDebrief |   |   | [020](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/020-show-the-flow.md) |
 | Analyse while recording: a semantic graph, a title, pictures | Issue | VoiceDebrief |   |   | [021](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/021-analysis-while-recording.md) |
-| Every empty screen says what to do next | Issue | VoiceDebrief | Settings: Identity; Settings: Recipients; The repository: pictures of every screen |   | [046](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/046-an-empty-state-that-says-what-to-do-next.md) |
 | Prove the app's large-file exchange against the live server | Issue | SGit Vaults | SGit Vaults: a vault |   | [102](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/102-sgit-app-live-server.md) |
 | "Send to vault" from Photos and Files (a share extension) | Issue | SGit Vaults | SGit Vaults: a vault; SGit Vaults: Share |   | [105](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/105-sgit-app-share-extension.md) |
 | A viewer for chat-archive results, as a separate app | Issue | SGit Vaults | SGit Vaults: Gallery |   | [106](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/106-chat-archive-viewer.md) |

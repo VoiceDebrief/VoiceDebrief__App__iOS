@@ -71,7 +71,7 @@ struct RunSections: View {
         Section("Details") {
             LabeledContent("Source", value: run.source)
             if let seconds = run.audioSeconds {
-                LabeledContent("Audio", value: Timecode.duration(seconds: seconds))
+                LabeledContent("Audio", value: Timecode.format(ms: Int((seconds * 1000).rounded())))
             }
             ForEach(run.steps) { step in
                 VStack(alignment: .leading, spacing: 2) {

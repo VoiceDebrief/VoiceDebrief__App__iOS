@@ -29,9 +29,9 @@
  ],
  "counts": {
   "seen-working": 35,
-  "built-untried": 118,
-  "in-progress": 47,
-  "proposed": 59,
+  "built-untried": 122,
+  "in-progress": 46,
+  "proposed": 58,
   "parked": 7
  },
  "ideas": [
@@ -712,9 +712,9 @@
    "number": "035",
    "app": "VoiceDebrief",
    "title": "A readable width on iPad",
-   "status": "in-progress",
+   "status": "built-untried",
    "why": "The issue says: \"Built for this session's screens and the finished sessions' (library, note, settings, diagnostics, about, recipients, words, lab, credit, identity): a...\"",
-   "summary": "Built for this session's screens and the finished sessions' (library, note, settings, diagnostics, about, recipients, words, lab, credit, identity): a readableWidth() modifier, 720 points, centred. Not yet: VaultsView (the vaults session), file paths breaking at a slash.",
+   "summary": "Built for this session's screens and the finished sessions' (library, note, settings, diagnostics, about, recipients, words, lab, credit, identity): a readableWidth() modifier, 720 points, centred. Since the designer pass of 8 December 2026: the Vaults screens (list, a vault, a server, a file, every step) too, and file paths wrap after a slash. Untried on a device.",
    "detail": [
     "Finding 7, with 14. Every list on iPad: library, the note screens, vaults, vault.detail, settings, diagnostics, about, credit, recipients.",
     "In landscape on iPad a list runs from one edge of the detail column to the other, about 1,150 points, with a label at the far left and its value at the far right. Only the record screen holds its content to a readable width, as the design asks of every screen (\"so that a wide window is not a stretched phone\").",
@@ -978,7 +978,7 @@
    "title": "Two symbols with no words at the top of the first screen",
    "status": "built-untried",
    "why": "The issue says: \"Built (untried on a device): the counter and the badge are text (\"Test credit £4.85\", \"v0.1.x\"), not labels that the bar shows as symbols; Discard is on the...\"",
-   "summary": "Built (untried on a device): the counter and the badge are text (\"Test credit £4.85\", \"v0.1.x\"), not labels that the bar shows as symbols; Discard is on the right while recording, the language menu hidden then.",
+   "summary": "Built (untried on a device): the counter and the badge are text (\"Test credit £4.85\", \"v0.1.x\"), not labels that the bar shows as symbols; Discard is on the right while recording, the language menu hidden then; since 8 December 2026 the counter and the badge are hidden while recording too, so Discard is alone at the top.",
    "detail": [
     "New finding 4. Screens record, record.recording, library. Found by all five users.",
     "CreditCounter is a label \"Test credit £4.85\" with a test-tubes symbol; VersionBadge is a label with the version and a sparkle. In the navigation bar of an iPhone only the symbols are drawn, so the first screen has test tubes and a sparkle with no words, and nobody knew what either does. While recording, \"Discard\" sits between them and the title. On the library screen they are on the other side.",
@@ -1035,9 +1035,9 @@
    "number": "046",
    "app": "VoiceDebrief",
    "title": "Every empty screen says what to do next",
-   "status": "proposed",
-   "why": "Open, with nothing built yet: \"Status: open. Asked for by the owner, 14 November 2026, through the Sherpa brief: \"an empty state for every screen that says what to do next\". From the Sherpa...\"",
-   "summary": "The rule, from SGit Vaults' own first screen, which already does it: an empty screen says what this place is for in one sentence, then the one thing to do, as a button where one fits. It does not only say that nothing is here.",
+   "status": "built-untried",
+   "why": "The issue says: \"Built (8 December 2026, untried on a device): the Library, Vaults and Recipients rows below, as proposed; the Library's button opens Record. Contacts' Your...\"",
+   "summary": "Built (8 December 2026, untried on a device): the Library, Vaults and Recipients rows below, as proposed; the Library's button opens Record. Contacts' Your activity still to read.",
    "detail": [
     "The rule, from SGit Vaults' own first screen, which already does it: an empty screen says what this place is for in one sentence, then the one thing to do, as a button where one fits. It does not only say that nothing is here.",
     "| Screen | Today | Proposed | |---|---|---| | VoiceDebrief, Record (record-empty) | Says what recording does; the button is there. | Holds. | | VoiceDebrief, Library (library-empty) | \"No notes yet. A note is kept here the moment its recording stops.\" Says what, not what to do. | \"No notes yet. Record one on the Record tab: it is kept here the moment you stop, then transcribed and debriefed on this device.\" With a button that opens Record, if the shell can be asked to change tab. | | VoiceDebrief, Vaults (vaults-empty) | \"None yet.\" in the list, then the Create form. | \"No vaults yet. A vault keeps your notes encrypted, on this device first; once you have one, every finished note is saved into it.\" Above the Create form, as SGit Vaults does it. | | VoiceDebrief, Recipients (recipients, with only the built-in one) | Says what sending does; the add form follows. | Holds: one line could say...",
@@ -1046,9 +1046,9 @@
    "statusLine": "Status: open. Asked for by the owner, 14 November 2026, through the Sherpa brief: \"an empty state for every screen that says what to do next\". From the Sherpa session's reading of the empty pictures (screens.yml run 39, sgit-app-screens.yml run 19). Owner: each screen's own session; the Sherpa session writes the words.",
    "owner": "each screen's own session; the Sherpa session writes the words",
    "places": [
+    "Library tab",
     "Settings: Identity",
-    "Settings: Recipients",
-    "The repository: pictures of every screen"
+    "Settings: Recipients"
    ],
    "versions": [],
    "features": [],
@@ -2827,6 +2827,26 @@
    "versions": []
   },
   {
+   "id": "feature.choosing.the.mac.for.a.hand.started.build",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Choosing the Mac for a hand-started build",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": ".github/workflows/ios.yml: the runner input of workflow_dispatch (macos-26, the default, or macos-26-intel); a push always uses macos-26",
+   "detail": [
+    ".github/workflows/ios.yml: the runner input of workflow_dispatch (macos-26, the default, or macos-26-intel); a push always uses macos-26",
+    "Probed on 8 December 2026: macos-26-intel reports macOS 26.6.1, Xcode 26.6, Swift 6.3.3. No ios build has yet been run on it: whether the simulator tests behave the same there is untried, and the TestFlight upload is skipped from it until one run has gone green on a work/ branch. MLX (the local-model spike) may not build for an Intel simulator"
+   ],
+   "places": [
+    "The repository: CI"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
    "id": "feature.capture.without.loss",
    "kind": "feature",
    "app": "VoiceDebrief",
@@ -2961,6 +2981,27 @@
    "issues": [
     "054"
    ],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.saying.when.a.device.cannot.debrief",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Saying when a device cannot debrief",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/DebriefReach.swift, RecordView, NoteDetailView, Note.stateLine: on a device without Apple Intelligence (an A16 iPad), or with it switched off or still downloading, the record screen says before the first recording that notes are recorded and transcribed with no debrief, until \"Got it\"; the first-visit line and the empty Library stop promising a debrief; a note says why it has none and...",
+   "detail": [
+    "Model/DebriefReach.swift, RecordView, NoteDetailView, Note.stateLine: on a device without Apple Intelligence (an A16 iPad), or with it switched off or still downloading, the record screen says before the first recording that notes are recorded and transcribed with no debrief, until \"Got it\"; the first-visit line and the empty Library stop promising a debrief; a note says why it has none and whether running it again would help now; its row says \"Transcript only: no Apple Intelligence here\"; the button reads \"Transcribe again\" where no debrief can be written",
+    "Unit tests: the model's reasons read back from a note, and each row's words. Not yet seen on a device"
+   ],
+   "places": [
+    "Library, then a note",
+    "Record tab"
+   ],
+   "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
    "versions": []

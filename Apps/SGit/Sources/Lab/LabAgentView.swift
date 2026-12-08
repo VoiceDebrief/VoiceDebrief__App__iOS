@@ -59,6 +59,7 @@ struct LabAgentView: View {
             }
         }
         .navigationTitle("POC 8")
+        .scrollDismissesKeyboard(.immediately)
     }
 
     private func send(_ body: String, what: String, then done: @escaping () -> Void) {

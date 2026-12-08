@@ -99,4 +99,45 @@ struct LabTests {
     @Test func byteCountsNeverSayZeroInWords() {
         #expect(!LabFormat.bytes(0).lowercased().contains("zero"))
     }
+
+    @Test func hexRoundTrips() {
+        let bytes = Data([0, 1, 0xab, 0xff])
+        #expect(bytes.labHex == "0001abff")
+        #expect(Data(labHex: "0001abff") == bytes)
+        #expect(Data(labHex: "abc") == nil)
+    }
+
+    @Test func aJournalFromTheFirstBuildStillReads() throws {
+        let old = #"{"file":"a.mov","fileBytes":1,"ciphertextBytes":29,"partBytes":10485760,"transferId":"t1","started":"2026-12-08T19:00:00Z","urlExpiresSeconds":3600,"parts":[],"plaintextSHA256":"","ciphertextSHA256":"","finished":false}"#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let journal = try decoder.decode(LabJournal.self, from: Data(old.utf8))
+        #expect(journal.uploadId == nil)
+        #expect(journal.urlSecondsLeft == nil)
+    }
+
+    @Test func theLogFileKeepsEveryLine() {
+        let name = "test-\(UUID().uuidString)"
+        LabLogFile.reset(name)
+        LabLogFile.append(name, LabEvent(ms: 1, level: 1, stage: "a", text: "one"))
+        LabLogFile.append(name, LabEvent(ms: 2, level: 3, stage: "b", text: "two"))
+        let back = LabLogFile.load(name)
+        #expect(back.map(\.text) == ["one", "two"])
+        try? FileManager.default.removeItem(at: LabLogFile.url(name))
+    }
+
+    /// Resuming must give the very same bytes: the same key and iv seal the file identically.
+    @Test func theSameKeyAndIvGiveTheSameParts() throws {
+        let file = try temporaryFile(bytes: 1_500_000)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let key = SymmetricKey(size: .bits256)
+        let iv = Data(AES.GCM.Nonce())
+        func parts() throws -> [Data] {
+            let sealer = try LabSealer(file: file, filename: "r.bin", key: key, iv: iv, partBytes: 600_000)
+            var out: [Data] = []
+            while let part = try sealer.next() { out.append(part) }
+            return out
+        }
+        #expect(try parts() == (try parts()))
+    }
 }
