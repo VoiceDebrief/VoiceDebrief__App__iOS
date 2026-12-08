@@ -1,0 +1,27 @@
+# Brief: uploading large files from the native app (Dinis, 8 December 2026)
+
+Given by Dinis Cruz in cl-1.ios.sgit gen 2's session (https://claude.ai/code/session_018yvwtPgHi8SagU4ign1wRv), about 17:30 UTC. Close to his words; the session transcript is the record.
+
+## What happened (three failures)
+
+At Black Hat EU he recorded a video of himself with another speaker: about **3 GB**. He tried to send it to an agent that is waiting for it, and could not.
+
+1. **Chrome on iOS.** He opened the website and added the file. His phone locks quickly; when the page went to sleep and he came back, Chrome did not resume the page but went back to an empty one. The session and the upload were lost. "We don't control the environment ... we cannot have backend process, so we don't control the process."
+2. **Safari on iOS.** Choosing the movie triggered iOS's conversion (transcoding) step, which for 3 GB was slow and kept hanging; eventually it came through.
+3. **Then the upload.** The page showed 3 GB; he pressed upload and it crashed on the upload screen and went back to the start.
+
+"The difference between now and last time we tried to do this is that last time we didn't have a native iOS application, and now we do, and I think that's what's going to make the whole difference."
+
+## What he asks
+
+- **Research** the ways a native iOS app can upload very large files, including ones that need more permissions, background processing or extra set-up; **map them by maturity** (an evolution of features), pick the best, write a **strategy**, then **code it**.
+- **Maximum visibility** for the user. Speed does not matter in itself, but it should go **as fast as the network allows, or as fast as the user wants** (the user controls it): dynamic, several parts in parallel (as S3 multipart allows).
+- **Bring the file in first**, then work on it locally before sending:
+  - **Should it be compressed?** "3 gigabytes, for me, this has too much quality." Lower resolution (480p, 720p) is often enough.
+  - Split audio and video, compress, trim, analyse, let the user select parts to send, zoom or crop to the part that matters.
+  - See what Apple gives us (AVFoundation and the rest), and whether **Apple Intelligence** helps; **transcribe the audio on the device** before upload.
+  - Then upload as a file, or as an artifact (the transcript route).
+- **Why it matters:** a killer use case. It is S3, so cheap for us; it can be charged against the £5 credit and top-ups. File upload goes with sharing secrets and with PKI (a device key; users bringing their own public keys, maybe private keys to sign as themselves; an identity tied to the signed-in user; the Google sign-in).
+- **The agent waiting** for the video is the first customer: files are a way to communicate with agents, so they should be as small as possible at the quality needed. Experiment.
+- **Side work, in parallel:** an agent looking at the Google sign-in ("we're doing some really cool Google signing in, and I think that might not be very hard to add"). Also ask for a briefing on the PKI work.
+- Video post-processing needs mapping too.
