@@ -66,4 +66,17 @@ struct DebriefTierTests {
         #expect(run.markdown.contains(LocalModelFacts.displayName))
         #expect(!run.markdown.contains("summarised on this device by Apple's models"))
     }
+
+    @Test func theReasonWithTheDownloadHintIsStillRecognisedAsNoAppleIntelligence() {
+        let choice = DebriefTierRule.choose(appleContext: nil, appleReason: "This device does not support Apple Intelligence.",
+                                            localDownloaded: false, localLoaded: false, availableMemory: nil)
+        #expect(DebriefReach.recorded(choice.reason) == .notOnThisDevice)
+    }
+
+    @Test func theLocalModelCountsAsAWayToDebrief() {
+        #expect(DebriefReach.localModel.canDebrief)
+        #expect(DebriefReach.localModel.headline(device: "iPad").isEmpty)
+        #expect(DebriefReach.localModel.noteMessage(device: "iPad").contains("local model"))
+        #expect(!DebriefReach.notOnThisDevice.canDebrief)
+    }
 }

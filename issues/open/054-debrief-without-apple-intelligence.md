@@ -57,9 +57,8 @@ published SHA-256; mlx-swift is pinned exactly and `Package.resolved` is committ
   `MLXLanguageModel` behind `LanguageModelSession`, so one code path serves both models.
 - The increased memory limit entitlement, if the numbers show the default limit is too tight.
 
-## To reconcile with PR 2 (the Designer's wording)
+## The Designer's "no debriefs" card (PR 2)
 
-PR 2 adds `Model/DebriefReach.swift`, which tells people without Apple Intelligence "Transcripts, no debriefs" and
-reads the debrief step's English text. Once the local model is downloaded that is untrue, and this spike changes the
-step's text (the download hint, the not-enough-memory reason). Whichever of the two merges second makes
-`DebriefReach.canDebrief` follow `LocalModelHub.debriefChoice()` (its `tier`, not its words).
+`DebriefReach.current` follows the local model: where Apple's model cannot write a debrief and the local model is
+downloaded, it is `.localModel`, which can debrief, so the "Transcripts, no debriefs" card and the "Transcript only"
+rows go away and a note can be run again to add a debrief. `DebriefReach.appleReach` is what Apple's model alone says.

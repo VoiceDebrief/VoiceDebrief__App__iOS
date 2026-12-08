@@ -32,8 +32,8 @@ final class LocalModelHub {
     private let folder: URL
     private let llm: LocalLLM
     private var downloadTask: Task<Void, Never>?
-    private static let revisionKey = "vd.localModel.revision"
-    private static let pendingRevisionKey = "vd.localModel.pendingRevision"
+    private nonisolated static let revisionKey = "vd.localModel.revision"
+    private nonisolated static let pendingRevisionKey = "vd.localModel.pendingRevision"
 
     init(folder: URL = LocalModelHub.modelsFolder.appending(path: "Qwen3-1.7B-4bit")) {
         self.folder = folder
@@ -51,6 +51,15 @@ final class LocalModelHub {
         values.isExcludedFromBackup = true
         try? url.setResourceValues(values)
         return url
+    }
+
+    /// Whether the model's files are on this device, for code that is not on the main actor (`DebriefReach`).
+    /// The same test the hub applies when it starts.
+    nonisolated static var isDownloadedOnDisk: Bool {
+        guard UserDefaults.standard.string(forKey: revisionKey) != nil else { return false }
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "models/Qwen3-1.7B-4bit")
+        return FileManager.default.fileExists(atPath: folder.path(percentEncoded: false))
     }
 
     /// The Hugging Face commit the files came from, once the download has finished.
