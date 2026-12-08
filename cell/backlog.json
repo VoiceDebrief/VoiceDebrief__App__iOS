@@ -1,6 +1,6 @@
 {
   "cell": "AgileCell__App__SGit-iOS",
-  "updated": "2026-11-30",
+  "updated": "2026-12-08",
   "rule": "Each item is one branch work/sgit-app-<topic> (so sgit-app.yml builds it), with tests, green before it is offered for dev. Pushes to dev wait for Dinis.",
   "items": [
     {
@@ -107,6 +107,16 @@
       "needs": [
         "spec",
         "the current send.sgit.ai and dev.vault.sgraph.ai docs or their owners"
+      ]
+    },
+    {
+      "id": "P1",
+      "title": "Signed package: a file plus its signature (maybe a zip), signed with the Google identity or the device key (Dinis, 8 Dec). For another developer agent, not the large-file work.",
+      "branch": "work/sgit-app-signed-package",
+      "needs": [
+        "an agent to own it (cl-1.maestro)",
+        "cell/specs/google-sign-in-briefing.md",
+        "PKI briefing from account B"
       ]
     }
   ]

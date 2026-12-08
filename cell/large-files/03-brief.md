@@ -34,3 +34,10 @@ At Black Hat EU he recorded a video of himself with another speaker: about **3 G
 - **The competitive advantage**: survive network changes, crashes, start, stop, start, resume; the integrity of the files is sacrosanct; never lose an upload, however long it takes and however the speed changes.
 - **Network policy**: wait for Wi-Fi and then use all of it; on 4G (if the user chooses) start slow.
 - **Parts on screen**: how many parts uploaded, how many missing; capture stats to show, **including all the hashes**.
+
+## Second addendum (Dinis, 8 December 2026, about 17:50 UTC)
+
+- **Encryption is mandatory**: uploading data that is not encrypted is forbidden; every byte that reaches a server is always encrypted. Encryption is a small part of the time, and it runs in parallel with the upload (encrypt bytes as they are read; do not finish encrypting before uploading).
+- **Find the limits of what exists now**: try 50 MB, 500 MB, 1 GB with the current server.
+- **Level-3 visibility in phase one**: "almost a mini dashboard that shows me all of this happening", so that (a) we understand it, (b) whoever debugs it can see, and (c) we develop it effectively.
+- **Google sign-in is not the focus.** What would be good is signing files with it: a package of a file plus its signature, maybe a zip. **Another agent (a developer) does that**, not the one doing large-file upload. Do not work on the Google code here.
