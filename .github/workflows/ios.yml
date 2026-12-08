@@ -44,6 +44,13 @@ on:
         type: choice
         options: [macos-26, macos-26-intel]
         default: macos-26
+      intel_upload:
+        description: >-
+          Allow the TestFlight upload from macos-26-intel. Off unless the owner has said to, because
+          no Intel run has yet gone green on a work/ branch (8 December 2026: the owner said to, to
+          get a build out while macos-26 was jammed).
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -143,7 +150,7 @@ jobs:
       - name: TestFlight (archive, sign, upload)
         # Not from the Intel Mac until one Intel run has gone green on a work/ branch (PR 3): an untried
         # toolchain must not reach the external testers.
-        if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request' && (inputs.runner || 'macos-26') == 'macos-26'
+        if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request' && ((inputs.runner || 'macos-26') == 'macos-26' || inputs.intel_upload)
         timeout-minutes: 30
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
