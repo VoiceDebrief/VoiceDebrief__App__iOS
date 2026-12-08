@@ -123,7 +123,7 @@ struct VaultsView: View {
                 }
                 .accessibilityIdentifier("sg.home.signins")
                 NavigationLink {
-                    LabHome(shelf: shelf)
+                    LabHome(shelf: shelf, people: people)
                         .tracked("lab")
                 } label: {
                     Label("Large file lab", systemImage: "flask")

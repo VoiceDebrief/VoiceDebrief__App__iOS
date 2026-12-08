@@ -43,6 +43,7 @@ enum LabFiles {
 /// The lab: one row per proof of concept. Each says plainly whether it is built.
 struct LabHome: View {
     let shelf: VaultShelf
+    let people: PeopleModel
 
     var body: some View {
         List {
@@ -52,6 +53,9 @@ struct LabHome: View {
                 }
                 NavigationLink { LabSendView(shelf: shelf).tracked("lab.poc2") } label: {
                     row("POC 2: Encrypt and send in parts", "An SG/Send transfer: encrypted while it uploads, parts in parallel (you set how many), every part, hash and request on screen, then verified by downloading it back.", built: true)
+                }
+                NavigationLink { LabAgentView(people: people).tracked("lab.poc8") } label: {
+                    row("POC 8: Talk to an agent", "Messages, the last run's log and the links of files you choose, sealed to an agent's key and left in its inbox.", built: true)
                 }
             } header: {
                 Text("Built")
@@ -183,7 +187,7 @@ struct LabIntakeView: View {
 /// POC 2: send one lab file as an SG/Send transfer, encrypting while uploading, with the three levels of detail.
 struct LabSendView: View {
     let shelf: VaultShelf
-    @State private var run = LabUploadRun()
+    @Bindable private var run = LabUploadRun.shared
     @State private var chosen: URL?
     @State private var level = 2
     @AppStorage("lab.server") private var serverText = "https://dev.send.sgraph.ai"

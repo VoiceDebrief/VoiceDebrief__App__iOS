@@ -66,6 +66,9 @@ final class LabSealer {
 @MainActor
 @Observable
 final class LabUploadRun {
+    /// One run for the whole app, so leaving the screen never loses an upload in progress.
+    static let shared = LabUploadRun()
+
     enum Phase: String { case idle, preparing, sending, completing, done, failed, stopped }
 
     var phase: Phase = .idle
