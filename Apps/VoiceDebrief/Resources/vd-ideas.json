@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 35,
-  "built-untried": 117,
+  "built-untried": 118,
   "in-progress": 47,
   "proposed": 59,
   "parked": 7
@@ -4688,6 +4688,24 @@
    "detail": [
     "website/: markdown pages, a builder and a gate with no dependencies",
     "node website/admin/validate.mjs: pages current, links, no key-shaped strings, house style"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.sgit.vaults.the.large.file.lab",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "SGit Vaults, the large file lab",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Apps/SGit/Sources/Lab/ (at the owner's request, 8 December 2026; brief and maps on work/sgit-ios-cell in cell/large-files/), \"Large file lab\" on the home screen. POC 1: a file from Photos (asked for the original, .current) or Files, copied file to file into the app, with its size, copy time and SHA-256. POC 2: an SG/Send transfer of a lab file: AES-256-GCM over the SGMETA envelope made a piece at...",
+   "detail": [
+    "Apps/SGit/Sources/Lab/ (at the owner's request, 8 December 2026; brief and maps on work/sgit-ios-cell in cell/large-files/), \"Large file lab\" on the home screen. POC 1: a file from Photos (asked for the original, .current) or Files, copied file to file into the app, with its size, copy time and SHA-256. POC 2: an SG/Send transfer of a lab file: AES-256-GCM over the SGMETA envelope made a piece at a time (VaultGCMStream), each 10 MiB part PUT to its presigned S3 URL as soon as it is encrypted, parts in flight set by the user while it runs (0 pauses), each part retried up to five times, the screen kept on if chosen, then complete and a send.sgit.ai link; three levels of detail (a bar; stages; every part with its SHA-256, MD5 and ETag, and every request, timed); a journal of the parts written to the app's folder after each part; \"download it back and verify\" fetches in ranges, decrypts and...",
+    "Apps/SGit/Tests/LabTests.swift: the pipelined parts joined equal CryptoKit's one-shot AES-GCM; hashes, part count, envelope, throttle, link key. The same pipeline in Python (cell/large-files/tools/pipeline_upload.py) sent and verified 50 MiB, 500 MiB and 1 GiB on dev.send.sgraph.ai on 8 December 2026. The Swift upload has not yet run on a device"
    ],
    "places": [],
    "issues": [],
