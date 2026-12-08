@@ -40,7 +40,7 @@ on:
         description: >-
           Which hosted Mac to build on. macos-26 (Apple silicon) is the default. When its queue is
           jammed, macos-26-intel has the same Xcode 26.6 and answered in minutes when probed on
-          8 December 2026; the toolchain is the same, so what is archived and uploaded is the same.
+          8 December 2026; it does not upload to TestFlight until one Intel run has gone green on a work/ branch, so try it there first.
         type: choice
         options: [macos-26, macos-26-intel]
         default: macos-26
@@ -141,7 +141,9 @@ jobs:
       # TestFlight: only for a green push to dev (or a manual run), and only when the signing
       # secrets exist. Everything above passed, or this step does not run.
       - name: TestFlight (archive, sign, upload)
-        if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+        # Not from the Intel Mac until one Intel run has gone green on a work/ branch (PR 3): an untried
+        # toolchain must not reach the external testers.
+        if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request' && (inputs.runner || 'macos-26') == 'macos-26'
         timeout-minutes: 30
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

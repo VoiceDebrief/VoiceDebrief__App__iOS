@@ -2804,7 +2804,7 @@
    "summary": ".github/workflows/ios.yml: the runner input of workflow_dispatch (macos-26, the default, or macos-26-intel); a push always uses macos-26",
    "detail": [
     ".github/workflows/ios.yml: the runner input of workflow_dispatch (macos-26, the default, or macos-26-intel); a push always uses macos-26",
-    "Probed on 8 December 2026: macos-26-intel reports macOS 26.6.1, Xcode 26.6, Swift 6.3.3. No ios build has yet been run on it: whether the archive, signing, upload and the simulator tests behave the same there is untried"
+    "Probed on 8 December 2026: macos-26-intel reports macOS 26.6.1, Xcode 26.6, Swift 6.3.3. No ios build has yet been run on it: whether the simulator tests behave the same there is untried, and the TestFlight upload is skipped from it until one run has gone green on a work/ branch. MLX (the local-model spike) may not build for an Intel simulator"
    ],
    "places": [
     "The repository: CI"
