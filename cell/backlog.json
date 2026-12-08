@@ -121,7 +121,7 @@
     },
     {
       "id": "P2",
-      "title": "People, from Dinis's first use (8 Dec): (a) after Send, clear feedback where the button is (the 'Sent.' row sits under the keyboard) and the message shown in a thread; (b) send the card automatically with the first message to a contact and whenever it changes; once sent, no card button on the conversation (it already tracks sentMyCardAt and shows 'Send your card again'): resending moves to the contact's details screen (Dinis, 8 Dec 20:26); (c) say plainly when your own card has no inbox (nobody can reply); (d) pasting a card failed while the QR worked; (e) scrolling dismisses the keyboard (also in POC 2).",
+      "title": "People, from Dinis's first use (8 Dec): (a) after Send, clear feedback where the button is (the 'Sent.' row sits under the keyboard) and the message shown in a thread; (b) send the card automatically with the first message to a contact and whenever it changes; once sent, no card button on the conversation (it already tracks sentMyCardAt and shows 'Send your card again'): resending moves to the contact's details screen (Dinis, 8 Dec 20:26); (c) say plainly when your own card has no inbox (nobody can reply); (d) pasting a card failed while the QR worked; (e) scrolling dismisses the keyboard (also in POC 2). (f) a clear visual of how far each contact is set up, with small badges for each step: card received, keys compared face to face, your card sent, their inbox, a message both ways (Dinis, 8 Dec 20:30); a job for the design agent when there is one.",
       "branch": "work/sgit-app-people-polish",
       "needs": []
     }
