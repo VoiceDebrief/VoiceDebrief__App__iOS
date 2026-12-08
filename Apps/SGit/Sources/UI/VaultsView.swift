@@ -122,6 +122,13 @@ struct VaultsView: View {
                     sectionRow(.signins)
                 }
                 .accessibilityIdentifier("sg.home.signins")
+                NavigationLink {
+                    LabHome(shelf: shelf)
+                        .tracked("lab")
+                } label: {
+                    Label("Large file lab", systemImage: "flask")
+                }
+                .accessibilityIdentifier("sg.home.lab")
                 Button { showSettings = true } label: {
                     sectionRow(.settings)
                 }
