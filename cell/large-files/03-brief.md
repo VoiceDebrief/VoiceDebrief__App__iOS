@@ -47,3 +47,8 @@ At Black Hat EU he recorded a video of himself with another speaker: about **3 G
 - POC 1 worked (see README findings). POC 2 on a slow 5G link: create took 8.2 s, the small part 3 went in 2.5 s, then the two 10 MB parts showed no progress for minutes; after switching away from the app and back it looked stuck at 2%; Stop and try again stuck the same way, the log stopping at part 3.
 - **Make the logs usable**: the top scrolls away, so it is hard to see what is going on.
 - **A bandwidth tester** with several options, visual, "really cool tool to understand": known file sizes, upload and download tests, and where the time goes (handshake, upload, download). Ask a designer to help.
+
+## Fourth addendum (Dinis, 8 December 2026, about 20:35 UTC)
+
+- Work on the upload and download speed check (M-Lab, opt-in with the note) and the next POCs.
+- For media files: see the file (a player), select a part of it to send (a basic trim, "it doesn't need to be too complicated"), and split the file into pieces.
