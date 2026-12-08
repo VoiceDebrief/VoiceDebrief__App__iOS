@@ -35,6 +35,15 @@ on:
       - '.github/workflows/ios.yml'
       - '.github/scripts/**'
   workflow_dispatch:
+    inputs:
+      runner:
+        description: >-
+          Which hosted Mac to build on. macos-26 (Apple silicon) is the default. When its queue is
+          jammed, macos-26-intel has the same Xcode 26.6 and answered in minutes when probed on
+          8 December 2026; the toolchain is the same, so what is archived and uploaded is the same.
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
@@ -52,7 +61,8 @@ env:
 jobs:
   mac:
     name: Build and test (one Mac)
-    runs-on: macos-26
+    # A push always uses macos-26; only a hand-started run can choose another Mac.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
