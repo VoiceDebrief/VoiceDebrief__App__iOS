@@ -54,6 +54,9 @@ struct LabHome: View {
                 NavigationLink { LabSendView(shelf: shelf).tracked("lab.poc2") } label: {
                     row("POC 2: Encrypt and send in parts", "An SG/Send transfer: encrypted while it uploads, parts in parallel (you set how many), every part, hash and request on screen, then verified by downloading it back.", built: true)
                 }
+                NavigationLink { LabSpeedView(shelf: shelf).tracked("lab.poc9") } label: {
+                    row("POC 9: Test the network", "Handshakes, uploads and downloads, each request split into DNS, TCP, TLS, send, wait and receive; one part against several in parallel.", built: true)
+                }
                 NavigationLink { LabAgentView(people: people).tracked("lab.poc8") } label: {
                     row("POC 8: Talk to an agent", "Messages, the last run's log and the links of files you choose, sealed to an agent's key and left in its inbox.", built: true)
                 }
@@ -123,7 +126,7 @@ struct LabIntakeView: View {
                 }
             }
             if !log.isEmpty {
-                Section("Log") { LabLogList(events: log, level: 3) }
+                Section("Log, newest first") { LabLogList(events: Array(log.reversed())) }
             }
         }
         .navigationTitle("POC 1")
@@ -196,7 +199,7 @@ struct LabSendView: View {
         List {
             setup
             if run.phase != .idle {
-                levelOne
+                outcome
                 Section {
                     Picker("Detail", selection: $level) {
                         Text("Simple").tag(1)
@@ -207,9 +210,20 @@ struct LabSendView: View {
                 }
                 if level >= 2 { levelTwo }
                 if level >= 3 { levelThree }
+                Section("Latest") {
+                    LabLogList(events: Array(run.events.filter { $0.level <= level }.suffix(8).reversed()))
+                    NavigationLink {
+                        LabLogScreen(title: "POC 2 log") { run.events }
+                    } label: {
+                        Label("The whole log (\(run.events.count) lines)", systemImage: "list.bullet.rectangle")
+                    }
+                }
             }
         }
         .navigationTitle("POC 2")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if run.phase != .idle { LabProgressBanner(run: run) }
+        }
         .onAppear { if chosen == nil { chosen = LabFiles.all().first } }
     }
 
@@ -225,6 +239,11 @@ struct LabSendView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .font(.callout.monospaced())
+            Picker("Part size", selection: $run.partMiB) {
+                Text("5 MiB").tag(5)
+                Text("10 MiB").tag(10)
+            }
+            .disabled(run.running)
             Stepper("Parts in flight: \(run.workers)\(run.workers == 0 ? " (paused)" : "")", value: $run.workers, in: 0...16)
             Toggle("Keep the screen on while sending", isOn: $run.keepAwake)
             if run.running {
@@ -244,51 +263,27 @@ struct LabSendView: View {
             if shelf.token == nil {
                 Text("Add the access key for the server in Settings first.")
             } else {
-                Text("Parts in flight can be changed while it runs; 0 pauses. Bring files in with POC 1; share the result or the log with an agent in POC 8.")
+                Text("Parts in flight can be changed while it runs; 0 pauses. A part with no byte moving for 45 s is tried again. Bring files in with POC 1; share the result or the log with an agent in POC 8.")
             }
         }
     }
 
-    private var levelOne: some View {
-        Section {
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                VStack(alignment: .leading, spacing: 8) {
-                    ProgressView(value: Double(run.sentBytes), total: Double(max(run.ciphertextBytes, 1)))
-                    HStack {
-                        Text(headline).font(.headline)
-                        Spacer()
-                        Text(String(format: "%.0f%%", 100 * Double(run.sentBytes) / Double(max(run.ciphertextBytes, 1))))
-                            .font(.headline.monospacedDigit())
+    @ViewBuilder private var outcome: some View {
+        if run.problem != nil || run.link != nil {
+            Section {
+                if let problem = run.problem { Text(problem).foregroundStyle(.red) }
+                if let link = run.link {
+                    ShareLink(item: link) { Label("Share the link", systemImage: "square.and.arrow.up") }
+                    Text(link).font(.caption.monospaced()).textSelection(.enabled)
+                    Button {
+                        if let token = shelf.token { run.verify(token: token) }
+                    } label: {
+                        Label(run.verifying ? "Verifying…" : "Download it back and verify", systemImage: "checkmark.shield")
                     }
-                    Text("\(run.sentParts) of \(run.parts.count) parts sent, \(run.parts.count - run.sentParts) missing · \(LabFormat.duration(run.elapsed)) · \(String(format: "%.1f", run.mbps)) Mbit/s")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    .disabled(run.verifying)
+                    if let text = run.verifyText { Text(text).font(.callout) }
                 }
             }
-            if let problem = run.problem { Text(problem).foregroundStyle(.red) }
-            if let link = run.link {
-                ShareLink(item: link) { Label("Share the link", systemImage: "square.and.arrow.up") }
-                Text(link).font(.caption.monospaced()).textSelection(.enabled)
-                Button {
-                    if let token = shelf.token { run.verify(token: token) }
-                } label: {
-                    Label(run.verifying ? "Verifying…" : "Download it back and verify", systemImage: "checkmark.shield")
-                }
-                .disabled(run.verifying)
-                if let text = run.verifyText { Text(text).font(.callout) }
-            }
-        }
-    }
-
-    private var headline: String {
-        switch run.phase {
-        case .idle: "Ready"
-        case .preparing: "Preparing"
-        case .sending: "Sending \(run.fileName)"
-        case .completing: "Putting the parts together"
-        case .done: "Sent"
-        case .failed: "Failed"
-        case .stopped: "Stopped"
         }
     }
 
@@ -296,7 +291,9 @@ struct LabSendView: View {
         Section("Stages") {
             LabValue(name: "File", value: "\(run.fileName), \(LabFormat.bytes(run.fileBytes))")
             LabValue(name: "Encrypted", value: "\(LabFormat.bytes(run.encryptedBytes)) of \(LabFormat.bytes(run.ciphertextBytes))")
-            LabValue(name: "Sent", value: "\(LabFormat.bytes(run.sentBytes)) (\(run.sendingParts) in flight)")
+            LabValue(name: "Sent (confirmed)", value: LabFormat.bytes(run.sentBytes))
+            LabValue(name: "Moving now", value: "\(LabFormat.bytes(run.inFlightBytes)) in \(run.sendingParts) parts")
+            LabValue(name: "Speed, last 10 s", value: String(format: "%.2f Mbit/s", run.liveMbps))
             LabValue(name: "Part size", value: LabFormat.bytes(run.partBytes))
             if let expires = run.expiresAt {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -313,9 +310,14 @@ struct LabSendView: View {
             Section("Parts") {
                 LabPartsGrid(parts: run.parts)
                 ForEach(run.parts.filter { $0.state != .waiting }) { part in
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("Part \(part.number) · \(part.state.rawValue) · \(LabFormat.bytes(part.bytes))\(part.ms > 0 ? " · \(part.ms) ms · \(String(format: "%.1f", part.mbps)) Mbit/s" : "")\(part.attempts > 1 ? " · attempt \(part.attempts)" : "")")
                             .font(.caption.monospacedDigit())
+                        if part.state == .sending {
+                            ProgressView(value: Double(part.sentBytes), total: Double(max(part.bytes, 1)))
+                            Text("\(LabFormat.bytes(part.sentBytes)) of \(LabFormat.bytes(part.bytes)) handed to the network")
+                                .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        }
                         Text("sha256 \(part.sha256)").font(.caption2.monospaced()).foregroundStyle(.secondary)
                         if !part.etag.isEmpty {
                             Text("ETag \(part.etag)\(part.etag == part.md5 ? " = md5" : " ≠ md5 \(part.md5)")")
@@ -330,8 +332,87 @@ struct LabSendView: View {
                     Text("ciphertext sha256 \(run.ciphertextSHA256)").font(.caption2.monospaced()).textSelection(.enabled)
                 }
             }
-            Section("Log") { LabLogList(events: run.events, level: 3) }
         }
+    }
+}
+
+/// Level 1, pinned at the top while scrolling: the bar (bytes confirmed and moving), parts, time and speed.
+struct LabProgressBanner: View {
+    let run: LabUploadRun
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            VStack(alignment: .leading, spacing: 6) {
+                ProgressView(value: Double(run.movedBytes), total: Double(max(run.ciphertextBytes, 1)))
+                HStack {
+                    Text(headline).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Spacer()
+                    Text(String(format: "%.0f%%", 100 * Double(run.movedBytes) / Double(max(run.ciphertextBytes, 1))))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                }
+                Text("\(run.sentParts) of \(run.parts.count) parts sent, \(run.parts.count - run.sentParts) missing · \(LabFormat.duration(run.elapsed)) · \(String(format: "%.2f", run.liveMbps)) Mbit/s now")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                if let last = run.events.last {
+                    Text(last.text).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+    }
+
+    private var headline: String {
+        switch run.phase {
+        case .idle: "Ready"
+        case .preparing: "Preparing"
+        case .sending: "Sending \(run.fileName)"
+        case .completing: "Putting the parts together"
+        case .done: "Sent"
+        case .failed: "Failed"
+        case .stopped: "Stopped"
+        }
+    }
+}
+
+/// The whole log on its own screen: filter by detail and stage, newest first or oldest first, share as text.
+struct LabLogScreen: View {
+    let title: String
+    let events: () -> [LabEvent]
+    @State private var level = 3
+    @State private var stage = ""
+    @State private var newestFirst = true
+
+    var body: some View {
+        let all = events()
+        let stages = Array(Set(all.map(\.stage))).sorted()
+        let shown = all.filter { $0.level <= level && (stage.isEmpty || $0.stage == stage) }
+        List {
+            Section {
+                Picker("Detail", selection: $level) {
+                    Text("Simple").tag(1)
+                    Text("Stages").tag(2)
+                    Text("Everything").tag(3)
+                }
+                .pickerStyle(.segmented)
+                Picker("Stage", selection: $stage) {
+                    Text("All stages").tag("")
+                    ForEach(stages, id: \.self) { Text($0).tag($0) }
+                }
+                Toggle("Newest first", isOn: $newestFirst)
+                ShareLink(item: LabLogScreen.text(all)) { Label("Share the whole log as text", systemImage: "square.and.arrow.up") }
+            } footer: {
+                Text("\(shown.count) of \(all.count) lines. Times are seconds since the start.")
+            }
+            Section { LabLogList(events: newestFirst ? Array(shown.reversed()) : shown) }
+        }
+        .navigationTitle(title)
+    }
+
+    static func text(_ events: [LabEvent]) -> String {
+        events.map { String(format: "%8.2f", Double($0.ms) / 1000) + " L\($0.level) \($0.stage)" + ($0.part.map { " p\($0)" } ?? "") + " \($0.text)" }
+            .joined(separator: "\n")
     }
 }
 
@@ -364,16 +445,16 @@ struct LabPartsGrid: View {
 
 struct LabLogList: View {
     let events: [LabEvent]
-    let level: Int
 
     var body: some View {
-        ForEach(events.filter { $0.level <= level }.suffix(400)) { event in
+        ForEach(events) { event in
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(String(format: "%7.2f", Double(event.ms) / 1000)).foregroundStyle(.secondary)
                 Text(event.stage).foregroundStyle(event.level == 1 ? .primary : .secondary)
                 Text(event.text)
             }
             .font(.caption2.monospaced())
+            .fontWeight(event.level == 1 ? .semibold : .regular)
             .textSelection(.enabled)
         }
     }

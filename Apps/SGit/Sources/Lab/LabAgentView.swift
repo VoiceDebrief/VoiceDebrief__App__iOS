@@ -42,12 +42,14 @@ struct LabAgentView: View {
                 Section {
                     Button("Send the last run's log") { send(run.telemetry(), what: "Run log") {} }
                         .disabled(run.events.isEmpty || sending)
+                    Button("Send the last network test (POC 9)") { send(LabSpeedRun.shared.telemetry(), what: "Network test") {} }
+                        .disabled(LabSpeedRun.shared.events.isEmpty || sending)
                     Button("Share the last sent file with the agent") {
                         if let shared = run.sharedFileText() { send(shared, what: "File link") {} }
                     }
                     .disabled(run.link == nil || sending)
                 } header: {
-                    Text("From POC 2")
+                    Text("From POC 2 and POC 9")
                 } footer: {
                     Text("The log has timings, sizes, hashes and requests; never a key or the access key. Sharing a file sends its link with the key, so the agent can download and decrypt it: only for files you choose.")
                 }
