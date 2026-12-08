@@ -126,7 +126,14 @@ struct VaultsView: View {
                     LabHome(shelf: shelf, people: people)
                         .tracked("lab")
                 } label: {
-                    Label("Large file lab", systemImage: "flask")
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Large file lab")
+                            Text("Send large files, encrypted; test the network").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "flask")
+                    }
                 }
                 .accessibilityIdentifier("sg.home.lab")
                 Button { showSettings = true } label: {
@@ -134,7 +141,7 @@ struct VaultsView: View {
                 }
                 .buttonStyle(.plain)
             } footer: {
-                Text("Vaults to show somebody, each opened in the web Vault inside the app. Sign-ins: what the app holds for GitHub and AWS.")
+                Text("Vaults to show somebody, each opened in the web Vault inside the app. Sign-ins: what the app holds for GitHub and AWS. The large file lab: proofs of concept for sending large files, for the people building the app.")
             }
             Section {
                 Button("Add a vault you were sent", systemImage: "key") { adding = true }

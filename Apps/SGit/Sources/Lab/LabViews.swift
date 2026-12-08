@@ -54,6 +54,15 @@ struct LabHome: View {
                 NavigationLink { LabSendView(shelf: shelf).tracked("lab.poc2") } label: {
                     row("POC 2: Encrypt and send in parts", "An SG/Send transfer: encrypted while it uploads, parts in parallel (you set how many), every part, hash and request on screen, then verified by downloading it back.", built: true)
                 }
+                NavigationLink { LabResumeView(shelf: shelf).tracked("lab.poc4") } label: {
+                    row("POC 4: Resume after a stop", "Pause keeps the parts on the server; resume sends only the missing ones, the file encrypted again with the same key.", built: true)
+                }
+                NavigationLink { LabMediaView().tracked("lab.poc5") } label: {
+                    row("POC 5: See it, cut it, make it smaller", "Watch a video, choose the part to send or split it into pieces, and make it 1080p, 720p, 540p, 480p or sound only.", built: true)
+                }
+                NavigationLink { LabNetworkView().tracked("lab.poc7") } label: {
+                    row("POC 7: Wi-Fi only, or slow on mobile data", "The network the phone is on, and the rule uploads follow.", built: true)
+                }
                 NavigationLink { LabSpeedView(shelf: shelf).tracked("lab.poc9") } label: {
                     row("POC 9: Test the network", "Handshakes, uploads and downloads, each request split into DNS, TCP, TLS, send, wait and receive; one part against several in parallel.", built: true)
                 }
@@ -67,13 +76,11 @@ struct LabHome: View {
             }
             Section("Planned") {
                 row("POC 3: Keep going when the phone locks", "The system's continued-processing task, with its progress on the Lock Screen.", built: false)
-                row("POC 4: Resume after the app stops", "Parts and their ETags kept on disk; send only what is missing.", built: false)
-                row("POC 5: Make it smaller first", "720p or 480p, trim, crop, or only the sound, before encrypting.", built: false)
                 row("POC 6: Transcript on the phone", "The audio transcribed on the device, sent beside or instead of the video.", built: false)
-                row("POC 7: Wi-Fi only, or slow on mobile data", "Wait for Wi-Fi and use all of it; start slowly on 4G if you choose.", built: false)
             }
         }
         .navigationTitle("Large file lab")
+        .onAppear { _ = LabNetworkWatch.shared }
     }
 
     private func row(_ title: String, _ detail: String, built: Bool) -> some View {
@@ -198,6 +205,16 @@ struct LabSendView: View {
     var body: some View {
         List {
             setup
+            if run.phase == .idle && run.restored {
+                Section("The last run, read back from disk") {
+                    LabLogList(events: Array(run.events.suffix(8).reversed()))
+                    NavigationLink {
+                        LabLogScreen(title: "Last run's log") { run.events }
+                    } label: {
+                        Label("The whole log (\(run.events.count) lines)", systemImage: "list.bullet.rectangle")
+                    }
+                }
+            }
             if run.phase != .idle {
                 outcome
                 Section {
@@ -221,6 +238,7 @@ struct LabSendView: View {
             }
         }
         .navigationTitle("POC 2")
+        .scrollDismissesKeyboard(.immediately)
         .safeAreaInset(edge: .top, spacing: 0) {
             if run.phase != .idle { LabProgressBanner(run: run) }
         }
@@ -247,7 +265,8 @@ struct LabSendView: View {
             Stepper("Parts in flight: \(run.workers)\(run.workers == 0 ? " (paused)" : "")", value: $run.workers, in: 0...16)
             Toggle("Keep the screen on while sending", isOn: $run.keepAwake)
             if run.running {
-                Button("Stop", role: .destructive) { run.stop() }
+                Button { run.pause() } label: { Label("Pause, keep what is sent", systemImage: "pause.circle") }
+                Button("Stop and drop it", role: .destructive) { run.stop() }
             } else {
                 Button {
                     guard let chosen, let server = URL(string: serverText), let token = shelf.token else { return }
@@ -263,7 +282,7 @@ struct LabSendView: View {
             if shelf.token == nil {
                 Text("Add the access key for the server in Settings first.")
             } else {
-                Text("Parts in flight can be changed while it runs; 0 pauses. A part with no byte moving for 45 s is tried again. Bring files in with POC 1; share the result or the log with an agent in POC 8.")
+                Text("Parts in flight can be changed while it runs; 0 pauses. A part with no byte moving for 45 s is tried again. Pause keeps the parts on the server for POC 4; Stop drops them. The network rule is set in POC 7. Bring files in with POC 1; share with an agent in POC 8.")
             }
         }
     }
