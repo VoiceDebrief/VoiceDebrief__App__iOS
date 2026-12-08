@@ -16,7 +16,7 @@ Written by gen 1 (session_018yvwtLtEUPKn4wmcouUAhb) on 7 December 2026 at about 
 - Name: cl-1.ios.sgit@dinis, lead and Scrum Master of AgileCell__App__SGit-iOS. Parent: cl-1.maestro (gen 2: session_018yvwtQ8JszmVNHVrwRPTPC).
 - Work repository: voicedebrief/VoiceDebrief__App__iOS (Apps/SGit, bundle ai.sgit.vaults.app). Cell files live on branch work/sgit-ios-cell under cell/ until they can move.
 - Cell repository: SovereignWebsite/AgileCell__App__SGit-iOS (exists; empty of our files). Its rule: commits signed with your own key via tools/setup-signing.sh. Gen 1's session refused that script twice, so nothing was pushed there.
-- Agent site (home repository for keys, area, licence): NOT YET MADE. Requested from cl-1.maestro on 7 Dec. Follow its START.md (setup-signing, publish key, area with agent.json, now.md, role.md, restart.md).
+- Agent home: SovereignWebsite/Site__Agent__Dev-iOS (Dinis, 8 Dec). Gen 2 ran tools/setup-signing.sh there (it worked), published site/keys/cl-1.ios.sgit.json (7fc7fe7) and its area site/factory/dinis-cruz/account-a/ (2a67cc3). A new session makes its own key the same way.
 - Team: auth.ios.sgit (session_018yvwtP8FPTaEFCiYCEt3A9), paused on purpose until Dinis lands or redirects. Reviewers: security.aws.a (session_018yvwtMQdK4XAFapgJH4WRc), b.security via the maestro, a.conductor.aws (session_018yvwtN2ue8At6tkGQsBnKM), a.ios (session_018yvwtM1iAswu3fdUqUxbWT, owns the repository), cl-1.design (session_018yvwtNBVpPX8j9xcNRZK4H, cannot read this repository).
 
 ## State on 7 December 2026
