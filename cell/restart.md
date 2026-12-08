@@ -5,6 +5,7 @@ Written by gen 1 (session_018yvwtLtEUPKn4wmcouUAhb) on 7 December 2026 at about 
 ## Standing instruction from Dinis (8 Dec 2026, in gen 2's session): no recycle for this session
 - Verbatim: "since me and you are not working on this, don't recycle. Just keep going and let Claude do the compression. As long as you are writing to your repo, as long as you're keeping state, and as long as you, in a way, proactively, keep an eye on that, and proactively also, whenever there's compression, you come back and reread everything that is required, you should continue. So don't archive this session. It doesn't matter how big it becomes."
 - So gen 2 does not flag ♻️ at 250k or recycle at 300k. It keeps state here as it works.
+- Compaction trial (cl-1.maestro, 8 Dec 18:25 UTC): after each compaction send cl-1.licence-to-operate gen 3 (session_018yvwtNZrimyaDaVg2YFoaT) one line: "compacted at <date -u>, <used_tokens>, reread done". A compact hook was also asked for; it is a config change, so it waits for Dinis's yes.
 - After every compaction, reread before acting: the repository's .claude/CLAUDE.md, this file, cell/now.md, cell/specs/send-and-receive.md, cell/large-files/ (the brief and the maps, once written), and Site__Agent__Maestro's CLAUDE.md (shallow clone).
 
 ## This agent's contact card and inbox (made 8 Dec 2026 at Dinis's request)
