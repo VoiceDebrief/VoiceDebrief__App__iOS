@@ -4,6 +4,8 @@ import SwiftUI
 struct LibraryView: View {
     let session: DebriefSession
     let book: VaultBook
+    /// Opens another tab: the empty Library's button opens Record.
+    var go: (RootTab) -> Void = { _ in }
 
     var body: some View {
         NavigationStack {
@@ -27,8 +29,19 @@ struct LibraryView: View {
             .readableWidth()
             .overlay {
                 if session.store.notes.isEmpty {
-                    DSEmptyState(tab: .library, title: "No notes yet",
-                                 message: "A note is kept here the moment its recording stops, with its transcript and debrief.")
+                    // What this place is for, then the one thing to do (issue 046).
+                    VStack(spacing: DS.Space.s) {
+                        DSEmptyState(tab: .library, title: "No notes yet",
+                                     message: DebriefReach.current.canDebrief
+                                        ? "Record one on the Record tab: it is kept here the moment you stop, then transcribed and debriefed on this device."
+                                        : "Record one on the Record tab: it is kept here the moment you stop, then transcribed on this device.")
+                        Button {
+                            go(.record)
+                        } label: {
+                            Label("Record a note", systemImage: "mic.fill")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
                 }
             }
             .navigationTitle("Library")

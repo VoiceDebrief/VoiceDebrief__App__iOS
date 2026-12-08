@@ -100,6 +100,26 @@ struct NoteTitleTests {
         #expect(Self.note("d", at: 0, debrief: "x", first: "Hello").stateLine == "On this device")
     }
 
+    @Test func aNoteWithNoAppleIntelligenceSaysSo() {
+        var note = Self.note("e", at: 0, first: "Hello")
+        note.run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 0,
+                                     note: ModelStatus.unavailable("This device does not support Apple Intelligence.").text)]
+        #expect(note.stateLine == "Transcript only: no Apple Intelligence here")
+        note.run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 0, note: "Apple Intelligence is switched off in Settings.")]
+        #expect(note.stateLine == "Transcript only: Apple Intelligence is off")
+        note.run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 0, note: "Not written: the note was for Ana, who reads the transcript.")]
+        #expect(note.stateLine == "Transcript only: no debrief")
+    }
+
+    @Test func theReasonsTheModelGivesAreRecognised() {
+        // The words OnDeviceModel.status writes into a note's debrief step, read back.
+        #expect(DebriefReach.recorded("This device does not support Apple Intelligence.") == .notOnThisDevice)
+        #expect(DebriefReach.recorded("Apple Intelligence is switched off in Settings.") == .switchedOff)
+        #expect(DebriefReach.recorded("Apple's model is still downloading. Try again later.") == .downloading)
+        #expect(DebriefReach.recorded("Apple's model is not available right now.") == .unavailable)
+        #expect(DebriefReach.recorded("Too short to summarise (3 words): the transcript is the whole note.") == nil)
+    }
+
     @Test func notesAreGroupedByDayNewestFirst() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!

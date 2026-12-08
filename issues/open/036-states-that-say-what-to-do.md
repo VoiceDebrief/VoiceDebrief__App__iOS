@@ -1,6 +1,6 @@
 # 036: States that say what to do next
 
-**Built (untried on a device): row states say what to do or why; an untranscribed note is "Voice note, not yet transcribed"; a cut title ends with an ellipsis; Recent says the day; Settings says "as you speak" and that an interrupted note is saved once run again; the promise is on the record screen before recording; the language is named; "1 line". Not done: Diagnostics' "Machine" line (check what a device shows).**
+**Built (untried on a device): row states say what to do or why; an untranscribed note is "Voice note, not yet transcribed"; a cut title ends with an ellipsis; Recent says the day; Settings says "as you speak" and that an interrupted note is saved once run again; the promise is on the record screen before recording; the language is named; "1 line". Not done: Diagnostics' "Machine" line (check what a device shows). Designer pass, 8 December 2026: a recording's length is "00:49" in a row, a note and the player alike; a note with no words offers "Transcribe and debrief", not "again"; a note with no debrief because the device has no Apple Intelligence says so, on its row and on the note.**
 
 **Status:** open. From review round 1 (13 November 2026, `website/reviews/round-1/index.md`). **Owner:** the main session (`NoteRow`, `RecordView`, `SettingsView`, `DiagnosticsView`).
 

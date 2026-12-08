@@ -1,0 +1,108 @@
+import Foundation
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
+
+/// Whether this device can write a debrief, and what a person should be told when it cannot.
+/// The transcript comes from Apple's speech model and the debrief from Apple Intelligence, so a
+/// device without Apple Intelligence (an iPad with an A16, an older iPhone) still gets every
+/// recording and its transcript, and no debrief. The screens say so before the first recording,
+/// on the note, and on its row, instead of leaving "Transcript only" to explain itself.
+enum DebriefReach: Equatable, Sendable {
+    case ready
+    /// The device cannot run Apple Intelligence at all.
+    case notOnThisDevice
+    /// The device can, and it is switched off in Settings.
+    case switchedOff
+    /// The model is still downloading.
+    case downloading
+    /// Anything else: the build has no SDK, or a reason the SDK does not name.
+    case unavailable
+
+    /// This device, now.
+    static var current: DebriefReach {
+        #if canImport(FoundationModels)
+        switch SystemLanguageModel.default.availability {
+        case .available: return .ready
+        case .unavailable(let reason):
+            switch reason {
+            case .deviceNotEligible: return .notOnThisDevice
+            case .appleIntelligenceNotEnabled: return .switchedOff
+            case .modelNotReady: return .downloading
+            @unknown default: return .unavailable
+            }
+        }
+        #else
+        return .unavailable
+        #endif
+    }
+
+    /// The reason a past note's debrief step recorded, read back from its words
+    /// (`OnDeviceModel.status.text`, written when the note was run). Nil when the step was skipped
+    /// for another reason (too short, sent to someone) or the words are not ones the model writes.
+    static func recorded(_ stepNote: String) -> DebriefReach? {
+        let note = stepNote.lowercased()
+        if note.contains("does not support apple intelligence") { return .notOnThisDevice }
+        if note.contains("switched off") { return .switchedOff }
+        if note.contains("still downloading") { return .downloading }
+        if note.contains("not available right now") || note.contains("no foundation models sdk") { return .unavailable }
+        return nil
+    }
+
+    /// Short enough for a note's row: "Transcript only: no Apple Intelligence here".
+    var rowLine: String {
+        switch self {
+        case .ready: return "Transcript only"
+        case .notOnThisDevice: return "Transcript only: no Apple Intelligence here"
+        case .switchedOff: return "Transcript only: Apple Intelligence is off"
+        case .downloading: return "Transcript only: Apple's model was downloading"
+        case .unavailable: return "Transcript only: Apple's model was not available"
+        }
+    }
+
+    /// A card's heading, for the record screen. `device` is "iPad", "iPhone" or "device".
+    func headline(device: String) -> String {
+        switch self {
+        case .ready: return ""
+        case .notOnThisDevice: return "Transcripts, no debriefs, on this \(device)"
+        case .switchedOff: return "Apple Intelligence is switched off"
+        case .downloading: return "Apple's model is still downloading"
+        case .unavailable: return "Debriefs are not available right now"
+        }
+    }
+
+    /// What it means and what still works, in two sentences.
+    func message(device: String) -> String {
+        switch self {
+        case .ready:
+            return ""
+        case .notOnThisDevice:
+            return "This \(device) does not have Apple Intelligence, which writes the debrief. Every recording is still kept and transcribed on this \(device), so each note has its full transcript."
+        case .switchedOff:
+            return "Notes are recorded and transcribed, with no debrief. To get debriefs, switch on Apple Intelligence in Settings, then run a note again."
+        case .downloading:
+            return "Notes are recorded and transcribed now. Debriefs start once the download finishes; run a note again to add one."
+        case .unavailable:
+            return "Notes are recorded and transcribed, with no debrief. Run a note again later to add one."
+        }
+    }
+
+    /// For a note that has no debrief because of this: why, and the next step if there is one.
+    func noteMessage(device: String) -> String {
+        switch self {
+        case .ready:
+            return "Apple Intelligence is available now: run this note again to add a debrief."
+        case .notOnThisDevice:
+            return "This \(device) does not have Apple Intelligence, which writes the debrief. The transcript below is the whole note."
+        case .switchedOff:
+            return "Apple Intelligence was switched off when this note was made. Switch it on in Settings, then run the note again to add a debrief."
+        case .downloading:
+            return "Apple's model was still downloading when this note was made. Run the note again to add a debrief."
+        case .unavailable:
+            return "Apple's model was not available when this note was made. Run the note again later to add a debrief."
+        }
+    }
+
+    /// True when running a note again could add a debrief on this device.
+    var canDebrief: Bool { self == .ready }
+}

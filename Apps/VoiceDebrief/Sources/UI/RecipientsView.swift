@@ -18,6 +18,11 @@ struct RecipientsView: View {
         Form {
             SectionBannerRow(tab: .contacts)
             Section {
+                if recipients.all.allSatisfy({ recipients.isBuiltIn($0) }) {
+                    Text("Nobody added yet. Add somebody below to send them a note.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(recipients.all) { recipient in
                     NavigationLink {
                         RecipientDetailView(recipient: recipient)
