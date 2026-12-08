@@ -110,9 +110,13 @@ struct LabMediaView: View {
                         Label("Make a file of the selected part", systemImage: "scissors")
                     }
                     .disabled(working)
-                    Stepper("Split the selected part into \(pieces) pieces", value: $pieces, in: 2...12)
+                    Button { Task { await splitSoundAndPicture() } } label: {
+                        Label("Split sound and picture (two files)", systemImage: "waveform.and.photo")
+                    }
+                    .disabled(working)
+                    Stepper("Cut the selected part into \(pieces) pieces", value: $pieces, in: 2...12)
                     Button { Task { await export(ranges: split()) } } label: {
-                        Label("Split into \(pieces) files of \(hms((end - start) / Double(pieces))) each", systemImage: "square.split.2x1")
+                        Label("Cut into \(pieces) files of \(hms((end - start) / Double(pieces))) each", systemImage: "square.split.2x1")
                     }
                     .disabled(working)
                     if working {
@@ -121,7 +125,7 @@ struct LabMediaView: View {
                 } header: {
                     Text("Make it")
                 } footer: {
-                    Text("Each result is a new file in the lab, sent with POC 2. Nothing leaves the phone here.")
+                    Text("Split sound and picture makes the sound as M4A and the picture without sound at the quality chosen above. Each result is a new file in the lab, sent with POC 2. Nothing leaves the phone here.")
                 }
             }
             if !log.isEmpty {
@@ -178,6 +182,72 @@ struct LabMediaView: View {
             thumbnails = made
         } catch {
             note(1, "open", "Could not open it: \(error.localizedDescription)")
+        }
+    }
+
+    private func splitSoundAndPicture() async {
+        guard let source = chosen else { return }
+        working = true
+        defer { working = false }
+        let asset = AVURLAsset(url: source)
+        let base = source.deletingPathExtension().lastPathComponent
+        let span = "\(hms(start).replacingOccurrences(of: ":", with: "."))-\(hms(end).replacingOccurrences(of: ":", with: "."))"
+        let range = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600), end: CMTime(seconds: end, preferredTimescale: 600))
+        // The sound: Apple's M4A preset over the chosen part of the original.
+        step = "The sound"
+        if let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) {
+            session.timeRange = range
+            await run(session, name: "\(base) \(span) sound.m4a", as: .m4a, original: source)
+        } else {
+            note(1, "split", "This phone cannot take the sound out of this video")
+        }
+        // The picture: a composition holding only the video track of the chosen part.
+        step = "The picture, without sound"
+        do {
+            guard let videoTrack = try await asset.loadTracks(withMediaType: .video).first else {
+                note(1, "split", "There is no picture in this file")
+                return
+            }
+            let composition = AVMutableComposition()
+            guard let track = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else { return }
+            try track.insertTimeRange(range, of: videoTrack, at: .zero)
+            track.preferredTransform = try await videoTrack.load(.preferredTransform)
+            let preset = quality == .sound ? AVAssetExportPresetPassthrough : quality.preset
+            guard let session = AVAssetExportSession(asset: composition, presetName: preset) else {
+                note(1, "split", "This phone cannot make \(quality.title) of the picture")
+                return
+            }
+            let label = quality == .sound ? "orig" : quality.short
+            await run(session, name: "\(base) \(span) picture \(label).mov", as: .mov, original: source)
+        } catch {
+            note(1, "split", "The picture failed: \(error.localizedDescription)")
+        }
+        progress = 1
+        step = "Done"
+    }
+
+    /// One export with its progress, its result kept in the lab and its size against the original's.
+    private func run(_ session: AVAssetExportSession, name: String, as fileType: AVFileType, original: URL) async {
+        progress = 0
+        let target = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: name)
+        try? FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let before = LabFiles.size(original)
+        let began = Date()
+        let watcher = Task {
+            for await state in session.states(updateInterval: 0.5) {
+                if case .exporting(let made) = state { progress = made.fractionCompleted }
+            }
+        }
+        do {
+            try await session.export(to: target, as: fileType)
+            watcher.cancel()
+            let kept = try LabFiles.adopt(target)
+            let after = LabFiles.size(kept)
+            let share = before > 0 ? Double(after) / Double(before) * 100 : 0
+            note(1, "export", "\(kept.lastPathComponent): \(LabFormat.bytes(after)) (\(String(format: "%.1f", share))% of the original's \(LabFormat.bytes(before))) in \(LabFormat.duration(Date().timeIntervalSince(began)))")
+        } catch {
+            watcher.cancel()
+            note(1, "export", "\(name) failed: \(error.localizedDescription)")
         }
     }
 
