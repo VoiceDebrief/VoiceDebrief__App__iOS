@@ -165,10 +165,15 @@ struct LabSpeedView: View {
 
     private func summary(_ ms: Double?, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(ms.map { "\(Int($0.rounded())) ms" } ?? "–").font(.title3.bold().monospacedDigit())
+            Text(Self.msText(ms)).font(.title3.bold().monospacedDigit())
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    static func msText(_ ms: Double?) -> String {
+        guard let ms else { return "–" }
+        return "\(Int(ms.rounded())) ms"
     }
 
     static func median(_ rows: [LabTiming], _ phases: [LabPhase]) -> Double? {
@@ -182,7 +187,11 @@ struct LabSpeedView: View {
     }
 
     static func spoken(_ timing: LabTiming) -> String {
-        let parts = (timing.spans ?? []).map { "\($0.phase) \(Int(($0.end - $0.start).rounded()))" }
+        var parts: [String] = []
+        for span in timing.spans ?? [] {
+            let length: Int = Int((span.end - span.start).rounded())
+            parts.append("\(span.phase) \(length)")
+        }
         return "\(timing.name) request \(timing.totalMs) milliseconds: " + parts.joined(separator: ", ")
     }
 
@@ -244,19 +253,25 @@ struct LabHandshakeChart: View {
     let tapped: (LabTiming) -> Void
 
     private var bars: [LabWaterfallBar] {
-        rows.flatMap { timing in
-            (timing.spans ?? []).map { span in
-                LabWaterfallBar(id: timing.name + span.phase, row: timing.name, phase: span.phase,
-                                start: span.start + 0.5, end: max(span.end - 0.5, span.start + 1))
+        var out: [LabWaterfallBar] = []
+        for timing in rows {
+            for span in timing.spans ?? [] {
+                let start: Double = span.start + 0.5
+                let end: Double = max(span.end - 0.5, span.start + 1)
+                out.append(LabWaterfallBar(id: timing.name + span.phase, row: timing.name, phase: span.phase, start: start, end: end))
             }
         }
+        return out
     }
 
     private var totals: [LabWaterfallTotal] {
-        rows.map { timing in
-            LabWaterfallTotal(id: timing.name, row: timing.name, end: timing.spans?.last?.end ?? Double(timing.totalMs),
-                              label: "\(timing.totalMs) ms")
+        var out: [LabWaterfallTotal] = []
+        for timing in rows {
+            let fallback: Double = Double(timing.totalMs)
+            let end: Double = timing.spans?.last?.end ?? fallback
+            out.append(LabWaterfallTotal(id: timing.name, row: timing.name, end: end, label: "\(timing.totalMs) ms"))
         }
+        return out
     }
 
     var body: some View {
@@ -404,6 +419,34 @@ struct LabSpeedCard: View {
         }
     }
 
+    static func bars(_ groups: [(Int, String, Double)]) -> [LabSizeBar] {
+        var out: [LabSizeBar] = []
+        for group in groups { out.append(LabSizeBar(size: "\(group.0) MiB", mode: group.1, mbps: group.2)) }
+        return out
+    }
+
+    static func dots(_ samples: [LabSpeedSample]) -> [LabSizeBar] {
+        var out: [LabSizeBar] = []
+        for sample in samples { out.append(LabSizeBar(size: "\(sample.sizeMiB) MiB", mode: sample.mode, mbps: sample.mbps)) }
+        return out
+    }
+
+    static func spokenGroups(_ groups: [(Int, String, Double)]) -> String {
+        var lines: [String] = []
+        for group in groups { lines.append("\(group.1), \(group.0) MiB: \(LabStats.speed(group.2)) megabits per second") }
+        return lines.joined(separator: ". ")
+    }
+
+    static func spokenLanes(_ rows: [LabLane]) -> String {
+        var lines: [String] = []
+        for lane in rows {
+            let from = String(format: "%.2f", lane.start)
+            let to = String(format: "%.2f", lane.end)
+            lines.append("\(lane.label) from \(from) to \(to) seconds")
+        }
+        return lines.joined(separator: ". ")
+    }
+
     private func tile(_ label: String, _ mbps: Double?, _ colour: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
@@ -428,14 +471,13 @@ struct LabSpeedCard: View {
         }
         return VStack(alignment: .leading, spacing: 6) {
             Text("By size").font(.subheadline.weight(.semibold))
-            LabBySizeChart(groups: groups.map { LabSizeBar(size: "\($0.0) MiB", mode: $0.1, mbps: $0.2) },
-                           dots: samples.map { LabSizeBar(size: "\($0.sizeMiB) MiB", mode: $0.mode, mbps: $0.mbps) })
+            LabBySizeChart(groups: Self.bars(groups), dots: Self.dots(samples))
             .chartForegroundStyleScale(domain: [modes.0, modes.1], range: [LabSeries.one, LabSeries.four])
             .chartYAxisLabel("Mbit/s")
             .chartLegend(position: .bottom, alignment: .leading)
             .frame(height: 200)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(groups.map { "\($0.1), \($0.0) MiB: \(LabStats.speed($0.2)) megabits per second" }.joined(separator: ". "))
+            .accessibilityLabel(Self.spokenGroups(groups))
         }
     }
 
@@ -458,7 +500,7 @@ struct LabSpeedCard: View {
                     .chartXAxisLabel("seconds")
                     .frame(height: CGFloat(rows.count) * 24 + 28)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(rows.map { "\($0.label) from \(String(format: "%.2f", $0.start)) to \(String(format: "%.2f", $0.end)) seconds" }.joined(separator: ". "))
+                    .accessibilityLabel(Self.spokenLanes(rows))
                     Text(size <= 5
                          ? "The slowest of the four sets the time for all of them. At 5 MiB each quarter is 1.25 MiB, so setting up each request weighs more than the bytes."
                          : "The slowest of the four sets the time for all of them.")
