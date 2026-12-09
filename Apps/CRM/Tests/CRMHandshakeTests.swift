@@ -68,4 +68,33 @@ struct CRMHandshakeTests {
         let again = try handshake.identity(label: "another label")
         #expect(first.bundle.signingFingerprint == again.bundle.signingFingerprint)
     }
+
+    @Test func aSealedKeyWithoutAnEndIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let message = PeopleMessage(kind: .text, from: agent.bundle.signingFingerprint, to: me.bundle.signingFingerprint,
+                                    text: Self.sealForText(Self.madeUpKey))
+        let code = try message.sealedText(to: me.bundle, from: agent)
+        #expect(throws: CRMHandshake.Failure.expired) { try CRMHandshake.open(code, me: me, team: [agent.bundle]) }
+    }
+
+    @Test func aSealedKeyForAnotherDeviceIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let other = try PKI.generate(label: "Another iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let message = PeopleMessage(kind: .text, from: agent.bundle.signingFingerprint, to: other.bundle.signingFingerprint,
+                                    text: Self.sealForText(Self.madeUpKey), expires: Date().addingTimeInterval(86_400))
+        let code = try message.sealedText(to: other.bundle, from: agent)
+        #expect(throws: CRMHandshake.Failure.notSealed) { try CRMHandshake.open(code, me: me, team: [agent.bundle]) }
+    }
+
+    @Test func pinsAreCheckedByComputedFingerprintAndEnd() throws {
+        let bundle = try #require(CRMTeamKeys.bundles().first)
+        #expect(CRMTeamKeys.fingerprint(pem: bundle.sign) == bundle.signingFingerprint)
+        #expect(CRMTeamKeys.fingerprint(pem: bundle.encrypt) == bundle.fingerprint)
+        let later = try #require(ISO8601DateFormatter().date(from: "2027-01-01T00:00:00Z"))
+        #expect(CRMTeamKeys.bundles(now: later).isEmpty)
+        let stranger = try PKI.generate(label: "stranger (made up)")
+        #expect(CRMTeamKeys.fingerprint(pem: stranger.bundle.sign) != bundle.signingFingerprint)
+    }
 }

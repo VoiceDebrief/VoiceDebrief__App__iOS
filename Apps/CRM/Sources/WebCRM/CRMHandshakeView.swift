@@ -34,7 +34,7 @@ struct CRMHandshakeView: View {
             } header: {
                 Text("1. Your device's key")
             } footer: {
-                Text("Send this QR picture to the CRM's agent. It holds only public keys: safe to show. The private halves never leave this device's Keychain.")
+                Text("Send this QR picture to the CRM's agent. It holds only public keys: safe to show. The private halves are kept in this device's Keychain (this device only, in no backup); Face ID protection is still to come.")
             }
             Section {
                 if QRScanner.canScan {
