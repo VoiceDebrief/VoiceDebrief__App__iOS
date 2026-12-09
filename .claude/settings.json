@@ -6,6 +6,7 @@
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
+      "Bash(git push * +*)",
       "Bash(git rebase*)"
     ]
   },
