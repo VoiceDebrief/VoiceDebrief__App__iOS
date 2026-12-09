@@ -121,5 +121,7 @@ struct CRMHandshakeTests {
 
     @Test func aVaultOutsideAPinsScopeIsRefused() {
         #expect(!CRMTeamKeys.allows("sha256:0000000000000000", vaultID: "abcd1234"))
+        #expect(CRMTeamKeys.allows("sha256:c312eee882a608ff", vaultID: "lw6wfak9"))
+        #expect(!CRMTeamKeys.allows("sha256:c312eee882a608ff", vaultID: "abcd1234"))
     }
 }

@@ -103,7 +103,8 @@ enum CRMTeamKeys {
     /// trusted-list entry. Changing pins without a build is a question for the CRM's keeper.
     static let pinned: [(agent: String, signingFingerprint: String, notAfter: Date, vaults: Set<String>?, json: String)] = [
         // crm/team/keys/cl-2-crm-blackhat-eu-sovereignwebsite.json: the Black Hat cell's CRM agent.
-        ("cl-2.crm.blackhat-eu@dinis", "sha256:c312eee882a608ff", ISO8601DateFormatter().date(from: "2026-12-15T23:59:59Z")!, nil,
+        ("cl-2.crm.blackhat-eu@dinis", "sha256:c312eee882a608ff", ISO8601DateFormatter().date(from: "2026-12-15T23:59:59Z")!,
+         ["lw6wfak9"], // the only vault it may hand over (cl-2.crm.conductor gen 9, 09:35 UTC 9 Dec); more only with Dinis's yes
          #"{"v":1,"encrypt":"-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAyigIFgcJn2auu0Z1GHzL\nMnSKTAI2/55SmNjiERAvXyucJyT6wvjaLTFILLJaW5EEpXE+h+4D9XUMNEOfluxq\n0P0j6j4FXvnRJDEnIiQggTwZfLSp6QzZI5wp4SxGRzwQSCUDVgi92woGPHQPJ89X\nHZm2FdZz+0KoW5xZhHWmD8jjw2JXizzO0XnK0/E/8kwrlW86wj6miOirXevMdDE3\nWokymqH5mMpmDujhVWnHzfNoe50/jYtdhnc312bn9MGG6ZysvyhhsNDyxsoeeHrs\nvECrCCM6oCEkJHCAS7ZsFFK3eTNFjWvCzGgs37OlGP1w0cUjnsrnLciE+tWPRvWj\nuYAXdFWHhLoZWbxutNBhuh7Sc9TSHAE3C0mGnsULU5HrKQgpXqfhEvlLrMkd5TKt\nTeL7/uD6kDuNKSgDLfkTHijru64PNjml0C12Vqfc2a5fQ8I6DQPsjAzhRPj37e3i\nS9k3KQkfJX1h7hKEP+0V+9QxmcBp+d9BVCnDjz4jTe4IrzpRFqJugFDX41rRNRxN\nsNE/2cuMZI8dpbcgAJ1qKGfj5qET4mJZK8WnhCuKNeLbbyI7vmeWZViThnl/7AmB\n0JPUIpUGoHgoOdsJ5ahhPwthcPo1ySr8WngMmu3bacexhrpzxggfqsQGV1yEu3mf\nHYC9Zk0qU9D3lGdgFllsF/cCAwEAAQ==\n-----END PUBLIC KEY-----\n","sign":"-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErKKTEY3/CrInLksEIogigvwXZn/B\nKguV57vzfcReqP5slQTXJd7ZkGZUBHJWzchVs7p/qK+XAiCxUZbEmRD4aA==\n-----END PUBLIC KEY-----\n","label":"cl-2-crm-blackhat-eu-sovereignwebsite","fingerprint":"sha256:56f266b9349afdbe","signing_fingerprint":"sha256:c312eee882a608ff"}"#),
     ]
 
@@ -116,7 +117,7 @@ enum CRMTeamKeys {
         }
     }
 
-    /// The vault ids a pinned key may hand over; nil means any (none so far).
+    /// The vault ids a pinned key may hand over; nil would mean any (no pin uses that).
     static func allows(_ signingFingerprint: String, vaultID: String) -> Bool {
         guard let pin = pinned.first(where: { $0.signingFingerprint == signingFingerprint }) else { return false }
         return pin.vaults.map { $0.contains(vaultID) } ?? true
