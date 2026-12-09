@@ -91,6 +91,7 @@ struct DecisionsView: View {
             }
             Section {
                 NavigationLink { DeviceKeyView(team: team) } label: { Label("This device's key", systemImage: "iphone.gen3") }
+                NavigationLink { CRMHandshakeView(team: team) } label: { Label("Get a vault by QR", systemImage: "qrcode") }
             } footer: {
                 Text(layout.person == nil ? "Add this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") to your record so the CRM knows it's you: open You on a browser you already use, then scan this device's QR." : "This device is on your record.")
             }

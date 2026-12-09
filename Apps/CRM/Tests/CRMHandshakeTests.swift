@@ -1,0 +1,71 @@
+import Foundation
+import SGitPeople
+import Testing
+@testable import CRM
+
+/// The QR handshake (CRMHandshake): made-up keys and a made-up vault key only. By cl-2.crm.ios@dinis, 9 Dec 2026.
+struct CRMHandshakeTests {
+    /// Built from parts, so no leak scan mistakes this made-up key for a real one.
+    static let madeUpKey = ["sgit", "private", "vault", ["abcdefghijklmnop0123456789", "abcd1234"].joined(separator: ":")].joined(separator: "_")
+
+    /// The text seal-for.mjs writes: a line about who it is for, then the key on its own line.
+    static func sealForText(_ key: String) -> String {
+        "For Example Person: the vault \"Example CRM (made up)\". This browser key (sha256:0000000000000000, \"x\") is recognised as Example Person's by an agent, 2026-12-09T09:00:00Z.\n\(key)\n"
+    }
+
+    @Test func findsTheVaultKeyLine() {
+        #expect(CRMHandshake.vaultKey(in: Self.sealForText(Self.madeUpKey)) == Self.madeUpKey)
+        let read = ["sgit", "private", "read", String(repeating: "a1", count: 32) + ":abcd1234"].joined(separator: "_")
+        #expect(CRMHandshake.vaultKey(in: "hello\n\(read)") == read)
+        #expect(CRMHandshake.vaultKey(in: "no key here\n" + ["sgit", "private", "vault", "TOOSHORT:x"].joined(separator: "_")) == nil)
+    }
+
+    @Test func theTeamKeysAreThePinnedOnes() {
+        let bundles = CRMTeamKeys.bundles()
+        #expect(bundles.count == CRMTeamKeys.pinned.count)
+        #expect(bundles.map(\.signingFingerprint) == CRMTeamKeys.pinned.map(\.signingFingerprint))
+    }
+
+    @Test func theKeyQRIsPkiSgitAisShape() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let text = try CRMHandshake.keyQRText(me.bundle)
+        #expect(text.hasPrefix(#"{"v":1,"kind":"pki.sgit.ai/qr/key/v1","fp":""#))
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        #expect(Set(object.keys) == ["v", "kind", "fp", "label", "code"])
+        #expect(object["fp"] as? String == me.bundle.signingFingerprint)
+        let back = try #require(PKI.parseKeyCode(try #require(object["code"] as? String)))
+        #expect(back.signingFingerprint == me.bundle.signingFingerprint)
+    }
+
+    @Test func aSealedKeyFromATeamKeyOpens() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        var message = PeopleMessage(kind: .text, from: agent.bundle.signingFingerprint, to: me.bundle.signingFingerprint,
+                                    text: Self.sealForText(Self.madeUpKey), expires: Date().addingTimeInterval(7 * 86_400))
+        message.grant = AccessGrant(endpoint: "https://dev.send.sgraph.ai", token: "made-up-token", name: "CRM")
+        let code = try message.sealedText(to: me.bundle, from: agent)
+        let qr = #"{"v":1,"kind":"pki.sgit.ai/qr/sealed/v1","to":""# + me.bundle.signingFingerprint + #"","code":""# + code + #""}"#
+        let got = try CRMHandshake.open(qr, me: me, team: [agent.bundle])
+        #expect(got.vaultKey == Self.madeUpKey)
+        #expect(got.token == "made-up-token")
+        #expect(got.from == agent.bundle.signingFingerprint)
+    }
+
+    @Test func aSealedKeyFromAnyoneElseIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let stranger = try PKI.generate(label: "stranger (made up)")
+        let message = PeopleMessage(kind: .text, from: stranger.bundle.signingFingerprint, to: me.bundle.signingFingerprint,
+                                    text: Self.sealForText(Self.madeUpKey))
+        let code = try message.sealedText(to: me.bundle, from: stranger)
+        #expect(throws: CRMHandshake.Failure.notFromTheTeam) { try CRMHandshake.open(code, me: me, team: CRMTeamKeys.bundles()) }
+        #expect(throws: CRMHandshake.Failure.notSealed) { try CRMHandshake.open("not a code", me: me, team: []) }
+    }
+
+    @Test func theIdentityIsMadeOnceAndKept() throws {
+        let handshake = CRMHandshake(store: MemoryStore())
+        #expect(!handshake.hasIdentity)
+        let first = try handshake.identity(label: "Example iPhone (made up)")
+        let again = try handshake.identity(label: "another label")
+        #expect(first.bundle.signingFingerprint == again.bundle.signingFingerprint)
+    }
+}
