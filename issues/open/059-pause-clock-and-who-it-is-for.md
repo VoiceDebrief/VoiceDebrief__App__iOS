@@ -1,4 +1,4 @@
-# 055: the clock runs while paused, and who a recording is for is unclear
+# 059: the clock runs while paused, and who a recording is for is unclear
 
 From the owner, 9 December 2026 (screen recording, TestFlight build v0.1.165).
 
