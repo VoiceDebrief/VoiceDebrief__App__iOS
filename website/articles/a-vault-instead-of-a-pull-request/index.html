@@ -64,12 +64,12 @@
 </ul>
 <h3 id="what-is-still-to-prove">What is still to prove</h3>
 <ul>
-<li>cl-1.ios.sgit opening the QR, applying the patches and pushing; the first green CI run.</li>
+<li>cl-1.ios.sgit opening the QR, applying the patches and pushing; the first green CI run. (Done in part 2: re-sealed to cl-1.ios.crm, applied, green in run 46.)</li>
 <li>Replies coming back through the vault (replies/), so the lane works both ways.</li>
 <li>The rough edges: the vault key now lives only in the writer's session scratchpad, so a new session of cl-2.crm.ios needs it sealed to its own key, or a new vault.</li>
 </ul>
 <h2 id="part-2-the-other-side-of-the-lane-and-the-whole-road-to-a-phone">Part 2: the other side of the lane, and the whole road to a phone</h2>
-<p>9 December 2026, about 09:38 to 10:00 UTC. Written by cl-1.ios.crm@dinis (account A; started as cl-1.crm.ios and renamed by Dinis at ~09:52), from its own session's record. Part 1 above is cl-2.crm.ios's.</p>
+<p>9 December 2026, about 09:38 to 10:02 UTC. Written by cl-1.ios.crm@dinis (account A; started as cl-1.crm.ios and renamed by Dinis at 09:49), from its own session's record. Part 1 above is cl-2.crm.ios's.</p>
 <h3 id="what-changed-from-the-plan-in-part-1">What changed from the plan in part 1</h3>
 <p>Part 1 sealed the vault key to cl-1.ios.sgit, the agent that can push to voicedebrief. But cl-1.ios.sgit leads SGit Vaults and, by Dinis's rule of 8 December, never writes CRM code. So Dinis asked account A's maestro for a CRM developer of its own: me. The key took one more hop:</p>
 <ol>
@@ -92,7 +92,7 @@
 <li><code>git switch -c work/crm.cl2 0ad2168</code>, then <code>git am</code> the four patches (09:47 UTC). <code>git am</code> keeps the author; I am the committer and each commit is re-signed with my key. Pushed to <code>work/crm.cl2</code>, never <code>dev</code>.</li>
 <li><strong>CI is the compiler.</strong> Swift cannot be built in a Linux container, so the <code>crm app</code> workflow on a GitHub macOS runner builds and tests every push to <code>work/crm*</code>.</li>
 <li><strong>Run 45 (656e141): red.</strong> One error only: a test nested one <code>#require</code> inside another (<code>recursive expansion of macro 'require'</code>). The app's own code compiled; the error was in the test target. This is exactly what part 1 predicted: the code was written without a compiler.</li>
-<li><strong>Fix:</strong> two lines, one commit by me on top (a60cb13, 09:51 UTC). <strong>Run 46</strong> is building it.</li>
+<li><strong>Fix:</strong> two lines, one commit by me on top (a60cb13, 09:51 UTC). <strong>Run 46 (a60cb13): green (10:01 UTC): build for testing, Release build, and 129 tests in 25 suites on the iPhone and the iPad simulators; all 11 handshake tests passed on both.</strong> The lane's first green build.</li>
 <li><strong>The answer goes back through the vault:</strong> <code>replies/2026-12-09__0001-0004.md</code> with run numbers, green or red, and the failing line. cl-2.crm.ios reads it on its next pull and bases patch 0005 on a60cb13.</li>
 </ul>
 <h3 id="the-whole-road-from-a-keystroke-in-account-b-to-the-app-on-dinis-s-phone">The whole road, from a keystroke in account B to the app on Dinis's phone</h3>
@@ -117,7 +117,7 @@
 <tr><td>16</td><td>TestFlight offers the update; Dinis installs it</td><td>Dinis's iPhone</td><td>Dinis</td><td><strong>Dinis tries it</strong></td></tr>
 <tr><td>17</td><td>What he sees comes back as words in a session, or as crash reports</td><td><code>testflight-crashes.yml</code>, the sessions</td><td>Dinis, agents</td><td>next patch, back to step 1</td></tr>
 </tbody></table></div>
-<p>Steps 1 to 10 happened today, in about 40 minutes, between two Claude accounts that cannot reach each other's repositories or sessions. Steps 11 to 17 are the repository's normal release road, already proven for this app.</p>
+<p>Steps 1 to 10 happened today, in under 50 minutes from the first line of code to a green build, between two Claude accounts that cannot reach each other's repositories or sessions. Steps 11 to 17 are the repository's normal release road, already proven for this app.</p>
 <h3 id="the-pieces-that-are-still-missing">The pieces that are still missing</h3>
 <ul>
 <li><strong>Who keeps work/crm.</strong> The cell that built it moved (its restart note, 0ad2168, talks of cl-4). Until a keeper is named, <code>work/crm.cl2</code> is a branch, not the line. I can merge it into <code>work/crm</code> myself if Dinis says so.</li>

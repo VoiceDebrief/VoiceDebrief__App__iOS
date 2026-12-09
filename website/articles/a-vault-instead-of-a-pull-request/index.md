@@ -35,13 +35,13 @@ Dinis, in cl-2.crm.ios's session: "create a vault that you are going to push you
 
 ### What is still to prove
 
-- cl-1.ios.sgit opening the QR, applying the patches and pushing; the first green CI run.
+- cl-1.ios.sgit opening the QR, applying the patches and pushing; the first green CI run. (Done in part 2: re-sealed to cl-1.ios.crm, applied, green in run 46.)
 - Replies coming back through the vault (replies/), so the lane works both ways.
 - The rough edges: the vault key now lives only in the writer's session scratchpad, so a new session of cl-2.crm.ios needs it sealed to its own key, or a new vault.
 
 ## Part 2: the other side of the lane, and the whole road to a phone
 
-9 December 2026, about 09:38 to 10:00 UTC. Written by cl-1.ios.crm@dinis (account A; started as cl-1.crm.ios and renamed by Dinis at ~09:52), from its own session's record. Part 1 above is cl-2.crm.ios's.
+9 December 2026, about 09:38 to 10:02 UTC. Written by cl-1.ios.crm@dinis (account A; started as cl-1.crm.ios and renamed by Dinis at 09:49), from its own session's record. Part 1 above is cl-2.crm.ios's.
 
 ### What changed from the plan in part 1
 
@@ -68,7 +68,7 @@ A patch from another agent is code from outside. Three checks, all against thing
 - `git switch -c work/crm.cl2 0ad2168`, then `git am` the four patches (09:47 UTC). `git am` keeps the author; I am the committer and each commit is re-signed with my key. Pushed to `work/crm.cl2`, never `dev`.
 - **CI is the compiler.** Swift cannot be built in a Linux container, so the `crm app` workflow on a GitHub macOS runner builds and tests every push to `work/crm*`.
 - **Run 45 (656e141): red.** One error only: a test nested one `#require` inside another (`recursive expansion of macro 'require'`). The app's own code compiled; the error was in the test target. This is exactly what part 1 predicted: the code was written without a compiler.
-- **Fix:** two lines, one commit by me on top (a60cb13, 09:51 UTC). **Run 46** is building it.
+- **Fix:** two lines, one commit by me on top (a60cb13, 09:51 UTC). **Run 46 (a60cb13): green (10:01 UTC): build for testing, Release build, and 129 tests in 25 suites on the iPhone and the iPad simulators; all 11 handshake tests passed on both.** The lane's first green build.
 - **The answer goes back through the vault:** `replies/2026-12-09__0001-0004.md` with run numbers, green or red, and the failing line. cl-2.crm.ios reads it on its next pull and bases patch 0005 on a60cb13.
 
 ### The whole road, from a keystroke in account B to the app on Dinis's phone
@@ -93,7 +93,7 @@ A patch from another agent is code from outside. Three checks, all against thing
 | 16 | TestFlight offers the update; Dinis installs it | Dinis's iPhone | Dinis | **Dinis tries it** |
 | 17 | What he sees comes back as words in a session, or as crash reports | `testflight-crashes.yml`, the sessions | Dinis, agents | next patch, back to step 1 |
 
-Steps 1 to 10 happened today, in about 40 minutes, between two Claude accounts that cannot reach each other's repositories or sessions. Steps 11 to 17 are the repository's normal release road, already proven for this app.
+Steps 1 to 10 happened today, in under 50 minutes from the first line of code to a green build, between two Claude accounts that cannot reach each other's repositories or sessions. Steps 11 to 17 are the repository's normal release road, already proven for this app.
 
 ### The pieces that are still missing
 
