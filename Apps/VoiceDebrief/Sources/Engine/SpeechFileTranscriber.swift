@@ -20,6 +20,39 @@ enum TranscribeError: LocalizedError {
     }
 }
 
+/// Which speech locale to use, from the person's preferred languages in order (pure, so it is tested).
+enum LocalePick {
+    static func normal(_ id: String) -> String { id.replacingOccurrences(of: "_", with: "-").lowercased() }
+    static func language(_ id: String) -> String { String(normal(id).split(separator: "-").first ?? "") }
+
+    /// For each preferred language in order: the same locale if it is supported; else, for the same
+    /// language, the device's own region if supported, an installed locale, then the first supported one
+    /// alphabetically (en-PT with nothing installed gives en-AU: a guess, which the menu can change).
+    /// Nil if no preferred language is supported.
+    static func pick(preferred: [String], supported: [String], installed: [String], region: String? = nil) -> String? {
+        for wanted in preferred {
+            if let exact = supported.first(where: { normal($0) == normal(wanted) }) { return exact }
+            let lang = language(wanted)
+            let same = supported.filter { language($0) == lang }
+            if let region, let local = same.first(where: { normal($0) == normal(lang + "-" + region) }) { return local }
+            if let mine = same.first(where: { id in installed.contains { normal($0) == normal(id) } }) { return mine }
+            if let any = same.first { return any }
+        }
+        return nil
+    }
+
+    /// A locale chosen automatically by the old rule, to be replaced once: it is what the old rule picks
+    /// (`oldPick`, so a choice made by hand is left alone), it has the language of a preferred one but
+    /// another region, and the preferred one itself is supported (en-ZA for en-GB).
+    static func replacement(for current: String, oldPick: String?, preferred: [String], supported: [String]) -> String? {
+        guard let oldPick, normal(oldPick) == normal(current),
+              let wanted = preferred.first(where: { language($0) == language(current) }),
+              normal(wanted) != normal(current),
+              let exact = supported.first(where: { normal($0) == normal(wanted) }) else { return nil }
+        return exact
+    }
+}
+
 /// A recorded or imported audio file to a transcript, with Apple's SpeechAnalyzer, on the device.
 enum SpeechFileTranscriber {
     static var isAvailable: Bool { SpeechTranscriber.isAvailable }
@@ -34,8 +67,22 @@ enum SpeechFileTranscriber {
         await SpeechTranscriber.installedLocales.map { $0.identifier(.bcp47) }.sorted()
     }
 
-    /// The supported locale closest to the device's own, if there is one.
+    /// The supported locale for the person's first preferred language that has one, if there is one.
+    /// Follows Settings' language order, not the region: a device with en-GB first and installed was seen
+    /// transcribing in en-ZA, most likely because `supportedLocale(equivalentTo: Locale.current)` matched a
+    /// language and region with no variant of its own (such as `en_PT`) to another English.
     static func defaultLocaleId() async -> String? {
+        let supported = await supportedLocaleIds()
+        let installed = await installedLocaleIds()
+        if let picked = LocalePick.pick(preferred: Locale.preferredLanguages, supported: supported, installed: installed,
+                                        region: Locale.current.region?.identifier) {
+            return picked
+        }
+        return await regionLocaleId()
+    }
+
+    /// What the app picked before: the supported locale "equivalent" to the device's language and region.
+    static func regionLocaleId() async -> String? {
         await SpeechTranscriber.supportedLocale(equivalentTo: Locale.current)?.identifier(.bcp47)
     }
 

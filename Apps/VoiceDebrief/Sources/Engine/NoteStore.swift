@@ -129,6 +129,14 @@ final class NoteStore {
         if notes[index].run.transcript != run.transcript { notes[index].clean = nil }   // made from the old words
         notes[index].run = run
         notes[index].processing = processing
+        if !processing { notes[index].resumeAttempts = nil }
+        write(notes[index])
+    }
+
+    /// Writes down one more try at picking an interrupted note up again, before the try is made.
+    func markResumeAttempt(_ id: String) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].resumeAttempts = (notes[index].resumeAttempts ?? 0) + 1
         write(notes[index])
     }
 

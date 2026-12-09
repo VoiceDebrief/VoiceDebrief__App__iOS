@@ -134,8 +134,8 @@ struct TalkButton: View {
             UsageLog.shared.action("talk.send")
             let image = picture, line = extra
             picture = nil; extra = ""
+            // The session sends it to Claude, however the recording ends (audit M3).
             if let id = await session.stopRecording() {
-                session.send(noteId: id, to: claude)
                 if image != nil || !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     if let image, let jpeg = PictureSender.jpeg(image) { session.store.keepPicture(jpeg, for: id) }
                     Task { await pictureSender.send(image: image, caption: line, to: claude, about: id) }
@@ -145,7 +145,7 @@ struct TalkButton: View {
         } else {
             talking = true
             UsageLog.shared.action("talk.start")
-            await session.startRecording(localeId: localeId)
+            await session.startRecording(localeId: localeId, for: claude)
             if session.recordingNote == nil { talking = false }
             show("Listening. Tap again, or say \"send this now\".")
         }

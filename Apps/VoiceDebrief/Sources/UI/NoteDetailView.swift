@@ -38,7 +38,9 @@ struct NoteDetailView: View {
                             Text(working)
                         }
                     } else if note.processing {
-                        Label("This note was interrupted before it finished. The recording is kept.", systemImage: Icon.warning)
+                        Label(session.store.audioURL(for: noteId) != nil
+                              ? "This note was interrupted before it finished. The recording is kept."
+                              : "This note was interrupted and has no recording.", systemImage: Icon.warning)
                             .foregroundStyle(DS.Palette.amber)
                             .font(.callout)
                     } else {
@@ -97,7 +99,7 @@ struct NoteDetailView: View {
                     Button("Delete from this device", role: .destructive) {
                         confirmingDelete = true
                     }
-                    .disabled(session.workingText(for: noteId) != nil)
+                    .disabled(!session.canDelete(noteId))
                 } footer: {
                     Text("Running it again uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId))) and replaces this note's transcript and debrief.")
                 }

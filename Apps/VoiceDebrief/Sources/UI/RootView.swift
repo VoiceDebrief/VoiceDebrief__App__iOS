@@ -120,6 +120,10 @@ struct RootView: View {
         #if DEBUG
         .overlay(alignment: .topLeading) { LaunchMarker() }
         #endif
+        // Every way a recording ends (the tick on Record, a call, Discard) clears the Talk flag (audit M2).
+        .onChange(of: session.recordingNote) { _, id in
+            if id == nil { UserDefaults.standard.set(false, forKey: "vd.talking") }
+        }
         .onChange(of: scenePhase) { _, phase in
             // Voice notes shared from another app (WhatsApp) while VoiceDebrief was in the background.
             if phase == .active, !isSampleLaunch { ShareIntake.shared.takeWaiting() }
@@ -133,6 +137,9 @@ struct RootView: View {
             session.onNoteReady = { [store, book] id in
                 Task { await AutoSave.run(noteId: id, store: store, book: book) }
             }
+            // Notes cut off by the app closing while they were written up are tried again, once (audit M4).
+            // Never in a sample launch: invented notes are not processed.
+            if !isSampleLaunch { session.resumeInterrupted() }
             // Lab L02 may open a section by voice (issue 047): the names are the tabs' own.
             LabActionHost.shared.sectionNames = RootTab.allCases.map(\.rawValue)
             LabActionHost.shared.openSection = { name in
@@ -159,7 +166,7 @@ struct RootView: View {
                 if localeId.isEmpty { return (false, "Not started: choose a language on the Record screen first.") }
                 UserDefaults.standard.set(recipient.link, forKey: "vd.addressee")
                 tab = .record
-                await session.startRecording(localeId: localeId)
+                await session.startRecording(localeId: localeId, for: recipient)
                 guard session.recordingNote != nil else {
                     if case .failed(let why) = session.phase { return (false, "Not started: \(why)") }
                     return (false, "Not started: the recording could not begin.")

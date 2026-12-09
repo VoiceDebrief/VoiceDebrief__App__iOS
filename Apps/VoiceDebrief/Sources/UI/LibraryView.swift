@@ -16,9 +16,11 @@ struct LibraryView: View {
                             NavigationLink(value: note.id) {
                                 NoteRow(note: note, working: session.workingText(for: note.id))
                             }
+                            // Not while it is being recorded, written up or compressed (audit M1).
+                            .deleteDisabled(!session.canDelete(note.id))
                         }
                         .onDelete { offsets in
-                            for index in offsets where session.workingText(for: group.notes[index].id) == nil {
+                            for index in offsets where session.canDelete(group.notes[index].id) {
                                 session.store.delete(group.notes[index].id)
                                 CreditLedger.shared.charge(.deleteNote, noteId: group.notes[index].id)
                             }

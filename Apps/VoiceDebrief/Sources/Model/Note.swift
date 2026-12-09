@@ -20,6 +20,9 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     var pendingSend: Recipient? = nil
     /// Why the last send did not go, in plain words.
     var sendProblem: String? = nil
+    /// How many times this note was picked up again at launch after being cut off (audit M4). Reset when
+    /// it finishes, so a later interruption gets its own try. Optional, so older notes still read.
+    var resumeAttempts: Int? = nil
 
     func wasSent(to name: String) -> Bool { sends?.contains { $0.to == name } ?? false }
     /// Why the last automatic save did not happen, in plain words.
@@ -61,6 +64,16 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
             return "Transcript only"
         }
         return "On this device"
+    }
+}
+
+/// Notes cut off while being written up (the app closed or died) that should be tried again at launch:
+/// still marked as in progress, not tried already, with their audio there. Oldest first.
+enum InterruptedNotes {
+    static func toResume(_ notes: [Note], hasAudio: (String) -> Bool) -> [String] {
+        notes.filter { $0.processing && ($0.resumeAttempts ?? 0) < 1 && hasAudio($0.id) }
+            .sorted { $0.createdAt < $1.createdAt }
+            .map(\.id)
     }
 }
 
