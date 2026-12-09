@@ -781,7 +781,7 @@ struct RecordView: View {
 
     private var caption: String {
         if isRecording {
-            if let to = addresseeRecipient { return "Tap to finish: kept, written up, and sent to \(to.name)" }
+            // Who it is for is said once, under the clock, so this line does not name the recipient again.
             return "Tap to finish: the note is kept, then transcribed and debriefed"
         }
         if session.isProcessing {
