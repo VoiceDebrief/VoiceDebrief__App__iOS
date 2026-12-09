@@ -36,7 +36,8 @@ struct CRMHandshakeTests {
         let object = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
         #expect(Set(object.keys) == ["v", "kind", "fp", "label", "code"])
         #expect(object["fp"] as? String == me.bundle.signingFingerprint)
-        let back = try #require(PKI.parseKeyCode(try #require(object["code"] as? String)))
+        let code = try #require(object["code"] as? String)
+        let back = try #require(PKI.parseKeyCode(code))
         #expect(back.signingFingerprint == me.bundle.signingFingerprint)
     }
 
