@@ -1,0 +1,12 @@
+{
+  "agent": "coordinator.ios@vd.joey",
+  "role": "see brief.md",
+  "home": "VoiceDebrief/VoiceDebrief__App__iOS",
+  "area": "cells/vd-coordinator/",
+  "branch": "work/<topic>",
+  "policy": "../vd-team/README.md",
+  "reports_to": "joey",
+  "model": "sonnet",
+  "state": "ready",
+  "waiting_on": []
+}
