@@ -1239,7 +1239,8 @@
     "Settings: Diagnostics"
    ],
    "versions": [
-    "v0.1.155"
+    "v0.1.155",
+    "v0.1.161"
    ],
    "features": [
     "A debrief without Apple Intelligence, local model spike"
@@ -3113,7 +3114,8 @@
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
    "versions": [
-    "v0.1.155"
+    "v0.1.155",
+    "v0.1.161"
    ]
   },
   {
