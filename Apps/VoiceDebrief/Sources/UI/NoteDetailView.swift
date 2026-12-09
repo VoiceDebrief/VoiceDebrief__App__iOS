@@ -115,12 +115,12 @@ struct NoteDetailView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             ShareLink(item: note.run.markdown) {
-                                Label("Export a copy of the debrief and transcript", systemImage: "square.and.arrow.up")
+                                Label("Export a copy (leaves the app unencrypted)", systemImage: "square.and.arrow.up")
                             }
-                            Text("An exported copy leaves VoiceDebrief unencrypted.")
                         } label: {
                             Label("More actions for this note", systemImage: "ellipsis.circle")
                         }
+                        .accessibilityHint("Exporting a copy leaves VoiceDebrief unencrypted")
                     }
                 }
             }

@@ -839,9 +839,12 @@ struct RecordView: View {
     }
 
     /// After the microphone has closed: the stop haptic, then (only now) a VoiceOver announcement.
-    private func recordingEnded(after seconds: TimeInterval) {
+    /// Said only when a note was kept: a recording that came to nothing is not announced as saved.
+    private func recordingEnded(after seconds: TimeInterval, saved: Bool) {
         stopTick += 1
-        AccessibilityNotification.Announcement("Recording stopped, \(Self.spoken(seconds)), saved").post()
+        if saved {
+            AccessibilityNotification.Announcement("Recording stopped, \(Self.spoken(seconds)), saved").post()
+        }
     }
 
     private var finishAndSendButtons: some View {
@@ -853,7 +856,7 @@ struct RecordView: View {
                         session.redirectRecording(to: recipient)
                         let seconds = session.recordedSeconds
                         let id = await session.stopRecording()
-                        recordingEnded(after: seconds)
+                        recordingEnded(after: seconds, saved: id != nil)
                         if let id {
                             queuedFor = recipient.name
                             queuedNoteId = id
@@ -887,7 +890,7 @@ struct RecordView: View {
             let seconds = session.recordedSeconds
             let stopped = await session.stopRecording()
             // The microphone is closed by now.
-            recordingEnded(after: seconds)
+            recordingEnded(after: seconds, saved: stopped != nil)
             if let id = stopped {
                 if let to = recipient {
                     // Chosen before recording, so finishing is the send: no second question.
@@ -912,7 +915,10 @@ struct RecordView: View {
             // The haptic first, then the microphone about a tenth of a second later, so the buzz is not recorded.
             startTick += 1
             try? await Task.sleep(for: .milliseconds(120))
-            guard !isRecording else { return }
+            guard !isRecording else {
+                UsageLog.shared.action("record.start.skipped-already-recording")
+                return
+            }
             await session.startRecording(localeId: localeId, for: addresseeRecipient)
         }
     }
