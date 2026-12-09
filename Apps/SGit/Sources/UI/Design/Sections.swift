@@ -77,7 +77,7 @@ enum SGSection: String, CaseIterable, Identifiable {
         case .settings: Color(dsHex: 0x8A9BB0)
         case .activity: Color(dsHex: 0xF08A4B)
         case .signins: Color(dsHex: 0x2F80ED)
-        case .lab: Color(dsHex: 0x0AAC23)
+        case .lab: Color(dsHex: 0x008F8F)
         case .people, .contacts: Color(dsHex: 0xE5577E)
         case .you, .secrets: Color(dsHex: 0x8E5CF7)
         case .inbox: Color(dsHex: 0x2F80ED)
