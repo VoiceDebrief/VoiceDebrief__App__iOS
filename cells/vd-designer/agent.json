@@ -1,11 +1,11 @@
 {
-  "agent": "designer.ios@vd.joey",
+  "agent": "designer.ios@vd.owner",
   "role": "see brief.md",
   "home": "VoiceDebrief/VoiceDebrief__App__iOS",
   "area": "cells/vd-designer/",
   "branch": "work/<topic>",
   "policy": "../vd-team/README.md",
-  "reports_to": "coordinator.ios@vd.joey",
+  "reports_to": "coordinator.ios@vd.owner",
   "model": "sonnet",
   "state": "ready",
   "waiting_on": []
