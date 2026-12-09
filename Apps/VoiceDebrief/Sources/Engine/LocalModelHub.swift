@@ -44,6 +44,7 @@ final class LocalModelHub {
     init(folder: URL = LocalModelHub.modelsFolder.appending(path: LocalModelHub.modelDirectoryName)) {
         self.folder = folder
         self.llm = LocalLLM(directory: folder)
+        BackgroundFlag.start()
         if revision != nil, FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
             state = .downloaded
         }
@@ -95,15 +96,12 @@ final class LocalModelHub {
         guard downloadTask == nil else { return }
         state = .downloading(done: 0, total: LocalModelFacts.approximateBytes)
         let folder = self.folder
-        // The first attempt pins the commit `main` points at; a retry fetches the same commit, so a
-        // download that was cut off cannot mix files from two revisions.
-        let pinned = UserDefaults.standard.string(forKey: Self.pendingRevisionKey)
+        // Always the commit and hashes written into the app, so a retry after a cut cannot mix two revisions
+        // and a changed file on Hugging Face is refused rather than run.
         downloadTask = Task {
             do {
-                let sha = try await ModelDownload.fetch(repo: LocalModelFacts.repo, revision: pinned ?? "main", into: folder,
-                                                        pinned: { sha in
-                    Task { @MainActor in UserDefaults.standard.set(sha, forKey: LocalModelHub.pendingRevisionKey) }
-                }) { done, total in
+                let sha = try await ModelDownload.fetch(repo: LocalModelFacts.repo, revision: LocalModelFacts.revision,
+                                                        expectedSHA256: LocalModelFacts.sha256, into: folder) { done, total in
                     Task { @MainActor in
                         if case .downloading = LocalModelHub.shared.state {
                             LocalModelHub.shared.state = .downloading(done: done, total: total)
@@ -111,7 +109,6 @@ final class LocalModelHub {
                     }
                 }
                 UserDefaults.standard.set(sha, forKey: Self.revisionKey)
-                UserDefaults.standard.removeObject(forKey: Self.pendingRevisionKey)
                 state = .downloaded
             } catch is CancellationError {
                 state = .absent
@@ -126,8 +123,9 @@ final class LocalModelHub {
         downloadTask?.cancel()
     }
 
-    /// Removes the model's files from this device (about 1 GB).
+    /// Removes the model's files from this device (about 1 GB). Not while a run holds the model.
     func delete() {
+        guard !busy else { return }
         downloadTask?.cancel()
         UserDefaults.standard.removeObject(forKey: Self.revisionKey)
         UserDefaults.standard.removeObject(forKey: Self.pendingRevisionKey)
@@ -154,9 +152,18 @@ final class LocalModelHub {
         guard UIApplication.shared.applicationState != .background else {
             throw ModelError.failed("The app went to the background. Keep VoiceDebrief open while the local model writes the debrief, then run the note again.")
         }
+        // The floor is checked again here, not only when the debrief chose the local model: a run that waited
+        // for a test (or another note) chose while the model was loaded, and the memory may have gone since.
+        if !(await llm.isLoaded), let free = DeviceMemory.available(), free < LocalModelFacts.minimumAvailableBytes {
+            throw ModelError.failed("Not enough free memory for the local model (\(ByteSize.text(Int64(free))) free, \(ByteSize.text(Int64(LocalModelFacts.minimumAvailableBytes))) needed). Close other apps and run the note again.")
+        }
         do {
             let loadSeconds = try await llm.load()
-            let reply = try await llm.respond(to: prompt, maxTokens: LocalModelFacts.maxAnswerTokens)
+            let reply = try await llm.respond(to: prompt, maxTokens: LocalModelFacts.maxAnswerTokens,
+                                              shouldStop: { BackgroundFlag.isInBackground })
+            if reply.stopped {
+                throw ModelError.failed("The app went to the background. Keep VoiceDebrief open while the local model writes the debrief, then run the note again.")
+            }
             let stats = LocalRunStats(loadSeconds: loadSeconds,
                                       promptTokens: reply.stats.promptTokens,
                                       generatedTokens: reply.stats.generatedTokens,
@@ -166,6 +173,8 @@ final class LocalModelHub {
                                       footprintBytes: DeviceMemory.footprint())
             lastStats = stats
             return (reply.text, stats)
+        } catch let error as ModelError {
+            throw error
         } catch {
             throw ModelError.failed("The local model failed: \(error.localizedDescription)")
         }
@@ -196,6 +205,28 @@ final class LocalModelHub {
             lastTestError = error.localizedDescription
         }
         await finished()
+    }
+}
+
+/// Whether the app is in the background, readable from any thread, so the model can stop between tokens:
+/// iOS does not let an app send work to the GPU in the background, and MLX may crash if it tries.
+enum BackgroundFlag {
+    private static let state = OSAllocatedUnfairLock(initialState: false)
+    @MainActor private static var observers: [NSObjectProtocol] = []
+
+    static var isInBackground: Bool { state.withLock { $0 } }
+
+    /// Called once, when the hub is first used.
+    @MainActor static func start() {
+        guard observers.isEmpty else { return }
+        state.withLock { $0 = UIApplication.shared.applicationState == .background }
+        let centre = NotificationCenter.default
+        observers.append(centre.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
+            BackgroundFlag.state.withLock { $0 = true }
+        })
+        observers.append(centre.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in
+            BackgroundFlag.state.withLock { $0 = false }
+        })
     }
 }
 

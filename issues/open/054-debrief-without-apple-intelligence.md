@@ -41,6 +41,14 @@ Since the first review: runs take turns on the model (`LocalModelHub.begin()` / 
 kept out of backups; a download pins the commit on its first attempt and checks every weights file against its
 published SHA-256; mlx-swift is pinned exactly and `Package.resolved` is committed.
 
+Second round (9 December 2026, the review's open points): the download no longer follows `main`: it always asks
+for one commit written into the app (`LocalModelFacts.revision`), refuses a listing that names another, checks the
+weights and tokenizer against SHA-256s written into the app, and the smaller files against their Git blob ids. The
+free-memory floor is checked again just before the model loads (a note that waited for a test chose while the model
+was loaded), the model cannot be deleted while a run holds it, and generation stops between tokens when the app
+goes to the background. Without Apple Intelligence and without the model, the Record card and the note now offer
+the optional local model instead of saying "no debriefs".
+
 ## Why it breaks two standing rules (the owner decides)
 
 - **Rule 1, "Apple's models only."** Qwen3 is not Apple's model. It runs on the device, with no API key and no
@@ -60,7 +68,7 @@ published SHA-256; mlx-swift is pinned exactly and `Package.resolved` is committ
 ## The Designer's "no debriefs" card (PR 2)
 
 `DebriefReach.current` follows the local model: where Apple's model cannot write a debrief and the local model is
-downloaded, it is `.localModel`, which can debrief, so the "Transcripts, no debriefs" card and the "Transcript only"
+downloaded, it is `.localModel`, which can debrief, so the "No Apple Intelligence" card and the "Transcript only"
 rows go away and a note can be run again to add a debrief. `DebriefReach.appleReach` is what Apple's model alone says.
 
 Known gap: `DebriefReach.localModel` does not look at free memory, so the screen can say a debrief will be written
