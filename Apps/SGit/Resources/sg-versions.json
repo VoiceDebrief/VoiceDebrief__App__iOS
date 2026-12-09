@@ -6,6 +6,18 @@
  "nextArt": [],
  "versions": [
   {
+   "version": "v0.1.165",
+   "date": "9 December 2026",
+   "notes": [
+    "Agent working rules enforced by the tools, not just by prose: a Stop hook runs the repository gate before an agent says it is done, version and force-push or rebase are denied, an opt-in guard blocks a push to dev without [internal], and the reviewer is defined as a read-only agent. No change to the app."
+   ],
+   "hasPage": true,
+   "url": "https://ios.app.voicedebrief.ai/versions/v0.1.165/index.html",
+   "pictures": 0,
+   "art": [],
+   "issues": []
+  },
+  {
    "version": "v0.1.164",
    "date": "9 December 2026",
    "notes": [
