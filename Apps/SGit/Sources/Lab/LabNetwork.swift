@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// Seconds without a byte moving before an upload attempt is called stalled and tried again.
 let labStallSeconds: TimeInterval = 45
@@ -42,6 +43,22 @@ struct LabTiming: Identifiable, Sendable, Codable, Equatable {
     let bytes: Int
     let proto: String
     let reused: Bool
+    /// Each phase placed at its offset from the request's fetch start, in ms (POC 9's waterfall). Nil phases did not
+    /// happen (a reused connection has no DNS, TCP or TLS).
+    var spans: [LabSpan]? = nil
+    var fetchStart: Date? = nil
+    var requestStart: Date? = nil
+    var responseEnd: Date? = nil
+    /// Body bytes as URLSession counted them (countOfRequestBodyBytesSent, countOfResponseBodyBytesReceived).
+    var bodySent: Int? = nil
+    var bodyReceived: Int? = nil
+    var tlsVersion: String? = nil
+
+    /// Seconds from request start to response end: the time one request took to move its bytes.
+    var requestSeconds: Double? {
+        guard let requestStart, let responseEnd else { return nil }
+        return responseEnd.timeIntervalSince(requestStart)
+    }
 
     var mbps: Double { totalMs > 0 ? Double(bytes) * 8 / Double(totalMs) / 1000 : 0 }
 
@@ -54,7 +71,7 @@ struct LabTiming: Identifiable, Sendable, Codable, Equatable {
             return LabTiming(name: name, kind: kind, dnsMs: 0, connectMs: 0, tlsMs: 0, sendMs: 0, waitMs: 0, receiveMs: 0,
                              totalMs: fallbackMs, bytes: bytes, proto: "?", reused: false)
         }
-        return LabTiming(name: name, kind: kind,
+        var timing = LabTiming(name: name, kind: kind,
                          dnsMs: ms(t.domainLookupStartDate, t.domainLookupEndDate),
                          connectMs: ms(t.connectStartDate, t.secureConnectionStartDate ?? t.connectEndDate),
                          tlsMs: ms(t.secureConnectionStartDate, t.secureConnectionEndDate),
@@ -63,6 +80,26 @@ struct LabTiming: Identifiable, Sendable, Codable, Equatable {
                          receiveMs: ms(t.responseStartDate, t.responseEndDate),
                          totalMs: Int(metrics.taskInterval.duration * 1000),
                          bytes: bytes, proto: t.networkProtocolName ?? "?", reused: t.isReusedConnection)
+        let base = t.fetchStartDate ?? metrics.taskInterval.start
+        func span(_ phase: String, _ a: Date?, _ b: Date?) -> LabSpan? {
+            guard let a, let b else { return nil }
+            return LabSpan(phase: phase, start: a.timeIntervalSince(base) * 1000, end: b.timeIntervalSince(base) * 1000)
+        }
+        timing.spans = [span("DNS", t.domainLookupStartDate, t.domainLookupEndDate),
+                        span("TCP", t.connectStartDate, t.secureConnectionStartDate ?? t.connectEndDate),
+                        span("TLS", t.secureConnectionStartDate, t.secureConnectionEndDate),
+                        span("Send", t.requestStartDate, t.requestEndDate),
+                        span("Wait", t.requestEndDate, t.responseStartDate),
+                        span("Receive", t.responseStartDate, t.responseEndDate)].compactMap { $0 }
+        timing.fetchStart = t.fetchStartDate
+        timing.requestStart = t.requestStartDate
+        timing.responseEnd = t.responseEndDate
+        timing.bodySent = Int(t.countOfRequestBodyBytesSent)
+        timing.bodyReceived = Int(t.countOfResponseBodyBytesReceived)
+        if let version = t.negotiatedTLSProtocolVersion {
+            timing.tlsVersion = version == .TLSv13 ? "TLS 1.3" : version == .TLSv12 ? "TLS 1.2" : "TLS \(version.rawValue)"
+        }
+        return timing
     }
 
     /// One line for the log: every phase in milliseconds.
@@ -71,6 +108,13 @@ struct LabTiming: Identifiable, Sendable, Codable, Equatable {
             + " · \(proto)\(reused ? ", reused connection" : ", new connection")"
             + (bytes > 0 ? " · \(LabFormat.bytes(bytes)) at \(String(format: "%.1f", mbps)) Mbit/s" : "")
     }
+}
+
+/// One phase of one request on the waterfall, in ms from the request's fetch start.
+struct LabSpan: Sendable, Codable, Equatable {
+    let phase: String
+    let start: Double
+    let end: Double
 }
 
 /// Watches one request: bytes sent (reported at most twice a second) and, at the end, its metrics.

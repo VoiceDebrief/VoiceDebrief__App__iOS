@@ -218,6 +218,8 @@ final class LabDownloadRun: LabTransferShowing {
     var averageMbps: Double { elapsed > 0 ? Double(receivedBytes) * 8 / elapsed / 1_000_000 : 0 }
     var lastLine: String? { events.last?.text }
     var doneWord: String { "received" }
+    var finished: Bool { phase == .done }
+    var active: Bool { running }
     var canResume: Bool { !running && link != nil && phase != .done && phase != .idle }
     var headline: String {
         switch phase {
@@ -225,7 +227,7 @@ final class LabDownloadRun: LabTransferShowing {
         case .preparing: "Asking for the file"
         case .downloading: retryAt != nil ? "Waiting to try again" : "Downloading"
         case .decrypting: "Decrypting on this phone"
-        case .done: "Received"
+        case .done: output?.lastPathComponent ?? "Received"
         case .failed: "Stopped by a problem"
         case .stopped: "Paused"
         }
@@ -377,7 +379,7 @@ final class LabDownloadRun: LabTransferShowing {
 
     private func decryptProgress(_ bytes: Int) { decrypted = bytes }
 
-    private func finished(_ url: URL, sha256: String, seconds: Double, journal: LabDownloadJournal) {
+    private func completed(_ url: URL, sha256: String, seconds: Double, journal: LabDownloadJournal) {
         output = url
         plaintextSHA256 = sha256
         phase = .done
@@ -492,7 +494,7 @@ final class LabDownloadRun: LabTransferShowing {
                                               fallbackName: "received-\(transferId)") { done in
                 Task { @MainActor [weak self] in self?.decryptProgress(done) }
             }
-            await finished(output, sha256: sha, seconds: Date().timeIntervalSince(started), journal: journal)
+            await completed(output, sha256: sha, seconds: Date().timeIntervalSince(started), journal: journal)
         } catch {
             let cancelled = error is CancellationError || Task.isCancelled
             await ended(cancelled ? "Paused. The parts already here are kept: Resume gets only the missing ones."

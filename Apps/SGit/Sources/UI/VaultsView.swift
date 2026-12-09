@@ -126,14 +126,7 @@ struct VaultsView: View {
                     LabHome(shelf: shelf, people: people)
                         .tracked("lab")
                 } label: {
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Large file lab")
-                            Text("Send large files, encrypted; test the network").font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: "flask")
-                    }
+                    LabHomeRow()
                 }
                 .accessibilityIdentifier("sg.home.lab")
                 Button { showSettings = true } label: {
@@ -191,14 +184,18 @@ extension VaultsView {
 /// accessibility text sizes the thumbnail goes and every word wraps, so nothing is cut.
 struct SGSectionRow: View {
     let section: SGSection
+    /// In place of the drawing, a live thumbnail (the lab's parts).
+    var thumb: AnyView? = nil
+    /// In place of the section's line, a live one.
+    var detail: AnyView? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
             if !typeSize.isAccessibilitySize {
-                Image(section.art)
-                    .resizable()
-                    .scaledToFill()
+                Group {
+                    if let thumb { thumb } else { Image(section.art).resizable().scaledToFill() }
+                }
                     .frame(width: 72, height: 54)
                     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.control, style: .continuous))
                     .accessibilityHidden(true)
@@ -211,10 +208,14 @@ struct SGSectionRow: View {
                 } icon: {
                     SGSectionIcon(section: section, size: 20)
                 }
-                Text(section.line)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    detail
+                } else {
+                    Text(section.line)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

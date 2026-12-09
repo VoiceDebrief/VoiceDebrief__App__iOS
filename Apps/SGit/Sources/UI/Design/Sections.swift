@@ -5,7 +5,7 @@ import SwiftUI
 /// history, webVault); people, you, contacts, inbox and secrets are the people session's, behind
 /// one home row (`PeopleHome`).
 enum SGSection: String, CaseIterable, Identifiable {
-    case vaults, gallery, share, history, webVault, settings, activity, signins
+    case vaults, gallery, share, history, webVault, settings, activity, signins, lab
     case people, you, contacts, inbox, secrets
 
     var id: String { rawValue }
@@ -20,6 +20,7 @@ enum SGSection: String, CaseIterable, Identifiable {
         case .settings: "Settings"
         case .activity: "Your activity"
         case .signins: "Sign-ins"
+        case .lab: "Large file lab"
         case .people: "People"
         case .you: "You"
         case .contacts: "Contacts"
@@ -38,6 +39,7 @@ enum SGSection: String, CaseIterable, Identifiable {
         case .settings: "gearshape"
         case .activity: "chart.bar"
         case .signins: "key.horizontal"
+        case .lab: "flask"
         case .people: "person.2"
         case .you: "person.badge.key"
         case .contacts: "person.crop.circle"
@@ -56,6 +58,7 @@ enum SGSection: String, CaseIterable, Identifiable {
         case .settings: "The server, this device and the log"
         case .activity: "What you have used; send it"
         case .signins: "GitHub and AWS: what is held, for how long"
+        case .lab: "Send large files, encrypted; test the network"
         case .people: "You, your contacts, what came in, your secrets"
         case .you: "Your keys and your devices"
         case .contacts: "The people you share with"
@@ -74,6 +77,7 @@ enum SGSection: String, CaseIterable, Identifiable {
         case .settings: Color(dsHex: 0x8A9BB0)
         case .activity: Color(dsHex: 0xF08A4B)
         case .signins: Color(dsHex: 0x2F80ED)
+        case .lab: Color(dsHex: 0x008F8F)
         case .people, .contacts: Color(dsHex: 0xE5577E)
         case .you, .secrets: Color(dsHex: 0x8E5CF7)
         case .inbox: Color(dsHex: 0x2F80ED)
@@ -82,5 +86,6 @@ enum SGSection: String, CaseIterable, Identifiable {
 
     /// The drawing in the asset catalogue (drawn by tools/art). Sign-ins has none of its own yet and borrows You's
     /// (keys and devices), until cl-1.design says otherwise.
+    /// The lab has no drawing: its thumbnail is live (LabHomeRow).
     var art: String { self == .signins ? "SGArt-you" : "SGArt-\(rawValue)" }
 }
