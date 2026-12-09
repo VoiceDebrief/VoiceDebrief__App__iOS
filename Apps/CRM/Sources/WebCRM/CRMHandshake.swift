@@ -76,7 +76,7 @@ struct CRMHandshake {
         do { opened = try PeopleMessage.open(envelope: envelope, me: me, contacts: team, now: now) } catch { throw Failure.notSealed }
         guard opened.trust == .contact, let from = opened.signer else { throw Failure.notFromTheTeam }
         guard !opened.expired, let expires = opened.message.expires.flatMap(ContactCard.date),
-              let sent = ContactCard.date(opened.message.sentAt),
+              let sent = ContactCard.date(opened.message.sentAt), sent <= now.addingTimeInterval(600),
               expires.timeIntervalSince(sent) <= 7 * 86_400 + 600 else { throw Failure.expired }
         guard let key = vaultKey(in: opened.message.text) else { throw Failure.noVaultKey }
         let token = opened.message.grant.map(\.token).flatMap { $0.isEmpty ? nil : $0 }
