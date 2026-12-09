@@ -87,6 +87,24 @@ struct NoteTitleTests {
         #expect(Self.note("d", at: 0, first: long).title.hasSuffix("…"))
     }
 
+    @Test func aLongTitleIsCutAtAWord() {
+        let sentence = "We agreed to move the launch to the second week of January so that the design work can finish properly first."
+        let title = Self.note("f", at: 0, debrief: "## In one sentence\n\(sentence)", first: "x").title
+        #expect(title.count <= Note.titleLimit + 1)
+        #expect(title.hasSuffix("…"))
+        // The words before the mark are whole words of the sentence.
+        let words = title.dropLast().split(separator: " ").map(String.init)
+        #expect(sentence.hasPrefix(words.joined(separator: " ")))
+        #expect(Note.cutAtWord("Short.") == "Short.")
+    }
+
+    @Test func hesitationMarksAreLeftOutOfATitle() {
+        #expect(Self.note("g", at: 0, first: "Hi, I want to test the debrief #um so.").title == "Hi, I want to test the debrief so.")
+        #expect(Note.isHesitationMark("#uh,"))
+        #expect(!Note.isHesitationMark("#"))
+        #expect(!Note.isHesitationMark("#1"))
+    }
+
     @Test func aSentenceIsNotTakenFromTheNextSection() {
         #expect(Note.oneSentence(in: "## In one sentence\n\n## Actions\n- x") == nil)
         #expect(Note.oneSentence(in: "## In one sentence\n- A bullet.") == "A bullet.")
@@ -100,13 +118,14 @@ struct NoteTitleTests {
         #expect(Self.note("d", at: 0, debrief: "x", first: "Hello").stateLine == "On this device")
     }
 
-    @Test func aNoteWithNoAppleIntelligenceSaysSo() {
+    @Test func aNoteWithNoAppleIntelligenceSaysTranscriptOnItsRow() {
         var note = Self.note("e", at: 0, first: "Hello")
         note.run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 0,
                                      note: ModelStatus.unavailable("This device does not support Apple Intelligence.").text)]
-        #expect(note.stateLine == "Transcript only: no Apple Intelligence here")
+        // Why is said once, on the note; the row only says what the note has (the design review).
+        #expect(note.stateLine == "Transcript")
         note.run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 0, note: "Apple Intelligence is switched off in Settings.")]
-        #expect(note.stateLine == "Transcript only: Apple Intelligence is off")
+        #expect(note.stateLine == "Transcript")
         note.run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 0, note: "Not written: the note was for Ana, who reads the transcript.")]
         #expect(note.stateLine == "Transcript only: no debrief")
     }

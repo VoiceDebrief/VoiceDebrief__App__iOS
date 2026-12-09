@@ -5,6 +5,9 @@ struct RootView: View {
     @State private var session: DebriefSession
     @State private var book: VaultBook
     @State private var tab: RootTab
+    /// The recording under way and the link of the contact it is for, to know whether the choice on Record was
+    /// for it and whether it was kept (audit L8).
+    @State private var recordingFor: (noteId: String, link: String?)?
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -121,8 +124,22 @@ struct RootView: View {
         .overlay(alignment: .topLeading) { LaunchMarker() }
         #endif
         // Every way a recording ends (the tick on Record, a call, Discard) clears the Talk flag (audit M2).
+        // A kept recording made for the contact chosen on Record (or by the Lab) puts the choice back to "Just me",
+        // so the next private note does not go to that contact (audit L8). A Talk recording for Claude leaves a
+        // contact chosen on Record alone.
         .onChange(of: session.recordingNote) { _, id in
-            if id == nil { UserDefaults.standard.set(false, forKey: "vd.talking") }
+            if let id {
+                recordingFor = (id, session.recordingRecipient?.link)
+            } else {
+                UserDefaults.standard.set(false, forKey: "vd.talking")
+                // A discarded recording (or one with nothing in it) is deleted: the choice stays for the next try.
+                let kept = recordingFor.map { store.note($0.noteId) != nil } ?? false
+                if kept, AddresseeChoice.clearsAfterRecording(for: recordingFor?.link,
+                                                              chosen: UserDefaults.standard.string(forKey: AddresseeChoice.key) ?? "") {
+                    UserDefaults.standard.set("", forKey: AddresseeChoice.key)
+                }
+                recordingFor = nil
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             // Voice notes shared from another app (WhatsApp) while VoiceDebrief was in the background.
@@ -133,6 +150,8 @@ struct RootView: View {
             if !isSampleLaunch { ShareIntake.shared.start(session: session) }
             // A Talk to Claude recording cannot survive a relaunch; do not let its flag outlive it.
             UserDefaults.standard.set(false, forKey: "vd.talking")
+            // Each launch starts with "Just me" (audit L8).
+            UserDefaults.standard.set("", forKey: AddresseeChoice.key)
             // Finishing a note saves it to the chosen vault, unless that is switched off (issue 022).
             session.onNoteReady = { [store, book] id in
                 Task { await AutoSave.run(noteId: id, store: store, book: book) }
@@ -164,7 +183,7 @@ struct RootView: View {
                 if session.recordingNote != nil { return (false, "Not started: a recording is already running.") }
                 let localeId = UserDefaults.standard.string(forKey: "vd.localeId") ?? ""
                 if localeId.isEmpty { return (false, "Not started: choose a language on the Record screen first.") }
-                UserDefaults.standard.set(recipient.link, forKey: "vd.addressee")
+                UserDefaults.standard.set(recipient.link, forKey: AddresseeChoice.key)
                 tab = .record
                 await session.startRecording(localeId: localeId, for: recipient)
                 guard session.recordingNote != nil else {

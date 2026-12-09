@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// A picture on its way: the picture, a line to go with it, who it is for, and Send. Opened by "Paste
-/// screenshot" or "Choose picture" on the record screen.
+/// screenshot" or "Choose picture" in the record screen's Import menu.
 struct PictureSheet: View {
     let image: UIImage
     @State var recipient: Recipient
@@ -89,29 +89,48 @@ struct PictureSheet: View {
     }
 }
 
-/// "Paste screenshot" (from the clipboard) and "Choose picture" (from Photos), side by side.
-struct PictureButtons: View {
+/// One "Import" menu on the record screen: an audio file to transcribe, a screenshot from the clipboard, or a
+/// picture from Photos (the design review, 9 December 2026: three buttons around the microphone became one).
+/// A picture opens `PictureSheet`, as the two picture buttons did.
+struct ImportMenu: View {
     let recipient: Recipient?
+    /// False when there is no language to transcribe with: the audio file item is then off.
+    var canImportAudio = true
+    let chooseAudio: () -> Void
     @State private var picked: PickedImage?
     @State private var nothingToPaste = false
+    @State private var choosingPhoto = false
+    @State private var photo: PhotosPickerItem?
 
     struct PickedImage: Identifiable { let id = UUID(); let image: UIImage }
 
     var body: some View {
-        HStack(spacing: 10) {
-            Button {
+        Menu {
+            Button("Choose an audio file", systemImage: "waveform") { chooseAudio() }
+                .disabled(!canImportAudio)
+            Button("Paste screenshot", systemImage: "doc.on.clipboard") {
                 if let image = UIPasteboard.general.image {
                     picked = PickedImage(image: image)
                 } else {
                     nothingToPaste = true
                 }
-            } label: {
-                Label("Paste screenshot", systemImage: "doc.on.clipboard")
             }
-            PhotoChooser { picked = PickedImage(image: $0) }
+            Button("Choose picture", systemImage: "photo") { choosingPhoto = true }
+        } label: {
+            Label("Import", systemImage: "square.and.arrow.down")
         }
         .buttonStyle(.bordered)
-        .font(.footnote)
+        .buttonBorderShape(.capsule)
+        .photosPicker(isPresented: $choosingPhoto, selection: $photo, matching: .images)
+        .onChange(of: photo) { _, chosen in
+            guard let chosen else { return }
+            Task {
+                if let data = try? await chosen.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    picked = PickedImage(image: image)
+                }
+                photo = nil
+            }
+        }
         .alert("There is no picture on the clipboard", isPresented: $nothingToPaste) {
             Button("OK", role: .cancel) {}
         } message: {

@@ -58,17 +58,9 @@ enum DebriefReach: Equatable, Sendable {
         return nil
     }
 
-    /// Short enough for a note's row: "Transcript only: no Apple Intelligence here".
-    var rowLine: String {
-        switch self {
-        case .ready: return "Transcript only"
-        case .notOnThisDevice: return "Transcript only: no Apple Intelligence here"
-        case .switchedOff: return "Transcript only: Apple Intelligence is off"
-        case .downloading: return "Transcript only: Apple's model was downloading"
-        case .unavailable: return "Transcript only: Apple's model was not available"
-        case .localModel: return "Transcript only"
-        }
-    }
+    /// A note's row says only "Transcript": why there is no debrief is said once, on the note itself and on
+    /// the record screen's card, not again on every row (the design review, 9 December 2026).
+    var rowLine: String { "Transcript" }
 
     /// A card's heading, for the record screen. `device` is "iPad", "iPhone" or "device".
     func headline(device: String) -> String {

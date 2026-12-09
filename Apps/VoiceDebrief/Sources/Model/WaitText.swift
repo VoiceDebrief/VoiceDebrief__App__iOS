@@ -23,4 +23,15 @@ enum WaitText {
         let days = s / 86_400
         return days == 1 ? "1 day" : "\(days) days"
     }
+
+    /// When the agents vault was last read, in words: "Checked just now", "Checked 3 minutes ago"
+    /// (it said "checked 160s ago", the design review of 9 December 2026).
+    static func checked(at: Date, now: Date) -> String {
+        let s = max(0, Int(now.timeIntervalSince(at)))
+        if s < 60 { return "Checked just now" }
+        if s < 3600 { let m = s / 60; return "Checked \(m) minute\(m == 1 ? "" : "s") ago" }
+        if s < 86_400 { let h = s / 3600; return "Checked \(h) hour\(h == 1 ? "" : "s") ago" }
+        let d = s / 86_400
+        return "Checked \(d) day\(d == 1 ? "" : "s") ago"
+    }
 }
