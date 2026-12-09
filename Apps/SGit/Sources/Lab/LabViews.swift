@@ -93,7 +93,7 @@ struct LabHome: View {
                 Text("Everything sent is encrypted on this phone first. The server only ever holds ciphertext.")
             }
             Section("Planned") {
-                Text("Uploads through a background session (parts as files, handed to iOS), and asking the SG/Send team to sign part URLs again so a resume can wait more than an hour.")
+                Text("Uploads through a background session (parts as files, handed to iOS). Resuming after more than an hour needs the server to sign part URLs again: asked of the SG/Send team (see For the SG/Send team above).")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }
