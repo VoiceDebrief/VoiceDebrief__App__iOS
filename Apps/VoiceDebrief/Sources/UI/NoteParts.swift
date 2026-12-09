@@ -61,11 +61,6 @@ struct RunSections: View {
                     .accessibilityHint(onLine == nil ? "" : "Plays the recording from here")
                 }
             }
-            Section {
-                ShareLink(item: run.markdown) {
-                    Label("Share the debrief and transcript", systemImage: "square.and.arrow.up")
-                }
-            }
         }
 
         Section("Details") {
