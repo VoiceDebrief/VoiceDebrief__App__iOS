@@ -23,3 +23,13 @@ Small things that left a user without a next step or with a wrong reading:
   device shows.
 
 Round 2: fixed in the main. Left: a Library title cut in the middle of a word where Recent cuts at a word; a time just after midnight printed "0:03" beside a length; lengths as "49.0 s" in a row and "00:49" in the player; an interrupted row with no length; "Transcribe and debrief again" and the transcript hint on a note that has no transcript; nothing while recording that says how much is saved so far.
+
+## Left to do (from round 2; Batch D checks each in the code)
+
+- A Library title cut mid-word, where Recent cuts at a word.
+- A time just after midnight printed "0:03" beside a length.
+- An interrupted row with no length.
+- Nothing while recording that says how much is saved so far.
+- Diagnostics' "Machine" line (arm64 on a simulator): not done.
+
+The lengths ("00:49" everywhere) and "Transcribe and debrief" on a note with no words are marked built in the designer pass above (v0.1.152); Batch D confirms them.

@@ -37,11 +37,9 @@ One file per piece of work: `open/NNN-slug.md`, moved to `done/` when it is done
 | 038 | What the pictures could not show; round 2 | the screens session |
 | 039 | A copy off the phone that anyone can make | the main session; the vaults session |
 | 040 | A way to say no in each confirmation | the main session; a device |
-| 041 | Diagnostics describes a pasted lane that nothing uses | the main session |
 | 042 | Telling speakers apart | the owner: decision 4 |
 | 043 | A send that can be seen, stopped and not lost | the main session |
 | 044 | Two symbols with no words at the top of the first screen | the main session; the credit session |
-| 045 | Two sentences that say the wrong thing | the main session; the vaults session |
 | 046 | Every empty screen says what to do next | each screen's session |
 | 047 | The lab: the control centre (L02) | the owner, on a device |
 | 048 | The lab: live labels (L04) | the owner, on a device |
@@ -51,6 +49,10 @@ One file per piece of work: `open/NNN-slug.md`, moved to `done/` when it is done
 | 052 | The lab: edit with Apple Intelligence (L07) | the owner, on a device |
 | 053 | Receive a voice note from the share sheet (WhatsApp) | the owner: two identifiers and the App Group in the developer portal; a device |
 | 054 | A debrief without Apple Intelligence (local model spike) | a run on an A16 iPad; the owner: rules 1 and 4 |
+| 055 | The 1 GB local model download fails when the screen locks, and restarts from zero | the local model spike (054) |
+| 056 | The usage log rewrites up to 0.5 MB on the main thread on every tap | the main session |
+| 057 | Retrying a send after a partial failure sends every part again | the main session; the vaults session |
+| 058 | The chosen addressee is remembered across launches | Joey's choice of one of three options |
 | 100 | The sgit app, milestone one | a device and the live server |
 | 102 | Prove the sgit app's large files against the live server | 100 on a device |
 | 103 | The sgit app after milestone one | 100; 011 and 017 |

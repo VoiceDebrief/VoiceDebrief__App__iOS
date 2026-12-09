@@ -76,3 +76,13 @@ rows go away and a note can be run again to add a debrief. `DebriefReach.appleRe
 
 Known gap: `DebriefReach.localModel` does not look at free memory, so the screen can say a debrief will be written
 and the run then says "Not enough free memory". Acceptable for a spike; the device run shows whether it happens.
+
+## Since PR 8 (9 December 2026)
+
+PR 8 (head `d8a3986`, not yet in `dev` when this was written) changes the spike so that a local debrief does not run
+while a recording is being made, and stops when the app goes to the background. Its Reviewer notes still open:
+
+1. A Control Center pull-down or a notification banner can stop a local debrief. The message should say so, or a
+   short grace period is added. Wording only, unless the device run shows it happens often (Batch D).
+2. The recording wait blocks the Diagnostics tests.
+3. A request that is restarted after an interruption reruns the whole prompt.

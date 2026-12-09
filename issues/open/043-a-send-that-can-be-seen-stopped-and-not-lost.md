@@ -29,3 +29,8 @@ Finishing and sending in one press (issue 026) is what the fifth user wanted: tw
 6. **On an iPad** in landscape the "Finish and send" row is at the left edge, far from the tick. Centre it.
 
 Not asked for: a question before "Finish and send". One press is the point; a way back is what is missing.
+
+## Left to do
+
+- Nothing in the code: items 1 to 6 are built, as the line above says.
+- A device check, after PR B (never lose or misroute a note), which changes how a send is held.
