@@ -48,3 +48,15 @@ enum RecipientLink {
         return list
     }
 }
+
+/// Where the record screen keeps who the next recording is for. Cleared at launch and after a recording made
+/// for that contact, so "Just me" is the default and a contact is chosen for one note at a time (audit L8).
+enum AddresseeChoice {
+    static let key = "vd.addressee"
+
+    /// True when the recording that just ended was for the contact chosen on Record: that choice was for it.
+    static func clearsAfterRecording(for link: String?, chosen: String) -> Bool {
+        guard let link, !chosen.isEmpty else { return false }
+        return link == chosen
+    }
+}

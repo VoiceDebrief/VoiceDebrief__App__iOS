@@ -8,11 +8,22 @@ public enum ModelDownload {
     public struct RemoteFile: Decodable, Sendable, Equatable {
         public struct LFS: Decodable, Sendable, Equatable {
             public let sha256: String
+            public init(sha256: String) { self.sha256 = sha256 }
         }
         public let rfilename: String
         public let size: Int64?
+        /// The file's Git blob id (SHA-1 of "blob <size>\0" and the bytes), checked after download for files
+        /// that are not in LFS (configuration and tokenizer text).
+        public let blobId: String?
         /// Present for files kept in Git LFS (the weights): their SHA-256, checked after download.
         public let lfs: LFS?
+
+        public init(rfilename: String, size: Int64?, blobId: String? = nil, lfs: LFS? = nil) {
+            self.rfilename = rfilename
+            self.size = size
+            self.blobId = blobId
+            self.lfs = lfs
+        }
     }
 
     struct Listing: Decodable {
@@ -24,12 +35,14 @@ public enum ModelDownload {
         case badResponse(String, Int)
         case nothingToFetch
         case hashMismatch(String)
+        case notPinned(String)
 
         public var errorDescription: String? {
             switch self {
             case .badResponse(let what, let code): return "Hugging Face answered \(code) for \(what)."
             case .nothingToFetch: return "The model's listing had no files to fetch."
-            case .hashMismatch(let name): return "\(name) did not match its published SHA-256 and was deleted. Download again."
+            case .hashMismatch(let name): return "\(name) did not match its published hash and was deleted. Download again."
+            case .notPinned(let what): return "Hugging Face listed \(what), which is not the version this app was built for. Nothing was downloaded."
             }
         }
     }
@@ -42,11 +55,11 @@ public enum ModelDownload {
             || lower.hasSuffix(".jinja")
     }
 
-    /// Downloads `repo` at `revision` (a branch or a commit) into `folder`. `pinned` is told the commit the
-    /// revision resolved to, before any file is fetched, so that a retry can ask for exactly that commit.
-    /// `progress` gets the bytes done and the bytes in all. Returns the commit the files came from.
-    public static func fetch(repo: String, revision: String = "main", into folder: URL,
-                             pinned: @escaping @Sendable (String) -> Void = { _ in },
+    /// Downloads `repo` at `revision` into `folder`. `revision` should be a full commit id: the listing must
+    /// name that same commit, and every file is fetched from it. `expectedSHA256` pins the SHA-256 of the large
+    /// files by name, written into the app, so the weights are checked against the app and not only against
+    /// the listing that came with them. `progress` gets the bytes done and the bytes in all. Returns the commit.
+    public static func fetch(repo: String, revision: String, expectedSHA256: [String: String] = [:], into folder: URL,
                              progress: @escaping @Sendable (Int64, Int64) -> Void) async throws -> String {
         let listingURL = URL(string: "https://huggingface.co/api/models/\(repo)/revision/\(revision)?blobs=true")!
         let (data, response) = try await URLSession.shared.data(from: listingURL)
@@ -55,7 +68,15 @@ public enum ModelDownload {
         let listing = try JSONDecoder().decode(Listing.self, from: data)
         let files = listing.siblings.filter { wanted($0.rfilename) }
         guard !files.isEmpty else { throw Failure.nothingToFetch }
-        pinned(listing.sha)
+        if revision.count == 40, listing.sha.lowercased() != revision.lowercased() {
+            throw Failure.notPinned("commit \(listing.sha.prefix(10))")
+        }
+        for (name, sha) in expectedSHA256 {
+            guard let file = files.first(where: { $0.rfilename == name }) else { throw Failure.notPinned("no \(name)") }
+            if let listed = file.lfs?.sha256, listed.lowercased() != sha.lowercased() {
+                throw Failure.notPinned("a different \(name)")
+            }
+        }
 
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let total = files.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
@@ -64,7 +85,8 @@ public enum ModelDownload {
         for file in files {
             try Task.checkCancellation()
             let target = folder.appending(path: file.rfilename)
-            if let size = file.size, fileSize(target) == size, try matches(file, at: target) {
+            let expected = expectedSHA256[file.rfilename]
+            if let size = file.size, fileSize(target) == size, try matches(file, at: target, expectedSHA256: expected) {
                 done += size
                 progress(done, total)
                 continue
@@ -74,7 +96,7 @@ public enum ModelDownload {
             try await fetchOne(url, to: target, name: file.rfilename) { received in
                 progress(base + received, total)
             }
-            guard try matches(file, at: target) else {
+            guard try matches(file, at: target, expectedSHA256: expected) else {
                 try? FileManager.default.removeItem(at: target)
                 throw Failure.hashMismatch(file.rfilename)
             }
@@ -84,17 +106,33 @@ public enum ModelDownload {
         return listing.sha
     }
 
-    /// True when the file has no published hash, or its SHA-256 is the published one. Read in 8 MB pieces.
-    static func matches(_ file: RemoteFile, at url: URL) throws -> Bool {
-        guard let expected = file.lfs?.sha256.lowercased() else { return true }
+    /// True when the file's bytes are the ones published: its SHA-256 (the app's pin, else the LFS listing), or
+    /// else its Git blob id. A file with neither is accepted (none of Qwen3's). Read in 8 MB pieces.
+    public static func matches(_ file: RemoteFile, at url: URL, expectedSHA256: String? = nil) throws -> Bool {
+        if let expected = (expectedSHA256 ?? file.lfs?.sha256)?.lowercased() {
+            var hasher = SHA256()
+            try read(url) { hasher.update(data: $0) }
+            return hex(hasher.finalize()) == expected
+        }
+        if let blobId = file.blobId?.lowercased(), let size = fileSize(url) {
+            var hasher = Insecure.SHA1()  // Git's own object id; the commit pin and TLS are the protection
+            hasher.update(data: Data("blob \(size)\0".utf8))
+            try read(url) { hasher.update(data: $0) }
+            return hex(hasher.finalize()) == blobId
+        }
+        return true
+    }
+
+    private static func read(_ url: URL, _ body: (Data) -> Void) throws {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        var hasher = SHA256()
         while let piece = try handle.read(upToCount: 8 * 1024 * 1024), !piece.isEmpty {
-            hasher.update(data: piece)
+            body(piece)
         }
-        let actual = hasher.finalize().map { String(format: "%02x", $0) }.joined()
-        return actual == expected
+    }
+
+    private static func hex<D: Sequence>(_ digest: D) -> String where D.Element == UInt8 {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
 
     static func fileSize(_ url: URL) -> Int64? {

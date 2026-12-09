@@ -6,7 +6,10 @@ available. A spike: see issue 054.
 - `LocalLLM`: an actor that loads a model folder, asks one question in a fresh chat with thinking switched off, and
   returns the answer with its numbers (prompt and answer tokens, their seconds, MLX's peak memory).
 - `ModelDownload`: fetches a model's configuration, tokenizer and weights from Hugging Face with plain
-  `URLSession`, skipping files already there at the right size.
+  `URLSession`, from one commit, skipping files already there at the right size and checking every file against a
+  hash (SHA-256s the app pins for the large files, else the listing's LFS SHA-256 or Git blob id).
+- `respond(to:maxTokens:shouldStop:)` stops between tokens when asked (the app asks when iOS sends it to the
+  background, where it may not use the GPU).
 
 MLX cannot run in the iOS simulator (it needs a Metal GPU family the simulator does not have). The package compiles
 for the simulator and the app's tests never call it; it is tried on a device, through TestFlight.

@@ -50,7 +50,7 @@ struct LivePanel: View {
                 Spacer()
                 if let check = desk.lastCheck {
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        Text("checked \(Int(Date().timeIntervalSince(check.at)))s ago")
+                        Text(WaitText.checked(at: check.at, now: Date()))
                             .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
@@ -104,17 +104,17 @@ struct LivePanel: View {
             // A clock from the moment it was sent until the first answer, so the wait can be seen.
             if let sent = sentAt(note) {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    let end = answers.first.flatMap { desk.seenAt[$0.id] } ?? Date()
-                    Text(state == .answered ? "Answered in \(seconds(end.timeIntervalSince(sent)))" : "Waiting \(seconds(Date().timeIntervalSince(sent)))")
+                    let answeredAt = state == .answered ? answers.first.map { desk.seenAt[$0.id] ?? $0.at } : nil
+                    Text(WaitText.line(sent: sent, answeredAt: answeredAt, now: Date()))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(state == .answered ? .green : .secondary)
                 }
             }
-            // What the microphone gave while recording, so a silent note explains itself here too.
-            if let check = note.run.microphoneCheck {
-                Label(check, systemImage: "mic")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            // Only when the sound was not fine, in words; the numbers are under Full details.
+            if let line = MicrophoneSummary.line(note.run.microphoneCheck) {
+                Label(line, systemImage: "mic.slash")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
             }
             ForEach(answers) { reply in
                 VStack(alignment: .leading, spacing: 6) {
@@ -158,10 +158,6 @@ struct LivePanel: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(look.1)
             .symbolEffect(.pulse, isActive: state == .sent || state == .received)
-    }
-
-    private func seconds(_ s: TimeInterval) -> String {
-        s < 60 ? "\(Int(s))s" : "\(Int(s) / 60)m \(Int(s) % 60)s"
     }
 
     /// The steps, each from its start to its end, from the moment recording began.

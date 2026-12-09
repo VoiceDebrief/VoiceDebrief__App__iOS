@@ -63,6 +63,19 @@ struct Diagnostics: Codable, Equatable, Sendable {
         }
         if let debrief = run.debrief { copy.debrief = "(\(debrief.count) characters)" }
         copy.source = run.source == "Recorded here" ? run.source : "Imported file"
+        // Names of headphones and contacts are not the run's business either (audit L1).
+        if let check = run.microphoneCheck, let cut = check.range(of: "; input ") {
+            // Only the input part goes: anything written after it (a rescue after a crash) stays.
+            let rest = check[cut.upperBound...].range(of: "; ").map { String(check[$0.lowerBound...]) } ?? ""
+            copy.microphoneCheck = String(check[..<cut.lowerBound]) + "; input (names removed)" + rest
+        }
+        copy.steps = run.steps.map { step in
+            var step = step
+            if step.note.hasPrefix("Not written: the note was for ") {
+                step.note = "Not written: the note was for a contact, who reads the transcript."
+            }
+            return step
+        }
         return copy
     }
 

@@ -6,6 +6,44 @@
  "nextArt": [],
  "versions": [
   {
+   "version": "v0.1.163",
+   "date": "9 December 2026",
+   "notes": [
+    "Wording and layout: a contact chosen on Record is for one recording: after a recording for that contact, and at each launch, the choice goes back to \"Just me\" (a Talk to Claude recording leaves it alone). The record screen is calmer: one Import menu (an audio file, a screenshot or a picture) instead of three buttons, and at most one news card at a time (none while a card needs you). A note's card on the right of the record screen says nothing about the microphone when the sound was fine, and \"Very quiet: check the microphone isn't covered\" when it was not (the measurements stay in the note's full details and Diagnostics); \"checked 160s ago\" reads \"Checked 2 minutes ago\". A note's row says \"Transcript\" when there is no debrief because the device cannot write one; why is said once, on the note. Rows: a long title is cut at a whole word, hesitation marks such as \"#um\" are left out of a title, a length reads \"00:49 long\" so it is not taken for a time, and a note cut off by the app closing shows its length. On a note with no transcript, the footer no longer says running it replaces the transcript. The send bar's Add button stays in sight. The message when the local model stops says a notification or Control Center can stop it too."
+   ],
+   "hasPage": true,
+   "url": "https://ios.app.voicedebrief.ai/versions/v0.1.163/index.html",
+   "pictures": 0,
+   "art": [],
+   "issues": []
+  },
+  {
+   "version": "v0.1.162",
+   "date": "9 December 2026",
+   "notes": [
+    "Never lose or misroute a note: a note being recorded, written up or waiting its turn can no longer be deleted (the swipe is not offered); a note for Claude from the Talk button is sent however the recording ends, including a call or Siri taking the microphone, and a Talk recording finished with the tick on Record goes to Claude; a note for a contact cut off by a call is kept and the Record screen says to send it from the note, so a contact never gets a partial note without a tap; a note cut off by the app closing while it was being written up is picked up again once at the next launch, and if the app died during the take with a silent recording, the live audio is used instead (and the live audio is no longer deleted when a rescue fails); the Diagnostics report no longer contains your headphones' or contacts' names; a note with no audio says so instead of \"the recording is kept\"; a send waiting on a file that cannot be read says so; two files imported in the same second no longer collide. The speech language now follows the order of your preferred languages in Settings rather than the region: a device with British English first could be given another English, such as South African; a language picked that way moves once to the preferred one. A picture or line added while recording still goes only on the tick."
+   ],
+   "hasPage": true,
+   "url": "https://ios.app.voicedebrief.ai/versions/v0.1.162/index.html",
+   "pictures": 0,
+   "art": [],
+   "issues": []
+  },
+  {
+   "version": "v0.1.161",
+   "date": "9 December 2026",
+   "notes": [
+    "The local model test, tightened: it always downloads the same files (one Hugging Face commit, with the weights and tokenizer checked against hashes written into the app, and every smaller file checked too), checks free memory again before every part, cannot be deleted while it is writing, keeps the screen on while it writes, stops as soon as the app leaves the screen (locked, another app, a call) instead of risking a crash, and never runs while you record: it waits for the recording to end, then carries on. On a device without Apple Intelligence the Record screen and a note now offer the optional local model instead of saying \"no debriefs\". On the Record screen, a note sent to Claude that has waited over an hour says \"Sent 11 days ago, no answer yet\" instead of counting \"Waiting 16772m 16s\" (issue 054)."
+   ],
+   "hasPage": true,
+   "url": "https://ios.app.voicedebrief.ai/versions/v0.1.161/index.html",
+   "pictures": 0,
+   "art": [],
+   "issues": [
+    "054"
+   ]
+  },
+  {
    "version": "v0.1.160",
    "date": "9 December 2026",
    "notes": [

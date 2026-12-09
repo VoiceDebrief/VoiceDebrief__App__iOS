@@ -29,9 +29,9 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 125,
+  "built-untried": 129,
   "in-progress": 44,
-  "proposed": 63,
+  "proposed": 62,
   "parked": 7
  },
  "ideas": [
@@ -1230,7 +1230,7 @@
     "- Does MLX run at all on the A16 iPad (4-core GPU) from a TestFlight build? - Load time, tokens per second in and out, peak memory, and whether iOS ends the app. - Whether the English and, above all, the European Portuguese debriefs are usable (issue 010's question). - What happens when the app goes to the background mid-debrief. A request is refused before it starts when the app is in the background, but one already running may fail, or crash inside MLX. - Whether the 1.5 GB free-memory floor holds against the default limit on a 6 GB iPad (often about 3 GB at best), or whether the increased memory limit entitlement is needed now.",
     "The first merge to dev carries [internal] in its commit message, so the build goes to internal testers only. PR CI builds for the simulator only; the build for a device first happens on dev.",
     "Since the first review: runs take turns on the model (LocalModelHub.begin() / finished()); the models folder is kept out of backups; a download pins the commit on its first attempt and checks every weights file against its published SHA-256; mlx-swift is pinned exactly and Package.resolved is committed.",
-    "Why it breaks two standing rules (the owner decides)"
+    "Second round (9 December 2026, the review's open points): the download no longer follows main: it always asks for one commit written into the app (LocalModelFacts.revision), refuses a listing that names another, checks the weights and tokenizer against SHA-256s written into the app, and the smaller files against their Git blob ids. The free-memory floor is checked again before every request (the whole floor before a load, 0.5 GB once loaded), the model cannot be deleted while a run holds it, the screen stays on while it writes, and generation stops between tokens as soon as the app stops being active (willResignActive, before the background, where MLX's GPU error cannot be caught: mlx#2670). It never runs during a recording: a request waits for the recording to end, and one a new recording interrupts is asked again afterwards. Still to see on a device: a lock during the first seconds of..."
    ],
    "statusLine": "Status: open: a spike, on branch claude/project-thread-k3wd6y, waiting for a run on an A16 iPad and for the owner's decision on rules 1 and 4. Asked for by Joey on 7 December 2026: his only device, an iPad (11th generation, A16), transcribes but says \"This device does not support Apple Intelligence\" where the debrief should be.",
    "places": [
@@ -1239,7 +1239,8 @@
     "Settings: Diagnostics"
    ],
    "versions": [
-    "v0.1.155"
+    "v0.1.155",
+    "v0.1.161"
    ],
    "features": [
     "A debrief without Apple Intelligence, local model spike"
@@ -1319,16 +1320,16 @@
    "number": "058",
    "app": "VoiceDebrief",
    "title": "The chosen addressee is remembered across launches, so tomorrow's note may go to yesterday's contact",
-   "status": "proposed",
-   "why": "Open, with nothing built yet: \"Status: open, and waiting for Joey's choice. Nothing has been chosen and no code is to be written until he chooses. From the Reviewer's audit of 9 December 2026...\"",
-   "summary": "vd.addressee (RecordView.swift:82) is kept in @AppStorage, and the Lab's \"record for X\" sets it permanently (RootView.swift:160). A note recorded the next day goes to X unless the chip is changed. The record screen does say who the note goes to, so this is not hidden, but it is easy to miss.",
+   "status": "built-untried",
+   "why": "The issue says: \"Built (untried on a device), 9 December 2026: the option chosen is to reset after one recording and at launch. A contact chosen on Record is used for one...\"",
+   "summary": "Built (untried on a device), 9 December 2026: the option chosen is to reset after one recording and at launch. A contact chosen on Record is used for one recording (a discarded one does not count; a note a call cut off does, and is sent from the note), then the choice goes back to \"Just me\"; every launch starts with \"Just me\"; a Talk to Claude recording leaves a choice made on Record alone...",
    "detail": [
     "vd.addressee (RecordView.swift:82) is kept in @AppStorage, and the Lab's \"record for X\" sets it permanently (RootView.swift:160). A note recorded the next day goes to X unless the chip is changed. The record screen does say who the note goes to, so this is not hidden, but it is easy to miss.",
     "Options, for Joey to choose one:",
     "1. Reset to \"Just me\" on each launch. 2. Reset after one send. 3. Keep it, but make the Lab's choice apply to that one recording only.",
     "Done when: Joey has chosen one, and the choice is built and noted in website/built/index.md."
    ],
-   "statusLine": "Status: open, and waiting for Joey's choice. Nothing has been chosen and no code is to be written until he chooses. From the Reviewer's audit of 9 December 2026 (audit L8). Owner: Joey (the product choice); then the main session (RecordView, RootView).",
+   "statusLine": "Status: open until checked on a device. From the Reviewer's audit of 9 December 2026 (audit L8). Owner: Joey (the product choice); then the main session (RecordView, RootView).",
    "owner": "Joey (the product choice); then the main session (RecordView, RootView)",
    "places": [
     "Record tab",
@@ -3099,9 +3100,9 @@
    "title": "A debrief without Apple Intelligence, local model spike",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from Hugging Face, only on pressing Download); otherwise the...",
+   "summary": "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from one pinned Hugging Face commit, each file checked...",
    "detail": [
-    "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from Hugging Face, only on pressing Download); otherwise the transcript stands as before. Diagnostics shows which model a debrief would use, RAM, free memory, and the last local run's load time, tokens per second and peak memory, with two tests on invented notes (issue 054)",
+    "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from one pinned Hugging Face commit, each file checked against a hash, only on pressing Download); otherwise the transcript stands as before. Diagnostics shows which model a debrief would use, RAM, free memory, and the last local run's load time, tokens per second and peak memory, with two tests on invented notes (issue 054). Diagnostics is still the only place to download it: the no-Apple-Intelligence card and note point there, a test screen, until the model gets a place of its own",
     "Unit tests: which model is chosen (Apple first, the local model only when downloaded and memory allows), the numbers of a long note added up, the markdown saying who wrote it. MLX cannot run in the simulator. Never run on a device: whether it runs on an A16 iPad, how fast, and how good its Portuguese is are unknown"
    ],
    "places": [
@@ -3113,7 +3114,8 @@
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
    "versions": [
-    "v0.1.155"
+    "v0.1.155",
+    "v0.1.161"
    ]
   },
   {
@@ -3200,9 +3202,9 @@
    "title": "Send a picture",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Engine/PictureSender.swift, UI/PictureSheet.swift, DeveloperLane.imageMessages: on the record screen, \"Paste screenshot\" (the clipboard) and \"Choose picture\" (Photos) open a sheet with the picture, a line to go with it and who it is for (the chosen contact, else Claude (developer)); Send encrypts it to their key and sends it over their lane as voicedebrief/image/v1 (a JPEG at most 2048 px, in...",
+   "summary": "Engine/PictureSender.swift, UI/PictureSheet.swift, DeveloperLane.imageMessages: on the record screen, the Import menu's \"Paste screenshot\" (the clipboard) and \"Choose picture\" (Photos) open a sheet with the picture, a line to go with it and who it is for (the chosen contact, else Claude (developer)); Send encrypts it to their key and sends it over their lane as voicedebrief/image/v1 (a JPEG at...",
    "detail": [
-    "Engine/PictureSender.swift, UI/PictureSheet.swift, DeveloperLane.imageMessages: on the record screen, \"Paste screenshot\" (the clipboard) and \"Choose picture\" (Photos) open a sheet with the picture, a line to go with it and who it is for (the chosen contact, else Claude (developer)); Send encrypts it to their key and sends it over their lane as voicedebrief/image/v1 (a JPEG at most 2048 px, in parts) and voicedebrief/text/v1, with the same five tries. Not kept in the library",
+    "Engine/PictureSender.swift, UI/PictureSheet.swift, DeveloperLane.imageMessages: on the record screen, the Import menu's \"Paste screenshot\" (the clipboard) and \"Choose picture\" (Photos) open a sheet with the picture, a line to go with it and who it is for (the chosen contact, else Claude (developer)); Send encrypts it to their key and sends it over their lane as voicedebrief/image/v1 (a JPEG at most 2048 px, in parts) and voicedebrief/text/v1, with the same five tries. Not kept in the library",
     "Unit tests: the messages, parts and text. Not run on a device"
    ],
    "places": [
@@ -3286,6 +3288,65 @@
     "Not run on a device; the cause is not proven, only that the recorder wrote zeros"
    ],
    "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.the.speech.language.from.the.preferred.languages",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "The speech language from the preferred languages",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "LocalePick in Engine/SpeechFileTranscriber.swift, LanguageMenu in UI/RecordView.swift: the first preferred language (Settings' order) with a supported locale, exact first, then an installed one of the same language; the region is no longer used to pick it. A locale picked from the region before (such as en-ZA on an en-GB device) is moved once to the preferred language's own...",
+   "detail": [
+    "LocalePick in Engine/SpeechFileTranscriber.swift, LanguageMenu in UI/RecordView.swift: the first preferred language (Settings' order) with a supported locale, exact first, then an installed one of the same language; the region is no longer used to pick it. A locale picked from the region before (such as en-ZA on an en-GB device) is moved once to the preferred language's own (vd.localeFollowsPreferred), only when it is what the old rule picks, so a choice made by hand stays; without an exact match the device's region is tried before an installed locale",
+    "Unit tests: the order, a language without its region, the one-time move. Not run on a device"
+   ],
+   "places": [
+    "Record tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.an.interrupted.note.picked.up.again",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "An interrupted note picked up again",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "DebriefSession.resumeInterrupted, InterruptedNotes and Note.resumeAttempts in Model/Note.swift, called from RootView at launch (never with sample data): a note still marked as being written up when the app opens is put back in line once; the try is written down before it starts, so a note that crashes the app is not tried again at the next launch, and the count is cleared when it finishes. At the...",
+   "detail": [
+    "DebriefSession.resumeInterrupted, InterruptedNotes and Note.resumeAttempts in Model/Note.swift, called from RootView at launch (never with sample data): a note still marked as being written up when the app opens is put back in line once; the try is written down before it starts, so a note that crashes the app is not tried again at the next launch, and the count is cleared when it finishes. At the start of the pipeline, an engine-backup.caf left by a take that was cut off replaces a silent audio.wav (TapBackup.loudest, shouldRescue); the backup is deleted only when the rescue worked, it is silent, or it is no longer than a recording that has sound, and kept when it is longer (it may hold a tail the recorder never wrote) or reading or replacing fails (the same now in stopRecording)",
+    "Unit tests: which notes are picked, the count on disk and cleared, an older note without the field, the rescue decision on generated audio. Not run on a device"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.the.session.owns.who.a.recording.is.for",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "The session owns who a recording is for",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "DebriefSession.recordingRecipient, startRecording(localeId:for:), redirectRecording(to:): a recording started for a contact (Record), for Claude (the Talk button) or by the Lab is sent by the session when it stops (the tick, a spoken finish, a headphone button); when a call or Siri cuts it off, only a recording for Claude (developer) is sent by itself, and one for a contact is kept with a notice...",
+   "detail": [
+    "DebriefSession.recordingRecipient, startRecording(localeId:for:), redirectRecording(to:): a recording started for a contact (Record), for Claude (the Talk button) or by the Lab is sent by the session when it stops (the tick, a spoken finish, a headphone button); when a call or Siri cuts it off, only a recording for Claude (developer) is sent by itself, and one for a contact is kept with a notice to send it from the note (sendsWhenInterrupted); the Talk flag is cleared whenever a recording ends; a note being recorded, written up, waiting or compressed cannot be deleted (canDelete). A picture or line added in the screen still goes only on the tick",
+    "Unit tests: the delete guard, a send on an unfinished note queued and kept on disk. Not run on a device"
+   ],
+   "places": [
+    "Settings: Recipients",
+    "Settings: Experiments, the Lab"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
@@ -3764,9 +3825,9 @@
    "title": "Record a note for someone",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "RecordView: chips above the record control (Just me, each recipient, Add), remembered; finishing a recording made for someone sends it when it is written up and stays on the record screen",
+   "summary": "RecordView: chips above the record control (Just me, each recipient, Add); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; a Talk recording for Claude leaves it (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is...",
    "detail": [
-    "RecordView: chips above the record control (Just me, each recipient, Add), remembered; finishing a recording made for someone sends it when it is written up and stays on the record screen",
+    "RecordView: chips above the record control (Just me, each recipient, Add); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; a Talk recording for Claude leaves it (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is written up and stays on the record screen",
     "No test; not run on a device"
    ],
    "places": [
