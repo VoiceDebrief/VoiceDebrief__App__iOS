@@ -219,6 +219,7 @@ final class LabDownloadRun: LabTransferShowing {
     var lastLine: String? { events.last?.text }
     var doneWord: String { "received" }
     var finished: Bool { phase == .done }
+    var active: Bool { running }
     var canResume: Bool { !running && link != nil && phase != .done && phase != .idle }
     var headline: String {
         switch phase {
@@ -226,7 +227,7 @@ final class LabDownloadRun: LabTransferShowing {
         case .preparing: "Asking for the file"
         case .downloading: retryAt != nil ? "Waiting to try again" : "Downloading"
         case .decrypting: "Decrypting on this phone"
-        case .done: "Received"
+        case .done: output?.lastPathComponent ?? "Received"
         case .failed: "Stopped by a problem"
         case .stopped: "Paused"
         }

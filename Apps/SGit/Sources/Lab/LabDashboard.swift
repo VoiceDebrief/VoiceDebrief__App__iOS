@@ -17,6 +17,8 @@ protocol LabTransferShowing: AnyObject {
     var doneWord: String { get }
     /// True once the transfer has finished well.
     var finished: Bool { get }
+    /// True while it runs (the speed line samples only then).
+    var active: Bool { get }
     /// Tries the waiting parts again now.
     func retryNow()
 }
@@ -41,13 +43,14 @@ extension LabUploadRun: LabTransferShowing {
     var lastLine: String? { events.last?.text }
     var doneWord: String { "sent" }
     var finished: Bool { phase == .done }
+    var active: Bool { running }
     var headline: String {
         switch phase {
         case .idle: "Ready"
         case .preparing: "Preparing"
         case .sending: retryAt != nil ? "Waiting to try again" : "Sending \(fileName)"
         case .completing: "Putting the parts together"
-        case .done: "Sent"
+        case .done: fileName
         case .failed: "Stopped by a problem"
         case .stopped: "Stopped"
         }
@@ -73,7 +76,7 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
                 timeTiles
                 if let at = run.retryAt { retryLine(at) }
                 if !run.parts.isEmpty {
-                    LabPartsGrid(parts: run.parts) { selected = $0 }
+                    LabPartsGrid(parts: run.parts, dim: Int(context.date.timeIntervalSince1970) % 2 == 1) { selected = $0 }
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel(LabPartLook.summary(run.parts))
                     LabPartsLegend()
@@ -86,13 +89,13 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
             .onChange(of: context.date) { _, date in sample(date) }
         }
         .sheet(item: $selected) { part in
-            LabPartSheet(number: part.number, parts: { run.parts })
+            LabPartSheet(number: part.number, parts: { run.parts }) { run.retryNow() }
                 .presentationDetents([.medium])
         }
     }
 
     private func sample(_ date: Date) {
-        guard !run.finished, !run.parts.isEmpty else { return }
+        guard run.active, !run.parts.isEmpty else { return }
         speeds.append(LabSpeedPoint(date: date, mbps: run.liveMbps))
         if speeds.count > 120 { speeds.removeFirst(speeds.count - 120) }
     }
@@ -122,6 +125,21 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     }
 
     private var countLine: some View {
+        ViewThatFits(in: .horizontal) {
+            countRow
+            Text(countWords).font(.footnote.monospacedDigit()).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var countWords: String {
+        let toDo = max(0, run.parts.count - run.doneParts - run.movingParts - run.waitingParts)
+        var items = ["\(run.doneParts) \(run.doneWord)", "\(run.movingParts) moving"]
+        if run.waitingParts > 0 { items.append("\(run.waitingParts) waiting") }
+        items.append("\(toDo) to do")
+        return items.joined(separator: " · ")
+    }
+
+    private var countRow: some View {
         let toDo = max(0, run.parts.count - run.doneParts - run.movingParts - run.waitingParts)
         return HStack(spacing: 4) {
             count(run.doneParts, run.doneWord)
@@ -137,7 +155,6 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
         }
         .font(.footnote.monospacedDigit())
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
         .accessibilityElement(children: .combine)
     }
 
@@ -184,7 +201,27 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
         }
     }
 
-    private var timeTiles: some View {
+    @ViewBuilder private var timeTiles: some View {
+        if run.finished {
+            let retried = run.parts.filter { $0.attempts > 1 }.count
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    tile(LabFormat.clock(run.elapsed), "took")
+                    tile(LabStats.speed(run.averageMbps), "Mbit/s average")
+                    tile("\(retried)", retried == 1 ? "part retried" : "parts retried")
+                }
+                VStack(spacing: 8) {
+                    tile(LabFormat.clock(run.elapsed), "took")
+                    tile(LabStats.speed(run.averageMbps), "Mbit/s average")
+                    tile("\(retried)", retried == 1 ? "part retried" : "parts retried")
+                }
+            }
+        } else {
+            runningTiles
+        }
+    }
+
+    private var runningTiles: some View {
         let left = run.secondsLeft
         let third: (String, String) = run.finished
             ? (LabFormat.clock(run.elapsed), "took")
@@ -225,7 +262,8 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
             .font(.caption)
             Spacer()
             Button("Try now") { run.retryNow() }
-                .buttonStyle(.bordered).controlSize(.mini)
+                .buttonStyle(.bordered).controlSize(.small)
+                .frame(minWidth: 44, minHeight: 44)
         }
     }
 }
@@ -345,13 +383,15 @@ enum LabPartLook {
 /// One square per part, filling from the bottom as its bytes move. Tap one for its detail.
 struct LabPartsGrid: View {
     let parts: [LabPart]
+    /// Moving squares dim together on this beat (driven by the dashboard's one-second clock).
+    var dim = false
     var tapped: ((LabPart) -> Void)? = nil
 
     var body: some View {
         let size: CGFloat = parts.count > 400 ? 10 : parts.count > 150 ? 14 : 20
         LazyVGrid(columns: [GridItem(.adaptive(minimum: size, maximum: size + 4), spacing: 3)], spacing: 3) {
             ForEach(parts) { part in
-                LabPartSquare(part: part, size: size)
+                LabPartSquare(part: part, size: size, dim: dim)
                     .onTapGesture { tapped?(part) }
                     .accessibilityLabel("Part \(part.number), \(part.state.rawValue), \(part.attempts) attempts")
             }
@@ -363,9 +403,9 @@ struct LabPartsGrid: View {
 struct LabPartSquare: View {
     let part: LabPart
     let size: CGFloat
+    var dim = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulse = false
 
     var body: some View {
         let colour = LabPartLook.colour(part)
@@ -392,14 +432,8 @@ struct LabPartSquare: View {
                 RoundedRectangle(cornerRadius: 3).strokeBorder(Color.black.opacity(0.18), lineWidth: 1)
             }
         }
-        .opacity(part.state == .sending && pulse ? 0.65 : 1)
-        .onAppear { startPulse() }
-        .onChange(of: part.state) { _, _ in startPulse() }
-    }
-
-    private func startPulse() {
-        guard part.state == .sending, !reduceMotion else { pulse = false; return }
-        withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true }
+        .opacity(part.state == .sending && dim && !reduceMotion ? 0.65 : 1)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.9), value: dim)
     }
 }
 
@@ -437,8 +471,7 @@ struct LabPartsLegend: View {
 struct LabPartSheet: View {
     let number: Int
     let parts: () -> [LabPart]
-    @State private var upload = LabUploadRun.shared
-    @State private var download = LabDownloadRun.shared
+    let retry: () -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -460,8 +493,7 @@ struct LabPartSheet: View {
                         if !part.etag.isEmpty { Text("ETag \(part.etag)").font(.caption2.monospaced()).textSelection(.enabled) }
                         if part.state == .held {
                             Button {
-                                upload.retryNow()
-                                download.retryNow()
+                                retry()
                             } label: {
                                 Label("Try the waiting parts again now", systemImage: "arrow.clockwise")
                             }
