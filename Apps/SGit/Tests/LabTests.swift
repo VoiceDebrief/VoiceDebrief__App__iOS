@@ -245,6 +245,19 @@ struct LabTests {
         #expect(LabPartLook.summary(parts) == "5 parts: 2 done, 1 moving, 1 waiting; 1 needed a second try, 1 needed a third, 1 needed four or more")
     }
 
+    @Test func theHomeThumbnailBucketsPartsIntoTwentyFour() {
+        #expect(LabThumb.cells([]).filter { $0.fill == 1 }.count == 16)
+        var parts = (1...48).map { LabPart(number: $0) }
+        for index in 0..<24 { parts[index].state = .sent; parts[index].attempts = 1; parts[index].bytes = 10 }
+        parts[30].state = .held
+        parts[47].state = .sent; parts[47].attempts = 4; parts[47].bytes = 10
+        let cells = LabThumb.cells(parts)
+        #expect(cells.count == 24)
+        #expect(cells[0].fill == 1 && cells[11].fill == 1)
+        #expect(cells[15].waiting)
+        #expect(cells[23].attempts == 4 && cells[23].fill == 0.5)
+    }
+
     @Test func theClockReadsLikeAClock() {
         #expect(LabFormat.clock(42) == "0:42")
         #expect(LabFormat.clock(725) == "12:05")
