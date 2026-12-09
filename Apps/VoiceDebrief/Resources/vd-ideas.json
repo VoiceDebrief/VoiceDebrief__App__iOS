@@ -29,9 +29,9 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 128,
+  "built-untried": 129,
   "in-progress": 44,
-  "proposed": 63,
+  "proposed": 62,
   "parked": 7
  },
  "ideas": [
@@ -1320,16 +1320,16 @@
    "number": "058",
    "app": "VoiceDebrief",
    "title": "The chosen addressee is remembered across launches, so tomorrow's note may go to yesterday's contact",
-   "status": "proposed",
-   "why": "Open, with nothing built yet: \"Status: open, and waiting for Joey's choice. Nothing has been chosen and no code is to be written until he chooses. From the Reviewer's audit of 9 December 2026...\"",
-   "summary": "vd.addressee (RecordView.swift:82) is kept in @AppStorage, and the Lab's \"record for X\" sets it permanently (RootView.swift:160). A note recorded the next day goes to X unless the chip is changed. The record screen does say who the note goes to, so this is not hidden, but it is easy to miss.",
+   "status": "built-untried",
+   "why": "The issue says: \"Built (untried on a device), 9 December 2026: the option chosen is to reset after one recording and at launch. A contact chosen on Record is used for one...\"",
+   "summary": "Built (untried on a device), 9 December 2026: the option chosen is to reset after one recording and at launch. A contact chosen on Record is used for one recording (a discarded one does not count; a note a call cut off does, and is sent from the note), then the choice goes back to \"Just me\"; every launch starts with \"Just me\"; a Talk to Claude recording leaves a choice made on Record alone...",
    "detail": [
     "vd.addressee (RecordView.swift:82) is kept in @AppStorage, and the Lab's \"record for X\" sets it permanently (RootView.swift:160). A note recorded the next day goes to X unless the chip is changed. The record screen does say who the note goes to, so this is not hidden, but it is easy to miss.",
     "Options, for Joey to choose one:",
     "1. Reset to \"Just me\" on each launch. 2. Reset after one send. 3. Keep it, but make the Lab's choice apply to that one recording only.",
     "Done when: Joey has chosen one, and the choice is built and noted in website/built/index.md."
    ],
-   "statusLine": "Status: open, and waiting for Joey's choice. Nothing has been chosen and no code is to be written until he chooses. From the Reviewer's audit of 9 December 2026 (audit L8). Owner: Joey (the product choice); then the main session (RecordView, RootView).",
+   "statusLine": "Status: open until checked on a device. From the Reviewer's audit of 9 December 2026 (audit L8). Owner: Joey (the product choice); then the main session (RecordView, RootView).",
    "owner": "Joey (the product choice); then the main session (RecordView, RootView)",
    "places": [
     "Record tab",
@@ -3202,9 +3202,9 @@
    "title": "Send a picture",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Engine/PictureSender.swift, UI/PictureSheet.swift, DeveloperLane.imageMessages: on the record screen, \"Paste screenshot\" (the clipboard) and \"Choose picture\" (Photos) open a sheet with the picture, a line to go with it and who it is for (the chosen contact, else Claude (developer)); Send encrypts it to their key and sends it over their lane as voicedebrief/image/v1 (a JPEG at most 2048 px, in...",
+   "summary": "Engine/PictureSender.swift, UI/PictureSheet.swift, DeveloperLane.imageMessages: on the record screen, the Import menu's \"Paste screenshot\" (the clipboard) and \"Choose picture\" (Photos) open a sheet with the picture, a line to go with it and who it is for (the chosen contact, else Claude (developer)); Send encrypts it to their key and sends it over their lane as voicedebrief/image/v1 (a JPEG at...",
    "detail": [
-    "Engine/PictureSender.swift, UI/PictureSheet.swift, DeveloperLane.imageMessages: on the record screen, \"Paste screenshot\" (the clipboard) and \"Choose picture\" (Photos) open a sheet with the picture, a line to go with it and who it is for (the chosen contact, else Claude (developer)); Send encrypts it to their key and sends it over their lane as voicedebrief/image/v1 (a JPEG at most 2048 px, in parts) and voicedebrief/text/v1, with the same five tries. Not kept in the library",
+    "Engine/PictureSender.swift, UI/PictureSheet.swift, DeveloperLane.imageMessages: on the record screen, the Import menu's \"Paste screenshot\" (the clipboard) and \"Choose picture\" (Photos) open a sheet with the picture, a line to go with it and who it is for (the chosen contact, else Claude (developer)); Send encrypts it to their key and sends it over their lane as voicedebrief/image/v1 (a JPEG at most 2048 px, in parts) and voicedebrief/text/v1, with the same five tries. Not kept in the library",
     "Unit tests: the messages, parts and text. Not run on a device"
    ],
    "places": [
@@ -3825,9 +3825,9 @@
    "title": "Record a note for someone",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "RecordView: chips above the record control (Just me, each recipient, Add), remembered; finishing a recording made for someone sends it when it is written up and stays on the record screen",
+   "summary": "RecordView: chips above the record control (Just me, each recipient, Add); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; a Talk recording for Claude leaves it (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is...",
    "detail": [
-    "RecordView: chips above the record control (Just me, each recipient, Add), remembered; finishing a recording made for someone sends it when it is written up and stays on the record screen",
+    "RecordView: chips above the record control (Just me, each recipient, Add); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; a Talk recording for Claude leaves it (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is written up and stays on the record screen",
     "No test; not run on a device"
    ],
    "places": [

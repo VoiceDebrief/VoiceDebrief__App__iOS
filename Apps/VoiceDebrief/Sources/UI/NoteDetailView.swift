@@ -101,7 +101,7 @@ struct NoteDetailView: View {
                     }
                     .disabled(!session.canDelete(noteId))
                 } footer: {
-                    Text("Running it again uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId))) and replaces this note's transcript and debrief.")
+                    Text(rerunFooter(note))
                 }
             }
             .readableWidth()
@@ -154,6 +154,15 @@ struct NoteDetailView: View {
         return (now.canDebrief ? now : recorded).noteMessage(device: deviceWord)
     }
 
+    /// What running it does: it replaces only what the note already has (issue 036: no "replaces this
+    /// note's transcript" on a note that has none).
+    private func rerunFooter(_ note: Note) -> String {
+        let language = "Uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId)))"
+        let hasWords = note.run.transcript?.isEmpty == false
+        guard hasWords else { return language + "." }
+        return language + (note.run.debrief != nil ? " and replaces this note's transcript and debrief." : " and replaces this note's transcript.")
+    }
+
     /// Says what running the note again does here: no "debrief" where none can be written, and no
     /// "again" for a note that has no words yet (issue 036).
     private func rerunTitle(_ note: Note) -> String {
@@ -177,7 +186,7 @@ struct NoteDetailView: View {
 
     private func meta(_ note: Note) -> String {
         var parts: [String] = []
-        if let seconds = note.run.audioSeconds { parts.append(Timecode.format(ms: Int((seconds * 1000).rounded()))) }
+        if let seconds = note.run.audioSeconds { parts.append(Timecode.length(seconds: seconds)) }
         parts.append(LocaleNames.name(note.run.localeId))
         parts.append(note.run.source)
         return parts.joined(separator: " · ")

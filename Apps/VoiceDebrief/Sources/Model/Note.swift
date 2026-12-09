@@ -30,13 +30,32 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
 
     /// What a list shows: the debrief's one sentence, else the first words spoken, else when it was made.
     var title: String {
-        if let debrief = run.debrief, let sentence = Note.oneSentence(in: debrief) { return sentence }
+        if let debrief = run.debrief, let sentence = Note.oneSentence(in: debrief) { return Note.cutAtWord(sentence) }
         if let first = run.transcript?.lines.first?.text {
-            let all = first.split(separator: " ")
+            // Hesitation marks the speech model writes ("#um") are not words a person said.
+            let all = first.split(separator: " ").filter { !Note.isHesitationMark($0) }
             let words = all.prefix(12).joined(separator: " ")
-            if !words.isEmpty { return all.count > 12 ? words + "…" : words }
+            if !words.isEmpty { return Note.cutAtWord(all.count > 12 ? words + "…" : words) }
         }
         return processing ? "Voice note, not yet transcribed" : "Voice note with no words found"
+    }
+
+    /// The longest title a row shows in two lines on an iPhone. A longer one is cut at the last whole word
+    /// and marked, so a row never ends in the middle of a word (issue 036).
+    static let titleLimit = 90
+
+    static func cutAtWord(_ text: String, limit: Int = titleLimit) -> String {
+        guard text.count > limit else { return text }
+        let head = text.prefix(limit)
+        let cut = head.lastIndex(of: " ").map { head[..<$0] } ?? head
+        return cut.trimmingCharacters(in: .whitespaces.union(.punctuationCharacters)) + "…"
+    }
+
+    /// "#um", "#uh": a mark for a hesitation, not a word.
+    static func isHesitationMark(_ word: Substring) -> Bool {
+        guard word.hasPrefix("#") else { return false }
+        let core = word.dropFirst().trimmingCharacters(in: .punctuationCharacters)
+        return !core.isEmpty && core.allSatisfy(\.isLetter)
     }
 
     /// The line under "In one sentence", if the debrief has one.

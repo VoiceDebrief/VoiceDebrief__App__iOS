@@ -50,7 +50,7 @@ struct LivePanel: View {
                 Spacer()
                 if let check = desk.lastCheck {
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        Text("checked \(Int(Date().timeIntervalSince(check.at)))s ago")
+                        Text(WaitText.checked(at: check.at, now: Date()))
                             .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
@@ -110,11 +110,11 @@ struct LivePanel: View {
                         .foregroundStyle(state == .answered ? .green : .secondary)
                 }
             }
-            // What the microphone gave while recording, so a silent note explains itself here too.
-            if let check = note.run.microphoneCheck {
-                Label(check, systemImage: "mic")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            // Only when the sound was not fine, in words; the numbers are under Full details.
+            if let line = MicrophoneSummary.line(note.run.microphoneCheck) {
+                Label(line, systemImage: "mic.slash")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
             }
             ForEach(answers) { reply in
                 VStack(alignment: .leading, spacing: 6) {

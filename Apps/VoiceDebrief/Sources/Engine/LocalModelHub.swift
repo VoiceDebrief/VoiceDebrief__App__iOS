@@ -160,7 +160,7 @@ final class LocalModelHub {
         }
     }
 
-    private static let backgroundMessage = "VoiceDebrief left the screen (locked, or another app) while the local model was writing, so it stopped. Keep VoiceDebrief open while the local model writes the debrief, then run the note again."
+    private static let backgroundMessage = "VoiceDebrief left the screen while the local model was writing, so it stopped. Locking the screen, another app, a notification pulled down or Control Center can each stop it. Keep VoiceDebrief open while the debrief is written, then run the note again."
 
     private func respondOnce(to prompt: String) async throws -> (text: String, stats: LocalRunStats)? {
         // iOS does not let an app use the GPU in the background, and MLX's error there cannot be caught (mlx#2670).

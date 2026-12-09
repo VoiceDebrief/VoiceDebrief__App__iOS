@@ -44,6 +44,14 @@ final class NoteStore {
             if let name = note.audioName, name.hasSuffix(".wav") {
                 WAVRepair.repair(fileAt: folder(note.id).appending(path: name))
             }
+            // Its length was never measured (that happens once it is written up): measure it now, so its
+            // row says how long it is like every other note's (issue 036).
+            if note.run.audioSeconds == nil, let url = audioURL(for: note.id),
+               let seconds = SpeechFileTranscriber.audioSeconds(url: url),
+               let index = notes.firstIndex(where: { $0.id == note.id }) {
+                notes[index].run.audioSeconds = seconds
+                write(notes[index])
+            }
         }
     }
 
