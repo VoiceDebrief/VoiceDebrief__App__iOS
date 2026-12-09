@@ -140,4 +140,105 @@ struct LabTests {
         }
         #expect(try parts() == (try parts()))
     }
+
+    // MARK: Build C: links, the envelope read back, the download's decryption
+
+    @Test func aLinkGivesItsIdAndKey() {
+        let key = SymmetricKey(size: .bits256)
+        let text = LabKeyText.of(key)
+        let link = LabLink.parse("https://send.sgit.ai/open/#200fd77b9fa5/\(text)")
+        #expect(link?.transferId == "200fd77b9fa5")
+        #expect(link?.key == key)
+        #expect(LabLink.parse("200fd77b9fa5/\(text)") == link)
+        #expect(LabLink.parse("  https://send.sgit.ai/open/#200fd77b9fa5/\(text)\n") == link)
+        #expect(link?.url == "https://send.sgit.ai/open/#200fd77b9fa5/\(text)")
+    }
+
+    @Test func notALinkIsRefused() {
+        #expect(LabLink.parse("") == nil)
+        #expect(LabLink.parse("https://send.sgit.ai/open/") == nil)
+        #expect(LabLink.parse("abc/short") == nil)
+        #expect(LabLink.parse("a b/\(String(repeating: "A", count: 43))") == nil)
+    }
+
+    @Test func theEnvelopeReadsBackWhateverTheSplit() {
+        let header = LabEnvelope.header(filename: "talk 480p.mov")
+        let body = Data("file bytes".utf8)
+        let whole = header + body
+        #expect(LabEnvelopeReader.read(whole) == .found(filename: "talk 480p.mov", headerBytes: header.count))
+        for cut in [0, 3, 7, 10, header.count - 1] {
+            #expect(LabEnvelopeReader.read(whole.prefix(cut)) == .needMore)
+        }
+        #expect(LabEnvelopeReader.read(Data("plain file".utf8)) == .none)
+    }
+
+    @Test func aReceivedNameCannotLeaveTheFolder() {
+        #expect(LabEnvelopeReader.safeName("../../etc/passwd") == "passwd")
+        #expect(LabEnvelopeReader.safeName("..") == "received")
+        #expect(LabEnvelopeReader.safeName("") == "received")
+        #expect(LabEnvelopeReader.safeName("a.mov") == "a.mov")
+    }
+
+    /// What the upload makes, the download opens: same name, same bytes, tag checked.
+    @Test func sealedPartsOpenBackToTheFile() throws {
+        let file = try temporaryFile(bytes: 3_000_000 + 77)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let key = SymmetricKey(size: .bits256)
+        let name = "lab-roundtrip-\(UUID().uuidString.prefix(6)).bin"
+        let sealer = try LabSealer(file: file, filename: name, key: key, iv: Data(AES.GCM.Nonce()), partBytes: 1_000_000)
+        var cipher = Data()
+        while let part = try sealer.next() { cipher.append(part) }
+        let cipherURL = FileManager.default.temporaryDirectory.appending(path: "lab-test-\(UUID().uuidString).cipher")
+        try cipher.write(to: cipherURL)
+        defer { try? FileManager.default.removeItem(at: cipherURL) }
+
+        let (opened, sha) = try LabDownloadRun.open(cipher: cipherURL, total: cipher.count, key: key, fallbackName: "x") { _ in }
+        defer { try? FileManager.default.removeItem(at: opened) }
+        #expect(opened.lastPathComponent == name)
+        #expect(try Data(contentsOf: opened) == Data(contentsOf: file))
+        #expect(sha == LabHex.of(SHA256.hash(data: try Data(contentsOf: file))))
+    }
+
+    @Test func theWrongKeyKeepsNothing() throws {
+        let file = try temporaryFile(bytes: 200_000)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let sealer = try LabSealer(file: file, filename: "never-kept.bin", key: SymmetricKey(size: .bits256),
+                                   iv: Data(AES.GCM.Nonce()), partBytes: 1_000_000)
+        var cipher = Data()
+        while let part = try sealer.next() { cipher.append(part) }
+        let cipherURL = FileManager.default.temporaryDirectory.appending(path: "lab-test-\(UUID().uuidString).cipher")
+        try cipher.write(to: cipherURL)
+        defer { try? FileManager.default.removeItem(at: cipherURL) }
+        #expect(throws: (any Error).self) {
+            _ = try LabDownloadRun.open(cipher: cipherURL, total: cipher.count, key: SymmetricKey(size: .bits256), fallbackName: "x") { _ in }
+        }
+        #expect(!FileManager.default.fileExists(atPath: LabFiles.folder.appending(path: "never-kept.bin").path))
+    }
+
+    @Test func aPartsColourSaysHowManyAttempts() {
+        var part = LabPart(number: 1)
+        part.bytes = 100
+        part.state = .sending
+        part.sentBytes = 25
+        part.attempts = 1
+        #expect(LabPartLook.colour(part) == .green)
+        #expect(LabPartLook.fill(part) == 0.25)
+        part.attempts = 3
+        #expect(LabPartLook.colour(part) == .orange)
+        part.state = .held
+        #expect(LabPartLook.colour(part) == .red)
+    }
+
+    @Test func journalsFromOlderBuildsStillRead() throws {
+        let json = #"{"number":4,"bytes":10,"sentBytes":0,"state":"failed","sha256":"","md5":"","etag":"","attempts":6,"ms":0,"mbps":0}"#
+        let part = try JSONDecoder().decode(LabPart.self, from: Data(json.utf8))
+        #expect(part.state == .failed)
+        #expect(LabPartLook.fill(part) == 0)
+    }
+
+    @Test func theClockReadsLikeAClock() {
+        #expect(LabFormat.clock(42) == "0:42")
+        #expect(LabFormat.clock(725) == "12:05")
+        #expect(LabFormat.clock(3725) == "1:02:05")
+    }
 }

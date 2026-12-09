@@ -22,7 +22,9 @@ struct LabEvent: Identifiable, Sendable, Codable {
 
 /// What happened to one part, for the parts grid and table.
 struct LabPart: Identifiable, Sendable, Codable, Equatable {
-    enum State: String, Sendable, Codable { case waiting, encrypting, ready, sending, sent, failed }
+    /// `held`: it gave up for now (six attempts) and is kept, encrypted, on this phone until it is tried again.
+    /// `failed` is only read back from journals written by older builds.
+    enum State: String, Sendable, Codable { case waiting, encrypting, ready, sending, sent, held, failed }
     let number: Int
     var bytes = 0
     var sentBytes = 0
@@ -154,6 +156,9 @@ struct LabJournal: Codable, Sendable {
 
     var sentCount: Int { parts.filter { !$0.etag.isEmpty }.count }
 
+    /// Parts still on the server, part URLs still valid for more than a minute, and not finished.
+    var canResume: Bool { !finished && dropped != true && uploadId != nil && (urlSecondsLeft ?? 0) > 60 }
+
     static func all() -> [LabJournal] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -194,6 +199,13 @@ enum LabKeyText {
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
     }
+
+    /// The bytes of a base64url key, padded or not.
+    static func data(_ text: String) -> Data? {
+        var standard = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while standard.count % 4 != 0 { standard.append("=") }
+        return Data(base64Encoded: standard)
+    }
 }
 
 /// A run's log written line by line to the app's folder, so the last run can still be read and sent after the app
@@ -225,9 +237,82 @@ enum LabLogFile {
     }
 
     static func load(_ name: String) -> [LabEvent] {
-        guard let data = try? Data(contentsOf: url(name)) else { return [] }
+        load(url: url(name))
+    }
+
+    static func load(url: URL) -> [LabEvent] {
+        guard let data = try? Data(contentsOf: url) else { return [] }
         return data.split(separator: 0x0A).compactMap { try? JSONDecoder().decode(LabEvent.self, from: Data($0)) }
     }
+
+    static var archiveFolder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "lab/runs", directoryHint: .isDirectory)
+    }
+
+    /// Before a new run starts, the last run's log is moved to lab/runs/, keeping the newest `keep`.
+    static func archive(_ name: String, keep: Int = 10) {
+        let source = url(name)
+        guard let size = try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 else { return }
+        let folder = archiveFolder
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        try? FileManager.default.moveItem(at: source, to: folder.appending(path: "\(name) \(stamp).jsonl"))
+        let old = archived().filter { $0.lastPathComponent.hasPrefix(name) }
+        for extra in old.dropFirst(keep) { try? FileManager.default.removeItem(at: extra) }
+    }
+
+    /// Archived run logs, newest first.
+    static func archived() -> [URL] {
+        let found = (try? FileManager.default.contentsOfDirectory(at: archiveFolder, includingPropertiesForKeys: nil)) ?? []
+        return found.filter { $0.pathExtension == "jsonl" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+}
+
+/// Parts that gave up for now, kept as ciphertext on this phone so they can be sent again without encrypting the file
+/// again. Ciphertext only: nothing here can be read without the key, which is in the Keychain.
+enum LabSpool {
+    static var folder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "lab/spool", directoryHint: .isDirectory)
+    }
+
+    static func url(_ transferId: String, _ number: Int) -> URL {
+        folder.appending(path: transferId, directoryHint: .isDirectory).appending(path: "\(number).part")
+    }
+
+    static func keep(_ data: Data, _ transferId: String, _ number: Int) throws {
+        let target = url(transferId, number)
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: target, options: .atomic)
+    }
+
+    static func read(_ transferId: String, _ number: Int) -> Data? { try? Data(contentsOf: url(transferId, number)) }
+    static func drop(_ transferId: String, _ number: Int) { try? FileManager.default.removeItem(at: url(transferId, number)) }
+    static func drop(_ transferId: String) {
+        try? FileManager.default.removeItem(at: folder.appending(path: transferId, directoryHint: .isDirectory))
+    }
+}
+
+/// A send.sgit.ai link, or the part after the #: a transfer id and its key.
+struct LabLink: Equatable, Sendable {
+    let transferId: String
+    let keyText: String
+
+    /// Accepts `https://send.sgit.ai/open/#<id>/<key>`, any URL with that fragment, or `<id>/<key>`.
+    static func parse(_ text: String) -> LabLink? {
+        var body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let hash = body.lastIndex(of: "#") { body = String(body[body.index(after: hash)...]) }
+        let pieces = body.split(separator: "/").map(String.init)
+        guard pieces.count == 2 else { return nil }
+        let id = pieces[0], key = pieces[1]
+        let idOK = !id.isEmpty && id.count <= 64 && id.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        guard idOK, key.count == 43, LabKeyText.data(key)?.count == 32 else { return nil }
+        return LabLink(transferId: id, keyText: key)
+    }
+
+    var key: SymmetricKey? { LabKeyText.data(keyText).map { SymmetricKey(data: $0) } }
+    var url: String { "https://send.sgit.ai/open/#\(transferId)/\(keyText)" }
 }
 
 /// A transfer's key, kept for resuming, in the Keychain on this device only (decision 005: keys never in files).

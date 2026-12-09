@@ -75,6 +75,18 @@ struct LabHome: View {
                 NavigationLink { LabAgentView(people: people).tracked("lab.poc8") } label: {
                     row("POC 8: Talk to an agent", "Messages, the last run's log and the links of files you choose, sealed to an agent's key and left in its inbox.", built: true)
                 }
+                NavigationLink { LabDownloadView().tracked("lab.poc10") } label: {
+                    row("POC 10: Receive a file", "A send.sgit.ai link typed, pasted or scanned: downloaded in parallel parts with the same dashboard, decrypted and checked on the phone, then watch it or save it to Photos or Files.", built: true)
+                }
+                NavigationLink { LabPhoneView().tracked("lab.poc11") } label: {
+                    row("POC 11: What is on this phone", "Every file the lab keeps, with its size: watch it, save it to Photos, share it, or delete it; and the space used by parts and logs.", built: true)
+                }
+                NavigationLink { LabTransfersView().tracked("lab.poc12") } label: {
+                    row("POC 12: Sent and received", "Every transfer from this phone, with its link and QR code, kept until you forget it.", built: true)
+                }
+                NavigationLink { LabServerAsksView().tracked("lab.asks") } label: {
+                    row("For the SG/Send team", "What the lab needs from the server (signing part URLs again, listing parts, checksums), as markdown to copy.", built: true)
+                }
             } header: {
                 Text("Built")
             } footer: {
@@ -210,6 +222,11 @@ struct LabSendView: View {
 
     var body: some View {
         List {
+            if run.phase != .idle {
+                Section { LabTransferDashboard(run: run) }
+                controls
+                outcome
+            }
             setup
             if run.phase == .idle && run.restored {
                 Section("The last run, read back from disk") {
@@ -222,7 +239,6 @@ struct LabSendView: View {
                 }
             }
             if run.phase != .idle {
-                outcome
                 Section {
                     Picker("Detail", selection: $level) {
                         Text("Simple").tag(1)
@@ -240,15 +256,48 @@ struct LabSendView: View {
                     } label: {
                         Label("The whole log (\(run.events.count) lines)", systemImage: "list.bullet.rectangle")
                     }
+                    NavigationLink { LabPastRunsView() } label: {
+                        Label("Earlier runs (the last 10 kept)", systemImage: "clock.arrow.circlepath")
+                    }
                 }
             }
         }
         .navigationTitle("POC 2")
         .scrollDismissesKeyboard(.immediately)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if run.phase != .idle { LabProgressBanner(run: run) }
-        }
         .onAppear { if chosen == nil { chosen = LabFiles.all().first } }
+    }
+
+    /// Start, pause, resume, try again, stop, send again: all in one place.
+    private var controls: some View {
+        Section {
+            if run.running {
+                if run.heldParts > 0 {
+                    Button { run.retryNow() } label: {
+                        Label("Try the \(run.heldParts) waiting parts again now", systemImage: "arrow.clockwise.circle.fill")
+                    }
+                }
+                Button { run.pause() } label: { Label("Pause, keep what is sent", systemImage: "pause.circle") }
+                Button(role: .destructive) { run.stop() } label: { Label("Stop and drop it", systemImage: "xmark.circle") }
+            } else {
+                if run.canResumeLast {
+                    Button { run.resumeLast() } label: {
+                        Label("Resume: send the \(run.parts.count - run.sentParts) missing parts", systemImage: "play.circle.fill")
+                    }
+                }
+                Button { send() } label: {
+                    Label(run.phase == .done ? "Send the file chosen below (a new transfer)" : "Start again from the beginning (a new transfer)", systemImage: "arrow.counterclockwise.circle")
+                }
+                .disabled(chosen == nil || shelf.token == nil)
+            }
+            Toggle("Resume by itself when the app is back in front", isOn: $run.autoResume)
+        } footer: {
+            Text("A part that fails six times waits, encrypted on this phone, and is tried again in rounds (sooner when the network changes). Resume sends only the parts without an ETag; it works while the part URLs are valid (an hour today).")
+        }
+    }
+
+    private func send() {
+        guard let chosen, let server = URL(string: serverText), let token = shelf.token else { return }
+        run.start(file: chosen, server: server, token: token)
     }
 
     private var setup: some View {
@@ -272,14 +321,8 @@ struct LabSendView: View {
             Toggle("Keep the screen on while sending", isOn: $run.keepAwake)
             Toggle("Keep going when the phone locks (POC 3)", isOn: $run.continueWhenLocked)
                 .disabled(run.running)
-            if run.running {
-                Button { run.pause() } label: { Label("Pause, keep what is sent", systemImage: "pause.circle") }
-                Button("Stop and drop it", role: .destructive) { run.stop() }
-            } else {
-                Button {
-                    guard let chosen, let server = URL(string: serverText), let token = shelf.token else { return }
-                    run.start(file: chosen, server: server, token: token)
-                } label: {
+            if run.phase == .idle {
+                Button { send() } label: {
                     Label("Encrypt and send", systemImage: "arrow.up.circle.fill")
                 }
                 .disabled(chosen == nil || shelf.token == nil)
@@ -301,6 +344,10 @@ struct LabSendView: View {
                 if let problem = run.problem { Text(problem).foregroundStyle(.red) }
                 if let link = run.link {
                     ShareLink(item: link) { Label("Share the link", systemImage: "square.and.arrow.up") }
+                    if let image = QRCode.image(link) {
+                        Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 220)
+                            .frame(maxWidth: .infinity)
+                    }
                     Text(link).font(.caption.monospaced()).textSelection(.enabled)
                     Button {
                         if let token = shelf.token { run.verify(token: token) }
@@ -336,7 +383,6 @@ struct LabSendView: View {
     private var levelThree: some View {
         Group {
             Section("Parts") {
-                LabPartsGrid(parts: run.parts)
                 ForEach(run.parts.filter { $0.state != .waiting }) { part in
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Part \(part.number) · \(part.state.rawValue) · \(LabFormat.bytes(part.bytes))\(part.ms > 0 ? " · \(part.ms) ms · \(String(format: "%.1f", part.mbps)) Mbit/s" : "")\(part.attempts > 1 ? " · attempt \(part.attempts)" : "")")
@@ -378,7 +424,7 @@ struct LabProgressBanner: View {
                     Text(String(format: "%.0f%%", 100 * Double(run.movedBytes) / Double(max(run.ciphertextBytes, 1))))
                         .font(.subheadline.weight(.semibold).monospacedDigit())
                 }
-                Text("\(run.sentParts) of \(run.parts.count) parts sent, \(run.parts.count - run.sentParts) missing · \(LabFormat.duration(run.elapsed)) · \(String(format: "%.2f", run.liveMbps)) Mbit/s now")
+                Text("\(run.sentParts) of \(run.parts.count) parts sent\(run.heldParts > 0 ? ", \(run.heldParts) waiting" : "") · \(LabFormat.duration(run.elapsed)) · \(String(format: "%.2f", run.liveMbps)) Mbit/s now")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                 if let last = run.events.last {
@@ -391,17 +437,7 @@ struct LabProgressBanner: View {
         }
     }
 
-    private var headline: String {
-        switch run.phase {
-        case .idle: "Ready"
-        case .preparing: "Preparing"
-        case .sending: "Sending \(run.fileName)"
-        case .completing: "Putting the parts together"
-        case .done: "Sent"
-        case .failed: "Failed"
-        case .stopped: "Stopped"
-        }
-    }
+    private var headline: String { run.headline }
 }
 
 /// The whole log on its own screen: filter by detail and stage, newest first or oldest first, share as text.
@@ -441,33 +477,6 @@ struct LabLogScreen: View {
     static func text(_ events: [LabEvent]) -> String {
         events.map { String(format: "%8.2f", Double($0.ms) / 1000) + " L\($0.level) \($0.stage)" + ($0.part.map { " p\($0)" } ?? "") + " \($0.text)" }
             .joined(separator: "\n")
-    }
-}
-
-/// One square per part: grey waiting, blue encrypted, orange in flight, green sent, red failed.
-struct LabPartsGrid: View {
-    let parts: [LabPart]
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 12, maximum: 16), spacing: 3)], spacing: 3) {
-            ForEach(parts) { part in
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(color(part.state))
-                    .frame(height: 12)
-                    .accessibilityLabel("Part \(part.number), \(part.state.rawValue)")
-            }
-        }
-        .padding(.vertical, 4)
-    }
-
-    private func color(_ state: LabPart.State) -> Color {
-        switch state {
-        case .waiting: .gray.opacity(0.25)
-        case .encrypting, .ready: .blue
-        case .sending: .orange
-        case .sent: .green
-        case .failed: .red
-        }
     }
 }
 

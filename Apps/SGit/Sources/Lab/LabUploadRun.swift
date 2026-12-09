@@ -85,6 +85,9 @@ final class LabUploadRun {
                 MainActor.assumeIsolated { self?.lifecycle(text) }
             }
         }
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.cameBack() }
+        }
     }
 
     enum Phase: String { case idle, preparing, sending, completing, done, failed, stopped }
@@ -110,6 +113,13 @@ final class LabUploadRun {
     var verifyText: String?
     var verifying = false
     var keepAwake = true
+    /// When iOS ends the continued task, resume by itself the next time the app is in front.
+    var autoResume = true
+    /// When the parts that gave up will be tried again (nil when none is waiting).
+    var retryAt: Date?
+    @ObservationIgnored private var retryRequested = false
+    @ObservationIgnored private var resumeWhenBack = false
+    @ObservationIgnored private var token: String?
     /// True when the log on screen is the last run's, read back from disk after the app was closed.
     var restored = false
     static let logName = "poc2-last-run"
@@ -151,6 +161,9 @@ final class LabUploadRun {
     var sendingParts: Int { parts.filter { $0.state == .sending }.count }
     var inFlightBytes: Int { parts.filter { $0.state == .sending }.reduce(0) { $0 + $1.sentBytes } }
     var movedBytes: Int { sentBytes + inFlightBytes }
+    var heldParts: Int { parts.filter { $0.state == .held }.count }
+    /// The journal of the run on screen can be resumed from here (POC 2's Resume button).
+    var canResumeLast: Bool { !running && token != nil && (journal?.canResume ?? false) }
 
     func log(_ level: Int, _ stage: String, _ text: String, part: Int? = nil) {
         let event = LabEvent(ms: Int(Date().timeIntervalSince(clock) * 1000), level: level, stage: stage, text: text, part: part)
@@ -161,10 +174,39 @@ final class LabUploadRun {
     func networkChanged(_ summary: String) {
         guard running else { return }
         log(1, "network", "The network changed: \(summary)")
+        if heldParts > 0 { retryRequested = true }
+    }
+
+    /// Tries the parts that gave up again now, instead of waiting for the next round.
+    func retryNow() {
+        guard running else { return }
+        retryRequested = true
+        log(1, "control", "Try again now, asked by you")
+    }
+
+    fileprivate func takeRetryRequest() -> Bool {
+        defer { retryRequested = false }
+        return retryRequested
+    }
+
+    /// Resumes the run on screen from its journal: only the parts without an ETag are sent.
+    func resumeLast() {
+        guard let journal, let token, canResumeLast else { return }
+        resume(journal, token: token)
+    }
+
+    /// The app is in front again: if iOS ended the continued task, resume by itself.
+    private func cameBack() {
+        guard resumeWhenBack else { return }
+        resumeWhenBack = false
+        guard autoResume, canResumeLast else { return }
+        log(1, "app", "Back in front after iOS ended the continued task: resuming by itself")
+        resumeLast()
     }
 
     func start(file: URL, server: URL, token: String) {
         guard !running else { return }
+        self.token = token
         begin(fileName: file.lastPathComponent, server: server)
         let key = SymmetricKey(size: .bits256)
         self.key = key
@@ -190,6 +232,7 @@ final class LabUploadRun {
             return
         }
         let file = URL(fileURLWithPath: path)
+        self.token = token
         begin(fileName: file.lastPathComponent, server: server)
         self.key = key
         self.journal = journal
@@ -216,6 +259,7 @@ final class LabUploadRun {
     }
 
     private func begin(fileName name: String, server: URL) {
+        LabLogFile.archive(Self.logName)
         LabLogFile.reset(Self.logName)
         restored = false
         keepOnServer = false
@@ -244,6 +288,9 @@ final class LabUploadRun {
         }
         continued = nil
         continuedStatus = nil
+        retryAt = nil
+        retryRequested = false
+        resumeWhenBack = false
         if continueWhenLocked { askToContinue() }
     }
 
@@ -292,7 +339,20 @@ final class LabUploadRun {
         log(1, "app", "The continued task was ended (cancelled on the Lock Screen, or by iOS): pausing and keeping what is sent")
         continued = nil
         continuedStatus = "Ended by the Lock Screen or by iOS"
-        if running { pause() }
+        if running {
+            pause()
+            if autoResume {
+                resumeWhenBack = true
+                log(1, "app", "It will resume by itself when the app is in front again (switch this off in POC 2)")
+                if UIApplication.shared.applicationState == .active { Task { @MainActor in await self.cameBackSoon() } }
+            }
+        }
+    }
+
+    /// The task ended while the app was in front: wait for the pause to settle, then resume.
+    private func cameBackSoon() async {
+        for _ in 0..<50 where running { try? await Task.sleep(for: .milliseconds(200)) }
+        cameBack()
     }
 
     /// Progress for the system's Live Activity: bytes confirmed plus bytes moving, at most a few times a second.
@@ -301,7 +361,8 @@ final class LabUploadRun {
         continuedLastReport = Date()
         continued.progress.totalUnitCount = Int64(max(ciphertextBytes, 1))
         continued.progress.completedUnitCount = Int64(movedBytes)
-        continued.updateTitle("Sending \(fileName)", subtitle: "\(sentParts) of \(parts.count) parts · \(String(format: "%.1f", liveMbps)) Mbit/s")
+        let held = heldParts > 0 ? " · \(heldParts) waiting to try again" : ""
+        continued.updateTitle("Sending \(fileName)", subtitle: "\(sentParts) of \(parts.count) parts · \(String(format: "%.1f", liveMbps)) Mbit/s\(held)")
     }
 
     private func finishContinued(success: Bool) {
@@ -355,6 +416,8 @@ final class LabUploadRun {
         endBackgroundTask()
         ramp?.cancel()
         finishContinued(success: phase == .done)
+        retryAt = nil
+        if let id = transferId, phase == .done || journal?.dropped == true { LabSpool.drop(id) }
         journal?.finished = phase == .done
         journal?.paused = phase == .stopped && keepOnServer
         journal?.save()
@@ -437,7 +500,7 @@ final class LabUploadRun {
         guard parts.indices.contains(number - 1) else { return }
         parts[number - 1].state = .sending
         parts[number - 1].sentBytes = 0
-        parts[number - 1].attempts = attempt
+        parts[number - 1].attempts += 1
         log(3, "upload", "part \(number) PUT to S3, attempt \(attempt)", part: number)
     }
 
@@ -465,7 +528,26 @@ final class LabUploadRun {
 
     private func partFailed(_ number: Int) {
         guard parts.indices.contains(number - 1) else { return }
-        parts[number - 1].state = .failed
+        parts[number - 1].state = .waiting
+        parts[number - 1].sentBytes = 0
+    }
+
+    private func partHeld(_ number: Int, why: String) {
+        guard parts.indices.contains(number - 1) else { return }
+        parts[number - 1].state = .held
+        parts[number - 1].sentBytes = 0
+        log(2, "upload", "part \(number) gave up for now (\(why)); kept encrypted on this phone, tried again soon", part: number)
+    }
+
+    private func waitingToRetry(_ count: Int, seconds: Int, round: Int) {
+        retryAt = Date().addingTimeInterval(TimeInterval(seconds))
+        log(1, "upload", "\(count) part\(count == 1 ? "" : "s") waiting: round \(round) of trying again in \(seconds) s, sooner if the network changes or you press Try again now")
+    }
+
+    private func retrying(_ numbers: [Int]) {
+        retryAt = nil
+        for number in numbers where parts.indices.contains(number - 1) { parts[number - 1].state = .ready }
+        log(2, "upload", "Trying again: parts \(numbers.map(String.init).joined(separator: ", "))")
     }
 
     private func sealed(plain: String, cipher: String, seconds: Double) {
@@ -485,7 +567,10 @@ final class LabUploadRun {
 
     private func failed(_ message: String, cancelled: Bool) {
         problem = message
-        for index in parts.indices where parts[index].state == .sending { parts[index].state = .failed }
+        for index in parts.indices where parts[index].state == .sending || parts[index].state == .ready {
+            parts[index].state = .waiting
+            parts[index].sentBytes = 0
+        }
         ended(cancelled ? .stopped : .failed)
         log(1, cancelled ? "stopped" : "failed", message)
     }
@@ -554,7 +639,9 @@ final class LabUploadRun {
                          iv: iv, urls: urls, filePath: file.path)
 
             let etags = try await pump(file: file, key: key, iv: iv, urls: urls, partBytes: partBytes, count: count,
-                                       done: [:], throttle: throttle, session: Self.session(for: policy))
+                                       done: [:], throttle: throttle, session: Self.session(for: policy),
+                                       spoolId: created.transfer_id,
+                                       urlsExpire: expires.map { Date().addingTimeInterval(TimeInterval($0)) })
             try await complete(client: client, transferId: created.transfer_id, uploadId: initiated.upload_id, etags: etags,
                                count: count, key: key)
         } catch {
@@ -583,7 +670,9 @@ final class LabUploadRun {
             for part in journal.parts where !part.etag.isEmpty { done[part.number] = "\"\(part.etag)\"" }
             await resumed(missing: journal.parts.count - done.count)
             let etags = try await pump(file: file, key: key, iv: iv, urls: urls, partBytes: journal.partBytes,
-                                       count: journal.parts.count, done: done, throttle: throttle, session: Self.session(for: policy))
+                                       count: journal.parts.count, done: done, throttle: throttle, session: Self.session(for: policy),
+                                       spoolId: journal.transferId,
+                                       urlsExpire: journal.urlSecondsLeft.map { Date().addingTimeInterval($0) })
             try await complete(client: client, transferId: journal.transferId, uploadId: uploadId, etags: etags,
                                count: journal.parts.count, key: key)
         } catch {
@@ -592,12 +681,15 @@ final class LabUploadRun {
     }
 
     /// Encrypts the file a part at a time and sends every part not in `done`, several at once. Parts in `done` are
-    /// encrypted again (the hashes and the tag need every byte) but not sent.
+    /// encrypted again (the hashes and the tag need every byte) but not sent. A part that gives up after six attempts
+    /// does not end the upload: it is kept, encrypted, on this phone and tried again in rounds (sooner when the network
+    /// changes or the person asks), for as long as the part URLs are valid.
     private nonisolated func pump(file: URL, key: SymmetricKey, iv: Data, urls: [Int: URL], partBytes: Int, count: Int,
-                                  done: [Int: String], throttle: LabThrottle, session: URLSession) async throws -> [Int: String] {
+                                  done: [Int: String], throttle: LabThrottle, session: URLSession,
+                                  spoolId: String, urlsExpire: Date?) async throws -> [Int: String] {
         let sealer = try LabSealer(file: file, filename: file.lastPathComponent, key: key, iv: iv, partBytes: partBytes)
         var etags = done
-        try await withThrowingTaskGroup(of: (Int, String).self) { group in
+        try await withThrowingTaskGroup(of: (Int, String?).self) { group in
             var number = 1
             while let chunk = try sealer.next() {
                 try Task.checkCancellation()
@@ -610,32 +702,89 @@ final class LabUploadRun {
                 }
                 await partReady(current, bytes: chunk.count, sha256: LabHex.of(SHA256.hash(data: chunk)),
                                 md5: LabHex.of(Insecure.MD5.hash(data: chunk)))
-                while !(await throttle.tryEnter()) {
-                    try Task.checkCancellation()
-                    try await Task.sleep(for: .milliseconds(100))
-                }
+                try await enter(throttle)
                 guard let url = urls[current] else { throw CancellationError() }
                 group.addTask {
-                    do {
-                        let etag = try await self.put(chunk, to: url, number: current, session: session)
-                        await throttle.leave()
-                        return (current, etag)
-                    } catch {
-                        await throttle.leave()
-                        await self.partFailed(current)
-                        throw error
-                    }
+                    try await self.sendOne(chunk, to: url, number: current, session: session, throttle: throttle, spoolId: spoolId)
                 }
             }
             let plain = LabHex.of(sealer.plainHash.finalize())
             let cipher = LabHex.of(sealer.cipherHash.finalize())
             await sealed(plain: plain, cipher: cipher, seconds: sealer.encryptSeconds)
-            for try await (number, etag) in group { etags[number] = etag }
+            for try await (number, etag) in group { if let etag { etags[number] = etag } }
         }
-        guard etags.count == count else {
-            throw LabSendClient.Failure(path: "parts", status: 0, body: "\(etags.count) of \(count) parts confirmed")
+        var missing = (1...count).filter { etags[$0] == nil }
+        var round = 0
+        while !missing.isEmpty {
+            round += 1
+            let wait = min(120, 15 * round)
+            await waitingToRetry(missing.count, seconds: wait, round: round)
+            let until = Date().addingTimeInterval(TimeInterval(wait))
+            while Date() < until {
+                try Task.checkCancellation()
+                if await failing { throw CancellationError() }
+                if await takeRetryRequest() { break }
+                try await Task.sleep(for: .seconds(1))
+            }
+            if let urlsExpire, urlsExpire.timeIntervalSinceNow < 30 {
+                throw LabSendClient.Failure(path: "parts", status: 0,
+                                            body: "the part URLs have expired with \(missing.count) parts still to send; the server needs to sign them again (asked of the SG/Send team)")
+            }
+            await retrying(missing)
+            try await withThrowingTaskGroup(of: (Int, String?).self) { group in
+                for number in missing {
+                    guard let chunk = LabSpool.read(spoolId, number), let url = urls[number] else {
+                        throw LabSendClient.Failure(path: "part \(number)", status: 0,
+                                                    body: "its encrypted copy on this phone is missing; Resume encrypts the file again")
+                    }
+                    try await enter(throttle)
+                    group.addTask {
+                        try await self.sendOne(chunk, to: url, number: number, session: session, throttle: throttle, spoolId: spoolId)
+                    }
+                }
+                for try await (number, etag) in group {
+                    if let etag { etags[number] = etag; LabSpool.drop(spoolId, number) }
+                }
+            }
+            missing = (1...count).filter { etags[$0] == nil }
         }
         return etags
+    }
+
+    private nonisolated func enter(_ throttle: LabThrottle) async throws {
+        while !(await throttle.tryEnter()) {
+            try Task.checkCancellation()
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    /// One part through `put`. Giving up keeps the part (as ciphertext) for the next round; only cancellation and an
+    /// expired URL end the upload.
+    private nonisolated func sendOne(_ chunk: Data, to url: URL, number: Int, session: URLSession, throttle: LabThrottle,
+                                     spoolId: String) async throws -> (Int, String?) {
+        do {
+            let etag = try await put(chunk, to: url, number: number, session: session)
+            await throttle.leave()
+            return (number, etag)
+        } catch let failure as LabSendClient.Failure where failure.status == 403 {
+            await throttle.leave()
+            await partHeld(number, why: "the part URL has expired")
+            throw failure
+        } catch {
+            await throttle.leave()
+            if error is CancellationError || Task.isCancelled {
+                await partFailed(number)
+                throw CancellationError()
+            }
+            do {
+                try LabSpool.keep(chunk, spoolId, number)
+            } catch {
+                await partFailed(number)
+                throw LabSendClient.Failure(path: "part \(number)", status: 0, body: "could not keep it on this phone: \(error.localizedDescription)")
+            }
+            await partHeld(number, why: error.localizedDescription)
+            return (number, nil)
+        }
     }
 
     private nonisolated func complete(client: LabSendClient, transferId: String, uploadId: String, etags: [Int: String],
@@ -658,7 +807,7 @@ final class LabUploadRun {
         let cancelled = error is CancellationError
         let keep = await keepOnServer
         if cancelled && keep {
-            await failed("Paused. The parts sent so far stay on the server: resume in POC 4 before the part URLs expire.", cancelled: true)
+            await failed("Paused. The parts sent so far stay on the server: press Resume before the part URLs expire.", cancelled: true)
             return
         }
         if cancelled {
@@ -670,7 +819,7 @@ final class LabUploadRun {
             await failed("Stopped. Nothing of it can be opened.", cancelled: true)
             return
         }
-        await failed(error.localizedDescription + ". The parts sent so far stay on the server: resume in POC 4 before the part URLs expire.",
+        await failed(error.localizedDescription + ". The parts sent so far stay on the server: press Resume before the part URLs expire.",
                      cancelled: false)
     }
 
