@@ -15,8 +15,8 @@ struct LabSpeedSample: Identifiable, Sendable, Codable {
     let round: Int
     /// Body bytes as URLSession counted them.
     let bytes: Int
-    /// One request: its request start to response end. Four in parallel: wall time, the earliest fetch start to the
-    /// latest response end, never the sum of the parts.
+    /// Fetch start to response end, for one request and for four (the earliest fetch start to the latest response
+    /// end, never the sum of the parts), so both include their set-up the same way.
     let seconds: Double
     /// Each request on one seconds axis from the first fetch start: one lane for one request, four for four.
     let lanes: [LabLane]
@@ -282,7 +282,7 @@ final class LabSpeedRun {
         _ = try await client.call("POST", "/api/transfers/complete/\(id)")
         let wall = LabStats.wall([timing], labels: ["1 part"], fallback: fallback)
         await add(LabSpeedSample(kind: "upload", mode: "1 part", sizeMiB: sizeMiB, round: round,
-                                 bytes: timing.bodySent ?? sealed.count, seconds: timing.requestSeconds ?? fallback, lanes: wall.lanes))
+                                 bytes: timing.bodySent ?? sealed.count, seconds: wall.seconds, lanes: wall.lanes))
         return (id, sealed.count)
     }
 
@@ -365,7 +365,7 @@ final class LabSpeedRun {
         let fallback = Date().timeIntervalSince(started)
         let wall = LabStats.wall([timing], labels: ["Whole file"], fallback: fallback)
         await add(LabSpeedSample(kind: "download", mode: "Whole file", sizeMiB: sizeMiB, round: round,
-                                 bytes: timing.bodyReceived ?? timing.bytes, seconds: timing.requestSeconds ?? fallback, lanes: wall.lanes))
+                                 bytes: timing.bodyReceived ?? timing.bytes, seconds: wall.seconds, lanes: wall.lanes))
     }
 
     private nonisolated func downloadRanges(url: URL, total: Int, sizeMiB: Int, round: Int) async throws {

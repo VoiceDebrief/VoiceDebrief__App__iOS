@@ -45,10 +45,10 @@ struct LabSpeedView: View {
             VStack(spacing: 16) {
                 setupCard
                 handshakeCard
-                LabSpeedCard(kind: "upload", title: "Upload", caption: "One part against four in parallel",
-                             modes: ("1 part", "4 in parallel"), laneTitle: "Where the time went", run: run, size: size)
+                LabSpeedCard(kind: "upload", title: "Upload", caption: "One part against four in parallel (timed, then discarded)",
+                             modes: ("1 part", "4 in parallel"), laneTitle: "Where the time went", run: run, size: size) { go() }
                 LabSpeedCard(kind: "download", title: "Download", caption: "Whole file against four byte ranges",
-                             modes: ("Whole file", "4 ranges"), laneTitle: "Where the time went", run: run, size: size)
+                             modes: ("Whole file", "4 ranges"), laneTitle: "Where the time went", run: run, size: size) { go() }
                 mlabCard
                 logCard
             }
@@ -139,10 +139,11 @@ struct LabSpeedView: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 Divider()
                 HStack {
-                    summary(Self.median(rows, [.dns, .tcp, .tls]), "Setup")
+                    summary(Self.median(rows.filter { !$0.reused }, [.dns, .tcp, .tls]), "Setup, new connections")
                     summary(Self.median(rows, [.wait]), "Wait")
                     summary(Self.median(rows, [.receive]), "Receive")
                 }
+                DisclosureGroup("Each request (\(rows.count))") {
                 ForEach(rows) { timing in
                     Button { detail = timing } label: {
                         HStack {
@@ -155,6 +156,7 @@ struct LabSpeedView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                }
                 }
             }
             if let problem = run.problem, run.problemStage == "handshake" { LabErrorRow(text: problem) { go() } }
@@ -198,7 +200,7 @@ struct LabSpeedView: View {
                 Label("Run the M-Lab test (about 25 s)", systemImage: "globe")
             }
             .disabled(!consent || run.running)
-            ForEach(run.results) { result in
+            ForEach(run.results.filter { $0.kind == "m-lab" }) { result in
                 LabValue(name: result.name, value: "\(LabStats.speed(result.mbps)) Mbit/s")
             }
             if let problem = run.problem, run.problemStage == "m-lab" { LabErrorRow(text: problem) { run.startMLab() } }
@@ -367,6 +369,7 @@ struct LabSpeedCard: View {
     let laneTitle: String
     let run: LabSpeedRun
     let size: Int
+    let retry: () -> Void
 
     private var samples: [LabSpeedSample] { run.samples.filter { $0.kind == kind } }
     private var sizesSeen: [Int] { Array(Set(samples.map(\.sizeMiB))).sorted() }
@@ -397,7 +400,7 @@ struct LabSpeedCard: View {
             } else {
                 LabNoResults()
             }
-            if let problem = run.problem, run.problemStage == kind { LabErrorRow(text: problem) {} }
+            if let problem = run.problem, run.problemStage == kind { LabErrorRow(text: problem, retry: retry) }
         }
     }
 
@@ -456,7 +459,10 @@ struct LabSpeedCard: View {
                     .frame(height: CGFloat(rows.count) * 24 + 28)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(rows.map { "\($0.label) from \(String(format: "%.2f", $0.start)) to \(String(format: "%.2f", $0.end)) seconds" }.joined(separator: ". "))
-                    Text("The slowest of the four sets the time for all of them.").font(.footnote).foregroundStyle(.secondary)
+                    Text(size <= 5
+                         ? "The slowest of the four sets the time for all of them. At 5 MiB each quarter is 1.25 MiB, so setting up each request weighs more than the bytes."
+                         : "The slowest of the four sets the time for all of them.")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -488,8 +494,11 @@ struct LabBySizeChart: View {
             ForEach(dots) { dot in
                 PointMark(x: .value("Size", dot.size), y: .value("Mbit/s", dot.mbps))
                     .position(by: .value("Mode", dot.mode))
-                    .symbolSize(30)
-                    .foregroundStyle(Color.secondary)
+                    .symbol {
+                        Circle().fill(Color.secondary)
+                            .overlay(Circle().strokeBorder(Color(.secondarySystemGroupedBackground), lineWidth: 2))
+                            .frame(width: 9, height: 9)
+                    }
             }
         }
     }
