@@ -1,0 +1,7 @@
+# What changed in v0.1.157
+
+Released 9 December 2026. Every push to the repository's `dev` branch is a release; this page was written by CI from the notes that came with it. [Every version](../index.md) · [What is built](../../built/index.md)
+
+SGit Vaults large file lab, after the owner sent a 3.78 GB recording made smaller on the phone (634 MB at 480p) and an agent opened it byte for byte: a part that fails six times no longer stops the upload; it waits, encrypted on the phone, and is tried again in rounds, sooner when the network changes or when you press Try again now. POC 2 now opens on a dashboard (percentage, parts sent, moving, waiting and missing, speed now and on average, time left) with every part as a square that fills as it goes and is coloured by how many attempts it took (tap one for its detail), and has Resume, Pause, Stop and Start again in one place; it resumes by itself when the app is back in front after iOS ended the continued task. Receive a file from a send.sgit.ai link typed, pasted or scanned, in parallel parts with the same dashboard, decrypted and checked on the phone, then watch it or save it to Photos or Files (POC 10); see and clear what the lab keeps on the phone (POC 11); every transfer sent or received, with its link and QR code (POC 12); the last ten run logs are kept; and the requests to the SG/Send team as markdown to copy.
+
+Pictures of the screens are added to this page when the screens workflow has taken them for this version.
