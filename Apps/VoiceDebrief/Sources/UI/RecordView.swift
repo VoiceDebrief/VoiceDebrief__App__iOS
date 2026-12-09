@@ -237,21 +237,62 @@ struct RecordView: View {
 
     // MARK: The middle of the screen
 
-    /// "Recording", the time and where it is kept.
+    /// "Recording" or "Paused", the time recorded, and one line saying who the note is for (the owner,
+    /// 9 December 2026: the clock kept running while paused, and "saved to this device" next to "for Claude
+    /// (developer)" left it unclear whether the note was for himself or for the developer).
     @ViewBuilder private var recordingHeader: some View {
         if case .recording(let since) = session.phase {
             VStack(spacing: 6) {
-                Label("Recording", systemImage: "circle.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.red)
-                Text(since, style: .timer)
-                    .font(.system(.largeTitle, design: .rounded).monospacedDigit())
-                Text("Saved to this device as you speak.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                if session.paused {
+                    Label("Paused", systemImage: "pause.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.orange)
+                    // Frozen at the time recorded: a timer view keeps counting from `since`, pause or not.
+                    Text(Self.clock(session.recordedSeconds))
+                        .font(.system(.largeTitle, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label("Recording", systemImage: "circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.red)
+                    Text(since, style: .timer)
+                        .font(.system(.largeTitle, design: .rounded).monospacedDigit())
+                }
+                destinationLine
             }
         }
+    }
+
+    /// Who this recording is for, said once: just me, or a recipient (with the copy kept here).
+    @ViewBuilder private var destinationLine: some View {
+        if let to = addresseeRecipient {
+            VStack(spacing: 2) {
+                Label("For \(to.name)", systemImage: "paperplane.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                Text("Sent to \(to.name) when you finish. A copy stays on this device.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+        } else {
+            VStack(spacing: 2) {
+                Label("Just for you", systemImage: "person.fill")
+                    .font(.footnote.weight(.semibold))
+                Text("Kept on this device only. Nothing is sent.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    /// m:ss, or h:mm:ss past the hour, like the running timer.
+    static func clock(_ seconds: TimeInterval) -> String {
+        let s = max(0, Int(seconds))
+        return s >= 3600
+            ? String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+            : String(format: "%d:%02d", s / 60, s % 60)
     }
 
     @ViewBuilder
@@ -516,7 +557,7 @@ struct RecordView: View {
             } else if !session.liveNote.isEmpty {
                 Text(session.liveNote).font(.footnote).foregroundStyle(.orange)
             } else {
-                Text("Listening").font(.callout).foregroundStyle(.secondary)
+                Text(session.paused ? "Paused: not listening" : "Listening").font(.callout).foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -626,11 +667,7 @@ struct RecordView: View {
                     .foregroundStyle(.secondary)
                 addresseeChips
             } else {
-                if let to = addresseeRecipient {
-                    Label("For \(to.name): sent when you finish", systemImage: "paperplane.fill")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
-                }
+                // Who it is for is said once, in the header above (not here as well).
                 LevelBars(levels: session.levels.map { pow($0, 1 / max(sensitivity, 0.2)) }, height: barHeight, barWidth: 4)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Microphone level")
@@ -744,7 +781,7 @@ struct RecordView: View {
 
     private var caption: String {
         if isRecording {
-            if let to = addresseeRecipient { return "Tap to finish: kept, written up, and sent to \(to.name)" }
+            // Who it is for is said once, under the clock, so this line does not name the recipient again.
             return "Tap to finish: the note is kept, then transcribed and debriefed"
         }
         if session.isProcessing {
