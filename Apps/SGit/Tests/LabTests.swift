@@ -221,12 +221,12 @@ struct LabTests {
         part.state = .sending
         part.sentBytes = 25
         part.attempts = 1
-        #expect(LabPartLook.colour(part) == .green)
+        #expect(LabPartLook.colour(part) == LabPartLook.good)
         #expect(LabPartLook.fill(part) == 0.25)
         part.attempts = 3
-        #expect(LabPartLook.colour(part) == .orange)
+        #expect(LabPartLook.colour(part) == LabPartLook.serious)
         part.state = .held
-        #expect(LabPartLook.colour(part) == .red)
+        #expect(LabPartLook.colour(part) == LabPartLook.critical)
     }
 
     @Test func journalsFromOlderBuildsStillRead() throws {
@@ -236,9 +236,63 @@ struct LabTests {
         #expect(LabPartLook.fill(part) == 0)
     }
 
+    @Test func theGridSaysItInWords() {
+        var parts = (1...5).map { LabPart(number: $0) }
+        parts[0].state = .sent; parts[0].attempts = 1
+        parts[1].state = .sent; parts[1].attempts = 2
+        parts[2].state = .held; parts[2].attempts = 6
+        parts[3].state = .sending; parts[3].attempts = 3
+        #expect(LabPartLook.summary(parts) == "5 parts: 2 done, 1 moving, 1 waiting; 1 needed a second try, 1 needed a third, 1 needed four or more")
+    }
+
+    @Test func theHomeThumbnailBucketsPartsIntoTwentyFour() {
+        #expect(LabThumb.cells([]).filter { $0.fill == 1 }.count == 16)
+        var parts = (1...48).map { LabPart(number: $0) }
+        for index in 0..<24 { parts[index].state = .sent; parts[index].attempts = 1; parts[index].bytes = 10 }
+        parts[30].state = .held
+        parts[47].state = .sent; parts[47].attempts = 4; parts[47].bytes = 10
+        let cells = LabThumb.cells(parts)
+        #expect(cells.count == 24)
+        #expect(cells[0].fill == 1 && cells[11].fill == 1)
+        #expect(cells[15].waiting)
+        #expect(cells[23].attempts == 4 && cells[23].fill == 0.5)
+    }
+
     @Test func theClockReadsLikeAClock() {
         #expect(LabFormat.clock(42) == "0:42")
         #expect(LabFormat.clock(725) == "12:05")
         #expect(LabFormat.clock(3725) == "1:02:05")
+    }
+
+    // MARK: POC 9, the numbers the design pins down
+
+    @Test func theMedianOfRepeats() {
+        #expect(LabStats.median([]) == nil)
+        #expect(LabStats.median([3, 1, 2]) == 2)
+        #expect(LabStats.median([4, 1, 3, 2]) == 2.5)
+    }
+
+    /// Four in parallel: earliest fetch start to latest response end, never the sum.
+    @Test func wallTimeIsFirstStartToLastEnd() {
+        let t0 = Date(timeIntervalSince1970: 1000)
+        func timing(_ start: Double, _ end: Double) -> LabTiming {
+            var made = LabTiming.from(nil, name: "p", kind: "upload", bytes: 1, fallbackMs: 1)
+            made.fetchStart = t0.addingTimeInterval(start)
+            made.responseEnd = t0.addingTimeInterval(end)
+            return made
+        }
+        let wall = LabStats.wall([timing(0, 1.0), timing(0.1, 1.5), timing(0.05, 1.2), timing(0.2, 0.9)],
+                                 labels: ["Part 1", "Part 2", "Part 3", "Part 4"], fallback: 99)
+        #expect(abs(wall.seconds - 1.5) < 0.0001)
+        #expect(wall.lanes.count == 4)
+        #expect(abs(wall.lanes[1].start - 0.1) < 0.0001)
+        #expect(LabStats.wall([LabTiming.from(nil, name: "p", kind: "upload", bytes: 1, fallbackMs: 1)], labels: ["x"], fallback: 7).seconds == 7)
+    }
+
+    @Test func fasterOrSlowerInWords() {
+        #expect(LabStats.compare(40, 72) == "1.8× faster")
+        #expect(LabStats.compare(40, 36) == "0.9×, slower")
+        #expect(LabStats.speed(41.04) == "41.0")
+        #expect(LabStats.speed(121.9) == "122")
     }
 }

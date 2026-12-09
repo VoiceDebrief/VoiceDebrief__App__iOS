@@ -2,7 +2,7 @@
 
 A voice note in, a transcript and a short debrief out, on the device. The app is being built to do VoiceDebrief's one job with **Apple's own models and nothing else**: no OpenRouter, no API key, no inference server. What it produces is kept in an **encrypted vault the user owns**, opened with a **passkey**, and signed with the user's own key.
 
-> **In development. There is no public build.** A test build records or opens a voice note, transcribes it and writes a debrief on the device, so that Apple's models can be judged on real notes. It keeps notes on the device and can save one to a vault. It has no account. Nobody has judged the results yet. [What is built](built/index.md) is the honest list.
+> **Public beta on TestFlight, still in development.** Anyone with the TestFlight link can install the beta. It records or opens a voice note, transcribes it on the device and, where Apple Intelligence is available, writes a debrief there too. It keeps notes on the device and can save one to a vault. It has no account. The results are still being judged on real notes, and parts of it change from build to build. [What is built](built/index.md) is the honest list.
 
 ## What it will do
 
@@ -10,7 +10,7 @@ A voice note in, a transcript and a short debrief out, on the device. The app is
 |---|---|---|
 | Bring a voice note | Record in the app or choose a file: in test. Sharing from WhatsApp and its `.opus` files: proposed | [[unverified]] |
 | Transcript | Apple's `SpeechAnalyzer`, on the device, with the time of every line | [[unverified]] |
-| Debrief | Apple Intelligence, on the device: key points, actions, one sentence | [[unverified]] |
+| Debrief | Apple Intelligence, on the device: key points, actions, one sentence. A device without Apple Intelligence (or with it switched off) gets the transcript only, and the app says so | [[unverified]] |
 | Keep it | An sgit vault the user owns, encrypted before anything leaves the device. Creating a vault and saving a debrief into it: in test | [[unverified]] |
 | Sign in | One passkey, the same account as [pki.sgit.ai](https://pki.sgit.ai), and a recovery code | [[proposed]] |
 | One identity | One key bundle (RSA-OAEP 4096 and ECDSA P-256) that signs every debrief | [[proposed]] |
@@ -24,15 +24,22 @@ A voice note in, a transcript and a short debrief out, on the device. The app is
 | CI | Every push is compiled and tested on a Mac; the vault engine's output is read back by `sgit` | [[built]] |
 | This site | Built from markdown, validated, and published from the `dev` branch | [[built]] |
 
-## Where your audio will go
+## Where your audio and keys can go
 
-**Nowhere, for transcription and the debrief.** Both run on the device with Apple's models. That is the design, and it is why the app needs no key and no account with us.
+This is every way data can leave the device in the beta today, and whether it happens by default or only when you choose it.
 
-**One exception, and only when you press it.** The test build can send a single note (its audio, transcript and debrief) to the developer, to help judge the models. It happens only when the button is pressed, and the note is encrypted on the device to the developer's key before it leaves.
+| What | Where it goes | When |
+|---|---|---|
+| Transcript and debrief | Nowhere. Both are made on the device with Apple's models | Always |
+| Apple's speech model | Downloaded from Apple the first time a language is used | Default, on first use |
+| A note, a recording or a picture sent to the developer | The beta has a developer inbox built in, so any tester can send to it. A note sent can carry its audio, transcript and debrief; a picture can carry a line of text. Everything is encrypted on the device to the developer's key before it leaves, to an sgit inbox on `dev.send.sgraph.ai`. The recipient list (the person a note is for) starts at "Just me" | Only when you press Send on a note or a picture, or use the Talk to Claude button, which sends its recording to the developer when you stop it (and, if a call or Siri interrupts it, by itself) |
+| A vault | Created and kept on the device. A server, such as `dev.send.sgraph.ai`, holds a vault only if you add it as a remote. Files are encrypted on the device first, with keys the server never sees. The server can see the vault's identifier, the size of each encrypted object and when it was written. It cannot see file names, contents or keys. [sgit's security model](https://sgit.ai/security/index.html) states this precisely | Only if you add a server |
+| Vault keys, server tokens and your key pair | Kept in the device's Keychain and also in iCloud Keychain, so that Apple can carry them to your other devices. The key that signs this device's commits is never synchronised. The switch is in Vaults, under Keys; turning it off takes everything back onto this device | On by default |
+| A local debrief model (about 1 GB) | An optional test for devices without Apple Intelligence. It is downloaded from Hugging Face only when you press Download in Diagnostics, each file is checked against a hash written into the app, and the debrief it writes stays on the device. It has not yet been run on a device | Only when you press Download |
 
-**Your vault is the one thing that leaves the device, and it leaves encrypted.** Files are encrypted on the device before upload, with keys derived from a vault key the server never sees. The server can see the vault's identifier, the size of each encrypted object and when it was written. It cannot see file names, contents or keys. [sgit's security model](https://sgit.ai/security/index.html) states this precisely.
+There is no account, no analytics and no OpenRouter or other inference server in the app. The one inbox the beta can send to is the developer's.
 
-The transcript and debrief are in a test build and have not yet been judged on a real device. Creating a vault and saving a debrief into it have each been done once from the test build, on a Mac. This page will say so when either changes.
+What is judged and what is not: notes have been recorded, transcribed and sent from an iPhone and an iPad, and a first debrief has been written on an iPhone. Debriefs on long notes and in Portuguese, the local model and iCloud Keychain syncing between two real devices are untried. [What is built](built/index.md) says so row by row, and this page will change when they do.
 
 ## The record
 

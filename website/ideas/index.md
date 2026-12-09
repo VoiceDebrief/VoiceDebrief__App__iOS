@@ -5,9 +5,9 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 129 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 130 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
-| Proposed | Asked for or described; nothing of it is built. | 62 |
+| Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 7 |
 
 ## Seen working
@@ -159,6 +159,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Receiving a voice note from the share sheet (WhatsApp) | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
 | SGit Vaults, the large file lab | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the large file lab, build C (9 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| SGit Vaults, the large file lab, POC 9 network tester to design (9 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Recording with the screen locked or the app in the background: the audio background mode is declared | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The access key on the Create screen | Feature | SGit Vaults | SGit Vaults: the Create sheet |   | [reality file](../sgit-app/built/index.md) |
 | Drag and drop | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
@@ -248,6 +249,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The 1 GB local model download fails when the screen locks, and restarts from zero | Issue | VoiceDebrief |   |   | [055](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/055-local-model-download-fails-on-lock.md) |
 | The usage log rewrites up to 0.5 MB on the main thread on every tap | Issue | VoiceDebrief |   |   | [056](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/056-usage-log-writes-on-the-main-thread.md) |
 | Retrying a send after a partial failure sends every part again | Issue | VoiceDebrief |   |   | [057](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/057-a-retried-send-sends-every-part-again.md) |
+| the clock runs while paused, and who a recording is for is unclear | Issue | VoiceDebrief | The repository: CI |   | [059](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/059-pause-clock-and-who-it-is-for.md) |
 | Prove the app's large-file exchange against the live server | Issue | SGit Vaults | SGit Vaults: a vault |   | [102](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/102-sgit-app-live-server.md) |
 | "Send to vault" from Photos and Files (a share extension) | Issue | SGit Vaults | SGit Vaults: a vault; SGit Vaults: Share |   | [105](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/105-sgit-app-share-extension.md) |
 | A viewer for chat-archive results, as a separate app | Issue | SGit Vaults | SGit Vaults: Gallery |   | [106](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/106-chat-archive-viewer.md) |
