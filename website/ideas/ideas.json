@@ -29,10 +29,10 @@
  ],
  "counts": {
   "seen-working": 35,
-  "built-untried": 121,
+  "built-untried": 122,
   "in-progress": 46,
   "proposed": 58,
-  "parked": 6
+  "parked": 7
  },
  "ideas": [
   {
@@ -1257,6 +1257,38 @@
    ],
    "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/053-share-extension.md",
    "source": "The owner's voice note"
+  },
+  {
+   "id": "issue-054",
+   "kind": "issue",
+   "number": "054",
+   "app": "VoiceDebrief",
+   "title": "A debrief on devices without Apple Intelligence (local model spike)",
+   "status": "parked",
+   "why": "The issue's status: \"Status: open: a spike, on branch claude/project-thread-k3wd6y, waiting for a run on an A16 iPad and for the owner's decision on rules 1 and 4. Asked for by Joey...\"",
+   "summary": "What the spike does",
+   "detail": [
+    "What the spike does",
+    "1. Apple's model first. Where SystemLanguageModel is available nothing changes. 2. Otherwise a small open model, if the person downloaded it. Qwen3 1.7B in 4 bits (mlx-community/Qwen3-1.7B-4bit, about 1 GB, Apache-2.0), run on the device's GPU through MLX (Packages/LocalLLM). Thinking is switched off in the chat template. The chunker is told the context is 4,096 tokens, as Apple's model reports, so the prompts and the reading of a long note in parts are unchanged. 3. Otherwise the transcript stands, as before, and the step says where to download the model. 4. Nothing downloads by itself. Settings, Diagnostics has \"Download the local model (about 1 GB)\", Cancel, Delete, and two tests that debrief an invented English and an invented Portuguese note. 5. Numbers, not impressions. Diagnostics shows which model a debrief would use and why, the device's RAM (ProcessInfo.physicalMemory), what...",
+    "Scope: the debrief only. Clean text, the Lab and the games still ask Apple's model alone.",
+    "What a run on the iPad must answer",
+    "- Does MLX run at all on the A16 iPad (4-core GPU) from a TestFlight build? - Load time, tokens per second in and out, peak memory, and whether iOS ends the app. - Whether the English and, above all, the European Portuguese debriefs are usable (issue 010's question). - What happens when the app goes to the background mid-debrief. A request is refused before it starts when the app is in the background, but one already running may fail, or crash inside MLX. - Whether the 1.5 GB free-memory floor holds against the default limit on a 6 GB iPad (often about 3 GB at best), or whether the increased memory limit entitlement is needed now.",
+    "The first merge to dev carries [internal] in its commit message, so the build goes to internal testers only. PR CI builds for the simulator only; the build for a device first happens on dev.",
+    "Since the first review: runs take turns on the model (LocalModelHub.begin() / finished()); the models folder is kept out of backups; a download pins the commit on its first attempt and checks every weights file against its published SHA-256; mlx-swift is pinned exactly and Package.resolved is committed.",
+    "Why it breaks two standing rules (the owner decides)"
+   ],
+   "statusLine": "Status: open: a spike, on branch claude/project-thread-k3wd6y, waiting for a run on an A16 iPad and for the owner's decision on rules 1 and 4. Asked for by Joey on 7 December 2026: his only device, an iPad (11th generation, A16), transcribes but says \"This device does not support Apple Intelligence\" where the debrief should be.",
+   "places": [
+    "A note: Clean text",
+    "Settings: Experiments, the Lab",
+    "Settings: Diagnostics"
+   ],
+   "versions": [],
+   "features": [
+    "A debrief without Apple Intelligence, local model spike"
+   ],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/054-debrief-without-apple-intelligence.md",
+   "source": "The owner"
   },
   {
    "id": "issue-100",
@@ -2927,6 +2959,28 @@
    ],
    "places": [],
    "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.debrief.without.apple.intelligence.local.model.spike",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A debrief without Apple Intelligence, local model spike",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from Hugging Face, only on pressing Download); otherwise the...",
+   "detail": [
+    "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from Hugging Face, only on pressing Download); otherwise the transcript stands as before. Diagnostics shows which model a debrief would use, RAM, free memory, and the last local run's load time, tokens per second and peak memory, with two tests on invented notes (issue 054)",
+    "Unit tests: which model is chosen (Apple first, the local model only when downloaded and memory allows), the numbers of a long note added up, the markdown saying who wrote it. MLX cannot run in the simulator. Never run on a device: whether it runs on an A16 iPad, how fast, and how good its Portuguese is are unknown"
+   ],
+   "places": [
+    "Settings: Diagnostics"
+   ],
+   "issues": [
+    "054"
+   ],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
    "versions": []
