@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 125,
+  "built-untried": 128,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3288,6 +3288,65 @@
     "Not run on a device; the cause is not proven, only that the recorder wrote zeros"
    ],
    "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.the.speech.language.from.the.preferred.languages",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "The speech language from the preferred languages",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "LocalePick in Engine/SpeechFileTranscriber.swift, LanguageMenu in UI/RecordView.swift: the first preferred language (Settings' order) with a supported locale, exact first, then an installed one of the same language; the region is no longer used to pick it. A locale picked from the region before (such as en-ZA on an en-GB device) is moved once to the preferred language's own...",
+   "detail": [
+    "LocalePick in Engine/SpeechFileTranscriber.swift, LanguageMenu in UI/RecordView.swift: the first preferred language (Settings' order) with a supported locale, exact first, then an installed one of the same language; the region is no longer used to pick it. A locale picked from the region before (such as en-ZA on an en-GB device) is moved once to the preferred language's own (vd.localeFollowsPreferred), only when it is what the old rule picks, so a choice made by hand stays; without an exact match the device's region is tried before an installed locale",
+    "Unit tests: the order, a language without its region, the one-time move. Not run on a device"
+   ],
+   "places": [
+    "Record tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.an.interrupted.note.picked.up.again",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "An interrupted note picked up again",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "DebriefSession.resumeInterrupted, InterruptedNotes and Note.resumeAttempts in Model/Note.swift, called from RootView at launch (never with sample data): a note still marked as being written up when the app opens is put back in line once; the try is written down before it starts, so a note that crashes the app is not tried again at the next launch, and the count is cleared when it finishes. At the...",
+   "detail": [
+    "DebriefSession.resumeInterrupted, InterruptedNotes and Note.resumeAttempts in Model/Note.swift, called from RootView at launch (never with sample data): a note still marked as being written up when the app opens is put back in line once; the try is written down before it starts, so a note that crashes the app is not tried again at the next launch, and the count is cleared when it finishes. At the start of the pipeline, an engine-backup.caf left by a take that was cut off replaces a silent audio.wav (TapBackup.loudest, shouldRescue); the backup is deleted only when the rescue worked, it is silent, or it is no longer than a recording that has sound, and kept when it is longer (it may hold a tail the recorder never wrote) or reading or replacing fails (the same now in stopRecording)",
+    "Unit tests: which notes are picked, the count on disk and cleared, an older note without the field, the rescue decision on generated audio. Not run on a device"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.the.session.owns.who.a.recording.is.for",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "The session owns who a recording is for",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "DebriefSession.recordingRecipient, startRecording(localeId:for:), redirectRecording(to:): a recording started for a contact (Record), for Claude (the Talk button) or by the Lab is sent by the session when it stops (the tick, a spoken finish, a headphone button); when a call or Siri cuts it off, only a recording for Claude (developer) is sent by itself, and one for a contact is kept with a notice...",
+   "detail": [
+    "DebriefSession.recordingRecipient, startRecording(localeId:for:), redirectRecording(to:): a recording started for a contact (Record), for Claude (the Talk button) or by the Lab is sent by the session when it stops (the tick, a spoken finish, a headphone button); when a call or Siri cuts it off, only a recording for Claude (developer) is sent by itself, and one for a contact is kept with a notice to send it from the note (sendsWhenInterrupted); the Talk flag is cleared whenever a recording ends; a note being recorded, written up, waiting or compressed cannot be deleted (canDelete). A picture or line added in the screen still goes only on the tick",
+    "Unit tests: the delete guard, a send on an unfinished note queued and kept on disk. Not run on a device"
+   ],
+   "places": [
+    "Settings: Recipients",
+    "Settings: Experiments, the Lab"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",

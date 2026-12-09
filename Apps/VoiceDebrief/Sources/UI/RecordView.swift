@@ -93,6 +93,8 @@ struct RecordView: View {
         addressee.isEmpty ? nil : RecipientStore.shared.all.first { $0.link == addressee }
     }
     @State private var queuedNoteId: String?
+    /// True while this screen is showing: it then finishes a Talk to Claude recording too.
+    @State private var onScreen = false
     /// What is new since the app was last opened, worked out once when the screen first appears (issue 025).
     @State private var briefing: Briefing?
     @AppStorage("vd.lastOpened") private var lastOpened: Double = 0
@@ -213,7 +215,8 @@ struct RecordView: View {
             .sensoryFeedback(.impact, trigger: isRecording)
             .onChange(of: session.finishRequests) { _, _ in
                 // A spoken "send this now", or a headphone or car button, finishes like the tick.
-                if isRecording, !talking { Task { await toggle() } }
+                // A Talk recording on this tab finishes here too: the floating button is not shown here (audit M2).
+                if isRecording, !talking || onScreen { Task { await toggle() } }
             }
             .task {
                 // Once per launch: what changed since the last time, then remember this time.
@@ -227,6 +230,8 @@ struct RecordView: View {
                 lastVersion = version
             }
         }
+        .onAppear { onScreen = true }
+        .onDisappear { onScreen = false }
     }
 
     // MARK: The middle of the screen
@@ -700,8 +705,9 @@ struct RecordView: View {
             ForEach(RecipientStore.shared.added.filter { $0.link != addressee }) { recipient in
                 Button {
                     Task {
+                        // The session sends it (audit M3); it goes to this one instead of the chosen contact.
+                        session.redirectRecording(to: recipient)
                         if let id = await session.stopRecording() {
-                            session.send(noteId: id, to: recipient)
                             queuedFor = recipient.name
                             queuedNoteId = id
                         }
@@ -732,10 +738,12 @@ struct RecordView: View {
     private func toggle() async {
         if isRecording {
             UsageLog.shared.action("record.finish")
+            // Who it goes to was fixed when it started (a contact here, or Claude from the Talk button), and
+            // the session sends it however the recording ends (audit M3).
+            let recipient = session.recordingRecipient
             if let id = await session.stopRecording() {
-                if let to = addresseeRecipient {
+                if let to = recipient {
                     // Chosen before recording, so finishing is the send: no second question.
-                    session.send(noteId: id, to: to)
                     let image = attached, line = attachedLine
                     if image != nil || !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         if let image, let jpeg = PictureSender.jpeg(image) { session.store.keepPicture(jpeg, for: id) }
@@ -751,7 +759,7 @@ struct RecordView: View {
             }
         } else {
             UsageLog.shared.action(addresseeRecipient == nil ? "record.start" : "record.start.for-contact")
-            await session.startRecording(localeId: localeId)
+            await session.startRecording(localeId: localeId, for: addresseeRecipient)
         }
     }
 }
@@ -759,6 +767,8 @@ struct RecordView: View {
 /// The language Apple's speech model is told to listen for. It has to be chosen before recording.
 struct LanguageMenu: View {
     @AppStorage("vd.localeId") private var localeId = ""
+    /// Set once the one-time move away from a region-picked locale has been made.
+    @AppStorage("vd.localeFollowsPreferred") private var localeFixed = false
     @State private var locales: [String] = []
 
     var body: some View {
@@ -779,7 +789,16 @@ struct LanguageMenu: View {
             locales = supported
             if localeId.isEmpty || !supported.contains(localeId) {
                 localeId = await SpeechFileTranscriber.defaultLocaleId() ?? supported.first ?? ""
+            } else if !localeFixed {
+                // Once: a locale the old rule picked from the region (such as en-ZA on an en-GB
+                // device) moves to the preferred language's own. One that the old rule would not have
+                // picked was chosen by hand, and stays.
+                let old = await SpeechFileTranscriber.regionLocaleId()
+                if let better = LocalePick.replacement(for: localeId, oldPick: old, preferred: Locale.preferredLanguages, supported: supported) {
+                    localeId = better
+                }
             }
+            localeFixed = true
         }
     }
 }

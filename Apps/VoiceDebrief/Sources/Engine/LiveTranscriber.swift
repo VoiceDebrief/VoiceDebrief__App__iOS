@@ -172,6 +172,43 @@ final class TapBackup: @unchecked Sendable {
         return (url, loudest)
     }
 
+    /// The loudest sample in an audio file, from 0 to 1, read in chunks (for a backup found after a crash).
+    static func loudest(in url: URL) throws -> Float {
+        let file = try AVAudioFile(forReading: url)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 16_384) else { return 0 }
+        var loudest: Float = 0
+        while file.framePosition < file.length {
+            try file.read(into: buffer)
+            if buffer.frameLength == 0 { break }
+            guard let channels = buffer.floatChannelData else { continue }
+            for c in 0..<Int(buffer.format.channelCount) {
+                for i in 0..<Int(buffer.frameLength) { loudest = max(loudest, abs(channels[c][i])) }
+            }
+        }
+        return loudest
+    }
+
+    /// Whether a backup found after a crash should become the recording: the recorder wrote silence and
+    /// the live engine heard sound (0.001 is about -60 dB, a very quiet room).
+    static func shouldRescue(recordingPeak: Float, backupPeak: Float) -> Bool {
+        recordingPeak < 0.001 && backupPeak > 0.001
+    }
+
+    /// An audio file's length in seconds.
+    static func seconds(in url: URL) throws -> Double {
+        let file = try AVAudioFile(forReading: url)
+        let rate = file.processingFormat.sampleRate
+        return rate > 0 ? Double(file.length) / rate : 0
+    }
+
+    /// Whether a backup adds nothing to a recording that has sound: no more than a second longer. A longer
+    /// backup may hold a tail the recorder never wrote, and is kept.
+    /// Assumes the recorder and the live tap started at the same moment (not checked on a device yet). The
+    /// one-second margin is a guess, not a measurement.
+    static func isDuplicate(recordingSeconds: Double, backupSeconds: Double) -> Bool {
+        backupSeconds <= recordingSeconds + 1
+    }
+
     /// Writes the backup as the note's audio file (16-bit PCM at the backup's own rate, its channels).
     static func replace(_ target: URL, with backup: URL) throws {
         let source = try AVAudioFile(forReading: backup)
