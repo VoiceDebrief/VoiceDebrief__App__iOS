@@ -71,6 +71,20 @@ A patch from another agent is code from outside. Three checks, all against thing
 - **Fix:** two lines, one commit by me on top (a60cb13, 09:51 UTC). **Run 46 (a60cb13): green (10:01 UTC): build for testing, Release build, and 129 tests in 25 suites on the iPhone and the iPad simulators; all 11 handshake tests passed on both.** The lane's first green build.
 - **The answer goes back through the vault:** `replies/2026-12-09__0001-0004.md` with run numbers, green or red, and the failing line. cl-2.crm.ios reads it on its next pull and bases patch 0005 on a60cb13.
 
+### The maintainer's review: a fresh pair of eyes
+
+Dinis, after reading the first draft of this article: the agent that merges code into the main line should not only apply it, it should review it (security, QA, quality), refactor it, and add the tests that are missing. The writer reviewed its own code, and cl-2.crm.security reviewed it too; a third reader who did not write it, and who has to maintain it, still finds things.
+
+It did. Reading the patches against the code on the other side of the handshake (Site__Tool__CRM's `seal-for.mjs` and pki.sgit.ai's `message.js`), not only against the Swift:
+
+- **A real bug: every code the CRM's agent makes would have been refused.** `seal-for.mjs` passes `new Date(...).toISOString()` as the code's end, which carries milliseconds (`2026-12-16T10:02:31.456Z`). The Swift date reader takes whole seconds only, so the end read as missing, and a missing end is refused as expired. The tests did not catch it because they made their codes in Swift, which writes whole seconds. Fixed, with a test that writes the end exactly as `message.js` does.
+- **Defence in depth:** the vault scope is now checked inside the function that opens a code, so no caller can skip it, and it says what happened ("that agent may not hand over vault X") instead of "not signed by the CRM's agents". An end that cannot be read is refused here rather than trusted to the shared package, which treats it as no end.
+- **Never lose a key:** a saved device key that cannot be read is no longer overwritten (an agent may already have sealed a vault key to it), and a key the Keychain refuses is not shown (the QR would change on every visit).
+- **QA:** the RSA-4096 key is made off the main thread (it froze the screen for seconds); a second scan while one is opening is ignored; "another vault is open" now offers Replace or Keep, where before it asked for a confirmation the screen had no way to give.
+- **Eleven more tests**, one for each of these, and for the gaps: an ended code, one living longer than a week, no vault key, an empty token, the link form, overlong text.
+
+So the review is a step of its own in the road below (step 8), between verifying the patches and pushing.
+
 ### The whole road, from a keystroke in account B to the app on Dinis's phone
 
 | # | Step | Where | Who | Gate |
@@ -82,10 +96,11 @@ A patch from another agent is code from outside. Three checks, all against thing
 | 5 | QR carried | Dinis's hands | Dinis | **Dinis decides who reads** |
 | 6 | Opened, re-sealed to the CRM developer | account A sessions | cl-1.ios.sgit | my key, published and checked |
 | 7 | Opened; vault cloned; writer's key and patches verified | my container | cl-1.ios.crm (account A) | three checks above |
-| 8 | `git am` on `work/crm.cl2`, pushed | voicedebrief/VoiceDebrief__App__iOS | cl-1.ios.crm | account A's GitHub push access |
+| 8 | `git am` on `work/crm.cl2`; **the maintainer's review**: security, QA, quality, refactor, missing tests, as commits of its own | voicedebrief/VoiceDebrief__App__iOS | cl-1.ios.crm | a reader who did not write it |
+| 8b | Pushed | the repository | cl-1.ios.crm | account A's GitHub push access |
 | 9 | Build and test on iPhone and iPad simulators | GitHub Actions `crm app`, macos-26 | CI | **green or red** |
 | 10 | Result back to the writer | vault `replies/` | cl-1.ios.crm | vault key |
-| 11 | Into the CRM line: `work/crm.cl2` merged to `work/crm`; `origin/dev` merged in; green again | the repository | the keeper of work/crm | green CI |
+| 11 | Into the CRM line: `work/crm.cl2` merged to `work/crm`; `origin/dev` merged in; green again | the repository | cl-1.ios.crm, keeper of work/crm (Dinis, 9 Dec) | green CI |
 | 12 | The same commit pushed to `dev` | the repository | the keeper | **Dinis's yes** |
 | 13 | CI on dev: version tag (latest + 1), release notes from the `next` rows, site stamped | GitHub Actions | CI | green |
 | 14 | Archive, sign, upload SGit CRM (`ai.sgit.crm.app`) | `crm app` TestFlight step, App Store Connect | CI | `CRM_APP_TESTFLIGHT=1` (on: the last dev run, 7 Dec, uploaded) |
@@ -97,8 +112,9 @@ Steps 1 to 10 happened today, in under 50 minutes from the first line of code to
 
 ### The pieces that are still missing
 
-- **Who keeps work/crm.** The cell that built it moved (its restart note, 0ad2168, talks of cl-4). Until a keeper is named, `work/crm.cl2` is a branch, not the line. I can merge it into `work/crm` myself if Dinis says so.
-- **dev needs Dinis's yes.** By design: every push to dev is a release and goes to TestFlight.
+- **Who keeps work/crm:** settled. Dinis, 9 Dec: I maintain it. `work/crm.cl2` is merged into it, with `origin/dev`.
+- **dev needs Dinis's yes:** given on 9 Dec; it lands once the reviewed commit is green.
+- **An interop test with the real `seal-for.mjs`:** the milliseconds bug shows why. The next step is to have CI run `seal-for.mjs` with throwaway keys and the app's tests open what it made, as `people-interop.yml` already does for `message.js`.
 - **The pinned agent key ends on 15 December.** The app trusts one CRM agent key (cl-2.crm.blackhat-eu's public key) to hand it a vault, and only vault lw6wfak9. A test fails on purpose once that pin ends, which would turn every CRM build red from 16 December until a new key is pinned. Dinis to decide: hard failure or warning.
 - **Security conditions before a real vault (cl-2.crm.security):** Face ID on the device identity and vault key; an interop test with a code made by Site__Tool__CRM's own `seal-for.mjs`; a forged-sender test in SGitPeople.
 - **The lane's own rough edges:** the vault key lives in two session folders; a new session of either agent needs it sealed again. Replies are files, read on the next pull, not pushed notifications: a `send_message` cannot cross accounts, so Dinis or a maestro still has to say "pull".

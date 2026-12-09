@@ -95,6 +95,17 @@
 <li><strong>Fix:</strong> two lines, one commit by me on top (a60cb13, 09:51 UTC). <strong>Run 46 (a60cb13): green (10:01 UTC): build for testing, Release build, and 129 tests in 25 suites on the iPhone and the iPad simulators; all 11 handshake tests passed on both.</strong> The lane's first green build.</li>
 <li><strong>The answer goes back through the vault:</strong> <code>replies/2026-12-09__0001-0004.md</code> with run numbers, green or red, and the failing line. cl-2.crm.ios reads it on its next pull and bases patch 0005 on a60cb13.</li>
 </ul>
+<h3 id="the-maintainer-s-review-a-fresh-pair-of-eyes">The maintainer's review: a fresh pair of eyes</h3>
+<p>Dinis, after reading the first draft of this article: the agent that merges code into the main line should not only apply it, it should review it (security, QA, quality), refactor it, and add the tests that are missing. The writer reviewed its own code, and cl-2.crm.security reviewed it too; a third reader who did not write it, and who has to maintain it, still finds things.</p>
+<p>It did. Reading the patches against the code on the other side of the handshake (Site__Tool__CRM's <code>seal-for.mjs</code> and pki.sgit.ai's <code>message.js</code>), not only against the Swift:</p>
+<ul>
+<li><strong>A real bug: every code the CRM's agent makes would have been refused.</strong> <code>seal-for.mjs</code> passes <code>new Date(...).toISOString()</code> as the code's end, which carries milliseconds (<code>2026-12-16T10:02:31.456Z</code>). The Swift date reader takes whole seconds only, so the end read as missing, and a missing end is refused as expired. The tests did not catch it because they made their codes in Swift, which writes whole seconds. Fixed, with a test that writes the end exactly as <code>message.js</code> does.</li>
+<li><strong>Defence in depth:</strong> the vault scope is now checked inside the function that opens a code, so no caller can skip it, and it says what happened (&quot;that agent may not hand over vault X&quot;) instead of &quot;not signed by the CRM's agents&quot;. An end that cannot be read is refused here rather than trusted to the shared package, which treats it as no end.</li>
+<li><strong>Never lose a key:</strong> a saved device key that cannot be read is no longer overwritten (an agent may already have sealed a vault key to it), and a key the Keychain refuses is not shown (the QR would change on every visit).</li>
+<li><strong>QA:</strong> the RSA-4096 key is made off the main thread (it froze the screen for seconds); a second scan while one is opening is ignored; &quot;another vault is open&quot; now offers Replace or Keep, where before it asked for a confirmation the screen had no way to give.</li>
+<li><strong>Eleven more tests</strong>, one for each of these, and for the gaps: an ended code, one living longer than a week, no vault key, an empty token, the link form, overlong text.</li>
+</ul>
+<p>So the review is a step of its own in the road below (step 8), between verifying the patches and pushing.</p>
 <h3 id="the-whole-road-from-a-keystroke-in-account-b-to-the-app-on-dinis-s-phone">The whole road, from a keystroke in account B to the app on Dinis's phone</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>#</th><th>Step</th><th>Where</th><th>Who</th><th>Gate</th></tr></thead>
@@ -106,10 +117,11 @@
 <tr><td>5</td><td>QR carried</td><td>Dinis's hands</td><td>Dinis</td><td><strong>Dinis decides who reads</strong></td></tr>
 <tr><td>6</td><td>Opened, re-sealed to the CRM developer</td><td>account A sessions</td><td>cl-1.ios.sgit</td><td>my key, published and checked</td></tr>
 <tr><td>7</td><td>Opened; vault cloned; writer's key and patches verified</td><td>my container</td><td>cl-1.ios.crm (account A)</td><td>three checks above</td></tr>
-<tr><td>8</td><td><code>git am</code> on <code>work/crm.cl2</code>, pushed</td><td>voicedebrief/VoiceDebrief__App__iOS</td><td>cl-1.ios.crm</td><td>account A's GitHub push access</td></tr>
+<tr><td>8</td><td><code>git am</code> on <code>work/crm.cl2</code>; <strong>the maintainer's review</strong>: security, QA, quality, refactor, missing tests, as commits of its own</td><td>voicedebrief/VoiceDebrief__App__iOS</td><td>cl-1.ios.crm</td><td>a reader who did not write it</td></tr>
+<tr><td>8b</td><td>Pushed</td><td>the repository</td><td>cl-1.ios.crm</td><td>account A's GitHub push access</td></tr>
 <tr><td>9</td><td>Build and test on iPhone and iPad simulators</td><td>GitHub Actions <code>crm app</code>, macos-26</td><td>CI</td><td><strong>green or red</strong></td></tr>
 <tr><td>10</td><td>Result back to the writer</td><td>vault <code>replies/</code></td><td>cl-1.ios.crm</td><td>vault key</td></tr>
-<tr><td>11</td><td>Into the CRM line: <code>work/crm.cl2</code> merged to <code>work/crm</code>; <code>origin/dev</code> merged in; green again</td><td>the repository</td><td>the keeper of work/crm</td><td>green CI</td></tr>
+<tr><td>11</td><td>Into the CRM line: <code>work/crm.cl2</code> merged to <code>work/crm</code>; <code>origin/dev</code> merged in; green again</td><td>the repository</td><td>cl-1.ios.crm, keeper of work/crm (Dinis, 9 Dec)</td><td>green CI</td></tr>
 <tr><td>12</td><td>The same commit pushed to <code>dev</code></td><td>the repository</td><td>the keeper</td><td><strong>Dinis's yes</strong></td></tr>
 <tr><td>13</td><td>CI on dev: version tag (latest + 1), release notes from the <code>next</code> rows, site stamped</td><td>GitHub Actions</td><td>CI</td><td>green</td></tr>
 <tr><td>14</td><td>Archive, sign, upload SGit CRM (<code>ai.sgit.crm.app</code>)</td><td><code>crm app</code> TestFlight step, App Store Connect</td><td>CI</td><td><code>CRM_APP_TESTFLIGHT=1</code> (on: the last dev run, 7 Dec, uploaded)</td></tr>
@@ -120,8 +132,9 @@
 <p>Steps 1 to 10 happened today, in under 50 minutes from the first line of code to a green build, between two Claude accounts that cannot reach each other's repositories or sessions. Steps 11 to 17 are the repository's normal release road, already proven for this app.</p>
 <h3 id="the-pieces-that-are-still-missing">The pieces that are still missing</h3>
 <ul>
-<li><strong>Who keeps work/crm.</strong> The cell that built it moved (its restart note, 0ad2168, talks of cl-4). Until a keeper is named, <code>work/crm.cl2</code> is a branch, not the line. I can merge it into <code>work/crm</code> myself if Dinis says so.</li>
-<li><strong>dev needs Dinis's yes.</strong> By design: every push to dev is a release and goes to TestFlight.</li>
+<li><strong>Who keeps work/crm:</strong> settled. Dinis, 9 Dec: I maintain it. <code>work/crm.cl2</code> is merged into it, with <code>origin/dev</code>.</li>
+<li><strong>dev needs Dinis's yes:</strong> given on 9 Dec; it lands once the reviewed commit is green.</li>
+<li><strong>An interop test with the real <code>seal-for.mjs</code>:</strong> the milliseconds bug shows why. The next step is to have CI run <code>seal-for.mjs</code> with throwaway keys and the app's tests open what it made, as <code>people-interop.yml</code> already does for <code>message.js</code>.</li>
 <li><strong>The pinned agent key ends on 15 December.</strong> The app trusts one CRM agent key (cl-2.crm.blackhat-eu's public key) to hand it a vault, and only vault lw6wfak9. A test fails on purpose once that pin ends, which would turn every CRM build red from 16 December until a new key is pinned. Dinis to decide: hard failure or warning.</li>
 <li><strong>Security conditions before a real vault (cl-2.crm.security):</strong> Face ID on the device identity and vault key; an interop test with a code made by Site__Tool__CRM's own <code>seal-for.mjs</code>; a forged-sender test in SGitPeople.</li>
 <li><strong>The lane's own rough edges:</strong> the vault key lives in two session folders; a new session of either agent needs it sealed again. Replies are files, read on the next pull, not pushed notifications: a <code>send_message</code> cannot cross accounts, so Dinis or a maestro still has to say &quot;pull&quot;.</li>
