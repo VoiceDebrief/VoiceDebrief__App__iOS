@@ -132,6 +132,9 @@ Every page has a markdown twin: replace index.html with index.md.
 
 ## Facts worth knowing before you work on it
 
+- https://ios.app.voicedebrief.ai/articles/a-vault-instead-of-a-pull-request/index.html : case study (9 Dec 2026):
+  SGit CRM patches carried from account B to account A through an encrypted sgit vault and a sealed key, verified,
+  applied and built by CI; the 17 steps from a commit to TestFlight on the owner's phone, and what is still missing.
 - Source: https://github.com/VoiceDebrief/VoiceDebrief__App__iOS (default branch dev, which
   publishes this site).
 - The vault engine is Packages/SGitVault, copied from PrompTugal__App__iOS; its origin and the

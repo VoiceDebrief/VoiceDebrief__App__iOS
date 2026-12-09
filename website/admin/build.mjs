@@ -66,6 +66,8 @@ const PAGES = [
     description: 'A brief: invented users walking screenshots of every screen to find where a real one would get lost.' },
   { path: 'articles/secrets-app', nav: null, title: 'A secrets app that keeps one file where you already keep things',
     description: 'Research, a storage design and a build plan: other password managers compared; the vault as one encrypted file in iCloud Drive, merged after offline edits, with several stores and locks you choose; names and per-use pricing. Proposed.' },
+  { path: 'articles/a-vault-instead-of-a-pull-request', nav: null, title: 'A vault instead of a pull request: two accounts, one patch lane',
+    description: 'Case study, 9 December 2026: SGit CRM patches carried between two Claude accounts by an encrypted sgit vault and a sealed key, verified, applied and built by CI, and the 17 steps from a commit to TestFlight.' },
   { path: 'identity/return', nav: null, title: 'Back from pki.sgit.ai: hand the answer to the app',
     description: 'The page pki.sgit.ai sends a person back to after they vouch for the VoiceDebrief app on a device: how to hand the answer in the address to the app.' },
   { path: 'sgit-app/design', nav: null, title: 'The sgit app for iPhone, iPad and Mac: design for milestone one',

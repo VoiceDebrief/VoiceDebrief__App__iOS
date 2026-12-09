@@ -7,7 +7,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Seen working | Built, and a run proved it: CI, a device or a server. | 28 |
 | Built, untried | In the app or the repository, but not yet proven by a run on a device. | 122 |
 | In progress | Begun: part of it is built or a release has touched it. | 47 |
-| Proposed | Asked for or described; nothing of it is built. | 59 |
+| Proposed | Asked for or described; nothing of it is built. | 60 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 6 |
 
 ## Seen working
@@ -244,6 +244,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | sgit app: an analysis layer filed by content hash | Issue | SGit Vaults | SGit Vaults |   | [126](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/126-sgit-app-file-analysis.md) |
 | A harness inside the app | Article | Both |   |   | [article](../articles/a-harness-inside-the-app/index.md) |
 | A private voice note, and what it would take to use it in a clinic | Article | Both |   |   | [article](../articles/a-private-voice-note-and-a-clinic/index.md) |
+| A vault instead of a pull request: two accounts, one patch lane | Article | Both |   |   | [article](../articles/a-vault-instead-of-a-pull-request/index.md) |
 | Synthetic users | Article | Both |   |   | [article](../articles/synthetic-users/index.md) |
 | The lab | Article | Both |   |   | [article](../articles/the-lab/index.md) |
 | The vault is a version-controlled store | Article | Both |   |   | [article](../articles/the-vault-is-a-version-controlled-store/index.md) |

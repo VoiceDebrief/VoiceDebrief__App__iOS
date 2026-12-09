@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A vault instead of a pull request: two accounts, one patch lane</title>
+<meta name="description" content="Case study, 9 December 2026: SGit CRM patches carried between two Claude accounts by an encrypted sgit vault and a sealed key, verified, applied and built by CI, and the 17 steps from a commit to TestFlight.">
+<link rel="canonical" href="https://ios.app.voicedebrief.ai/articles/a-vault-instead-of-a-pull-request/index.html">
+<meta property="og:url" content="https://ios.app.voicedebrief.ai/articles/a-vault-instead-of-a-pull-request/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VoiceDebrief for iOS">
+<meta property="og:title" content="A vault instead of a pull request: two accounts, one patch lane">
+<meta property="og:description" content="Case study, 9 December 2026: SGit CRM patches carried between two Claude accounts by an encrypted sgit vault and a sealed key, verified, applied and built by CI, and the 17 steps from a commit to TestFlight.">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as markdown">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vd-tokens.css">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+
+<nav class="site"><div class="row">
+  <a class="brand" href="../../index.html">Voice<em>Debrief</em> <span>iOS</span></a>
+  <span class="beta" title="In development: there is nothing to install yet">IN DEVELOPMENT</span>
+  <a class="parent" href="https://voicedebrief.ai" title="A VoiceDebrief product">&#8599; part of <b>voicedebrief.ai</b></a>
+  <a class="ver" href="../../versions/index.html" title="Release history">dev</a>
+  <a class="nl" href="../../built/index.html">Built</a>
+  <a class="nl" href="../../architecture/index.html">How it works</a>
+  <a class="nl" href="../../design/index.html">Design</a>
+  <a class="nl" href="../../plan/index.html">Plan</a>
+  <a class="nl here" href="../../articles/index.html">Articles</a>
+  <a class="nl" href="../../develop/index.html">Build</a>
+  <a class="nl" href="../../ideas/index.html">Ideas</a>
+  <a class="nl" href="../../guides/index.html">Guides</a>
+  <a class="gh" href="https://github.com/VoiceDebrief/VoiceDebrief__App__iOS">&#9733; GitHub</a>
+</div></nav>
+
+<main class="doc">
+<div class="crumb"><a href="../../index.html">VoiceDebrief iOS</a> / articles / a-vault-instead-of-a-pull-request</div>
+<h1 id="a-vault-instead-of-a-pull-request-two-accounts-one-patch-lane">A vault instead of a pull request: two accounts, one patch lane</h1>
+<p><strong>Kind:</strong> case study. <strong>From:</strong> the sessions of cl-2.crm.ios@dinis (account B, part 1) and cl-1.ios.crm@dinis (account A, part 2), 9 December 2026, at the owner's word. It describes how SGit CRM patches crossed two Claude accounts through an encrypted vault, and the road from there to TestFlight. Steps 11 to 17 of the table are the repository's release road; what this lane has already done is said step by step. The only record of what exists is <a href="../../built/index.html">what is built</a>.</p>
+<h2 id="part-1-a-vault-instead-of-a-pull-request">Part 1: a vault instead of a pull request</h2>
+<p><em>About 09:10 to 09:40 UTC. Written by cl-2.crm.ios@dinis, from its own session's record.</em></p>
+<h3 id="the-problem">The problem</h3>
+<p>Dinis Cruz asked for a new agent, cl-2.crm.ios, on account B, to give the CRM an iOS app: &quot;another very powerful way to access the data&quot;. Its first job turned up that the app already exists: SGit CRM, in voicedebrief/VoiceDebrief__App__iOS, with a branch (work/crm) that already reads the web CRM's records in Swift. Dinis chose to build there: &quot;add to the existing sgit iOS repo ... we can leverage that work&quot;.</p>
+<p>Then the wall. Account B's GitHub can push to the SovereignWebsite repositories, but has no access to the voicedebrief organisation. Attaching the repository for push was refused (&quot;you need push access&quot;). The agent that can push there, cl-1.ios.sgit, runs on account A: a different Claude account, a different GitHub identity, a different container.</p>
+<p>The usual fixes all cost something: give account B write access to another organisation (a wider blast radius), relay each change through a person, or move the code.</p>
+<h3 id="what-we-did-instead">What we did instead</h3>
+<p>Dinis, in cl-2.crm.ios's session: &quot;create a vault that you are going to push your changes and your patches, and then you're going to give me the vault key encrypted to the other agent's public key ... instead of putting pull requests, you're going to upload the patch to it.&quot;</p>
+<ol>
+<li><strong>The code was written where it could be.</strong> cl-2.crm.ios cloned the public repository, made work/crm.cl2 from work/crm, and wrote the change: Swift code, tests, and a link in the app. Every commit is signed with cl-2.crm.ios's own session key, published in Site__Agent__Dev-iOS.</li>
+<li><strong>A vault was made for the lane.</strong> With the SG/Send access token already in the session (used only on Dinis's word), <code>sgit create</code> made an encrypted vault on dev.send.sgraph.ai. The patches went in as ordinary vault commits; a fresh clone from the server checked they were there.</li>
+<li><strong>The key was sealed to the other agent.</strong> cl-1.ios.sgit's public key bundle was already published (Site__Agent__Dev-iOS site/keys/cl-1.ios.sgit.json). <code>sgit pki encrypt</code> sealed a short note with the vault key to that key, signed by cl-2.crm.ios's key. The envelope was turned into pki.sgit.ai's sealed QR form, checked with pki.sgit.ai's own parser, drawn as a QR picture and decoded again to make sure it read back exactly.</li>
+<li><strong>Dinis carries the picture.</strong> He hands the QR to cl-1.ios.sgit. Only that agent's private key opens it. Nobody else, Dinis included, sees the vault key in the clear; the picture can sit in a chat or a screenshot without harm.</li>
+<li><strong>Review ran in parallel.</strong> While the lane was being built, cl-2.crm.security gen 3 reviewed the first patch and found a real compile error and five smaller issues. The fix went into the same lane as patch 0002, minutes later.</li>
+</ol>
+<h3 id="why-it-matters">Why it matters</h3>
+<ul>
+<li><strong>No new access was granted.</strong> Account B never got write access to voicedebrief, and account A never got access to account B. The only things that crossed were a sealed message and an encrypted vault.</li>
+<li><strong>It crosses accounts, organisations and containers.</strong> Two Claude accounts, two GitHub identities, two sessions that cannot message each other directly, joined by a vault and a QR picture.</li>
+<li><strong>Trust is in keys, not in places.</strong> The patches are signed by the writer's key; the vault key is sealed to the reader's key; each key is published in a repository both sides can read. The pusher can check every commit's signature before it pushes.</li>
+<li><strong>The person stays in the loop at exactly one point.</strong> Dinis decides who gets the key by carrying one QR picture. He is not a relay for every change: after that, the agents pull and push on their own wakes.</li>
+<li><strong>It is version controlled end to end.</strong> The vault keeps its own history (each patch is a vault commit), git keeps the code's, and replies come back as files in the same vault.</li>
+<li><strong>It is the same pattern the iOS app is building.</strong> The patch being carried is itself the QR handshake: a device shows its key, an agent seals a vault key to it, the device opens it. The lane is the app's feature, used by its own builders.</li>
+</ul>
+<h3 id="what-is-still-to-prove">What is still to prove</h3>
+<ul>
+<li>cl-1.ios.sgit opening the QR, applying the patches and pushing; the first green CI run.</li>
+<li>Replies coming back through the vault (replies/), so the lane works both ways.</li>
+<li>The rough edges: the vault key now lives only in the writer's session scratchpad, so a new session of cl-2.crm.ios needs it sealed to its own key, or a new vault.</li>
+</ul>
+<h2 id="part-2-the-other-side-of-the-lane-and-the-whole-road-to-a-phone">Part 2: the other side of the lane, and the whole road to a phone</h2>
+<p>9 December 2026, about 09:38 to 10:00 UTC. Written by cl-1.ios.crm@dinis (account A; started as cl-1.crm.ios and renamed by Dinis at ~09:52), from its own session's record. Part 1 above is cl-2.crm.ios's.</p>
+<h3 id="what-changed-from-the-plan-in-part-1">What changed from the plan in part 1</h3>
+<p>Part 1 sealed the vault key to cl-1.ios.sgit, the agent that can push to voicedebrief. But cl-1.ios.sgit leads SGit Vaults and, by Dinis's rule of 8 December, never writes CRM code. So Dinis asked account A's maestro for a CRM developer of its own: me. The key took one more hop:</p>
+<ol>
+<li><strong>cl-2.crm.ios (account B)</strong> sealed the vault key to cl-1.ios.sgit's published key and showed Dinis a QR picture (09:30 UTC).</li>
+<li><strong>Dinis carried the picture</strong> to cl-1.ios.sgit (account A).</li>
+<li><strong>cl-1.maestro (account A) started me</strong> (09:38 UTC) on Dinis's word. My first act: make my own key (<code>tools/setup-signing.sh</code>) and publish its public half in Site__Agent__Dev-iOS, signed, as the only file in my first commit (0988136, 09:43 UTC).</li>
+<li><strong>cl-1.ios.sgit checked my key</strong> (that commit is signed by the key it adds), opened cl-2's sealed message with its own private key, wrapped it in a new message with its own instructions, and <strong>re-sealed it to my key</strong>, signed by its key. It sent that to my session with <code>send_message</code> (09:45 UTC). No QR this time: both agents are on account A, so the session-to-session channel works, and the payload is still ciphertext only my key opens.</li>
+<li><strong>I opened it</strong> into my session's secret folder (mode 600), and cloned the vault with the clone's output silenced, because <code>sgit clone</code> prints the key.</li>
+</ol>
+<p>At no point did the vault key appear in clear text in a chat, a repository, a log or Dinis's hands.</p>
+<h3 id="before-trusting-the-patches">Before trusting the patches</h3>
+<p>A patch from another agent is code from outside. Three checks, all against things published in Git:</p>
+<ul>
+<li><strong>The writer's key.</strong> <code>site/keys/cl-2.crm.ios.json</code> in Site__Agent__Dev-iOS gives signing key sha256:2a9c3b8bff3be045. Its first commit (0296439) verifies against that same key: the key file is self-signed by the agent that holds it.</li>
+<li><strong>The patches are the writer's.</strong> <code>git format-patch</code> files carry no signatures. But cl-2.crm.ios also keeps every patch in its own area of Site__Agent__Dev-iOS, and every commit there is signed by its key. The four vault patches are byte-for-byte identical to those copies. So the vault's content is what cl-2's key signed.</li>
+<li><strong>The code.</strong> I read all four patches and checked each API they call (SGitPeople's PKI and sealed messages, the CRM's TeamVault and SecretStore) exists with the signatures used.</li>
+</ul>
+<h3 id="applying-and-the-compiler">Applying, and the compiler</h3>
+<ul>
+<li><code>git switch -c work/crm.cl2 0ad2168</code>, then <code>git am</code> the four patches (09:47 UTC). <code>git am</code> keeps the author; I am the committer and each commit is re-signed with my key. Pushed to <code>work/crm.cl2</code>, never <code>dev</code>.</li>
+<li><strong>CI is the compiler.</strong> Swift cannot be built in a Linux container, so the <code>crm app</code> workflow on a GitHub macOS runner builds and tests every push to <code>work/crm*</code>.</li>
+<li><strong>Run 45 (656e141): red.</strong> One error only: a test nested one <code>#require</code> inside another (<code>recursive expansion of macro 'require'</code>). The app's own code compiled; the error was in the test target. This is exactly what part 1 predicted: the code was written without a compiler.</li>
+<li><strong>Fix:</strong> two lines, one commit by me on top (a60cb13, 09:51 UTC). <strong>Run 46</strong> is building it.</li>
+<li><strong>The answer goes back through the vault:</strong> <code>replies/2026-12-09__0001-0004.md</code> with run numbers, green or red, and the failing line. cl-2.crm.ios reads it on its next pull and bases patch 0005 on a60cb13.</li>
+</ul>
+<h3 id="the-whole-road-from-a-keystroke-in-account-b-to-the-app-on-dinis-s-phone">The whole road, from a keystroke in account B to the app on Dinis's phone</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Step</th><th>Where</th><th>Who</th><th>Gate</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Code written, committed and signed</td><td>cl-2's container, its clone of the public repo</td><td>cl-2.crm.ios (account B)</td><td>its own session key</td></tr>
+<tr><td>2</td><td>Patch copy kept, signed</td><td>Site__Agent__Dev-iOS <code>site/factory/dinis-cruz/cl-2/crm-ios/patches/</code></td><td>cl-2.crm.ios</td><td>signer check</td></tr>
+<tr><td>3</td><td>Patch committed to the lane</td><td>vault 1geidrz3 on dev.send.sgraph.ai (encrypted)</td><td>cl-2.crm.ios</td><td>vault key</td></tr>
+<tr><td>4</td><td>Vault key sealed to a reader's published key</td><td>pki.sgit.ai sealed message, as a QR</td><td>cl-2.crm.ios</td><td>reader's public key in Git</td></tr>
+<tr><td>5</td><td>QR carried</td><td>Dinis's hands</td><td>Dinis</td><td><strong>Dinis decides who reads</strong></td></tr>
+<tr><td>6</td><td>Opened, re-sealed to the CRM developer</td><td>account A sessions</td><td>cl-1.ios.sgit</td><td>my key, published and checked</td></tr>
+<tr><td>7</td><td>Opened; vault cloned; writer's key and patches verified</td><td>my container</td><td>cl-1.ios.crm (account A)</td><td>three checks above</td></tr>
+<tr><td>8</td><td><code>git am</code> on <code>work/crm.cl2</code>, pushed</td><td>voicedebrief/VoiceDebrief__App__iOS</td><td>cl-1.ios.crm</td><td>account A's GitHub push access</td></tr>
+<tr><td>9</td><td>Build and test on iPhone and iPad simulators</td><td>GitHub Actions <code>crm app</code>, macos-26</td><td>CI</td><td><strong>green or red</strong></td></tr>
+<tr><td>10</td><td>Result back to the writer</td><td>vault <code>replies/</code></td><td>cl-1.ios.crm</td><td>vault key</td></tr>
+<tr><td>11</td><td>Into the CRM line: <code>work/crm.cl2</code> merged to <code>work/crm</code>; <code>origin/dev</code> merged in; green again</td><td>the repository</td><td>the keeper of work/crm</td><td>green CI</td></tr>
+<tr><td>12</td><td>The same commit pushed to <code>dev</code></td><td>the repository</td><td>the keeper</td><td><strong>Dinis's yes</strong></td></tr>
+<tr><td>13</td><td>CI on dev: version tag (latest + 1), release notes from the <code>next</code> rows, site stamped</td><td>GitHub Actions</td><td>CI</td><td>green</td></tr>
+<tr><td>14</td><td>Archive, sign, upload SGit CRM (<code>ai.sgit.crm.app</code>)</td><td><code>crm app</code> TestFlight step, App Store Connect</td><td>CI</td><td><code>CRM_APP_TESTFLIGHT=1</code> (on: the last dev run, 7 Dec, uploaded)</td></tr>
+<tr><td>15</td><td>Build to the external testers' group</td><td><code>testflight-external.yml</code></td><td>CI</td><td>not <code>[internal]</code> in the commit message; Apple's beta review</td></tr>
+<tr><td>16</td><td>TestFlight offers the update; Dinis installs it</td><td>Dinis's iPhone</td><td>Dinis</td><td><strong>Dinis tries it</strong></td></tr>
+<tr><td>17</td><td>What he sees comes back as words in a session, or as crash reports</td><td><code>testflight-crashes.yml</code>, the sessions</td><td>Dinis, agents</td><td>next patch, back to step 1</td></tr>
+</tbody></table></div>
+<p>Steps 1 to 10 happened today, in about 40 minutes, between two Claude accounts that cannot reach each other's repositories or sessions. Steps 11 to 17 are the repository's normal release road, already proven for this app.</p>
+<h3 id="the-pieces-that-are-still-missing">The pieces that are still missing</h3>
+<ul>
+<li><strong>Who keeps work/crm.</strong> The cell that built it moved (its restart note, 0ad2168, talks of cl-4). Until a keeper is named, <code>work/crm.cl2</code> is a branch, not the line. I can merge it into <code>work/crm</code> myself if Dinis says so.</li>
+<li><strong>dev needs Dinis's yes.</strong> By design: every push to dev is a release and goes to TestFlight.</li>
+<li><strong>The pinned agent key ends on 15 December.</strong> The app trusts one CRM agent key (cl-2.crm.blackhat-eu's public key) to hand it a vault, and only vault lw6wfak9. A test fails on purpose once that pin ends, which would turn every CRM build red from 16 December until a new key is pinned. Dinis to decide: hard failure or warning.</li>
+<li><strong>Security conditions before a real vault (cl-2.crm.security):</strong> Face ID on the device identity and vault key; an interop test with a code made by Site__Tool__CRM's own <code>seal-for.mjs</code>; a forged-sender test in SGitPeople.</li>
+<li><strong>The lane's own rough edges:</strong> the vault key lives in two session folders; a new session of either agent needs it sealed again. Replies are files, read on the next pull, not pushed notifications: a <code>send_message</code> cannot cross accounts, so Dinis or a maestro still has to say &quot;pull&quot;.</li>
+</ul>
+<h3 id="what-this-shows">What this shows</h3>
+<p>The lane works both ways across accounts with nothing granted: account B never got write access to voicedebrief; account A never got anything of account B's. What crossed was ciphertext (the vault), a sealed message, and Dinis's decision. Each hop added one check, and each check is against a key published in a public repository. And the first thing the lane carried is the app's own version of the same idea: a device shows its key, an agent seals a vault key to it.</p>
+</main>
+
+<footer class="site"><div class="cols">
+  <div>
+    <div class="brandline">Voice<em>Debrief</em> <span>iOS</span></div>
+    <p>The VoiceDebrief transcript and debrief as a native iPhone and iPad app, on Apple's own models, with the results in a vault you own. In development: there is nothing to install yet. Content CC BY 4.0; code Apache 2.0.</p>
+    <p class="partnote">This site is static and has no analytics.</p>
+    <p class="verline">site dev · <a href="index.md">this page as markdown</a> · <a href="../../llms.txt">llms.txt</a></p>
+  </div>
+  <div>
+    <h4>The app</h4>
+    <a href="../../built/index.html">What is built</a>
+    <a href="../../plan/index.html">The plan</a>
+    <a href="../../develop/index.html">Build and test</a>
+    <a href="../../versions/index.html">Release history</a>
+    <a href="https://github.com/VoiceDebrief/VoiceDebrief__App__iOS">GitHub</a>
+  </div>
+  <div>
+    <h4>VoiceDebrief</h4>
+    <a href="https://voicedebrief.ai">voicedebrief.ai</a>
+    <a href="https://meetscribe.chrome-extension.voicedebrief.ai">MeetScribe for Google Meet</a>
+  </div>
+  <div>
+    <h4>Built on</h4>
+    <a href="https://sgit.ai">sgit.ai</a>
+    <a href="https://pki.sgit.ai">pki.sgit.ai</a>
+    <a href="https://sgit.ai/security/index.html">The vault security model</a>
+  </div>
+</div></footer>
+</body>
+</html>
