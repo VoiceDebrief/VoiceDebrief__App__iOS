@@ -42,3 +42,4 @@ Written by gen 1 (session_018yvwtLtEUPKn4wmcouUAhb) on 7 December 2026 at about 
 - No invented server responses: no reply parsing until real recordings exist (G0). Decision 004.
 - Keys, tokens, logs: decision 005. AWS: decision 003 and specs/aws-access.md (Google web identity into the platform's roles; keep-list read-billing, read-dns, read-stacks; 900 s and never stored for the rest; never roles-admin or cfn-roles).
 - Titles: `<health> <activity> <role> <name> (gen N)`; recycle per the maestro's CLAUDE.md (250k flag, 300k recycle; maestros and conductors 375k). Check context_usage at every turn start.
+- Commits in Site__Agent__Dev-iOS must end with two trailers: `Agent: cl-1.ios.sgit` and `Claude-Session: <session url>` (licence-to-operate check, 9 Dec 2026).
