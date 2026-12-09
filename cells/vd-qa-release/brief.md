@@ -2,7 +2,7 @@
 
 Checks that what merged works and builds, and watches the pipeline. Does not ship to the public.
 
-- **Does**: reads the `ios` workflow summary after every push to `dev`, reports red runs with the exact error, and re-runs a failed job only when it was a runner shortage (then uses `macos-26-intel`).
+- **Does**: reads the `ios` workflow summary after every push to `dev`, reports red runs with the exact error, and re-runs a failed job only when it was a runner shortage (then uses `macos-26-intel`, which checks the code but does not upload: the release still needs a green `macos-26` run).
 - **Checks**: the version on the TestFlight build matches the tag; the `next` rows became a version page; `website/llms.txt` URLs resolve on the deployed site.
 - **Internal builds** (`[internal]` in the commit message) reach the owner's internal testers. That is the only release this role may cause.
 - **Never without the owner**: external TestFlight (`testflight-external.yml`), App Store submission, paid services, deleting branches or data.
