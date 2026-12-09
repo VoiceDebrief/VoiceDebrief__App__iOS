@@ -7,7 +7,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
 | Built, untried | In the app or the repository, but not yet proven by a run on a device. | 129 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
-| Proposed | Asked for or described; nothing of it is built. | 62 |
+| Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 7 |
 
 ## Seen working
@@ -246,6 +246,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Show the flow as it happens | Issue | VoiceDebrief |   |   | [020](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/020-show-the-flow.md) |
 | Analyse while recording: a semantic graph, a title, pictures | Issue | VoiceDebrief |   |   | [021](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/021-analysis-while-recording.md) |
 | The 1 GB local model download fails when the screen locks, and restarts from zero | Issue | VoiceDebrief |   |   | [055](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/055-local-model-download-fails-on-lock.md) |
+| the clock runs while paused, and who a recording is for is unclear | Issue | VoiceDebrief | The repository: CI |   | [055](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/055-pause-clock-and-who-it-is-for.md) |
 | The usage log rewrites up to 0.5 MB on the main thread on every tap | Issue | VoiceDebrief |   |   | [056](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/056-usage-log-writes-on-the-main-thread.md) |
 | Retrying a send after a partial failure sends every part again | Issue | VoiceDebrief |   |   | [057](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/057-a-retried-send-sends-every-part-again.md) |
 | Prove the app's large-file exchange against the live server | Issue | SGit Vaults | SGit Vaults: a vault |   | [102](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/102-sgit-app-live-server.md) |
