@@ -1,4 +1,6 @@
-# Now (8 December 2026)
+# Now (9 December 2026)
+
+- Build C on work/sgit-app-lab-5 (922855c), CI running. From Dinis's notes after the 634 MB 480p Black Hat transfer (200fd77b9fa5, verified): parts wait and retry in rounds instead of failing the upload (spooled ciphertext), POC 2 dashboard with parts coloured by attempts, Resume/Start again/Try again now on POC 2, auto-resume when back in front, POC 10 receive (link/paste/QR, parallel ranges, decrypt, Photos/Files), POC 11 files on the phone, POC 12 sent and received with QR codes, last 10 logs, SG/Send requests page (cell/large-files/sgsend-requests.md). Then dev with [internal].
 
 - Build B released: dev 99b68e0, SGit Vaults uploaded to TestFlight from run 192 (internal, [internal]); all POCs 1 to 9 built. Next: Dinis's tests; backlog P2 (People); requests to the SG/Send team (re-sign part URLs, ListParts, per-part checksums, slow transfers/create, the browser pool bug); design agent for POC 9 and the lab row.
 - 21:40 UTC: 0.1.151 (186) on TestFlight. Build B (work/sgit-app-lab-4: POC 3 continued task with SGit-Info.plist, POC 4 resume, POC 5 watch/cut/split sound and picture/smaller, POC 6 transcript, POC 7 network rule, M-Lab in POC 9) green on both workflows (after re-runs: issue 127 cancels queued Mac jobs at 15 min, every build now); merged with dev (v0.1.152 from the VoiceDebrief designer session), re-testing at 99b68e0, then dev with [internal].
