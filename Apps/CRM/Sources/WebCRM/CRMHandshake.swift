@@ -14,8 +14,8 @@ import SGitPeople
 ///    sealed to this device, signed by a key pinned in `CRMTeamKeys`, and not expired.
 ///
 /// The signing-only device key in TeamVault (crm/device-key/v1) stays as it is, for commits and the person's record.
-/// By cl-2.crm.ios@dinis, 9 Dec 2026. Apache-2.0.
-struct CRMHandshake {
+/// By cl-2.crm.ios@dinis, 9 Dec 2026; reviewed and hardened by cl-1.ios.crm@dinis the same day. Apache-2.0.
+struct CRMHandshake: Sendable {
     static let identityName = "crm.handshake.identity"
     static let keyKind = "pki.sgit.ai/qr/key/v1"
 
@@ -23,13 +23,28 @@ struct CRMHandshake {
 
     init(store: any SecretStore = KeychainStore()) { self.store = store }
 
+    enum IdentityProblem: Error, Equatable, LocalizedError {
+        case unreadable, notKept
+
+        var errorDescription: String? {
+            switch self {
+            case .unreadable: "This device's CRM key is in the Keychain but cannot be read. It was left as it is, not replaced."
+            case .notKept: "This device's CRM key could not be kept in the Keychain, so it was not made."
+            }
+        }
+    }
+
     /// This device's identity, made on first use (RSA-4096 and P-256, as pki.sgit.ai makes them). Never leaves the Keychain.
+    /// Slow the first time (an RSA-4096 key): call it off the main actor. A saved identity that cannot be read is never
+    /// overwritten (an agent may already have sealed a vault key to it); one that cannot be kept is not handed out, or the
+    /// QR shown would change on every visit.
     func identity(label: String) throws -> PKIIdentity {
-        if let data = store.get(Self.identityName), let saved = try? JSONDecoder().decode(PKIIdentity.self, from: data) {
+        if let data = store.get(Self.identityName) {
+            guard let saved = try? JSONDecoder().decode(PKIIdentity.self, from: data) else { throw IdentityProblem.unreadable }
             return saved
         }
         let made = try PKI.generate(label: label)
-        store.set(Self.identityName, try JSONEncoder().encode(made))
+        guard store.set(Self.identityName, try JSONEncoder().encode(made), .thisDeviceOnly) else { throw IdentityProblem.notKept }
         return made
     }
 
@@ -52,11 +67,12 @@ struct CRMHandshake {
         var token: String?
         /// The signing fingerprint of the agent that sealed it, one of the pinned team keys.
         var from: String
-        var text: String
+        /// The vault id, the part of the key after its last colon.
+        var vaultID: String { String(vaultKey.split(separator: ":").last ?? "") }
     }
 
     enum Failure: Error, Equatable, LocalizedError {
-        case notSealed, notFromTheTeam, expired, noVaultKey, anotherVaultIsOpen(String)
+        case notSealed, notFromTheTeam, expired, noVaultKey, vaultNotAllowed(String), anotherVaultIsOpen(String)
 
         var errorDescription: String? {
             switch self {
@@ -64,23 +80,48 @@ struct CRMHandshake {
             case .notFromTheTeam: "It was not signed by one of the CRM's agents, so it was not opened."
             case .expired: "This code has expired, or carries no end date: ask the agent for a new one."
             case .noVaultKey: "It opened, but holds no vault key."
+            case .vaultNotAllowed(let id): "It was signed by one of the CRM's agents, but that agent may not hand over vault \(id), so it was not opened."
             case .anotherVaultIsOpen(let id): "Vault \(id) is open here: close it first, or confirm you want to replace it."
             }
         }
     }
 
-    /// Opens a sealed QR's text (the JSON object, a bare m1 code or a pki.sgit.ai link) with `me`, trusting only `team`.
-    static func open(_ text: String, me: PKIIdentity, team: [PKIBundle], now: Date = Date()) throws -> Received {
-        guard text.count <= 3000, let envelope = SealedText.envelope(in: text) else { throw Failure.notSealed }
+    /// The longest text taken: a sealed QR is at most pki.sgit.ai's 2,300 characters plus its JSON wrapping.
+    static let maxText = 3000
+    /// The longest a code may live, from when it was sealed to its end (seal-for.mjs gives 7 days), plus clock slack.
+    static let maxLife: TimeInterval = 7 * 86_400 + 600
+    /// How far ahead of this device's clock a code's time of sealing may be.
+    static let clockSlack: TimeInterval = 600
+
+    /// Opens a sealed QR's text (the JSON object, a bare m1 code or a pki.sgit.ai link) with `me`, trusting only `team`,
+    /// and only for a vault `allows` lets the signer hand over (the pinned scopes by default).
+    static func open(_ text: String, me: PKIIdentity, team: [PKIBundle], now: Date = Date(),
+                     allows: (_ signer: String, _ vaultID: String) -> Bool = CRMTeamKeys.allows) throws -> Received {
+        guard text.count <= maxText, let envelope = SealedText.envelope(in: text) else { throw Failure.notSealed }
         let opened: OpenedMessage
         do { opened = try PeopleMessage.open(envelope: envelope, me: me, contacts: team, now: now) } catch { throw Failure.notSealed }
         guard opened.trust == .contact, let from = opened.signer else { throw Failure.notFromTheTeam }
-        guard !opened.expired, let expires = opened.message.expires.flatMap(ContactCard.date),
-              let sent = ContactCard.date(opened.message.sentAt), sent <= now.addingTimeInterval(600),
-              expires.timeIntervalSince(sent) <= 7 * 86_400 + 600 else { throw Failure.expired }
+        // Our own reading of both times, not `opened.expired`: SGitPeople treats an end it cannot read as no end.
+        guard let expires = opened.message.expires.flatMap(date), let sent = date(opened.message.sentAt),
+              now <= expires, sent <= now.addingTimeInterval(clockSlack), sent <= expires,
+              expires.timeIntervalSince(sent) <= maxLife else { throw Failure.expired }
         guard let key = vaultKey(in: opened.message.text) else { throw Failure.noVaultKey }
         let token = opened.message.grant.map(\.token).flatMap { $0.isEmpty ? nil : $0 }
-        return Received(vaultKey: key, token: token, from: from, text: opened.message.text)
+        let received = Received(vaultKey: key, token: token, from: from)
+        guard allows(from, received.vaultID) else { throw Failure.vaultNotAllowed(received.vaultID) }
+        return received
+    }
+
+    /// An ISO 8601 time with or without fractional seconds. pki.sgit.ai's message.js writes `expires` with
+    /// `toISOString()` ("2026-12-16T10:02:31.456Z"); ContactCard.date reads only whole seconds, so every real code
+    /// from seal-for.mjs would have been refused as expired.
+    static func date(_ text: String) -> Date? {
+        let whole = ISO8601DateFormatter()
+        whole.formatOptions = [.withInternetDateTime]
+        if let d = whole.date(from: text) { return d }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: text)
     }
 
     /// The first line of `text` that is a vault key or a read key. seal-for.mjs puts the key on a line of its own.
@@ -118,7 +159,7 @@ enum CRMTeamKeys {
     }
 
     /// The vault ids a pinned key may hand over; nil would mean any (no pin uses that).
-    static func allows(_ signingFingerprint: String, vaultID: String) -> Bool {
+    static func allows(_ signingFingerprint: String, _ vaultID: String) -> Bool {
         guard let pin = pinned.first(where: { $0.signingFingerprint == signingFingerprint }) else { return false }
         return pin.vaults.map { $0.contains(vaultID) } ?? true
     }
@@ -136,9 +177,7 @@ extension TeamVault {
     /// Opens the vault a sealed QR hands over, keeps its key (and token) in the Keychain, as `open(keyText:)` does.
     func open(sealed text: String, me: PKIIdentity, team: [PKIBundle] = CRMTeamKeys.bundles(), replacing: Bool = false) async throws -> CRMHandshake.Received {
         let received = try CRMHandshake.open(text, me: me, team: team)
-        let vaultID = String(received.vaultKey.split(separator: ":").last ?? "")
-        guard CRMTeamKeys.allows(received.from, vaultID: vaultID) else { throw CRMHandshake.Failure.notFromTheTeam }
-        if !replacing, let current = self.vaultID, current != vaultID { throw CRMHandshake.Failure.anotherVaultIsOpen(current) }
+        if !replacing, let current = self.vaultID, current != received.vaultID { throw CRMHandshake.Failure.anotherVaultIsOpen(current) }
         try await open(keyText: received.vaultKey)
         setToken(received.token ?? "")
         return received

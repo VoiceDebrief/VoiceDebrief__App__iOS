@@ -49,8 +49,9 @@ struct CRMHandshakeTests {
         message.grant = AccessGrant(endpoint: "https://dev.send.sgraph.ai", token: "made-up-token", name: "CRM")
         let code = try message.sealedText(to: me.bundle, from: agent)
         let qr = #"{"v":1,"kind":"pki.sgit.ai/qr/sealed/v1","to":""# + me.bundle.signingFingerprint + #"","code":""# + code + #""}"#
-        let got = try CRMHandshake.open(qr, me: me, team: [agent.bundle])
+        let got = try CRMHandshake.open(qr, me: me, team: [agent.bundle], allows: Self.anyVault)
         #expect(got.vaultKey == Self.madeUpKey)
+        #expect(got.vaultID == "abcd1234")
         #expect(got.token == "made-up-token")
         #expect(got.from == agent.bundle.signingFingerprint)
     }
@@ -121,8 +122,125 @@ struct CRMHandshakeTests {
     }
 
     @Test func aVaultOutsideAPinsScopeIsRefused() {
-        #expect(!CRMTeamKeys.allows("sha256:0000000000000000", vaultID: "abcd1234"))
-        #expect(CRMTeamKeys.allows("sha256:c312eee882a608ff", vaultID: "lw6wfak9"))
-        #expect(!CRMTeamKeys.allows("sha256:c312eee882a608ff", vaultID: "abcd1234"))
+        #expect(!CRMTeamKeys.allows("sha256:0000000000000000", "abcd1234"))
+        #expect(CRMTeamKeys.allows("sha256:c312eee882a608ff", "lw6wfak9"))
+        #expect(!CRMTeamKeys.allows("sha256:c312eee882a608ff", "abcd1234"))
+    }
+
+    // MARK: Added in review by cl-1.ios.crm@dinis (9 Dec 2026): a fresh pair of eyes on patches 0001-0004.
+
+    /// For tests whose made-up agent key is not pinned: the scope is tested on its own below.
+    static let anyVault: (String, String) -> Bool = { _, _ in true }
+
+    /// A sealed code as message.js would make it, with `expires` and `at` written as given (inside the signature).
+    static func code(to me: PKIIdentity, from agent: PKIIdentity, text: String = sealForText(madeUpKey),
+                     at: String? = nil, expires: String?, token: String? = nil) throws -> String {
+        var message = PeopleMessage(kind: .text, from: agent.bundle.signingFingerprint, to: me.bundle.signingFingerprint, text: text)
+        if let at { message.sentAt = at }
+        message.expires = expires
+        if let token { message.grant = AccessGrant(endpoint: "https://dev.send.sgraph.ai", token: token, name: "CRM") }
+        return try message.sealedText(to: me.bundle, from: agent)
+    }
+
+    static func iso(_ date: Date, fractional: Bool = false) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = fractional ? [.withInternetDateTime, .withFractionalSeconds] : [.withInternetDateTime]
+        return f.string(from: date)
+    }
+
+    /// The bug the review found: seal-for.mjs passes `new Date(...).toISOString()` as `expires`, so it carries
+    /// milliseconds; it was read as no end at all, and every real code was refused as expired.
+    @Test func aCodeWithMillisecondsAsMessageJSWritesItOpens() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let expires = Self.iso(Date().addingTimeInterval(7 * 86_400 - 60), fractional: true)
+        #expect(expires.contains("."))
+        let code = try Self.code(to: me, from: agent, expires: expires)
+        let got = try CRMHandshake.open(code, me: me, team: [agent.bundle], allows: Self.anyVault)
+        #expect(got.vaultKey == Self.madeUpKey)
+    }
+
+    @Test func timesAreReadWithAndWithoutFractions() throws {
+        let whole = try #require(CRMHandshake.date("2026-12-16T10:02:31Z"))
+        let fractional = try #require(CRMHandshake.date("2026-12-16T10:02:31.456Z"))
+        #expect(abs(fractional.timeIntervalSince(whole) - 0.456) < 0.001)
+        #expect(CRMHandshake.date("16 December 2026") == nil)
+        #expect(CRMHandshake.date("") == nil)
+    }
+
+    @Test func aCodeThatLivesLongerThanAWeekIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let code = try Self.code(to: me, from: agent, expires: Self.iso(Date().addingTimeInterval(8 * 86_400)))
+        #expect(throws: CRMHandshake.Failure.expired) { try CRMHandshake.open(code, me: me, team: [agent.bundle], allows: Self.anyVault) }
+    }
+
+    @Test func aCodeThatHasEndedIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let now = Date()
+        let code = try Self.code(to: me, from: agent, at: Self.iso(now.addingTimeInterval(-2 * 86_400)),
+                                 expires: Self.iso(now.addingTimeInterval(-86_400), fractional: true))
+        #expect(throws: CRMHandshake.Failure.expired) { try CRMHandshake.open(code, me: me, team: [agent.bundle], now: now, allows: Self.anyVault) }
+    }
+
+    @Test func aCodeWithAnUnreadableEndIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let code = try Self.code(to: me, from: agent, expires: "next Tuesday")
+        #expect(throws: CRMHandshake.Failure.expired) { try CRMHandshake.open(code, me: me, team: [agent.bundle], allows: Self.anyVault) }
+    }
+
+    @Test func aCodeWithNoVaultKeyIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let code = try Self.code(to: me, from: agent, text: "Hello, no key in here.\n", expires: Self.iso(Date().addingTimeInterval(86_400)))
+        #expect(throws: CRMHandshake.Failure.noVaultKey) { try CRMHandshake.open(code, me: me, team: [agent.bundle], allows: Self.anyVault) }
+    }
+
+    @Test func anEmptyTokenIsNoToken() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let code = try Self.code(to: me, from: agent, expires: Self.iso(Date().addingTimeInterval(86_400)), token: "")
+        #expect(try CRMHandshake.open(code, me: me, team: [agent.bundle], allows: Self.anyVault).token == nil)
+    }
+
+    /// The scope is now checked by CRMHandshake.open itself, with its own message, not only by TeamVault.
+    @Test func aTeamKeyHandingOverAVaultOutsideItsScopeIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let code = try Self.code(to: me, from: agent, expires: Self.iso(Date().addingTimeInterval(86_400)))
+        #expect(throws: CRMHandshake.Failure.vaultNotAllowed("abcd1234")) { try CRMHandshake.open(code, me: me, team: [agent.bundle]) }
+        let onlyOther: (String, String) -> Bool = { _, vault in vault == "lw6wfak9" }
+        #expect(throws: CRMHandshake.Failure.vaultNotAllowed("abcd1234")) { try CRMHandshake.open(code, me: me, team: [agent.bundle], allows: onlyOther) }
+    }
+
+    @Test func theLinkFormOpensAndOverlongTextIsRefused() throws {
+        let me = try PKI.generate(label: "Example iPhone (made up)")
+        let agent = try PKI.generate(label: "example-crm-agent (made up)")
+        let code = try Self.code(to: me, from: agent, expires: Self.iso(Date().addingTimeInterval(86_400)))
+        #expect(try CRMHandshake.open(SealedText.link(code), me: me, team: [agent.bundle], allows: Self.anyVault).vaultKey == Self.madeUpKey)
+        let long = code + String(repeating: " ", count: CRMHandshake.maxText)
+        #expect(throws: CRMHandshake.Failure.notSealed) { try CRMHandshake.open(long, me: me, team: [agent.bundle], allows: Self.anyVault) }
+    }
+
+    @Test func anUnreadableIdentityIsNeverReplaced() throws {
+        let store = MemoryStore()
+        store.set(CRMHandshake.identityName, Data("not an identity".utf8))
+        let handshake = CRMHandshake(store: store)
+        #expect(throws: CRMHandshake.IdentityProblem.unreadable) { try handshake.identity(label: "Example iPhone (made up)") }
+        #expect(store.get(CRMHandshake.identityName) == Data("not an identity".utf8))
+    }
+
+    /// A Keychain that takes nothing, as one can when the device is locked.
+    final class RefusingStore: SecretStore, @unchecked Sendable {
+        func get(_ name: String, _ home: SecretHome) -> Data? { nil }
+        func set(_ name: String, _ value: Data?, _ home: SecretHome) -> Bool { false }
+        func names(_ home: SecretHome) -> [String] { [] }
+    }
+
+    @Test func anIdentityThatCannotBeKeptIsNotHandedOut() throws {
+        let handshake = CRMHandshake(store: RefusingStore())
+        #expect(throws: CRMHandshake.IdentityProblem.notKept) { try handshake.identity(label: "Example iPhone (made up)") }
     }
 }

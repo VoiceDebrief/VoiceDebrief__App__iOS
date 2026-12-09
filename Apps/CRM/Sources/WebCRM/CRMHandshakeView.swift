@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Get a CRM vault by QR: show this device's key QR, then scan or paste the sealed QR the CRM's agent sends back.
-/// By cl-2.crm.ios@dinis, 9 Dec 2026. Apache-2.0.
+/// By cl-2.crm.ios@dinis, 9 Dec 2026; reviewed by cl-1.ios.crm@dinis the same day. Apache-2.0.
 struct CRMHandshakeView: View {
     let team: TeamVault
     var handshake = CRMHandshake()
@@ -14,6 +14,9 @@ struct CRMHandshakeView: View {
     @State private var working = false
     @State private var result: String?
     @State private var problem: String?
+    @State private var making = false
+    /// A code that would replace the vault already open here, waiting for the person to say so.
+    @State private var replace: (text: String, current: String)?
 
     private var label: String {
         let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
@@ -28,6 +31,8 @@ struct CRMHandshakeView: View {
                     Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
                         .frame(maxWidth: 300).frame(maxWidth: .infinity)
                     Text(me.bundle.signingFingerprint).font(.body.monospaced()).textSelection(.enabled)
+                } else if making {
+                    HStack { ProgressView(); Text("Making this device's key...") }
                 } else {
                     Button("Make this device's key") { make() }
                 }
@@ -48,6 +53,14 @@ struct CRMHandshakeView: View {
             } footer: {
                 Text("It opens only if it was sealed to this device and signed by one of the CRM's agents. The vault key is kept in this device's Keychain.")
             }
+            if let replace {
+                Section {
+                    Button("Replace vault \(replace.current) with the new one", role: .destructive) { open(replace.text, replacing: true) }
+                    Button("Keep vault \(replace.current)", role: .cancel) { self.replace = nil }
+                } footer: {
+                    Text("Vault \(replace.current) is open on this device. Replacing it forgets its key here; the vault itself is not changed.")
+                }
+            }
             if let result { Section { Text(result) } }
             if let problem { Section { Text(problem).foregroundStyle(.red) } }
         }
@@ -58,21 +71,32 @@ struct CRMHandshakeView: View {
         }
     }
 
+    /// The first time, an RSA-4096 key takes seconds: made off the main actor so the screen keeps moving.
     private func make() {
-        do { me = try handshake.identity(label: label) } catch { problem = error.localizedDescription }
+        guard !making, me == nil else { return }
+        making = true
+        let handshake = handshake, label = label
+        Task {
+            defer { making = false }
+            do { me = try await Task.detached(priority: .userInitiated) { try handshake.identity(label: label) }.value }
+            catch { problem = error.localizedDescription }
+        }
     }
 
-    private func open(_ text: String) {
-        guard let me else { return }
+    private func open(_ text: String, replacing: Bool = false) {
+        guard let me, !working else { return }
         working = true
         problem = nil
+        replace = nil
         Task {
             defer { working = false }
             do {
-                let got = try await team.open(sealed: text, me: me)
+                let got = try await team.open(sealed: text, me: me, replacing: replacing)
                 let agent = CRMTeamKeys.pinned.first { $0.signingFingerprint == got.from }?.agent ?? got.from
                 result = "Vault \(team.vaultID ?? "") opened, handed over by \(agent)\(got.token == nil ? "" : ", with its access token")."
                 pasted = ""
+            } catch CRMHandshake.Failure.anotherVaultIsOpen(let current) {
+                replace = (text, current)
             } catch {
                 problem = error.localizedDescription
             }
