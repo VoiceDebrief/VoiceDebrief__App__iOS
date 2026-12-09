@@ -123,7 +123,8 @@ final class LocalModelHub {
         downloadTask?.cancel()
     }
 
-    /// Removes the model's files from this device (about 1 GB). Not while a run holds the model.
+    /// Removes the model's files from this device (about 1 GB). While a run holds the model the call is ignored
+    /// (Diagnostics disables the button then).
     func delete() {
         guard !busy else { return }
         downloadTask?.cancel()
@@ -154,6 +155,8 @@ final class LocalModelHub {
         }
         // The floor is checked again here, not only when the debrief chose the local model: a run that waited
         // for a test (or another note) chose while the model was loaded, and the memory may have gone since.
+        // Only before a load: once loaded (the later parts of a long note), the weights are already counted in
+        // what iOS reports, so the floor would wrongly refuse.
         if !(await llm.isLoaded), let free = DeviceMemory.available(), free < LocalModelFacts.minimumAvailableBytes {
             throw ModelError.failed("Not enough free memory for the local model (\(ByteSize.text(Int64(free))) free, \(ByteSize.text(Int64(LocalModelFacts.minimumAvailableBytes))) needed). Close other apps and run the note again.")
         }
@@ -216,7 +219,8 @@ enum BackgroundFlag {
 
     static var isInBackground: Bool { state.withLock { $0 } }
 
-    /// Called once, when the hub is first used.
+    /// Called once, from the hub's init. The hub is made before any debrief can ask the local model
+    /// (`debriefChoice()` comes first), and `start()` reads the current state, so a background before then counts.
     @MainActor static func start() {
         guard observers.isEmpty else { return }
         state.withLock { $0 = UIApplication.shared.applicationState == .background }
