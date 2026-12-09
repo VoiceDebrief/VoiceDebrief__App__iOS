@@ -15,3 +15,7 @@ how to back out, and for "Throw it away" while recording that is the wrong momen
 
 To do: check on a device whether the cancel button is shown. If it is not, use an alert, which always shows
 both buttons, for the three that destroy or send something.
+
+## Left to do
+
+- A device check: whether the cancel button shows in each confirmation. Joey has not confirmed it, so this stays open.
