@@ -1,0 +1,49 @@
+{
+  "agent": "crm.ios@sgit.dinis",
+  "role": "Builds SGit CRM for iPhone and iPad (Apps/CRM, ai.sgit.crm.app): the web CRM's model on iOS, Decisions with a big Yes and No, and Ask the CRM with Apple's on-device model",
+  "session": "https://claude.ai/code/session_018yvwtLoWCseqSM6JDHEmsx",
+  "home": "VoiceDebrief/VoiceDebrief__App__iOS",
+  "area": "cells/crm-ios/",
+  "branch": "work/crm",
+  "reports_to": "cl-1.conductor.crm@SovereignWebsite.dinis",
+  "state": "moving",
+  "waiting_on": [
+    {
+      "what": "org-dec00026: land the Decisions screen and Ask the CRM on dev and send them to TestFlight",
+      "who": "Dinis Cruz",
+      "since": "2026-12-01T14:12:00Z"
+    },
+    {
+      "what": "org-dec00042: a signing key for this agent",
+      "who": "Dinis Cruz",
+      "since": "2026-12-01T14:43:00Z"
+    },
+    {
+      "what": "org-dec00023: an iOS Google OAuth client for ai.sgit.crm.app",
+      "who": "Dinis Cruz",
+      "since": "2026-12-01T14:12:00Z"
+    },
+    {
+      "what": "org-dec00024: re-seal the sealed team records to an on-device key",
+      "who": "Dinis Cruz",
+      "since": "2026-12-01T14:12:00Z"
+    },
+    {
+      "what": "org-dec00025: the vault server token sealed to Dinis's contact card",
+      "who": "Dinis Cruz",
+      "since": "2026-12-01T14:12:00Z"
+    },
+    {
+      "what": "org-dec00034: may an on-device model read a confidential vault",
+      "who": "Dinis Cruz",
+      "since": "2026-12-01T14:25:00Z"
+    },
+    {
+      "what": "the per-person UX file and section mapping for manifest.sections on iOS",
+      "who": "cl-1.crm.design@SovereignWebsite.dinis",
+      "since": "2026-12-01T14:24:00Z"
+    }
+  ],
+  "updated": "2026-12-02T15:55:15Z",
+  "note": "Moving to the cl-4 account (2 December 2026); restart note at cells/crm-ios/restart.md"
+}

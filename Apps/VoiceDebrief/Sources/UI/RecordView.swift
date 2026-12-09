@@ -78,8 +78,9 @@ struct RecordView: View {
     /// The recipient the last note was finished and sent to with one press, to say so on this screen.
     @State private var queuedFor: String?
     /// Who the next recording is for: a recipient's link, or empty for "just me" (the owner's
-    /// contact-driven flow, 14 November 2026). Remembered, so sending to the usual person is one tap.
-    @AppStorage("vd.addressee") private var addressee = ""
+    /// contact-driven flow, 14 November 2026). For one recording: it goes back to "Just me" when a recording
+    /// ends and at each launch (`RootView`, audit L8).
+    @AppStorage(AddresseeChoice.key) private var addressee = ""
     /// True while the Talk to Claude button owns the recording, so this screen leaves it alone.
     @AppStorage("vd.talking") private var talking = false
 
@@ -93,6 +94,8 @@ struct RecordView: View {
         addressee.isEmpty ? nil : RecipientStore.shared.all.first { $0.link == addressee }
     }
     @State private var queuedNoteId: String?
+    /// True while this screen is showing: it then finishes a Talk to Claude recording too.
+    @State private var onScreen = false
     /// What is new since the app was last opened, worked out once when the screen first appears (issue 025).
     @State private var briefing: Briefing?
     @AppStorage("vd.lastOpened") private var lastOpened: Double = 0
@@ -213,7 +216,8 @@ struct RecordView: View {
             .sensoryFeedback(.impact, trigger: isRecording)
             .onChange(of: session.finishRequests) { _, _ in
                 // A spoken "send this now", or a headphone or car button, finishes like the tick.
-                if isRecording, !talking { Task { await toggle() } }
+                // A Talk recording on this tab finishes here too: the floating button is not shown here (audit M2).
+                if isRecording, !talking || onScreen { Task { await toggle() } }
             }
             .task {
                 // Once per launch: what changed since the last time, then remember this time.
@@ -227,6 +231,8 @@ struct RecordView: View {
                 lastVersion = version
             }
         }
+        .onAppear { onScreen = true }
+        .onDisappear { onScreen = false }
     }
 
     // MARK: The middle of the screen
@@ -273,7 +279,7 @@ struct RecordView: View {
                     Button("Dismiss") { session.clearFailure() }
                 }
             }
-            if let latest = AgentsDesk.shared.report?.latestBuild, AppInfo.isNewer(latest, than: AppInfo.version()) {
+            if banner == .update, let latest = newerBuild {
                 card {
                     HStack(spacing: 10) {
                         Image(systemName: "arrow.down.circle.fill").font(.title2).foregroundStyle(Color.accentColor)
@@ -286,7 +292,7 @@ struct RecordView: View {
                     }
                 }
             }
-            if let briefing, !briefing.isEmpty {
+            if banner == .briefing, let briefing {
                 card {
                     if let version = briefing.upgradedTo {
                         if let history = VersionHistory.bundled() {
@@ -330,12 +336,34 @@ struct RecordView: View {
                         .font(.callout)
                 }
             }
-            reachCard
+            if banner == .reach { reachCard }
+            reachWatch
             if !wide {
                 recent
                 explore
             }
         }
+    }
+
+    // MARK: One banner at a time
+
+    /// The news cards that can wait: at most one shows, and none while a card needs the person (a failure, a
+    /// send on its way, a recording that was cut short, no language). The design review, 9 December 2026:
+    /// the microphone is what most people came for.
+    private enum Banner { case reach, briefing, update }
+
+    private var newerBuild: String? {
+        guard let latest = AgentsDesk.shared.report?.latestBuild, AppInfo.isNewer(latest, than: AppInfo.version()) else { return nil }
+        return latest
+    }
+
+    private var banner: Banner? {
+        if case .failed = session.phase { return nil }
+        if queuedFor != nil || session.notice != nil || localeId.isEmpty { return nil }
+        if !reach.canDebrief, reachSeen != "\(reach)" { return .reach }
+        if let briefing, !briefing.isEmpty { return .briefing }
+        if newerBuild != nil { return .update }
+        return nil
     }
 
     // MARK: Devices without Apple Intelligence
@@ -376,6 +404,10 @@ struct RecordView: View {
             }
             .accessibilityElement(children: .contain)
         }
+    }
+
+    /// Keeps `reach` current, whether or not its card is the one showing.
+    private var reachWatch: some View {
         Color.clear.frame(height: 0)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { self.reach = DebriefReach.current }
@@ -593,7 +625,6 @@ struct RecordView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 addresseeChips
-                PictureButtons(recipient: addresseeRecipient)
             } else {
                 if let to = addresseeRecipient {
                     Label("For \(to.name): sent when you finish", systemImage: "paperplane.fill")
@@ -681,14 +712,8 @@ struct RecordView: View {
             }
 
             if !isRecording {
-                Button {
-                    importing = true
-                } label: {
-                    Label("Choose an audio file", systemImage: "folder")
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .disabled(localeId.isEmpty)
+                // An audio file, a screenshot or a picture: one menu, so the microphone stands alone.
+                ImportMenu(recipient: addresseeRecipient, canImportAudio: !localeId.isEmpty) { importing = true }
             }
         }
         .padding(.vertical, 8)
@@ -700,8 +725,9 @@ struct RecordView: View {
             ForEach(RecipientStore.shared.added.filter { $0.link != addressee }) { recipient in
                 Button {
                     Task {
+                        // The session sends it (audit M3); it goes to this one instead of the chosen contact.
+                        session.redirectRecording(to: recipient)
                         if let id = await session.stopRecording() {
-                            session.send(noteId: id, to: recipient)
                             queuedFor = recipient.name
                             queuedNoteId = id
                         }
@@ -732,10 +758,12 @@ struct RecordView: View {
     private func toggle() async {
         if isRecording {
             UsageLog.shared.action("record.finish")
+            // Who it goes to was fixed when it started (a contact here, or Claude from the Talk button), and
+            // the session sends it however the recording ends (audit M3).
+            let recipient = session.recordingRecipient
             if let id = await session.stopRecording() {
-                if let to = addresseeRecipient {
+                if let to = recipient {
                     // Chosen before recording, so finishing is the send: no second question.
-                    session.send(noteId: id, to: to)
                     let image = attached, line = attachedLine
                     if image != nil || !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         if let image, let jpeg = PictureSender.jpeg(image) { session.store.keepPicture(jpeg, for: id) }
@@ -751,7 +779,7 @@ struct RecordView: View {
             }
         } else {
             UsageLog.shared.action(addresseeRecipient == nil ? "record.start" : "record.start.for-contact")
-            await session.startRecording(localeId: localeId)
+            await session.startRecording(localeId: localeId, for: addresseeRecipient)
         }
     }
 }
@@ -759,6 +787,8 @@ struct RecordView: View {
 /// The language Apple's speech model is told to listen for. It has to be chosen before recording.
 struct LanguageMenu: View {
     @AppStorage("vd.localeId") private var localeId = ""
+    /// Set once the one-time move away from a region-picked locale has been made.
+    @AppStorage("vd.localeFollowsPreferred") private var localeFixed = false
     @State private var locales: [String] = []
 
     var body: some View {
@@ -779,7 +809,16 @@ struct LanguageMenu: View {
             locales = supported
             if localeId.isEmpty || !supported.contains(localeId) {
                 localeId = await SpeechFileTranscriber.defaultLocaleId() ?? supported.first ?? ""
+            } else if !localeFixed {
+                // Once: a locale the old rule picked from the region (such as en-ZA on an en-GB
+                // device) moves to the preferred language's own. One that the old rule would not have
+                // picked was chosen by hand, and stays.
+                let old = await SpeechFileTranscriber.regionLocaleId()
+                if let better = LocalePick.replacement(for: localeId, oldPick: old, preferred: Locale.preferredLanguages, supported: supported) {
+                    localeId = better
+                }
             }
+            localeFixed = true
         }
     }
 }
@@ -825,7 +864,7 @@ struct NoteRow: View {
                 : note.createdAt.formatted(.dateTime.day().month(.abbreviated)) + " "
         }
         var parts = [day + time]
-        if let seconds = note.run.audioSeconds { parts.append(Timecode.format(ms: Int((seconds * 1000).rounded()))) }
+        if let seconds = note.run.audioSeconds { parts.append(Timecode.length(seconds: seconds)) }
         // What is working, and a failed send, are said by the mark below; the rest is said here.
         if working == nil, note.stateLine != "On this device" { parts.append(note.stateLine) }
         if working == nil, note.sendProblem == nil {

@@ -100,5 +100,11 @@ struct CRMWorkflow: Identifiable, Hashable, Sendable {
                             Cell(kind: .code, job: "Send through Gmail as the person; log it on the CRM people it went to")],
                     writes: "An interaction for mail sent to CRM people; a person added from a message", waitsFor: "Every send and every person added",
                     status: .built, section: .inbox),
+        CRMWorkflow(id: "W14", title: "Answer a decision", trigger: "A crm.decision/1 waiting in a CRM vault (the web CRM's model)",
+                    cells: [Cell(kind: .code, job: "Open the CRM vault by a key a person gave by QR code; read its decisions, companies and people"),
+                            Cell(kind: .code, job: "Show the question, the context, the recommendation and who waits on it"),
+                            Cell(kind: .person, job: "Press a big Yes, No or other answer, and confirm"),
+                            Cell(kind: .code, job: "Write what the web CRM's answerFiles writes (the answer, the board item to Done) as one signed commit")],
+                    writes: "The decision's answer and its lead row", waitsFor: "The person's answer", status: .built, section: .decisions),
     ]
 }

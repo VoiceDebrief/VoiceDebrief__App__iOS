@@ -1,12 +1,12 @@
 # VoiceDebrief for iPhone and iPad
 
-![release](https://img.shields.io/badge/release-v0.1.157-blue)
+![release](https://img.shields.io/badge/release-v0.1.164-blue)
 
 A native app that turns a voice note into a transcript and a short debrief using Apple's on-device
 models only, and keeps the result in an encrypted vault the user owns, opened with a passkey.
 
-**In development: there is nothing to install yet.** The repository holds an app that builds and
-tests, the vault engine it will use, CI and the plan.
+**Public beta on TestFlight, still in development.** The repository holds the app, the vault engine it
+uses, CI and the plan.
 
 - Site: https://ios.app.voicedebrief.ai
 - [What is built](website/built/index.md): the reality file

@@ -228,39 +228,46 @@ struct SendBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             status
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    // A person's own recipients first; the one built into this test build last, and quieter.
-                    ForEach(recipients.added) { recipient in
-                        let sent = session.store.note(noteId)?.wasSent(to: recipient.name) ?? false
-                        Button {
-                            if sent { sendingAgain = recipient } else { session.send(noteId: noteId, to: recipient) }
-                        } label: {
-                            Label(sent ? "Sent to \(recipient.name)" : "Send to \(recipient.name)", systemImage: sent ? "checkmark" : "paperplane.fill")
+            // "Add" stays in sight at the right; the recipients scroll beside it (it was cut off at the
+            // right edge on an iPhone, issue 031).
+            HStack(spacing: 8) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        // A person's own recipients first; the one built into this test build last, and quieter.
+                        ForEach(recipients.added) { recipient in
+                            let sent = session.store.note(noteId)?.wasSent(to: recipient.name) ?? false
+                            Button {
+                                if sent { sendingAgain = recipient } else { session.send(noteId: noteId, to: recipient) }
+                            } label: {
+                                Label(sent ? "Sent to \(recipient.name)" : "Send to \(recipient.name)", systemImage: sent ? "checkmark" : "paperplane.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .buttonBorderShape(.capsule)
+                            .disabled(sending || recipient.lane == nil || session.queuedSends[noteId] != nil)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.capsule)
-                        .disabled(sending || recipient.lane == nil || session.queuedSends[noteId] != nil)
-                    }
-                    if recipients.builtIn != nil {
-                        Button {
-                            confirmingBuiltIn = true
-                        } label: {
-                            Label("Developer (test)", systemImage: "paperplane")
+                        if recipients.builtIn != nil {
+                            Button {
+                                confirmingBuiltIn = true
+                            } label: {
+                                Label("Developer (test)", systemImage: "paperplane")
+                            }
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .disabled(sending || session.queuedSends[noteId] != nil)
                         }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .disabled(sending || session.queuedSends[noteId] != nil)
                     }
-                    NavigationLink {
-                        RecipientsView()
-                    } label: {
-                        Label("Add", systemImage: "person.badge.plus")
-                    }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                    .padding(.leading, 16)
                 }
-                .padding(.horizontal, 16)
+                NavigationLink {
+                    RecipientsView()
+                } label: {
+                    Label("Add", systemImage: "person.badge.plus")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+                .accessibilityLabel("Add a recipient")
+                .padding(.trailing, 16)
             }
             Text("Sends the audio, transcript and debrief, encrypted. Sending to the developer asks you first.")
                 .lineLimit(1)

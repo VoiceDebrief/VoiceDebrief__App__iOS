@@ -41,6 +41,17 @@ Since the first review: runs take turns on the model (`LocalModelHub.begin()` / 
 kept out of backups; a download pins the commit on its first attempt and checks every weights file against its
 published SHA-256; mlx-swift is pinned exactly and `Package.resolved` is committed.
 
+Second round (9 December 2026, the review's open points): the download no longer follows `main`: it always asks
+for one commit written into the app (`LocalModelFacts.revision`), refuses a listing that names another, checks the
+weights and tokenizer against SHA-256s written into the app, and the smaller files against their Git blob ids. The
+free-memory floor is checked again before every request (the whole floor before a load, 0.5 GB once loaded), the
+model cannot be deleted while a run holds it, the screen stays on while it writes, and generation stops between
+tokens as soon as the app stops being active (willResignActive, before the background, where MLX's GPU error
+cannot be caught: mlx#2670). It never runs during a recording: a request waits for the recording to end, and one a
+new recording interrupts is asked again afterwards. Still to see on a device: a lock during the first seconds of a
+request (the prompt is read in one go, with no point to stop at), which is why the screen is kept on. Without Apple Intelligence and without the model, the Record card and the note now offer
+the optional local model instead of saying "no debriefs".
+
 ## Why it breaks two standing rules (the owner decides)
 
 - **Rule 1, "Apple's models only."** Qwen3 is not Apple's model. It runs on the device, with no API key and no
@@ -60,8 +71,18 @@ published SHA-256; mlx-swift is pinned exactly and `Package.resolved` is committ
 ## The Designer's "no debriefs" card (PR 2)
 
 `DebriefReach.current` follows the local model: where Apple's model cannot write a debrief and the local model is
-downloaded, it is `.localModel`, which can debrief, so the "Transcripts, no debriefs" card and the "Transcript only"
+downloaded, it is `.localModel`, which can debrief, so the "No Apple Intelligence" card and the "Transcript only"
 rows go away and a note can be run again to add a debrief. `DebriefReach.appleReach` is what Apple's model alone says.
 
 Known gap: `DebriefReach.localModel` does not look at free memory, so the screen can say a debrief will be written
 and the run then says "Not enough free memory". Acceptable for a spike; the device run shows whether it happens.
+
+## Since PR 8 (9 December 2026)
+
+PR 8 (head `d8a3986`, not yet in `dev` when this was written) changes the spike so that a local debrief does not run
+while a recording is being made, and stops when the app goes to the background. Its Reviewer notes still open:
+
+1. A Control Center pull-down or a notification banner can stop a local debrief. The message should say so, or a
+   short grace period is added. Wording only, unless the device run shows it happens often (Batch D).
+2. The recording wait blocks the Diagnostics tests.
+3. A request that is restarted after an interruption reruns the whole prompt.

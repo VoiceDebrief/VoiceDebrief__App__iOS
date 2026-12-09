@@ -44,6 +44,14 @@ final class NoteStore {
             if let name = note.audioName, name.hasSuffix(".wav") {
                 WAVRepair.repair(fileAt: folder(note.id).appending(path: name))
             }
+            // Its length was never measured (that happens once it is written up): measure it now, so its
+            // row says how long it is like every other note's (issue 036).
+            if note.run.audioSeconds == nil, let url = audioURL(for: note.id),
+               let seconds = SpeechFileTranscriber.audioSeconds(url: url),
+               let index = notes.firstIndex(where: { $0.id == note.id }) {
+                notes[index].run.audioSeconds = seconds
+                write(notes[index])
+            }
         }
     }
 
@@ -129,6 +137,14 @@ final class NoteStore {
         if notes[index].run.transcript != run.transcript { notes[index].clean = nil }   // made from the old words
         notes[index].run = run
         notes[index].processing = processing
+        if !processing { notes[index].resumeAttempts = nil }
+        write(notes[index])
+    }
+
+    /// Writes down one more try at picking an interrupted note up again, before the try is made.
+    func markResumeAttempt(_ id: String) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].resumeAttempts = (notes[index].resumeAttempts ?? 0) + 1
         write(notes[index])
     }
 

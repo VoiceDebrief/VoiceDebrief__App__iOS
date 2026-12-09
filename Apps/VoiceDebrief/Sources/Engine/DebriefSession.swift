@@ -51,8 +51,14 @@ final class DebriefSession {
     private let recorder = VoiceRecorder()
 
     /// The note being recorded now, and the language chosen for it.
-    private var recordingNoteId: String?
+    private var recordingNoteId: String? {
+        // The local model does not run while a recording does (audit H2).
+        didSet { LocalModelGuard.setRecording(recordingNoteId != nil) }
+    }
     private var recordingLocaleId = ""
+    /// Who the recording being made is for, if anyone. The session sends it however the recording ends
+    /// (the tick, a spoken finish, a call or Siri taking the microphone), not only the screen that started it.
+    private(set) var recordingRecipient: Recipient?
     /// Something the record screen should say once, such as a recording that was cut short.
     private(set) var notice: String?
 
@@ -70,8 +76,19 @@ final class DebriefSession {
 
     private func recordingWasInterrupted() async {
         guard recordingSince != nil else { return }
-        _ = await stopRecording()
-        notice = "The recording was interrupted (a call, or another app took the microphone). What was recorded is kept and is being transcribed."
+        let recipient = recordingRecipient
+        // A cut-off note goes on its own only to Claude (developer). A contact gets a partial note only
+        // when the owner says so: it is kept, and sent from the note with one tap.
+        let sendsItself = recipient.map { Self.sendsWhenInterrupted($0) } ?? false
+        _ = await stopRecording(sending: sendsItself)
+        let end: String
+        if let recipient {
+            end = sendsItself ? ", and will be sent to \(recipient.name) once it is written up."
+                              : ". It has not been sent to \(recipient.name): open the note to send it."
+        } else {
+            end = "."
+        }
+        notice = "The recording was interrupted (a call, or another app took the microphone). What was recorded is kept and is being transcribed" + end
     }
 
     func clearNotice() { notice = nil }
@@ -131,7 +148,7 @@ final class DebriefSession {
 
     // MARK: Recording
 
-    func startRecording(localeId: String) async {
+    func startRecording(localeId: String, for recipient: Recipient? = nil) async {
         notice = nil
         // The note and its file exist before recording starts: see NoteStore.begin.
         guard let (note, audio) = store.begin(source: "Recorded here", localeId: localeId) else {
@@ -144,6 +161,7 @@ final class DebriefSession {
             inputRoute = inputs.isEmpty ? "none" : inputs.joined(separator: ", ")
             recordingNoteId = note.id
             recordingLocaleId = localeId
+            recordingRecipient = recipient
             liveSettled = ""
             liveVolatile = ""
             liveNote = ""
@@ -290,9 +308,21 @@ final class DebriefSession {
         if levels.count > Self.levelCount { levels.removeFirst(levels.count - Self.levelCount) }
     }
 
+    /// Whether a recording for this recipient is sent by itself when a call or Siri cuts it off: only the
+    /// built-in Claude (developer) lane, never a contact.
+    nonisolated static func sendsWhenInterrupted(_ recipient: Recipient) -> Bool {
+        recipient.link == DeveloperLane.builtInLink
+    }
+
+    /// Finishing "and send to" someone else: the recording now goes to them instead.
+    func redirectRecording(to recipient: Recipient) {
+        guard recordingNoteId != nil else { return }
+        recordingRecipient = recipient
+    }
+
     /// Stops the recording and starts the transcript and debrief. The note has been in the library
     /// since the recording began. Returns its id at once, so the screen can show it while it fills in.
-    func stopRecording() async -> String? {
+    func stopRecording(sending: Bool = true) async -> String? {
         meter?.cancel()
         meter = nil
         await live.stop()
@@ -301,6 +331,8 @@ final class DebriefSession {
         recordingSince = nil
         paused = false; pausedAt = nil; liveCarry = ""
         RemoteControl.end()
+        let recipient = recordingRecipient
+        recordingRecipient = nil
         guard let id = recordingNoteId else {
             failure = "Nothing was recorded."
             return nil
@@ -308,6 +340,7 @@ final class DebriefSession {
         recordingNoteId = nil
         // The recorder wrote only zeros but the live engine heard sound: make the note from what it heard.
         var check = String(format: "recorder loudest %.0f dB", loudestDecibels)
+        var rescueFailed = false
         if let backup {
             check += String(format: "; live engine peak %.4f", backup.peak)
             if let audio = store.audioURL(for: id), loudestDecibels < -100, backup.peak > 0.001 {
@@ -316,11 +349,13 @@ final class DebriefSession {
                     check += "; rescued from the live audio"
                     UsageLog.shared.action("record.rescued-from-engine")
                 } catch {
-                    check += "; rescue failed: \(error.localizedDescription)"
+                    check += "; rescue failed: \(error.localizedDescription); live audio kept"
                     UsageLog.shared.action("record.rescue-failed")
+                    rescueFailed = true
                 }
             }
-            try? FileManager.default.removeItem(at: backup.url)
+            // Kept when the rescue failed: it may be the only copy of the sound, and the pipeline tries again.
+            if !rescueFailed { try? FileManager.default.removeItem(at: backup.url) }
         } else {
             check += "; no live engine audio" + (liveNote.isEmpty ? "" : " (\(liveNote))")
         }
@@ -330,11 +365,14 @@ final class DebriefSession {
             store.update(id, run: run, processing: note.processing)
         }
         guard store.audioURL(for: id) != nil else {
+            // Nothing was recorded, so there is nothing to send: the recipient goes with the empty note.
             store.delete(id)
             failure = "Nothing was recorded."
             return nil
         }
         enqueue(id)
+        // Sent the moment it is written up, however the recording ended (audit M3).
+        if let recipient, sending { send(noteId: id, to: recipient) }
         return id
     }
 
@@ -349,6 +387,7 @@ final class DebriefSession {
         paused = false; pausedAt = nil; liveCarry = ""
         if let id = recordingNoteId { store.delete(id) }
         recordingNoteId = nil
+        recordingRecipient = nil
         recordingSince = nil
         RemoteControl.end()
     }
@@ -360,7 +399,7 @@ final class DebriefSession {
         let scoped = picked.startAccessingSecurityScopedResource()
         defer { if scoped { picked.stopAccessingSecurityScopedResource() } }
         let copy = FileManager.default.temporaryDirectory
-            .appendingPathComponent("import-\(Int(Date().timeIntervalSince1970)).\(picked.pathExtension)")
+            .appendingPathComponent("import-\(UUID().uuidString).\(picked.pathExtension)")
         do {
             try FileManager.default.copyItem(at: picked, to: copy)
         } catch {
@@ -432,6 +471,24 @@ final class DebriefSession {
         enqueue(noteId)
     }
 
+    /// Notes cut off by the app closing or dying while they were being written up are put back in line,
+    /// once each (audit M4). The try is written down first: a note that crashes the app again is not
+    /// tried a second time at the next launch, and stays in the library for a manual "Transcribe".
+    func resumeInterrupted() {
+        let ids = InterruptedNotes.toResume(store.notes) { [store] in store.audioURL(for: $0) != nil }
+        for id in ids where id != recordingNoteId && !isBusyWith(id) {
+            guard let note = store.note(id) else { continue }
+            store.markResumeAttempt(id)
+            reprocess(id, localeId: note.run.localeId)
+        }
+    }
+
+    /// Whether a note may be deleted now: not while it is being recorded, written up, waiting its turn
+    /// or compressed (audit M1).
+    func canDelete(_ noteId: String) -> Bool {
+        !isBusyWith(noteId) && !compressing.contains(noteId)
+    }
+
     /// Puts a note in line for the pipeline, and starts it if nothing is being written up.
     private func enqueue(_ noteId: String) {
         guard !waiting.contains(noteId), !(noteId == currentNoteId && working != nil) else { return }
@@ -456,10 +513,58 @@ final class DebriefSession {
     // MARK: The pipeline
 
     private func process(noteId: String) async {
-        guard let note = store.note(noteId), var url = store.audioURL(for: noteId) else {
+        guard let original = store.note(noteId) else {
             doneProcessing()
             return
         }
+        guard var url = store.audioURL(for: noteId) else {
+            // No audio at all: say so and stop marking it as in progress (audit L3).
+            var run = original.run
+            run.steps.append(StepRecord(name: "File", outcome: .failed, seconds: 0, note: "No audio"))
+            store.update(noteId, run: run, processing: false)
+            queuedSends[noteId] = nil; queuedLanes[noteId] = nil
+            doneProcessing()
+            return
+        }
+        // A take cut off by the app dying: if the recorder wrote silence but the live engine's backup heard
+        // sound, the backup becomes the recording (audit M5). Either way the backup is then removed.
+        let backup = store.folderURL(for: noteId).appending(path: "engine-backup.caf")
+        if FileManager.default.fileExists(atPath: backup.path) {
+            let wav = url
+            // The backup is removed only when it is not needed: the rescue worked, the backup is silent, or it
+            // is no longer than a recording that has sound. If reading or replacing fails, it is kept.
+            let outcome = await Task.detached(priority: .userInitiated) { () -> String? in
+                guard wav.pathExtension.lowercased() == "wav",
+                      let wavPeak = try? TapBackup.loudest(in: wav),
+                      let backupPeak = try? TapBackup.loudest(in: backup) else {
+                    return "live audio found after an interruption could not be read; kept"
+                }
+                guard TapBackup.shouldRescue(recordingPeak: wavPeak, backupPeak: backupPeak) else {
+                    // The recording has sound (or the backup has none). The backup goes only if it adds
+                    // nothing: silent, or no longer than the recording. A longer one may hold the only copy
+                    // of a tail the recorder never wrote, and is kept.
+                    let longer = backupPeak > 0.001
+                        && !TapBackup.isDuplicate(recordingSeconds: (try? TapBackup.seconds(in: wav)) ?? 0,
+                                                  backupSeconds: (try? TapBackup.seconds(in: backup)) ?? 0)
+                    if longer { return "live audio found after an interruption is longer than the recording; kept" }
+                    try? FileManager.default.removeItem(at: backup)
+                    return nil
+                }
+                do {
+                    try TapBackup.replace(wav, with: backup)
+                    try? FileManager.default.removeItem(at: backup)
+                    return "rescued from the live audio after an interruption"
+                } catch {
+                    return "rescue from the live audio failed (\(error.localizedDescription)); kept"
+                }
+            }.value
+            if let outcome, var run = store.note(noteId)?.run {
+                run.microphoneCheck = (run.microphoneCheck.map { $0 + "; " } ?? "") + outcome
+                store.update(noteId, run: run, processing: true)
+                UsageLog.shared.action(outcome.hasPrefix("rescued") ? "record.rescued-after-interruption" : "record.rescue-after-interruption-failed")
+            }
+        }
+        let note = store.note(noteId) ?? original
         let localeId = note.run.localeId
         var current = DebriefRun(source: note.run.source, localeId: localeId)
         current.microphoneCheck = note.run.microphoneCheck   // measured while recording; the pipeline keeps it
@@ -498,6 +603,11 @@ final class DebriefSession {
                 current.steps.append(StepRecord(name: "File", outcome: .failed, seconds: Date().timeIntervalSince(started),
                                                 note: error.localizedDescription))
                 store.update(noteId, run: current, processing: false)
+                // A send waiting on this note cannot happen: say so rather than wait forever (audit L2).
+                queuedSends[noteId] = nil; queuedLanes[noteId] = nil
+                if let pending = store.note(noteId)?.pendingSend {
+                    store.setPendingSend(noteId, pending, problem: "the file could not be read")
+                }
                 doneProcessing()
                 return
             }

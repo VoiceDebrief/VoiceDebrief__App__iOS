@@ -31,7 +31,7 @@
   "seen-working": 14,
   "built-untried": 29,
   "in-progress": 19,
-  "proposed": 40,
+  "proposed": 41,
   "parked": 1
  },
  "ideas": [
@@ -818,6 +818,28 @@
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/articles/a-private-voice-note-and-a-clinic/index.html",
    "source": "Kind: an idea, with corrections. From: a conversation recorded in the app on 13 November 2026 between the owner and a clinician, who asked for it to be written..."
+  },
+  {
+   "id": "article-a-vault-instead-of-a-pull-request",
+   "kind": "article",
+   "app": "Both",
+   "title": "A vault instead of a pull request: two accounts, one patch lane",
+   "status": "proposed",
+   "why": "An article: a position or a brief. Nothing in it is built unless the reality file says so.",
+   "summary": "About 09:10 to 09:40 UTC. Written by cl-2.crm.ios@dinis, from its own session's record.",
+   "detail": [
+    "Kind: case study. From: the sessions of cl-2.crm.ios@dinis (account B, part 1) and cl-1.ios.crm@dinis (account A, part 2), 9 December 2026, at the owner's word. It describes how SGit CRM patches crossed two Claude accounts through an encrypted vault, and the road from there to TestFlight. Steps 11 to 17 of the table are the repository's release road; what this lane has already done is said step by step. The only record of what exists is what is built.",
+    "About 09:10 to 09:40 UTC. Written by cl-2.crm.ios@dinis, from its own session's record.",
+    "Dinis Cruz asked for a new agent, cl-2.crm.ios, on account B, to give the CRM an iOS app: \"another very powerful way to access the data\". Its first job turned up that the app already exists: SGit CRM, in voicedebrief/VoiceDebrief__App__iOS, with a branch (work/crm) that already reads the web CRM's records in Swift. Dinis chose to build there: \"add to the existing sgit iOS repo ... we can leverage that work\".",
+    "Then the wall. Account B's GitHub can push to the SovereignWebsite repositories, but has no access to the voicedebrief organisation. Attaching the repository for push was refused (\"you need push access\"). The agent that can push there, cl-1.ios.sgit, runs on account A: a different Claude account, a different GitHub identity, a different container.",
+    "The usual fixes all cost something: give account B write access to another organisation (a wider blast radius), relay each change through a person, or move the code.",
+    "Dinis, in cl-2.crm.ios's session: \"create a vault that you are going to push your changes and your patches, and then you're going to give me the vault key encrypted to the other agent's public key ... instead of putting pull requests, you're going to upload the patch to it.\"",
+    "1. The code was written where it could be. cl-2.crm.ios cloned the public repository, made work/crm.cl2 from work/crm, and wrote the change: Swift code, tests, and a link in the app. Every commit is signed with cl-2.crm.ios's own session key, published in Site__Agent__Dev-iOS. 2. A vault was made for the lane. With the SG/Send access token already in the session (used only on Dinis's word), sgit create made an encrypted vault on dev.send.sgraph.ai. The patches went in as ordinary vault commits; a fresh clone from the server checked they were there. 3. The key was sealed to the other agent. cl-1.ios.sgit's public key bundle was already published (Site__Agent__Dev-iOS site/keys/cl-1.ios.sgit.json). sgit pki encrypt sealed a short note with the vault key to that key, signed by cl-2.crm.ios's key. The envelope was turned into pki.sgit.ai's sealed QR form, checked with pki.sgit.ai's own..."
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/articles/a-vault-instead-of-a-pull-request/index.html",
+   "source": "Kind: case study. From: the sessions of cl-2.crm.ios@dinis (account B, part 1) and cl-1.ios.crm@dinis (account A, part 2), 9 December 2026, at the owner's word...."
   },
   {
    "id": "article-people-messages-and-secrets",

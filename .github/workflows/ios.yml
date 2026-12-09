@@ -23,6 +23,9 @@ on:
       - 'Apps/**'
       # SGit CRM has its own workflow (crm-app.yml); its pushes do not need the VoiceDebrief Mac job.
       - '!Apps/CRM/**'
+      # Generated release notes and idea lists bundled as data: no Swift changes, so no Mac.
+      - '!Apps/*/Resources/*-versions.json'
+      - '!Apps/*/Resources/*-ideas.json'
       - 'Packages/**'
       - 'scripts/release/**'
       - '.github/workflows/ios.yml'
@@ -31,6 +34,8 @@ on:
     paths:
       - 'Apps/**'
       - '!Apps/CRM/**'
+      - '!Apps/*/Resources/*-versions.json'
+      - '!Apps/*/Resources/*-ideas.json'
       - 'Packages/**'
       - '.github/workflows/ios.yml'
       - '.github/scripts/**'
@@ -55,11 +60,13 @@ on:
 permissions:
   contents: read
 
-# A new push waits for the build in progress instead of cancelling it: cancelling meant that three
+# On dev a new push waits for the build in progress instead of cancelling it: cancelling meant that three
 # releases in a row (v0.1.2 to v0.1.4) never reached TestFlight. GitHub keeps only the newest waiting run.
+# On any other branch a newer push cancels the older run (queued or building), so a superseded run ends as
+# "cancelled", not as a failure nobody wanted to see.
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
 
 env:
   PROJECT: Apps/VoiceDebrief/VoiceDebrief.xcodeproj
@@ -68,6 +75,9 @@ env:
 jobs:
   mac:
     name: Build and test (one Mac)
+    # A work/ branch is built by its push run; its pull request does not build it a second time on a
+    # second Mac (the job is skipped, which is neither a failure nor an email).
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'work/')
     # A push always uses macos-26; only a hand-started run can choose another Mac.
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60

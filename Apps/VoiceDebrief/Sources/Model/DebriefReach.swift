@@ -58,23 +58,15 @@ enum DebriefReach: Equatable, Sendable {
         return nil
     }
 
-    /// Short enough for a note's row: "Transcript only: no Apple Intelligence here".
-    var rowLine: String {
-        switch self {
-        case .ready: return "Transcript only"
-        case .notOnThisDevice: return "Transcript only: no Apple Intelligence here"
-        case .switchedOff: return "Transcript only: Apple Intelligence is off"
-        case .downloading: return "Transcript only: Apple's model was downloading"
-        case .unavailable: return "Transcript only: Apple's model was not available"
-        case .localModel: return "Transcript only"
-        }
-    }
+    /// A note's row says only "Transcript": why there is no debrief is said once, on the note itself and on
+    /// the record screen's card, not again on every row (the design review, 9 December 2026).
+    var rowLine: String { "Transcript" }
 
     /// A card's heading, for the record screen. `device` is "iPad", "iPhone" or "device".
     func headline(device: String) -> String {
         switch self {
         case .ready: return ""
-        case .notOnThisDevice: return "Transcripts, no debriefs, on this \(device)"
+        case .notOnThisDevice: return "No Apple Intelligence on this \(device)"
         case .switchedOff: return "Apple Intelligence is switched off"
         case .downloading: return "Apple's model is still downloading"
         case .unavailable: return "Debriefs are not available right now"
@@ -88,7 +80,7 @@ enum DebriefReach: Equatable, Sendable {
         case .ready:
             return ""
         case .notOnThisDevice:
-            return "This \(device) does not have Apple Intelligence, which writes the debrief. Every recording is still kept and transcribed on this \(device), so each note has its full transcript."
+            return "Every recording is still kept and transcribed here. For debriefs as well, download the optional local model (about 1 GB) under Settings, Diagnostics."
         case .switchedOff:
             return "Notes are recorded and transcribed, with no debrief. To get debriefs, switch on Apple Intelligence in Settings, then run a note again."
         case .downloading:
@@ -106,7 +98,7 @@ enum DebriefReach: Equatable, Sendable {
         case .ready:
             return "Apple Intelligence is available now: run this note again to add a debrief."
         case .notOnThisDevice:
-            return "This \(device) does not have Apple Intelligence, which writes the debrief, so this note has none. Its transcript is below."
+            return "This \(device) does not have Apple Intelligence, so this note has its transcript and no debrief yet. To add one, download the optional local model under Settings, Diagnostics, then run the note again."
         case .switchedOff:
             return "Apple Intelligence was switched off when this note was made. Switch it on in Settings, then run the note again to add a debrief."
         case .downloading:
