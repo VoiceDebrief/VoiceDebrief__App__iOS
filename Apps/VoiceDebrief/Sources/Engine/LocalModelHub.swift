@@ -44,7 +44,7 @@ final class LocalModelHub {
     init(folder: URL = LocalModelHub.modelsFolder.appending(path: LocalModelHub.modelDirectoryName)) {
         self.folder = folder
         self.llm = LocalLLM(directory: folder)
-        BackgroundFlag.start()
+        LocalModelGuard.start()
         if revision != nil, FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
             state = .downloaded
         }
@@ -146,26 +146,46 @@ final class LocalModelHub {
     }
 
     /// One request inside a run that has called `begin()`: load if needed, ask, keep the numbers. The parts of a
-    /// long note share one load.
+    /// long note share one load. Never while a recording is running: the request waits for it to end, and one
+    /// that a new recording interrupts is asked again afterwards (audit H2: the model's memory on top of the
+    /// recorder and the live speech model could make iOS end the app mid-recording).
     func respond(to prompt: String) async throws -> (text: String, stats: LocalRunStats) {
         guard isDownloaded else { throw ModelError.unavailable("The local model is not downloaded.") }
-        // iOS does not let an app use the GPU in the background; MLX would fail there, perhaps by crashing.
-        guard UIApplication.shared.applicationState != .background else {
-            throw ModelError.failed("The app went to the background. Keep VoiceDebrief open while the local model writes the debrief, then run the note again.")
+        while true {
+            while LocalModelGuard.isRecording {
+                try await Task.sleep(for: .seconds(1))
+            }
+            if let reply = try await respondOnce(to: prompt) { return reply }
+            // nil: a recording started while it was writing; wait for it, then ask again.
         }
-        // The floor is checked again here, not only when the debrief chose the local model: a run that waited
-        // for a test (or another note) chose while the model was loaded, and the memory may have gone since.
-        // Only before a load: once loaded (the later parts of a long note), the weights are already counted in
-        // what iOS reports, so the floor would wrongly refuse.
-        if !(await llm.isLoaded), let free = DeviceMemory.available(), free < LocalModelFacts.minimumAvailableBytes {
-            throw ModelError.failed("Not enough free memory for the local model (\(ByteSize.text(Int64(free))) free, \(ByteSize.text(Int64(LocalModelFacts.minimumAvailableBytes))) needed). Close other apps and run the note again.")
+    }
+
+    private static let backgroundMessage = "VoiceDebrief left the screen (locked, or another app) while the local model was writing, so it stopped. Keep VoiceDebrief open while the local model writes the debrief, then run the note again."
+
+    private func respondOnce(to prompt: String) async throws -> (text: String, stats: LocalRunStats)? {
+        // iOS does not let an app use the GPU in the background, and MLX's error there cannot be caught (mlx#2670).
+        guard UIApplication.shared.applicationState == .active, !LocalModelGuard.isInactive else {
+            throw ModelError.failed(Self.backgroundMessage)
         }
+        // The floor is checked again before every request, not only when the debrief chose the local model: a run
+        // that waited for a test, another note or a recording chose earlier, and the memory may have gone since.
+        // Before a load the whole floor is needed; once loaded (the later parts of a long note), the weights are
+        // already counted in what iOS reports, and only room for the cache and buffers is.
+        let loaded = await llm.isLoaded
+        let needed = loaded ? LocalModelFacts.minimumAvailableLoadedBytes : LocalModelFacts.minimumAvailableBytes
+        if let free = DeviceMemory.available(), free < needed {
+            throw ModelError.failed("Not enough free memory for the local model (\(ByteSize.text(Int64(free))) free, \(ByteSize.text(Int64(needed))) needed). Close other apps and run the note again.")
+        }
+        // The screen stays on while the model works, so auto-lock cannot send the app to the background.
+        UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = false }
         do {
             let loadSeconds = try await llm.load()
             let reply = try await llm.respond(to: prompt, maxTokens: LocalModelFacts.maxAnswerTokens,
-                                              shouldStop: { BackgroundFlag.isInBackground })
+                                              shouldStop: { LocalModelGuard.isInactive || LocalModelGuard.isRecording })
             if reply.stopped {
-                throw ModelError.failed("The app went to the background. Keep VoiceDebrief open while the local model writes the debrief, then run the note again.")
+                if LocalModelGuard.isInactive { throw ModelError.failed(Self.backgroundMessage) }
+                return nil
             }
             let stats = LocalRunStats(loadSeconds: loadSeconds,
                                       promptTokens: reply.stats.promptTokens,
@@ -211,25 +231,32 @@ final class LocalModelHub {
     }
 }
 
-/// Whether the app is in the background, readable from any thread, so the model can stop between tokens:
-/// iOS does not let an app send work to the GPU in the background, and MLX may crash if it tries.
-enum BackgroundFlag {
-    private static let state = OSAllocatedUnfairLock(initialState: false)
+/// Two facts the local model checks between tokens, readable from any thread.
+/// `isInactive`: the app is leaving the screen (locked, another app, a call). Set on willResignActive, before
+/// the app reaches the background: iOS does not let an app send work to the GPU in the background, and MLX's
+/// error there cannot be caught (mlx#2670), so generation stops as soon as the app stops being active.
+/// `isRecording`: a recording is running (set by `DebriefSession`), during which the model does not run.
+enum LocalModelGuard {
+    private static let inactive = OSAllocatedUnfairLock(initialState: false)
+    private static let recording = OSAllocatedUnfairLock(initialState: false)
     @MainActor private static var observers: [NSObjectProtocol] = []
 
-    static var isInBackground: Bool { state.withLock { $0 } }
+    static var isInactive: Bool { inactive.withLock { $0 } }
+    static var isRecording: Bool { recording.withLock { $0 } }
+
+    static func setRecording(_ value: Bool) { recording.withLock { $0 = value } }
 
     /// Called once, from the hub's init. The hub is made before any debrief can ask the local model
-    /// (`debriefChoice()` comes first), and `start()` reads the current state, so a background before then counts.
+    /// (`debriefChoice()` comes first), and `start()` reads the current state, so an earlier change counts.
     @MainActor static func start() {
         guard observers.isEmpty else { return }
-        state.withLock { $0 = UIApplication.shared.applicationState == .background }
+        inactive.withLock { $0 = UIApplication.shared.applicationState != .active }
         let centre = NotificationCenter.default
-        observers.append(centre.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
-            BackgroundFlag.state.withLock { $0 = true }
+        observers.append(centre.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { _ in
+            LocalModelGuard.inactive.withLock { $0 = true }
         })
-        observers.append(centre.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in
-            BackgroundFlag.state.withLock { $0 = false }
+        observers.append(centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
+            LocalModelGuard.inactive.withLock { $0 = false }
         })
     }
 }

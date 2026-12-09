@@ -36,6 +36,9 @@ enum LocalModelFacts {
     /// Below this much free memory the model is not loaded: the weights are about 1 GB and the
     /// cache and buffers need room on top. iOS ends an app that asks for more than it has.
     static let minimumAvailableBytes = 1_500_000_000
+    /// With the model already loaded (the later parts of a long note), the room still needed for its cache and
+    /// buffers: a 3,500-token part can take about 0.4 GB.
+    static let minimumAvailableLoadedBytes = 500_000_000
     /// The longest answer asked for, in tokens. A debrief is a few hundred.
     static let maxAnswerTokens = 800
 }

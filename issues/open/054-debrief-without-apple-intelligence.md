@@ -44,9 +44,12 @@ published SHA-256; mlx-swift is pinned exactly and `Package.resolved` is committ
 Second round (9 December 2026, the review's open points): the download no longer follows `main`: it always asks
 for one commit written into the app (`LocalModelFacts.revision`), refuses a listing that names another, checks the
 weights and tokenizer against SHA-256s written into the app, and the smaller files against their Git blob ids. The
-free-memory floor is checked again just before the model loads (a note that waited for a test chose while the model
-was loaded), the model cannot be deleted while a run holds it, and generation stops between tokens when the app
-goes to the background. Without Apple Intelligence and without the model, the Record card and the note now offer
+free-memory floor is checked again before every request (the whole floor before a load, 0.5 GB once loaded), the
+model cannot be deleted while a run holds it, the screen stays on while it writes, and generation stops between
+tokens as soon as the app stops being active (willResignActive, before the background, where MLX's GPU error
+cannot be caught: mlx#2670). It never runs during a recording: a request waits for the recording to end, and one a
+new recording interrupts is asked again afterwards. Still to see on a device: a lock during the first seconds of a
+request (the prompt is read in one go, with no point to stop at), which is why the screen is kept on. Without Apple Intelligence and without the model, the Record card and the note now offer
 the optional local model instead of saying "no debriefs".
 
 ## Why it breaks two standing rules (the owner decides)

@@ -51,7 +51,10 @@ final class DebriefSession {
     private let recorder = VoiceRecorder()
 
     /// The note being recorded now, and the language chosen for it.
-    private var recordingNoteId: String?
+    private var recordingNoteId: String? {
+        // The local model does not run while a recording does (audit H2).
+        didSet { LocalModelGuard.setRecording(recordingNoteId != nil) }
+    }
     private var recordingLocaleId = ""
     /// Something the record screen should say once, such as a recording that was cut short.
     private(set) var notice: String?
