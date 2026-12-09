@@ -19,7 +19,7 @@ enum LabHomeState {
             return .running(verb: "Sending", file: upload.fileName, fraction: upload.fraction, waiting: upload.waitingParts)
         }
         if download.running {
-            return .running(verb: "Receiving", file: download.output?.lastPathComponent ?? download.transferId ?? "a file",
+            return .running(verb: "Receiving", file: download.output?.lastPathComponent ?? "a file",
                             fraction: download.fraction, waiting: download.waitingParts)
         }
         if upload.phase == .failed || upload.phase == .stopped {
@@ -47,17 +47,16 @@ enum LabHomeState {
         guard up != nil || down != nil else { return nil }
         let upText = up.map { "\(LabStats.speed($0)) Mbit/s up" } ?? "up not measured"
         let downText = down.map { "\(LabStats.speed($0)) down" } ?? "down not measured"
-        return "Last test: \(upText), \(downText) (\(size) MiB, 4 in parallel)"
+        return "Last test: \(upText), \(downText) (\(size) MiB, split in 4)"
     }
 }
 
 struct LabHomeRow: View {
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let state = LabHomeState.now()
-            SGSectionRow(section: .lab, thumb: AnyView(LabThumb(parts: Self.parts())), detail: AnyView(LabHomeLine(state: state)))
-                .accessibilityLabel(Self.spoken(state))
-        }
+        // No clock: the runs are observable, so the row redraws only when what it shows changes.
+        let state = LabHomeState.now()
+        SGSectionRow(section: .lab, thumb: AnyView(LabThumb(parts: Self.parts())), detail: AnyView(LabHomeLine(state: state)))
+            .accessibilityLabel(Self.spoken(state))
     }
 
     /// The running transfer's parts, else the last one's, else none.
@@ -92,11 +91,14 @@ struct LabHomeLine: View {
         VStack(alignment: .leading, spacing: 4) {
             switch state {
             case .running(let verb, let file, let fraction, let waiting):
-                HStack(spacing: 4) {
-                    Text("\(verb) \(file) · \(Int(fraction * 100))%").lineLimit(1).truncationMode(.middle)
-                    if waiting > 0 {
-                        Image(systemName: "pause.circle.fill").foregroundStyle(LabPartLook.critical)
-                        Text("\(waiting) waiting")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        Text("\(verb) \(file) · \(Int(fraction * 100))%").lineLimit(1).truncationMode(.middle)
+                        waitingItem(waiting)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(verb) \(file) · \(Int(fraction * 100))%").lineLimit(2).truncationMode(.middle)
+                        HStack(spacing: 4) { waitingItem(waiting) }
                     }
                 }
                 ProgressView(value: fraction).tint(LabSeries.accent).scaleEffect(x: 1, y: 0.75, anchor: .center)
@@ -121,6 +123,13 @@ struct LabHomeLine: View {
         .font(.footnote.monospacedDigit())
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func waitingItem(_ waiting: Int) -> some View {
+        if waiting > 0 {
+            Image(systemName: "pause.circle.fill").foregroundStyle(LabPartLook.critical)
+            Text("\(waiting) waiting")
+        }
     }
 }
 
