@@ -16,3 +16,4 @@
 - Released at Dinis's yes: a6be42f on dev, v0.1.149, TestFlight build 180, submitted for external Beta App Review.
 - auth.ios.sgit paused until Dinis sends the client ids or redirects.
 - Blocked: cell repository and agent site need tools/setup-signing.sh allowed; GitHub App and Google client ids; issue 127 (Mac jobs cancelled at 15 minutes).
+- 09 Dec 2026 22:42 UTC: v0.1.166 released (internal TestFlight): POC 9 redraw, dashboard, home row (work/sgit-app-lab-6, eab9e21). All dev runs green. Waiting on Dinis's device feedback, then to cl-1.design.
