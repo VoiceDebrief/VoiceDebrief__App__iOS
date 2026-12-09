@@ -1,5 +1,7 @@
 # Now (9 December 2026)
 
+- 09:45 UTC: Dinis asked for a new agent cl-1.crm.ios@dinis (my cell, a Dev-iOS agent, home Site__Agent__Dev-iOS); asked cl-1.maestro. When it is up: seal to its published key (sgit pki encrypt) the message from cl-2.crm.ios (kept only in ~/.sw-secret/crm-patches-vault-message.txt: vault "CRM iOS patches" 1geidrz3, apply on work/crm 0ad2168, push work/crm.cl2) and send it with the explanation. cl-2.crm.ios signing key sha256:2a9c3b8bff3be045 not yet verified.
+
 - Build C on work/sgit-app-lab-5 (922855c), CI running. From Dinis's notes after the 634 MB 480p Black Hat transfer (200fd77b9fa5, verified): parts wait and retry in rounds instead of failing the upload (spooled ciphertext), POC 2 dashboard with parts coloured by attempts, Resume/Start again/Try again now on POC 2, auto-resume when back in front, POC 10 receive (link/paste/QR, parallel ranges, decrypt, Photos/Files), POC 11 files on the phone, POC 12 sent and received with QR codes, last 10 logs, SG/Send requests page (cell/large-files/sgsend-requests.md). Then dev with [internal].
 
 - Build B released: dev 99b68e0, SGit Vaults uploaded to TestFlight from run 192 (internal, [internal]); all POCs 1 to 9 built. Next: Dinis's tests; backlog P2 (People); requests to the SG/Send team (re-sign part URLs, ListParts, per-part checksums, slow transfers/create, the browser pool bug); design agent for POC 9 and the lab row.
