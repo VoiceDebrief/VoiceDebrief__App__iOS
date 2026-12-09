@@ -1283,7 +1283,9 @@
     "Settings: Experiments, the Lab",
     "Settings: Diagnostics"
    ],
-   "versions": [],
+   "versions": [
+    "v0.1.155"
+   ],
    "features": [
     "A debrief without Apple Intelligence, local model spike"
    ],
@@ -2983,7 +2985,9 @@
    ],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
-   "versions": []
+   "versions": [
+    "v0.1.155"
+   ]
   },
   {
    "id": "feature.saying.when.a.device.cannot.debrief",
