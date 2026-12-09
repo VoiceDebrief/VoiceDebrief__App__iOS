@@ -4,10 +4,10 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 
 | Status | Meaning | How many |
 |---|---|---|
-| Seen working | Built, and a run proved it: CI, a device or a server. | 35 |
+| Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
 | Built, untried | In the app or the repository, but not yet proven by a run on a device. | 125 |
-| In progress | Begun: part of it is built or a release has touched it. | 46 |
-| Proposed | Asked for or described; nothing of it is built. | 59 |
+| In progress | Begun: part of it is built or a release has touched it. | 44 |
+| Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 7 |
 
 ## Seen working
@@ -16,6 +16,8 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 |---|---|---|---|---|---|
 | Prove vault writes against the live server | Issue | VoiceDebrief |   |   | [004](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/004-live-vault-writes.md) |
 | PKIKit, the key bundle | Issue | VoiceDebrief | Settings: Identity | [v0.1.29](../versions/v0.1.29/index.md) | [005](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/005-pkikit.md) |
+| Diagnostics describes a pasted lane that nothing uses | Issue | VoiceDebrief | A note: the send bar; Settings: Recipients; Settings: Diagnostics | [v0.1.29](../versions/v0.1.29/index.md) | [041](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/041-diagnostics-describes-a-lane-nothing-uses.md) |
+| Two sentences that say the wrong thing | Issue | VoiceDebrief | Vaults tab; Settings tab | [v0.1.40](../versions/v0.1.40/index.md) | [045](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/045-two-sentences-that-say-the-wrong-thing.md) |
 | TestFlight for the sgit app | Issue | SGit Vaults | SGit Vaults |   | [101](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/101-sgit-app-testflight.md) |
 | The app skeleton | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Send a note to the developer | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -202,8 +204,6 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The log cannot tell a server from the device | Issue | VoiceDebrief | Settings: Recipients; Settings: Every step the vault engine took |   | [033](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/033-the-log-cannot-tell-a-server-from-the-device.md) |
 | A vault, for someone who has never met one | Issue | VoiceDebrief | Vaults tab |   | [037](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/037-a-vault-for-someone-who-has-never-met-one.md) |
 | What the pictures could not show | Issue | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [038](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/038-what-the-pictures-could-not-show.md) |
-| Diagnostics describes a pasted lane that nothing uses | Issue | VoiceDebrief | A note: the send bar; Settings: Recipients; Settings: Diagnostics | [v0.1.29](../versions/v0.1.29/index.md) | [041](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/041-diagnostics-describes-a-lane-nothing-uses.md) |
-| Two sentences that say the wrong thing | Issue | VoiceDebrief | Vaults tab; Settings tab | [v0.1.40](../versions/v0.1.40/index.md) | [045](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/045-two-sentences-that-say-the-wrong-thing.md) |
 | The lab, second experiment (L02): the control centre | Issue | VoiceDebrief | Settings: Recipients; Settings: Experiments, the Lab |   | [047](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/047-lab-control-centre.md) |
 | The lab, fourth experiment (L04): live labels | Issue | VoiceDebrief | Record tab; Settings: Recipients; Settings: Experiments, the Lab |   | [048](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/048-lab-live-labels.md) |
 | The lab, fifth experiment (L05): talk back | Issue | VoiceDebrief | Settings: Experiments, the Lab |   | [049](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/049-lab-talk-back.md) |
@@ -241,6 +241,10 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Several vaults and several lanes, by name (build C of the design) | Issue | VoiceDebrief |   |   | [014](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/014-vaults-and-lanes-register.md) |
 | Show the flow as it happens | Issue | VoiceDebrief |   |   | [020](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/020-show-the-flow.md) |
 | Analyse while recording: a semantic graph, a title, pictures | Issue | VoiceDebrief |   |   | [021](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/021-analysis-while-recording.md) |
+| The 1 GB local model download fails when the screen locks, and restarts from zero | Issue | VoiceDebrief |   |   | [055](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/055-local-model-download-fails-on-lock.md) |
+| The usage log rewrites up to 0.5 MB on the main thread on every tap | Issue | VoiceDebrief |   |   | [056](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/056-usage-log-writes-on-the-main-thread.md) |
+| Retrying a send after a partial failure sends every part again | Issue | VoiceDebrief |   |   | [057](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/057-a-retried-send-sends-every-part-again.md) |
+| The chosen addressee is remembered across launches, so tomorrow's note may go to yesterday's contact | Issue | VoiceDebrief | Record tab; Settings: Experiments, the Lab |   | [058](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/058-the-chosen-addressee-is-remembered-across-launches.md) |
 | Prove the app's large-file exchange against the live server | Issue | SGit Vaults | SGit Vaults: a vault |   | [102](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/102-sgit-app-live-server.md) |
 | "Send to vault" from Photos and Files (a share extension) | Issue | SGit Vaults | SGit Vaults: a vault; SGit Vaults: Share |   | [105](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/105-sgit-app-share-extension.md) |
 | A viewer for chat-archive results, as a separate app | Issue | SGit Vaults | SGit Vaults: Gallery |   | [106](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/106-chat-archive-viewer.md) |

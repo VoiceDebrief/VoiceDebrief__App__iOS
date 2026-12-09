@@ -18,3 +18,7 @@ To do, one of: draw the title as well as the symbol (`.labelStyle(.titleAndIcon)
 "Discard"); or take both out of the bar and give them a line of their own under the title, where "Test credit
 £4.85" and "v0.1.36" can be read; or keep only one in the bar. While recording, show neither: the only thing
 at the top should be "Discard".
+
+## Left to do
+
+- A device check only: whether the title and symbol read in the bar, or the text placed under the title.

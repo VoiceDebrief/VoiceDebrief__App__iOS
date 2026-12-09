@@ -20,3 +20,10 @@ put that one first. Consider not offering the built-in recipient as the primary 
 once on purpose.
 
 Round 2: fixed in the main (the name, the quieter look, the line saying what goes and that it asks first, not shown on an interrupted note). Left: the confirmation names the key but not the server, who the developer is, or how long a sent note is kept; the bar and its small print cover about a fifth of an iPhone screen; the "Add" control is cut off at the right edge; "The developer" has a capital in the queued-send line.
+
+## Left to do (from round 2; Batch D checks each in the code)
+
+- The confirmation names the key but not the server, who the developer is, or how long a sent note is kept.
+- The bar and its small print cover about a fifth of an iPhone screen.
+- The "Add" control is cut off at the right edge of Recipients on iPhone.
+- "The developer" has a capital in the queued-send line.
