@@ -241,4 +241,36 @@ struct LabTests {
         #expect(LabFormat.clock(725) == "12:05")
         #expect(LabFormat.clock(3725) == "1:02:05")
     }
+
+    // MARK: POC 9, the numbers the design pins down
+
+    @Test func theMedianOfRepeats() {
+        #expect(LabStats.median([]) == nil)
+        #expect(LabStats.median([3, 1, 2]) == 2)
+        #expect(LabStats.median([4, 1, 3, 2]) == 2.5)
+    }
+
+    /// Four in parallel: earliest fetch start to latest response end, never the sum.
+    @Test func wallTimeIsFirstStartToLastEnd() {
+        let t0 = Date(timeIntervalSince1970: 1000)
+        func timing(_ start: Double, _ end: Double) -> LabTiming {
+            var made = LabTiming.from(nil, name: "p", kind: "upload", bytes: 1, fallbackMs: 1)
+            made.fetchStart = t0.addingTimeInterval(start)
+            made.responseEnd = t0.addingTimeInterval(end)
+            return made
+        }
+        let wall = LabStats.wall([timing(0, 1.0), timing(0.1, 1.5), timing(0.05, 1.2), timing(0.2, 0.9)],
+                                 labels: ["Part 1", "Part 2", "Part 3", "Part 4"], fallback: 99)
+        #expect(abs(wall.seconds - 1.5) < 0.0001)
+        #expect(wall.lanes.count == 4)
+        #expect(abs(wall.lanes[1].start - 0.1) < 0.0001)
+        #expect(LabStats.wall([LabTiming.from(nil, name: "p", kind: "upload", bytes: 1, fallbackMs: 1)], labels: ["x"], fallback: 7).seconds == 7)
+    }
+
+    @Test func fasterOrSlowerInWords() {
+        #expect(LabStats.compare(40, 72) == "1.8× faster")
+        #expect(LabStats.compare(40, 36) == "0.9×, slower")
+        #expect(LabStats.speed(41.04) == "41.0")
+        #expect(LabStats.speed(121.9) == "122")
+    }
 }

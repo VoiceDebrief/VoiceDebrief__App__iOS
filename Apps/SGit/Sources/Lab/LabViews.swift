@@ -70,7 +70,7 @@ struct LabHome: View {
                     row("POC 7: Wi-Fi only, or slow on mobile data", "The network the phone is on, and the rule uploads follow.", built: true)
                 }
                 NavigationLink { LabSpeedView(shelf: shelf).tracked("lab.poc9") } label: {
-                    row("POC 9: Test the network", "Handshakes, uploads and downloads, each request split into DNS, TCP, TLS, send, wait and receive; one part against several in parallel.", built: true)
+                    row("POC 9: Network tester", "Where a request's time goes (DNS, TCP, TLS, send, wait, receive), and whether four parts in parallel beat one, for uploads and downloads at 5, 10 or 20 MiB, repeated; designed by cl-1.design.", built: true)
                 }
                 NavigationLink { LabAgentView(people: people).tracked("lab.poc8") } label: {
                     row("POC 8: Talk to an agent", "Messages, the last run's log and the links of files you choose, sealed to an agent's key and left in its inbox.", built: true)

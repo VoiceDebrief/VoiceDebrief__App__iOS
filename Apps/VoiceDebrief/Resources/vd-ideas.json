@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 35,
-  "built-untried": 123,
+  "built-untried": 124,
   "in-progress": 46,
   "proposed": 58,
   "parked": 7
@@ -4768,6 +4768,23 @@
    "summary": "Apps/SGit/Sources/Lab/LabUploadRun.swift, LabDashboard.swift, LabDownload.swift, LabStorageView.swift, LabServerAsks.swift. A part that gives up after six attempts is kept as ciphertext in lab/spool/ and tried again in rounds (15 s, 30 s, up to 120 s; at once on a network change or \"Try again now\") while the part URLs are valid; the upload no longer fails for one part. POC 2 opens on a dashboard...",
    "detail": [
     "Apps/SGit/Sources/Lab/LabUploadRun.swift, LabDashboard.swift, LabDownload.swift, LabStorageView.swift, LabServerAsks.swift. A part that gives up after six attempts is kept as ciphertext in lab/spool/ and tried again in rounds (15 s, 30 s, up to 120 s; at once on a network change or \"Try again now\") while the part URLs are valid; the upload no longer fails for one part. POC 2 opens on a dashboard shared with downloads (LabTransferDashboard: percentage, parts sent, moving, waiting, missing, speed now and average, elapsed, time left) and a parts grid filled by bytes moved and coloured by attempts (green 1, yellow 2, orange 3, red 4 or more or waiting), each part tappable; Resume (from the journal), Pause, Stop, Start again and Try again now on the same screen; with \"Resume by itself\" on, a pause caused by iOS ending the continued task resumes when the app is active again. POC 10 downloads a..."
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.sgit.vaults.the.large.file.lab.poc.9.network.tester.to.desig",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "SGit Vaults, the large file lab, POC 9 network tester to design (9 December 2026)",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Apps/SGit/Sources/Lab/LabSpeedTest.swift (engine), LabSpeedView.swift (screen), LabNetwork.swift (LabTiming gains phase spans from the fetch start, body byte counts, TLS version). From cl-1.design's spec (Site__Agent__Design, site/factory/dinis-cruz/cl-1/design/jobs/sgit-poc9-network-tester/): cards Setup, Handshake, Upload, Download, M-Lab, Log. Sizes 5, 10, 20 MiB or all, 1 to 5 repeats; per...",
+   "detail": [
+    "Apps/SGit/Sources/Lab/LabSpeedTest.swift (engine), LabSpeedView.swift (screen), LabNetwork.swift (LabTiming gains phase spans from the fetch start, body byte counts, TLS version). From cl-1.design's spec (Site__Agent__Design, site/factory/dinis-cruz/cl-1/design/jobs/sgit-poc9-network-tester/): cards Setup, Handshake, Upload, Download, M-Lab, Log. Sizes 5, 10, 20 MiB or all, 1 to 5 repeats; per size and repeat: upload 1 part (completed, then downloaded), upload 4 in parallel (quarters; cancelled after, as parts under 5 MiB cannot be completed), download whole, download 4 ranges. One request's time is request start to response end; four in parallel is wall time, earliest fetch start to latest response end. Mbit/s from URLSession's body byte counts. Handshake waterfall in Swift Charts with fixed phase colours (light and dark), legend, medians (Setup, Wait, Receive), a table per request..."
    ],
    "places": [],
    "issues": [],
