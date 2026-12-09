@@ -28,10 +28,10 @@
   }
  ],
  "counts": {
-  "seen-working": 35,
+  "seen-working": 37,
   "built-untried": 125,
-  "in-progress": 46,
-  "proposed": 59,
+  "in-progress": 44,
+  "proposed": 63,
   "parked": 7
  },
  "ideas": [
@@ -632,7 +632,9 @@
     "Finding 3. Every note screen. Found by the privacy user (it decided them against the app), the driver and the user who lost a recording.",
     "The owner asked for the send bar (issue 026: sending is the point of a memo), and it stays. What the three users could not tell from the screen: that pressing it asks first (it does), who \"The developer\" is, whether the audio goes with the words, and where it goes. The bar is also shown on a note that was interrupted and on one with no transcript. To a person who has not chosen a recipient, the largest control on a private note sends it to a stranger.",
     "To do, in order of cheapness: one line under or in the bar saying it asks first and what goes (\"asks first; sends the audio and the words, encrypted to their key\"); name the built-in recipient as what it is on a test build, in lower case (\"the developer of this test build\"); once a person has added a recipient of their own, put that one first. Consider not offering the built-in recipient as the primary control until it has been used once on purpose.",
-    "Round 2: fixed in the main (the name, the quieter look, the line saying what goes and that it asks first, not shown on an interrupted note). Left: the confirmation names the key but not the server, who the developer is, or how long a sent note is kept; the bar and its small print cover about a fifth of an iPhone screen; the \"Add\" control is cut off at the right edge; \"The developer\" has a capital in the queued-send line."
+    "Round 2: fixed in the main (the name, the quieter look, the line saying what goes and that it asks first, not shown on an interrupted note). Left: the confirmation names the key but not the server, who the developer is, or how long a sent note is kept; the bar and its small print cover about a fifth of an iPhone screen; the \"Add\" control is cut off at the right edge; \"The developer\" has a capital in the queued-send line.",
+    "Left to do (from round 2; Batch D checks each in the code)",
+    "- The confirmation names the key but not the server, who the developer is, or how long a sent note is kept. - The bar and its small print cover about a fifth of an iPhone screen. - The \"Add\" control is cut off at the right edge of Recipients on iPhone. - \"The developer\" has a capital in the queued-send line."
    ],
    "statusLine": "Status: open. From review round 1 (13 November 2026, website/reviews/round-1/index.md). Owner: the main session (SendBar in RecipientsView.swift).",
    "owner": "the main session (SendBar in RecipientsView",
@@ -748,7 +750,10 @@
     "Finding 8, with 13 and 14. Screens record, library, settings, diagnostics, note details.",
     "Small things that left a user without a next step or with a wrong reading:",
     "- \"Not finished\" and \"Transcript only\" on a row explain nothing. The first needs \"interrupted: open to run it again\"; the second needs to say the note was too short to summarise, or that the model was not available. - \"Recent\" on the record screen shows a time and no day: yesterday's interrupted note reads as today's. - An interrupted note is titled \"Recording\", which on the record screen reads as something happening now. - A title is the first twelve words with nothing to mark the cut, and on an iPhone a row's title is cut mid-word and its state wraps onto a third line. - \"Save each finished note to a vault\" is silent about a note that was interrupted. - \"Every recording is kept on this device the moment it stops\" on Settings; the recording screen says \"as you speak\", which is the stronger and truer sentence. - No promise before recording: \"saved as you speak\" appears only once a...",
-    "Round 2: fixed in the main. Left: a Library title cut in the middle of a word where Recent cuts at a word; a time just after midnight printed \"0:03\" beside a length; lengths as \"49.0 s\" in a row and \"00:49\" in the player; an interrupted row with no length; \"Transcribe and debrief again\" and the transcript hint on a note that has no transcript; nothing while recording that says how much is saved so far."
+    "Round 2: fixed in the main. Left: a Library title cut in the middle of a word where Recent cuts at a word; a time just after midnight printed \"0:03\" beside a length; lengths as \"49.0 s\" in a row and \"00:49\" in the player; an interrupted row with no length; \"Transcribe and debrief again\" and the transcript hint on a note that has no transcript; nothing while recording that says how much is saved so far.",
+    "Left to do (from round 2; Batch D checks each in the code)",
+    "- A Library title cut mid-word, where Recent cuts at a word. - A time just after midnight printed \"0:03\" beside a length. - An interrupted row with no length. - Nothing while recording that says how much is saved so far. - Diagnostics' \"Machine\" line (arm64 on a simulator): not done.",
+    "The lengths (\"00:49\" everywhere) and \"Transcribe and debrief\" on a note with no words are marked built in the designer pass above (v0.1.152); Batch D confirms them."
    ],
    "statusLine": "Status: open. From review round 1 (13 November 2026, website/reviews/round-1/index.md). Owner: the main session (NoteRow, RecordView, SettingsView, DiagnosticsView).",
    "owner": "the main session (NoteRow, RecordView, SettingsView, DiagnosticsView)",
@@ -863,7 +868,9 @@
    "detail": [
     "New finding 3. Screens note.finished-send, note.finished-delete, record.recording-discard. Found by three of four users.",
     "Each confirmation is pictured with one button: \"Send the audio, transcript and debrief\", \"Delete the note and its recording\", \"Throw it away\". The code gives each a second button with the cancel role (\"Cancel\", \"Keep recording\"), but on the iPhone simulator of iOS 26 a confirmation dialog is drawn as a small panel beside the control and the cancel button is not drawn: a tap outside is the way out. Three users said they could not see how to back out, and for \"Throw it away\" while recording that is the wrong moment to guess.",
-    "To do: check on a device whether the cancel button is shown. If it is not, use an alert, which always shows both buttons, for the three that destroy or send something."
+    "To do: check on a device whether the cancel button is shown. If it is not, use an alert, which always shows both buttons, for the three that destroy or send something.",
+    "Left to do",
+    "- A device check: whether the cancel button shows in each confirmation. Joey has not confirmed it, so this stays open."
    ],
    "statusLine": "Status: open. From review round 2 (14 November 2026, website/reviews/round-2/index.md). Owner: the main session (NoteDetailView, RecordView, SendBar).",
    "owner": "the main session (NoteDetailView, RecordView, SendBar)",
@@ -879,36 +886,6 @@
     "Reviews from the pictures"
    ],
    "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/040-a-way-to-say-no.md",
-   "source": "A review by synthetic users"
-  },
-  {
-   "id": "issue-041",
-   "kind": "issue",
-   "number": "041",
-   "app": "VoiceDebrief",
-   "title": "Diagnostics describes a pasted lane that nothing uses",
-   "status": "in-progress",
-   "why": "The issue says: \"Fixed: the field and the sentence are gone; Diagnostics shows the built-in lane's vault and key as facts and says it cannot be changed there...\"",
-   "summary": "Fixed: the field and the sentence are gone; Diagnostics shows the built-in lane's vault and key as facts and says it cannot be changed there; DeveloperLaneSection is deleted.",
-   "detail": [
-    "New finding 2. Screen diagnostics-end. Found by the privacy user and the developer, and checked in the code.",
-    "The \"Lane\" section on Diagnostics has a field for an sgi1. lane link and says: \"After each run a button can send that note, encrypted, to the developer's lane ... This build has a lane built in; a link pasted here is used instead.\" Since recipients arrived (issue 019) a note is sent from the send bar to a recipient. DeveloperLane.current(pasted:) is read only by DeveloperLaneSection, and nothing shows that section any more. So the pasted link changes nothing, and the screen says the app does something it does not, which the reality discipline forbids. The privacy user read it as a way for the destination of \"Send to the developer\" to change silently.",
-    "To do: remove the field and the sentence from Diagnostics (the place to add a destination is Recipients), keep the built-in lane's vault and key fingerprint there as facts, and delete DeveloperLaneSection if nothing uses it."
-   ],
-   "statusLine": "Status: open. From review round 2 (14 November 2026, website/reviews/round-2/index.md). Owner: the main session (DiagnosticsView, NoteParts).",
-   "owner": "the main session (DiagnosticsView, NoteParts)",
-   "places": [
-    "A note: the send bar",
-    "Settings: Recipients",
-    "Settings: Diagnostics"
-   ],
-   "versions": [
-    "v0.1.29"
-   ],
-   "features": [
-    "Reviews from the pictures"
-   ],
-   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/041-diagnostics-describes-a-lane-nothing-uses.md",
    "source": "A review by synthetic users"
   },
   {
@@ -952,7 +929,9 @@
     "New findings 1, 2, 3, 7 and 13. Screens record.recording, record.working, library, record-briefing, note.finished. Found by four of five users, and in the code.",
     "Finishing and sending in one press (issue 026) is what the fifth user wanted: two taps from a thought to \"Maria has it\". That stands. Around it:",
     "1. No way back where the press is made. \"Finish and send to <name>\" is directly under the tick and sends with no question. The send waits until the note is written up, and cancelQueuedSend exists, but only the send bar on the note calls it. The card on the record screen (\"Your last note will be sent to ...\") has \"Dismiss\" only. Give that card a \"Do not send\" that cancels the queued send, and keep it until the send has started. The privacy user decided against the app on this alone. 2. A waiting send is lost if the app is closed. queuedSends, queuedLanes and outbox in DebriefSession are in memory. Keep what was asked for on the note (to whom, when asked), and send it when the note is finished or the app next opens. 3. A failed send leaves no trace. sharing = .failed is one value for one note, replaced by the next send. Record the failure on the note, as saveProblem does for a vault, show...",
-    "Not asked for: a question before \"Finish and send\". One press is the point; a way back is what is missing."
+    "Not asked for: a question before \"Finish and send\". One press is the point; a way back is what is missing.",
+    "Left to do",
+    "- Nothing in the code: items 1 to 6 are built, as the line above says. - A device check, after PR B (never lose or misroute a note), which changes how a send is held."
    ],
    "statusLine": "Status: open. From review round 3 (14 November 2026, website/reviews/round-3/index.md). Owner: the main session (RecordView, SendBar, DebriefSession, NoteRow, Briefing).",
    "owner": "the main session (RecordView, SendBar, DebriefSession, NoteRow, Briefing)",
@@ -983,7 +962,9 @@
     "New finding 4. Screens record, record.recording, library. Found by all five users.",
     "CreditCounter is a label \"Test credit £4.85\" with a test-tubes symbol; VersionBadge is a label with the version and a sparkle. In the navigation bar of an iPhone only the symbols are drawn, so the first screen has test tubes and a sparkle with no words, and nobody knew what either does. While recording, \"Discard\" sits between them and the title. On the library screen they are on the other side.",
     "The amount that three users read as paying per memo (issue 032) is gone from the picture, which is why that finding was not repeated; so is the sentence that explained it.",
-    "To do, one of: draw the title as well as the symbol (.labelStyle(.titleAndIcon), if the bar has room beside \"Discard\"); or take both out of the bar and give them a line of their own under the title, where \"Test credit £4.85\" and \"v0.1.36\" can be read; or keep only one in the bar. While recording, show neither: the only thing at the top should be \"Discard\"."
+    "To do, one of: draw the title as well as the symbol (.labelStyle(.titleAndIcon), if the bar has room beside \"Discard\"); or take both out of the bar and give them a line of their own under the title, where \"Test credit £4.85\" and \"v0.1.36\" can be read; or keep only one in the bar. While recording, show neither: the only thing at the top should be \"Discard\".",
+    "Left to do",
+    "- A device check only: whether the title and symbol read in the bar, or the text placed under the title."
    ],
    "statusLine": "Status: open. From review round 3 (14 November 2026, website/reviews/round-3/index.md). Owner: the main session (RecordView, LibraryView, VersionBadge); the credit session (CreditCounter).",
    "owner": "the main session (RecordView, LibraryView, VersionBadge); the credit session (CreditCounter)",
@@ -1002,34 +983,6 @@
    "source": "A review by synthetic users"
   },
   {
-   "id": "issue-045",
-   "kind": "issue",
-   "number": "045",
-   "app": "VoiceDebrief",
-   "title": "Two sentences that say the wrong thing",
-   "status": "in-progress",
-   "why": "The issue says: \"Fixed: Settings says an interrupted recording is always kept and goes to the vault once transcribed; the status screen says vault keys are in iCloud Keychain by...\"",
-   "summary": "Fixed: Settings says an interrupted recording is always kept and goes to the vault once transcribed; the status screen says vault keys are in iCloud Keychain by default.",
-   "detail": [
-    "New findings 5 and 6. Screens settings, about-end.",
-    "1. Settings, under Library: \"A note that was interrupted is saved once it has been run again.\" It means saved to the vault. The user who once lost a recording read it as \"an interrupted recording is not saved\", against \"The recording is kept\" on the note itself, and said it nearly decided them against the app. Say what is meant: \"An interrupted note's recording is kept on this device; it is written to the vault once it has been run again.\" 2. What this build does, under vaults (Roadmap.swift): \"The vault's key is kept on this device only.\" Since v0.1.33 vault keys are kept in iCloud Keychain as well, unless the switch under Keys on the Vaults tab is off (VaultBook.keysInICloud, true by default), and a vault's own screen says \"In iCloud Keychain, on your devices\". The status screen must not claim what the app does not do: say where the keys are kept, or read it from the switch."
-   ],
-   "statusLine": "Status: open. From review round 3 (14 November 2026, website/reviews/round-3/index.md). Owner: the main session (SettingsView, Roadmap); the vaults session for the wording about keys.",
-   "owner": "the main session (SettingsView, Roadmap); the vaults session for the wording about keys",
-   "places": [
-    "Vaults tab",
-    "Settings tab"
-   ],
-   "versions": [
-    "v0.1.40"
-   ],
-   "features": [
-    "Reviews from the pictures"
-   ],
-   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/045-two-sentences-that-say-the-wrong-thing.md",
-   "source": "A review by synthetic users"
-  },
-  {
    "id": "issue-046",
    "kind": "issue",
    "number": "046",
@@ -1041,7 +994,9 @@
    "detail": [
     "The rule, from SGit Vaults' own first screen, which already does it: an empty screen says what this place is for in one sentence, then the one thing to do, as a button where one fits. It does not only say that nothing is here.",
     "| Screen | Today | Proposed | |---|---|---| | VoiceDebrief, Record (record-empty) | Says what recording does; the button is there. | Holds. | | VoiceDebrief, Library (library-empty) | \"No notes yet. A note is kept here the moment its recording stops.\" Says what, not what to do. | \"No notes yet. Record one on the Record tab: it is kept here the moment you stop, then transcribed and debriefed on this device.\" With a button that opens Record, if the shell can be asked to change tab. | | VoiceDebrief, Vaults (vaults-empty) | \"None yet.\" in the list, then the Create form. | \"No vaults yet. A vault keeps your notes encrypted, on this device first; once you have one, every finished note is saved into it.\" Above the Create form, as SGit Vaults does it. | | VoiceDebrief, Recipients (recipients, with only the built-in one) | Says what sending does; the add form follows. | Holds: one line could say...",
-    "Done when each \"Proposed\" row is in the app, or its owner has said why not."
+    "Done when each \"Proposed\" row is in the app, or its owner has said why not.",
+    "Left to do",
+    "- Contacts, Your activity: to read once screens.yml has pictured it empty. - A device check that the Library's button opens Record."
    ],
    "statusLine": "Status: open. Asked for by the owner, 14 November 2026, through the Sherpa brief: \"an empty state for every screen that says what to do next\". From the Sherpa session's reading of the empty pictures (screens.yml run 39, sgit-app-screens.yml run 19). Owner: each screen's own session; the Sherpa session writes the words.",
    "owner": "each screen's own session; the Sherpa session writes the words",
@@ -1290,6 +1245,98 @@
     "A debrief without Apple Intelligence, local model spike"
    ],
    "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/054-debrief-without-apple-intelligence.md",
+   "source": "The owner"
+  },
+  {
+   "id": "issue-055",
+   "kind": "issue",
+   "number": "055",
+   "app": "VoiceDebrief",
+   "title": "The 1 GB local model download fails when the screen locks, and restarts from zero",
+   "status": "proposed",
+   "why": "Open, with nothing built yet: \"Status: open. From the Reviewer's audit of 9 December 2026 (audit L5). Owner: the local model spike (issue 054).\"",
+   "summary": "The local model download (Packages/LocalLLM/Sources/LocalLLM/ModelDownload.swift, fetchOne) uses URLSession.shared in the foreground. If the iPad locks or the app is left during the roughly 1 GB download, the transfer fails, and the single weights file then starts again from the first byte. There is no check for free space before it starts, and nothing says it may use cellular data.",
+   "detail": [
+    "The local model download (Packages/LocalLLM/Sources/LocalLLM/ModelDownload.swift, fetchOne) uses URLSession.shared in the foreground. If the iPad locks or the app is left during the roughly 1 GB download, the transfer fails, and the single weights file then starts again from the first byte. There is no check for free space before it starts, and nothing says it may use cellular data.",
+    "Proposed: use a background URLSessionConfiguration (or resume data on failure), check free space for the file's size plus a margin before starting, and say the size and the network before the download begins. Longer term, the plan's Apple-hosted asset packs replace this.",
+    "Done when: a download survives a screen lock (or resumes where it stopped), and starting without enough space says so instead of failing part way."
+   ],
+   "statusLine": "Status: open. From the Reviewer's audit of 9 December 2026 (audit L5). Owner: the local model spike (issue 054).",
+   "owner": "the local model spike (issue 054)",
+   "places": [],
+   "versions": [],
+   "features": [],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/055-local-model-download-fails-on-lock.md",
+   "source": "The owner"
+  },
+  {
+   "id": "issue-056",
+   "kind": "issue",
+   "number": "056",
+   "app": "VoiceDebrief",
+   "title": "The usage log rewrites up to 0.5 MB on the main thread on every tap",
+   "status": "proposed",
+   "why": "Open, with nothing built yet: \"Status: open. From the Reviewer's audit of 9 December 2026 (audit L6). Owner: the main session (UsageLog).\"",
+   "summary": "UsageLog.swift:65-76 re-encodes all events (up to limit = 5000) and writes them atomically on the main actor on every action, about 0.5 MB of JSON per tap. That causes small hitches, sometimes during a recording.",
+   "detail": [
+    "UsageLog.swift:65-76 re-encodes all events (up to limit = 5000) and writes them atomically on the main actor on every action, about 0.5 MB of JSON per tap. That causes small hitches, sometimes during a recording.",
+    "Proposed: keep appending in memory on the main actor, and write on a background queue after a short delay (for example 2 s) so several actions become one write; flush when the app goes to the background.",
+    "Done when: actions no longer write on the main thread, and a test shows events added in quick succession all reach the file after the delay."
+   ],
+   "statusLine": "Status: open. From the Reviewer's audit of 9 December 2026 (audit L6). Owner: the main session (UsageLog).",
+   "owner": "the main session (UsageLog)",
+   "places": [],
+   "versions": [],
+   "features": [],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/056-usage-log-writes-on-the-main-thread.md",
+   "source": "The owner"
+  },
+  {
+   "id": "issue-057",
+   "kind": "issue",
+   "number": "057",
+   "app": "VoiceDebrief",
+   "title": "Retrying a send after a partial failure sends every part again",
+   "status": "proposed",
+   "why": "Open, with nothing built yet: \"Status: open. From the Reviewer's audit of 9 December 2026 (audit L7). Owner: the main session (DebriefSession) and the vaults session (DeveloperLane).\"",
+   "summary": "DebriefSession.sendNow (DebriefSession.swift:735-773) and DeveloperLane.send (DeveloperLane.swift:166) send all parts of a note from the first on every retry. After a failure part way through, the receiver gets the early parts twice.",
+   "detail": [
+    "DebriefSession.sendNow (DebriefSession.swift:735-773) and DeveloperLane.send (DeveloperLane.swift:166) send all parts of a note from the first on every retry. After a failure part way through, the receiver gets the early parts twice.",
+    "Proposed: either remember on the note which parts were accepted and resume from the first unsent one, or confirm (and write down in DeveloperLane.swift) that the receiver removes duplicates by sha256, in which case this is documentation only.",
+    "Done when: one of the two is true and recorded."
+   ],
+   "statusLine": "Status: open. From the Reviewer's audit of 9 December 2026 (audit L7). Owner: the main session (DebriefSession) and the vaults session (DeveloperLane).",
+   "owner": "the main session (DebriefSession) and the vaults session (DeveloperLane)",
+   "places": [],
+   "versions": [],
+   "features": [],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/057-a-retried-send-sends-every-part-again.md",
+   "source": "The owner"
+  },
+  {
+   "id": "issue-058",
+   "kind": "issue",
+   "number": "058",
+   "app": "VoiceDebrief",
+   "title": "The chosen addressee is remembered across launches, so tomorrow's note may go to yesterday's contact",
+   "status": "proposed",
+   "why": "Open, with nothing built yet: \"Status: open, and waiting for Joey's choice. Nothing has been chosen and no code is to be written until he chooses. From the Reviewer's audit of 9 December 2026...\"",
+   "summary": "vd.addressee (RecordView.swift:82) is kept in @AppStorage, and the Lab's \"record for X\" sets it permanently (RootView.swift:160). A note recorded the next day goes to X unless the chip is changed. The record screen does say who the note goes to, so this is not hidden, but it is easy to miss.",
+   "detail": [
+    "vd.addressee (RecordView.swift:82) is kept in @AppStorage, and the Lab's \"record for X\" sets it permanently (RootView.swift:160). A note recorded the next day goes to X unless the chip is changed. The record screen does say who the note goes to, so this is not hidden, but it is easy to miss.",
+    "Options, for Joey to choose one:",
+    "1. Reset to \"Just me\" on each launch. 2. Reset after one send. 3. Keep it, but make the Lab's choice apply to that one recording only.",
+    "Done when: Joey has chosen one, and the choice is built and noted in website/built/index.md."
+   ],
+   "statusLine": "Status: open, and waiting for Joey's choice. Nothing has been chosen and no code is to be written until he chooses. From the Reviewer's audit of 9 December 2026 (audit L8). Owner: Joey (the product choice); then the main session (RecordView, RootView).",
+   "owner": "Joey (the product choice); then the main session (RecordView, RootView)",
+   "places": [
+    "Record tab",
+    "Settings: Experiments, the Lab"
+   ],
+   "versions": [],
+   "features": [],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/058-the-chosen-addressee-is-remembered-across-launches.md",
    "source": "The owner"
   },
   {
@@ -2202,6 +2249,64 @@
     "Reviews from the pictures"
    ],
    "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/034-the-gist-first-on-a-note.md",
+   "source": "A review by synthetic users"
+  },
+  {
+   "id": "issue-041",
+   "kind": "issue",
+   "number": "041",
+   "app": "VoiceDebrief",
+   "title": "Diagnostics describes a pasted lane that nothing uses",
+   "status": "seen-working",
+   "why": "Moved to done, and the issue says: \"Fixed: the field and the sentence are gone; Diagnostics shows the built-in lane's vault and key as facts and says it cannot be changed there...\"",
+   "summary": "Fixed: the field and the sentence are gone; Diagnostics shows the built-in lane's vault and key as facts and says it cannot be changed there; DeveloperLaneSection is deleted.",
+   "detail": [
+    "New finding 2. Screen diagnostics-end. Found by the privacy user and the developer, and checked in the code.",
+    "The \"Lane\" section on Diagnostics has a field for an sgi1. lane link and says: \"After each run a button can send that note, encrypted, to the developer's lane ... This build has a lane built in; a link pasted here is used instead.\" Since recipients arrived (issue 019) a note is sent from the send bar to a recipient. DeveloperLane.current(pasted:) is read only by DeveloperLaneSection, and nothing shows that section any more. So the pasted link changes nothing, and the screen says the app does something it does not, which the reality discipline forbids. The privacy user read it as a way for the destination of \"Send to the developer\" to change silently.",
+    "To do: remove the field and the sentence from Diagnostics (the place to add a destination is Recipients), keep the built-in lane's vault and key fingerprint there as facts, and delete DeveloperLaneSection if nothing uses it."
+   ],
+   "statusLine": "Status: done (checked in the code on 9 December 2026). From review round 2 (14 November 2026, website/reviews/round-2/index.md). Owner: the main session (DiagnosticsView, NoteParts).",
+   "owner": "the main session (DiagnosticsView, NoteParts)",
+   "places": [
+    "A note: the send bar",
+    "Settings: Recipients",
+    "Settings: Diagnostics"
+   ],
+   "versions": [
+    "v0.1.29"
+   ],
+   "features": [
+    "Reviews from the pictures"
+   ],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/041-diagnostics-describes-a-lane-nothing-uses.md",
+   "source": "A review by synthetic users"
+  },
+  {
+   "id": "issue-045",
+   "kind": "issue",
+   "number": "045",
+   "app": "VoiceDebrief",
+   "title": "Two sentences that say the wrong thing",
+   "status": "seen-working",
+   "why": "Moved to done, and the issue says: \"Fixed: Settings says an interrupted recording is always kept and goes to the vault once transcribed; the status screen says vault keys are in iCloud Keychain by...\"",
+   "summary": "Fixed: Settings says an interrupted recording is always kept and goes to the vault once transcribed; the status screen says vault keys are in iCloud Keychain by default.",
+   "detail": [
+    "New findings 5 and 6. Screens settings, about-end.",
+    "1. Settings, under Library: \"A note that was interrupted is saved once it has been run again.\" It means saved to the vault. The user who once lost a recording read it as \"an interrupted recording is not saved\", against \"The recording is kept\" on the note itself, and said it nearly decided them against the app. Say what is meant: \"An interrupted note's recording is kept on this device; it is written to the vault once it has been run again.\" 2. What this build does, under vaults (Roadmap.swift): \"The vault's key is kept on this device only.\" Since v0.1.33 vault keys are kept in iCloud Keychain as well, unless the switch under Keys on the Vaults tab is off (VaultBook.keysInICloud, true by default), and a vault's own screen says \"In iCloud Keychain, on your devices\". The status screen must not claim what the app does not do: say where the keys are kept, or read it from the switch."
+   ],
+   "statusLine": "Status: done (checked in the code on 9 December 2026). From review round 3 (14 November 2026, website/reviews/round-3/index.md). Owner: the main session (SettingsView, Roadmap); the vaults session for the wording about keys.",
+   "owner": "the main session (SettingsView, Roadmap); the vaults session for the wording about keys",
+   "places": [
+    "Vaults tab",
+    "Settings tab"
+   ],
+   "versions": [
+    "v0.1.40"
+   ],
+   "features": [
+    "Reviews from the pictures"
+   ],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/045-two-sentences-that-say-the-wrong-thing.md",
    "source": "A review by synthetic users"
   },
   {
