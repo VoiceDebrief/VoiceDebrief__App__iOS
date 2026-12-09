@@ -37,14 +37,14 @@
 <main class="doc">
 <h1 id="voicedebrief-for-iphone-and-ipad">VoiceDebrief for iPhone and iPad</h1>
 <p>A voice note in, a transcript and a short debrief out, on the device. The app is being built to do VoiceDebrief's one job with <strong>Apple's own models and nothing else</strong>: no OpenRouter, no API key, no inference server. What it produces is kept in an <strong>encrypted vault the user owns</strong>, opened with a <strong>passkey</strong>, and signed with the user's own key.</p>
-<blockquote><p><strong>In development. There is no public build.</strong> A test build records or opens a voice note, transcribes it and writes a debrief on the device, so that Apple's models can be judged on real notes. It keeps notes on the device and can save one to a vault. It has no account. Nobody has judged the results yet. <a href="built/index.html">What is built</a> is the honest list.</p></blockquote>
+<blockquote><p><strong>Public beta on TestFlight, still in development.</strong> Anyone with the TestFlight link can install the beta. It records or opens a voice note, transcribes it on the device and, where Apple Intelligence is available, writes a debrief there too. It keeps notes on the device and can save one to a vault. It has no account. The results are still being judged on real notes, and parts of it change from build to build. <a href="built/index.html">What is built</a> is the honest list.</p></blockquote>
 <h2 id="what-it-will-do">What it will do</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Step</th><th>How</th><th>Status</th></tr></thead>
 <tbody>
 <tr><td>Bring a voice note</td><td>Record in the app or choose a file: in test. Sharing from WhatsApp and its <code>.opus</code> files: proposed</td><td><span class="chip chip-unverified">unverified</span></td></tr>
 <tr><td>Transcript</td><td>Apple's <code>SpeechAnalyzer</code>, on the device, with the time of every line</td><td><span class="chip chip-unverified">unverified</span></td></tr>
-<tr><td>Debrief</td><td>Apple Intelligence, on the device: key points, actions, one sentence</td><td><span class="chip chip-unverified">unverified</span></td></tr>
+<tr><td>Debrief</td><td>Apple Intelligence, on the device: key points, actions, one sentence. A device without Apple Intelligence (or with it switched off) gets the transcript only, and the app says so</td><td><span class="chip chip-unverified">unverified</span></td></tr>
 <tr><td>Keep it</td><td>An sgit vault the user owns, encrypted before anything leaves the device. Creating a vault and saving a debrief into it: in test</td><td><span class="chip chip-unverified">unverified</span></td></tr>
 <tr><td>Sign in</td><td>One passkey, the same account as <a href="https://pki.sgit.ai">pki.sgit.ai</a>, and a recovery code</td><td><span class="chip chip-proposed">proposed</span></td></tr>
 <tr><td>One identity</td><td>One key bundle (RSA-OAEP 4096 and ECDSA P-256) that signs every debrief</td><td><span class="chip chip-proposed">proposed</span></td></tr>
@@ -58,11 +58,20 @@
 <tr><td>CI</td><td>Every push is compiled and tested on a Mac; the vault engine's output is read back by <code>sgit</code></td><td><span class="chip chip-built">built</span></td></tr>
 <tr><td>This site</td><td>Built from markdown, validated, and published from the <code>dev</code> branch</td><td><span class="chip chip-built">built</span></td></tr>
 </tbody></table></div>
-<h2 id="where-your-audio-will-go">Where your audio will go</h2>
-<p><strong>Nowhere, for transcription and the debrief.</strong> Both run on the device with Apple's models. That is the design, and it is why the app needs no key and no account with us.</p>
-<p><strong>One exception, and only when you press it.</strong> The test build can send a single note (its audio, transcript and debrief) to the developer, to help judge the models. It happens only when the button is pressed, and the note is encrypted on the device to the developer's key before it leaves.</p>
-<p><strong>Your vault is the one thing that leaves the device, and it leaves encrypted.</strong> Files are encrypted on the device before upload, with keys derived from a vault key the server never sees. The server can see the vault's identifier, the size of each encrypted object and when it was written. It cannot see file names, contents or keys. <a href="https://sgit.ai/security/index.html">sgit's security model</a> states this precisely.</p>
-<p>The transcript and debrief are in a test build and have not yet been judged on a real device. Creating a vault and saving a debrief into it have each been done once from the test build, on a Mac. This page will say so when either changes.</p>
+<h2 id="where-your-audio-and-keys-can-go">Where your audio and keys can go</h2>
+<p>This is every way data can leave the device in the beta today, and whether it happens by default or only when you choose it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>What</th><th>Where it goes</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Transcript and debrief</td><td>Nowhere. Both are made on the device with Apple's models</td><td>Always</td></tr>
+<tr><td>Apple's speech model</td><td>Downloaded from Apple the first time a language is used</td><td>Default, on first use</td></tr>
+<tr><td>A note, a recording or a picture sent to the developer</td><td>The beta has a developer inbox built in, so any tester can send to it. A note sent can carry its audio, transcript and debrief; a picture can carry a line of text. Everything is encrypted on the device to the developer's key before it leaves, to an sgit inbox on <code>dev.send.sgraph.ai</code>. The recipient list (the person a note is for) starts at &quot;Just me&quot;</td><td>Only when you press Send on a note or a picture, or use the Talk to Claude button, which sends its recording to the developer when you stop it (and, if a call or Siri interrupts it, by itself)</td></tr>
+<tr><td>A vault</td><td>Created and kept on the device. A server, such as <code>dev.send.sgraph.ai</code>, holds a vault only if you add it as a remote. Files are encrypted on the device first, with keys the server never sees. The server can see the vault's identifier, the size of each encrypted object and when it was written. It cannot see file names, contents or keys. <a href="https://sgit.ai/security/index.html">sgit's security model</a> states this precisely</td><td>Only if you add a server</td></tr>
+<tr><td>Vault keys, server tokens and your key pair</td><td>Kept in the device's Keychain and also in iCloud Keychain, so that Apple can carry them to your other devices. The key that signs this device's commits is never synchronised. The switch is in Vaults, under Keys; turning it off takes everything back onto this device</td><td>On by default</td></tr>
+<tr><td>A local debrief model (about 1 GB)</td><td>An optional test for devices without Apple Intelligence. It is downloaded from Hugging Face only when you press Download in Diagnostics, each file is checked against a hash written into the app, and the debrief it writes stays on the device. It has not yet been run on a device</td><td>Only when you press Download</td></tr>
+</tbody></table></div>
+<p>There is no account, no analytics and no OpenRouter or other inference server in the app. The one inbox the beta can send to is the developer's.</p>
+<p>What is judged and what is not: notes have been recorded, transcribed and sent from an iPhone and an iPad, and a first debrief has been written on an iPhone. Debriefs on long notes and in Portuguese, the local model and iCloud Keychain syncing between two real devices are untried. <a href="built/index.html">What is built</a> says so row by row, and this page will change when they do.</p>
 <h2 id="the-record">The record</h2>
 <ul>
 <li><a href="architecture/index.html">How it works</a>: the architecture in four drawings, with what is working, what is unconfirmed and what is only decided.</li>
