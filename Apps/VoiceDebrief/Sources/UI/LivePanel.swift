@@ -104,8 +104,8 @@ struct LivePanel: View {
             // A clock from the moment it was sent until the first answer, so the wait can be seen.
             if let sent = sentAt(note) {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    let end = answers.first.flatMap { desk.seenAt[$0.id] } ?? Date()
-                    Text(state == .answered ? "Answered in \(seconds(end.timeIntervalSince(sent)))" : "Waiting \(seconds(Date().timeIntervalSince(sent)))")
+                    let answeredAt = state == .answered ? answers.first.map { desk.seenAt[$0.id] ?? $0.at } : nil
+                    Text(WaitText.line(sent: sent, answeredAt: answeredAt, now: Date()))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(state == .answered ? .green : .secondary)
                 }
@@ -158,10 +158,6 @@ struct LivePanel: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(look.1)
             .symbolEffect(.pulse, isActive: state == .sent || state == .received)
-    }
-
-    private func seconds(_ s: TimeInterval) -> String {
-        s < 60 ? "\(Int(s))s" : "\(Int(s) / 60)m \(Int(s) % 60)s"
     }
 
     /// The steps, each from its start to its end, from the moment recording began.

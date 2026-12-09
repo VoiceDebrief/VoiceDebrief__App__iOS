@@ -79,4 +79,13 @@ struct DebriefTierTests {
         #expect(DebriefReach.localModel.noteMessage(device: "iPad").contains("local model"))
         #expect(!DebriefReach.notOnThisDevice.canDebrief)
     }
+
+    /// Joey's A16 iPad, build 0.1.158: the card said "no debriefs" while Diagnostics offered the local model.
+    @Test func withoutAppleIntelligenceTheWordsOfferTheLocalModel() {
+        let reach = DebriefReach.notOnThisDevice
+        #expect(!reach.headline(device: "iPad").contains("no debriefs"))
+        #expect(reach.message(device: "iPad").contains("local model"))
+        #expect(reach.noteMessage(device: "iPad").contains("local model"))
+        #expect(!reach.noteMessage(device: "iPad").contains("has none"))
+    }
 }

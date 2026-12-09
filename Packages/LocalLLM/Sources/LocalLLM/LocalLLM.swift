@@ -29,6 +29,8 @@ public struct LocalLLMStats: Codable, Equatable, Sendable {
 public struct LocalLLMReply: Sendable {
     public var text: String
     public var stats: LocalLLMStats
+    /// True when `shouldStop` ended the answer early: `text` is then cut short.
+    public var stopped = false
 }
 
 public enum LocalLLMError: LocalizedError {
@@ -73,7 +75,10 @@ public actor LocalLLM {
     /// The MLX memory in use now, in bytes.
     public static var activeMemoryBytes: Int { Memory.activeMemory }
 
-    public func respond(to prompt: String, maxTokens: Int = 800) async throws -> LocalLLMReply {
+    /// `shouldStop` is asked before each piece of the answer is taken; true ends generation there (the app
+    /// uses it when iOS sends it to the background, where it may not use the GPU).
+    public func respond(to prompt: String, maxTokens: Int = 800,
+                        shouldStop: @escaping @Sendable () -> Bool = { false }) async throws -> LocalLLMReply {
         guard let container else { throw LocalLLMError.notLoaded }
         Memory.peakMemory = 0  // the setter resets the peak; the value is ignored
         // Qwen3's recommended settings without thinking; thinking is switched off in the chat template,
@@ -83,7 +88,9 @@ public actor LocalLLM {
                                   additionalContext: ["enable_thinking": false])
         var text = ""
         var info: GenerateCompletionInfo?
+        var stopped = false
         for try await event in session.streamDetails(to: prompt) {
+            if shouldStop() { stopped = true; break }  // leaving the loop ends the stream and its generation
             switch event {
             case .chunk(let piece): text += piece
             case .info(let done): info = done
@@ -96,7 +103,7 @@ public actor LocalLLM {
                                   generateSeconds: info?.generateTime ?? 0,
                                   peakMemoryBytes: Memory.peakMemory)
         Memory.clearCache()
-        return LocalLLMReply(text: LocalLLM.withoutThinking(text), stats: stats)
+        return LocalLLMReply(text: LocalLLM.withoutThinking(text), stats: stats, stopped: stopped)
     }
 
     /// Qwen3 can still open an empty `<think></think>` block with thinking switched off; it is not part of the answer.

@@ -18,6 +18,15 @@ enum DebriefTier: String, Codable, Sendable {
 /// The facts about the local model that the rest of the app needs, without importing MLX.
 enum LocalModelFacts {
     static let repo = "mlx-community/Qwen3-1.7B-4bit"
+    /// The Hugging Face commit every download comes from (28 April 2025), so every device runs the same files.
+    /// Moving to a newer commit is a change to this line and the hashes below, made on purpose.
+    static let revision = "3b1b1768f8f8cf8351c712464f906e86c2b8269e"
+    /// The SHA-256 of the large files at that commit, checked after download. The smaller files are checked
+    /// against the Git blob ids the listing gives for the pinned commit.
+    static let sha256: [String: String] = [
+        "model.safetensors": "0e86d9677e519323849eac1bc272caae88567a481ff188c431f70be543d9995f",
+        "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    ]
     static let displayName = "Qwen3 1.7B, 4-bit"
     static let approximateBytes: Int64 = 1_000_000_000
     /// What the debrief's chunker is told the context is. Qwen3 has far more, but every token of
@@ -27,6 +36,9 @@ enum LocalModelFacts {
     /// Below this much free memory the model is not loaded: the weights are about 1 GB and the
     /// cache and buffers need room on top. iOS ends an app that asks for more than it has.
     static let minimumAvailableBytes = 1_500_000_000
+    /// With the model already loaded (the later parts of a long note), the room still needed for its cache and
+    /// buffers: a 3,500-token part can take about 0.4 GB.
+    static let minimumAvailableLoadedBytes = 500_000_000
     /// The longest answer asked for, in tokens. A debrief is a few hundred.
     static let maxAnswerTokens = 800
 }
