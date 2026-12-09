@@ -18,3 +18,8 @@ The rule, from SGit Vaults' own first screen, which already does it: an empty sc
 | SGit Vaults, first screen (`vaults-empty`) | "No vaults yet", what a vault is, add one by its key or create one. | Holds: the model for the others. |
 
 Done when each "Proposed" row is in the app, or its owner has said why not.
+
+## Left to do
+
+- Contacts, Your activity: to read once screens.yml has pictured it empty.
+- A device check that the Library's button opens Record.
