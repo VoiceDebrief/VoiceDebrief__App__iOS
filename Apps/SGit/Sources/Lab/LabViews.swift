@@ -1,0 +1,502 @@
+import PhotosUI
+import SGitVault
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The files brought into the lab, kept in the app's own folder until deleted.
+enum LabFiles {
+    static var folder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "lab/files", directoryHint: .isDirectory)
+    }
+
+    static func all() -> [URL] {
+        let found = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey, .creationDateKey],
+                                                                   options: [.skipsHiddenFiles])) ?? []
+        return found.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    static func size(_ url: URL) -> Int { (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 }
+
+    /// Moves a received file into the lab, keeping its name (a number is added if taken).
+    static func adopt(_ url: URL) throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var target = folder.appending(path: url.lastPathComponent)
+        var count = 2
+        while FileManager.default.fileExists(atPath: target.path) {
+            let base = url.deletingPathExtension().lastPathComponent
+            let ext = url.pathExtension
+            target = folder.appending(path: ext.isEmpty ? "\(base) \(count)" : "\(base) \(count).\(ext)")
+            count += 1
+        }
+        try FileManager.default.moveItem(at: url, to: target)
+        return target
+    }
+
+    static var freeBytes: Int {
+        let values = try? folder.deletingLastPathComponent().deletingLastPathComponent()
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return Int(values?.volumeAvailableCapacityForImportantUsage ?? 0)
+    }
+}
+
+/// The lab: one row per proof of concept. Each says plainly whether it is built.
+struct LabHome: View {
+    let shelf: VaultShelf
+    let people: PeopleModel
+
+    var body: some View {
+        List {
+            Section {
+                NavigationLink { LabIntakeView().tracked("lab.poc1") } label: {
+                    row("POC 1: Bring a file in", "Photos (the original, not converted) or Files, copied into the app with its size, time and SHA-256.", built: true)
+                }
+                NavigationLink { LabSendView(shelf: shelf).tracked("lab.poc2") } label: {
+                    row("POC 2: Encrypt and send in parts", "An SG/Send transfer: encrypted while it uploads, parts in parallel (you set how many), every part, hash and request on screen, then verified by downloading it back.", built: true)
+                }
+                NavigationLink { LabLockView(shelf: shelf).tracked("lab.poc3") } label: {
+                    row("POC 3: Keep going when the phone locks", "Asks iOS for a continued-processing task when you press Send: the upload goes on in the background, with its progress on the Lock Screen.", built: true)
+                }
+                NavigationLink { LabResumeView(shelf: shelf).tracked("lab.poc4") } label: {
+                    row("POC 4: Resume after a stop", "Pause keeps the parts on the server; resume sends only the missing ones, the file encrypted again with the same key.", built: true)
+                }
+                NavigationLink { LabMediaView().tracked("lab.poc5") } label: {
+                    row("POC 5: See it, cut it, make it smaller", "Watch a video, choose the part to send or split it into pieces, and make it 1080p, 720p, 540p, 480p or sound only.", built: true)
+                }
+                NavigationLink { LabTranscriptView(people: people).tracked("lab.poc6") } label: {
+                    row("POC 6: Transcript on the phone", "The sound of a file transcribed on the phone with Apple's speech model, kept as text and sendable to an agent.", built: true)
+                }
+                NavigationLink { LabNetworkView().tracked("lab.poc7") } label: {
+                    row("POC 7: Wi-Fi only, or slow on mobile data", "The network the phone is on, and the rule uploads follow.", built: true)
+                }
+                NavigationLink { LabSpeedView(shelf: shelf).tracked("lab.poc9") } label: {
+                    row("POC 9: Test the network", "Handshakes, uploads and downloads, each request split into DNS, TCP, TLS, send, wait and receive; one part against several in parallel.", built: true)
+                }
+                NavigationLink { LabAgentView(people: people).tracked("lab.poc8") } label: {
+                    row("POC 8: Talk to an agent", "Messages, the last run's log and the links of files you choose, sealed to an agent's key and left in its inbox.", built: true)
+                }
+            } header: {
+                Text("Built")
+            } footer: {
+                Text("Everything sent is encrypted on this phone first. The server only ever holds ciphertext.")
+            }
+            Section("Planned") {
+                Text("Uploads through a background session (parts as files, handed to iOS), and asking the SG/Send team to sign part URLs again so a resume can wait more than an hour.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Large file lab")
+        .onAppear { _ = LabNetworkWatch.shared }
+    }
+
+    private func row(_ title: String, _ detail: String, built: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title).font(.headline)
+                Spacer()
+                if !built { Text("Planned").font(.caption).foregroundStyle(.secondary) }
+            }
+            Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// POC 1: getting a large file into the app without converting it and without holding it in memory.
+struct LabIntakeView: View {
+    @State private var photo: PhotosPickerItem?
+    @State private var importing = false
+    @State private var busy: String?
+    @State private var started = Date()
+    @State private var files: [URL] = LabFiles.all()
+    @State private var log: [LabEvent] = []
+    @State private var clock = Date()
+
+    var body: some View {
+        List {
+            Section {
+                PhotosPicker(selection: $photo, matching: .any(of: [.videos, .images]), preferredItemEncoding: .current) {
+                    Label("From Photos (original)", systemImage: "photo.on.rectangle")
+                }
+                Button { importing = true } label: { Label("From Files", systemImage: "folder") }
+                if let busy {
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Label("\(busy) \(LabFormat.duration(Date().timeIntervalSince(started)))", systemImage: "hourglass")
+                    }
+                }
+                LabValue(name: "Free space", value: LabFormat.bytes(LabFiles.freeBytes))
+            } footer: {
+                Text("Photos is asked for the file as it is stored (no conversion where it can). Copies go file to file; nothing is loaded whole into memory.")
+            }
+            Section("In the lab") {
+                if files.isEmpty { Text("No files yet").foregroundStyle(.secondary) }
+                ForEach(files, id: \.self) { url in
+                    LabValue(name: url.lastPathComponent, value: LabFormat.bytes(LabFiles.size(url)))
+                }
+                .onDelete { offsets in
+                    for index in offsets { try? FileManager.default.removeItem(at: files[index]) }
+                    files = LabFiles.all()
+                }
+            }
+            if !log.isEmpty {
+                Section("Log, newest first") { LabLogList(events: Array(log.reversed())) }
+            }
+        }
+        .navigationTitle("POC 1")
+        .onChange(of: photo) { _, item in
+            guard let item else { return }
+            photo = nil
+            Task { await take(photo: item) }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+            if case .success(let urls) = result, let url = urls.first { Task { await take(file: url) } }
+        }
+    }
+
+    private func note(_ level: Int, _ stage: String, _ text: String) {
+        log.append(LabEvent(ms: Int(Date().timeIntervalSince(clock) * 1000), level: level, stage: stage, text: text))
+    }
+
+    private func take(photo item: PhotosPickerItem) async {
+        busy = "Copying from Photos"
+        started = Date()
+        note(2, "photos", "Asking Photos for the original (types: \(item.supportedContentTypes.map(\.identifier).joined(separator: ", ")))")
+        do {
+            guard let picked = try await item.loadTransferable(type: PickedFile.self) else {
+                note(1, "photos", "Photos gave nothing back")
+                busy = nil
+                return
+            }
+            await adopt(picked.url, from: "Photos")
+        } catch {
+            note(1, "photos", "Photos failed: \(error.localizedDescription)")
+        }
+        busy = nil
+    }
+
+    private func take(file url: URL) async {
+        busy = "Copying from Files"
+        started = Date()
+        let copied = await Task.detached { PickedFile.keepAll(scoped: url) }.value
+        if let first = copied.first { await adopt(first.url, from: "Files") } else { note(1, "files", "Could not read \(url.lastPathComponent)") }
+        busy = nil
+    }
+
+    private func adopt(_ url: URL, from source: String) async {
+        let copySeconds = Date().timeIntervalSince(started)
+        do {
+            let kept = try LabFiles.adopt(url)
+            let bytes = LabFiles.size(kept)
+            note(2, "copy", "\(source): \(kept.lastPathComponent), \(LabFormat.bytes(bytes)) in \(LabFormat.duration(copySeconds)) (\(String(format: "%.0f", Double(bytes) / max(copySeconds, 0.001) / 1_048_576)) MiB/s)")
+            busy = "Hashing"
+            let hashStart = Date()
+            let hash = await Task.detached { (try? VaultFileCipher.sha256(of: kept)) ?? "" }.value
+            let hashSeconds = Date().timeIntervalSince(hashStart)
+            note(3, "hash", "sha256 \(hash) in \(LabFormat.duration(hashSeconds)) (\(String(format: "%.0f", Double(bytes) / max(hashSeconds, 0.001) / 1_048_576)) MiB/s)")
+            files = LabFiles.all()
+        } catch {
+            note(1, "copy", "Could not keep the file: \(error.localizedDescription)")
+        }
+    }
+}
+
+/// POC 2: send one lab file as an SG/Send transfer, encrypting while uploading, with the three levels of detail.
+struct LabSendView: View {
+    let shelf: VaultShelf
+    @Bindable private var run = LabUploadRun.shared
+    @State private var chosen: URL?
+    @State private var level = 2
+    @AppStorage("lab.server") private var serverText = "https://dev.send.sgraph.ai"
+
+    var body: some View {
+        List {
+            setup
+            if run.phase == .idle && run.restored {
+                Section("The last run, read back from disk") {
+                    LabLogList(events: Array(run.events.suffix(8).reversed()))
+                    NavigationLink {
+                        LabLogScreen(title: "Last run's log") { run.events }
+                    } label: {
+                        Label("The whole log (\(run.events.count) lines)", systemImage: "list.bullet.rectangle")
+                    }
+                }
+            }
+            if run.phase != .idle {
+                outcome
+                Section {
+                    Picker("Detail", selection: $level) {
+                        Text("Simple").tag(1)
+                        Text("Stages").tag(2)
+                        Text("Everything").tag(3)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                if level >= 2 { levelTwo }
+                if level >= 3 { levelThree }
+                Section("Latest") {
+                    LabLogList(events: Array(run.events.filter { $0.level <= level }.suffix(8).reversed()))
+                    NavigationLink {
+                        LabLogScreen(title: "POC 2 log") { run.events }
+                    } label: {
+                        Label("The whole log (\(run.events.count) lines)", systemImage: "list.bullet.rectangle")
+                    }
+                }
+            }
+        }
+        .navigationTitle("POC 2")
+        .scrollDismissesKeyboard(.immediately)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if run.phase != .idle { LabProgressBanner(run: run) }
+        }
+        .onAppear { if chosen == nil { chosen = LabFiles.all().first } }
+    }
+
+    private var setup: some View {
+        Section {
+            Picker("File", selection: $chosen) {
+                Text("Choose").tag(URL?.none)
+                ForEach(LabFiles.all(), id: \.self) { url in
+                    Text("\(url.lastPathComponent) (\(LabFormat.bytes(LabFiles.size(url))))").tag(URL?.some(url))
+                }
+            }
+            TextField("Server", text: $serverText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.callout.monospaced())
+            Picker("Part size", selection: $run.partMiB) {
+                Text("5 MiB").tag(5)
+                Text("10 MiB").tag(10)
+            }
+            .disabled(run.running)
+            Stepper("Parts in flight: \(run.workers)\(run.workers == 0 ? " (paused)" : "")", value: $run.workers, in: 0...16)
+            Toggle("Keep the screen on while sending", isOn: $run.keepAwake)
+            Toggle("Keep going when the phone locks (POC 3)", isOn: $run.continueWhenLocked)
+                .disabled(run.running)
+            if run.running {
+                Button { run.pause() } label: { Label("Pause, keep what is sent", systemImage: "pause.circle") }
+                Button("Stop and drop it", role: .destructive) { run.stop() }
+            } else {
+                Button {
+                    guard let chosen, let server = URL(string: serverText), let token = shelf.token else { return }
+                    run.start(file: chosen, server: server, token: token)
+                } label: {
+                    Label("Encrypt and send", systemImage: "arrow.up.circle.fill")
+                }
+                .disabled(chosen == nil || shelf.token == nil)
+            }
+        } header: {
+            Text("Send")
+        } footer: {
+            if shelf.token == nil {
+                Text("Add the access key for the server in Settings first.")
+            } else {
+                Text("Parts in flight can be changed while it runs; 0 pauses. A part with no byte moving for 45 s is tried again. Pause keeps the parts on the server for POC 4; Stop drops them. The network rule is set in POC 7. Bring files in with POC 1; share with an agent in POC 8.")
+            }
+        }
+    }
+
+    @ViewBuilder private var outcome: some View {
+        if run.problem != nil || run.link != nil {
+            Section {
+                if let problem = run.problem { Text(problem).foregroundStyle(.red) }
+                if let link = run.link {
+                    ShareLink(item: link) { Label("Share the link", systemImage: "square.and.arrow.up") }
+                    Text(link).font(.caption.monospaced()).textSelection(.enabled)
+                    Button {
+                        if let token = shelf.token { run.verify(token: token) }
+                    } label: {
+                        Label(run.verifying ? "Verifying…" : "Download it back and verify", systemImage: "checkmark.shield")
+                    }
+                    .disabled(run.verifying)
+                    if let text = run.verifyText { Text(text).font(.callout) }
+                }
+            }
+        }
+    }
+
+    private var levelTwo: some View {
+        Section("Stages") {
+            LabValue(name: "File", value: "\(run.fileName), \(LabFormat.bytes(run.fileBytes))")
+            LabValue(name: "Encrypted", value: "\(LabFormat.bytes(run.encryptedBytes)) of \(LabFormat.bytes(run.ciphertextBytes))")
+            LabValue(name: "Sent (confirmed)", value: LabFormat.bytes(run.sentBytes))
+            LabValue(name: "Moving now", value: "\(LabFormat.bytes(run.inFlightBytes)) in \(run.sendingParts) parts")
+            LabValue(name: "Speed, last 10 s", value: String(format: "%.2f Mbit/s", run.liveMbps))
+            LabValue(name: "Part size", value: LabFormat.bytes(run.partBytes))
+            if let expires = run.expiresAt {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    LabValue(name: "Part URLs expire in", value: LabFormat.duration(max(0, expires.timeIntervalSinceNow)))
+                }
+            }
+            if run.encryptSeconds > 0 { LabValue(name: "AES time", value: String(format: "%.2f s", run.encryptSeconds)) }
+            if let continued = run.continuedStatus { LabValue(name: "When locked", value: continued) }
+            if let id = run.transferId { LabValue(name: "Transfer", value: id) }
+        }
+    }
+
+    private var levelThree: some View {
+        Group {
+            Section("Parts") {
+                LabPartsGrid(parts: run.parts)
+                ForEach(run.parts.filter { $0.state != .waiting }) { part in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Part \(part.number) · \(part.state.rawValue) · \(LabFormat.bytes(part.bytes))\(part.ms > 0 ? " · \(part.ms) ms · \(String(format: "%.1f", part.mbps)) Mbit/s" : "")\(part.attempts > 1 ? " · attempt \(part.attempts)" : "")")
+                            .font(.caption.monospacedDigit())
+                        if part.state == .sending {
+                            ProgressView(value: Double(part.sentBytes), total: Double(max(part.bytes, 1)))
+                            Text("\(LabFormat.bytes(part.sentBytes)) of \(LabFormat.bytes(part.bytes)) handed to the network")
+                                .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        Text("sha256 \(part.sha256)").font(.caption2.monospaced()).foregroundStyle(.secondary)
+                        if !part.etag.isEmpty {
+                            Text("ETag \(part.etag)\(part.etag == part.md5 ? " = md5" : " ≠ md5 \(part.md5)")")
+                                .font(.caption2.monospaced()).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            if !run.plaintextSHA256.isEmpty {
+                Section("Hashes of the whole") {
+                    Text("plaintext sha256 \(run.plaintextSHA256)").font(.caption2.monospaced()).textSelection(.enabled)
+                    Text("ciphertext sha256 \(run.ciphertextSHA256)").font(.caption2.monospaced()).textSelection(.enabled)
+                }
+            }
+        }
+    }
+}
+
+/// Level 1, pinned at the top while scrolling: the bar (bytes confirmed and moving), parts, time and speed.
+struct LabProgressBanner: View {
+    let run: LabUploadRun
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            VStack(alignment: .leading, spacing: 6) {
+                ProgressView(value: Double(run.movedBytes), total: Double(max(run.ciphertextBytes, 1)))
+                HStack {
+                    Text(headline).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Spacer()
+                    Text(String(format: "%.0f%%", 100 * Double(run.movedBytes) / Double(max(run.ciphertextBytes, 1))))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                }
+                Text("\(run.sentParts) of \(run.parts.count) parts sent, \(run.parts.count - run.sentParts) missing · \(LabFormat.duration(run.elapsed)) · \(String(format: "%.2f", run.liveMbps)) Mbit/s now")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                if let last = run.events.last {
+                    Text(last.text).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+    }
+
+    private var headline: String {
+        switch run.phase {
+        case .idle: "Ready"
+        case .preparing: "Preparing"
+        case .sending: "Sending \(run.fileName)"
+        case .completing: "Putting the parts together"
+        case .done: "Sent"
+        case .failed: "Failed"
+        case .stopped: "Stopped"
+        }
+    }
+}
+
+/// The whole log on its own screen: filter by detail and stage, newest first or oldest first, share as text.
+struct LabLogScreen: View {
+    let title: String
+    let events: () -> [LabEvent]
+    @State private var level = 3
+    @State private var stage = ""
+    @State private var newestFirst = true
+
+    var body: some View {
+        let all = events()
+        let stages = Array(Set(all.map(\.stage))).sorted()
+        let shown = all.filter { $0.level <= level && (stage.isEmpty || $0.stage == stage) }
+        List {
+            Section {
+                Picker("Detail", selection: $level) {
+                    Text("Simple").tag(1)
+                    Text("Stages").tag(2)
+                    Text("Everything").tag(3)
+                }
+                .pickerStyle(.segmented)
+                Picker("Stage", selection: $stage) {
+                    Text("All stages").tag("")
+                    ForEach(stages, id: \.self) { Text($0).tag($0) }
+                }
+                Toggle("Newest first", isOn: $newestFirst)
+                ShareLink(item: LabLogScreen.text(all)) { Label("Share the whole log as text", systemImage: "square.and.arrow.up") }
+            } footer: {
+                Text("\(shown.count) of \(all.count) lines. Times are seconds since the start.")
+            }
+            Section { LabLogList(events: newestFirst ? Array(shown.reversed()) : shown) }
+        }
+        .navigationTitle(title)
+    }
+
+    static func text(_ events: [LabEvent]) -> String {
+        events.map { String(format: "%8.2f", Double($0.ms) / 1000) + " L\($0.level) \($0.stage)" + ($0.part.map { " p\($0)" } ?? "") + " \($0.text)" }
+            .joined(separator: "\n")
+    }
+}
+
+/// One square per part: grey waiting, blue encrypted, orange in flight, green sent, red failed.
+struct LabPartsGrid: View {
+    let parts: [LabPart]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 12, maximum: 16), spacing: 3)], spacing: 3) {
+            ForEach(parts) { part in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(color(part.state))
+                    .frame(height: 12)
+                    .accessibilityLabel("Part \(part.number), \(part.state.rawValue)")
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func color(_ state: LabPart.State) -> Color {
+        switch state {
+        case .waiting: .gray.opacity(0.25)
+        case .encrypting, .ready: .blue
+        case .sending: .orange
+        case .sent: .green
+        case .failed: .red
+        }
+    }
+}
+
+struct LabLogList: View {
+    let events: [LabEvent]
+
+    var body: some View {
+        ForEach(events) { event in
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(String(format: "%7.2f", Double(event.ms) / 1000)).foregroundStyle(.secondary)
+                Text(event.stage).foregroundStyle(event.level == 1 ? .primary : .secondary)
+                Text(event.text)
+            }
+            .font(.caption2.monospaced())
+            .fontWeight(event.level == 1 ? .semibold : .regular)
+            .textSelection(.enabled)
+        }
+    }
+}
+
+struct LabValue: View {
+    let name: String
+    let value: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(name)
+            Spacer(minLength: 12)
+            Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing).font(.callout.monospacedDigit())
+        }
+    }
+}

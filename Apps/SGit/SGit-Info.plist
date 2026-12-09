@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged with the keys generated from the build settings. The large file lab's POC 3: a continued-processing
+	     task the person starts by pressing Send, so an upload goes on when the phone locks. The dynamic suffix is
+	     one per upload. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>ai.sgit.vaults.app.lab.upload.*</string>
+	</array>
+</dict>
+</plist>

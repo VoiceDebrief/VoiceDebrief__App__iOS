@@ -558,12 +558,24 @@ final class DebriefSession {
             publish(finished: true)
             return
         }
-        guard let contextSize = OnDeviceModel.contextSize else {
-            finish(&current, outcome: .degraded, since: started, note: OnDeviceModel.status.text)
+        // Apple's model when it is there; else the local model, if the person downloaded it (issue 054).
+        let hub = LocalModelHub.shared
+        let choice = hub.debriefChoice()
+        current.modelTier = choice.tier.rawValue
+        guard let contextSize = choice.contextSize else {
+            finish(&current, outcome: .degraded, since: started, note: choice.reason)
             publish(finished: true)
             return
         }
         current.modelContextSize = contextSize
+        var localRuns: [LocalRunStats] = []
+        if choice.tier == .local { await hub.begin() }  // waits while a test or another note holds the model
+        func ask(_ prompt: String) async throws -> String {
+            guard choice.tier == .local else { return try await OnDeviceModel.respond(to: prompt) }
+            let reply = try await hub.respond(to: prompt)
+            localRuns.append(reply.stats)
+            return reply.text
+        }
         do {
             let voice = DebriefPrompt.voice(forLocale: transcript.localeId)
             let budget = Chunker.characterBudget(contextSize: contextSize)
@@ -571,28 +583,34 @@ final class DebriefSession {
             current.sections = chunks.count
             let debrief: String
             if chunks.count <= 1 {
-                debrief = try await OnDeviceModel.respond(to: DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
+                debrief = try await ask(DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
             } else {
                 var notes: [String] = []
                 for (index, chunk) in chunks.enumerated() {
                     setWorking("Reading part \(index + 1) of \(chunks.count)")
                     let prompt = DebriefPrompt.notes(section: index + 1, of: chunks.count,
                                                      transcript: Transcript.timedText(chunk), voice: voice)
-                    let part = try await OnDeviceModel.respond(to: prompt)
+                    let part = try await ask(prompt)
                     notes.append("Part \(index + 1):\n" + part)
                 }
                 setWorking("Writing the debrief")
-                debrief = try await OnDeviceModel.respond(to: DebriefPrompt.merge(notes: notes.joined(separator: "\n\n"), voice: voice))
+                debrief = try await ask(DebriefPrompt.merge(notes: notes.joined(separator: "\n\n"), voice: voice))
             }
             current.debrief = debrief
             CreditLedger.shared.charge(.debrief, noteId: noteId)
             current.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief)
-            let note = chunks.count > 1 ? "Read in \(chunks.count) parts" : "One request"
+            var note = chunks.count > 1 ? "Read in \(chunks.count) parts" : "One request"
+            if choice.tier == .local, let stats = LocalRunStats.combine(localRuns) {
+                current.localStats = stats
+                note += String(format: "; local model, loaded in %.1f s, ", stats.loadSeconds) + stats.speedText
+            }
             finish(&current, outcome: current.debriefHasAllSections ? .done : .degraded, since: started,
                    note: current.debriefHasAllSections ? note : note + "; the model did not keep the three headings")
         } catch {
+            current.localStats = LocalRunStats.combine(localRuns)
             finish(&current, outcome: .degraded, since: started, note: error.localizedDescription)
         }
+        if choice.tier == .local { await hub.finished() }
         publish(finished: true)
     }
 

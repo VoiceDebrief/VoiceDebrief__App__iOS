@@ -340,6 +340,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "SGit-Info.plist";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "sgit transcribes the sound of a file you choose on this device, with Apple's speech model.";
 				INFOPLIST_KEY_CFBundleDisplayName = sgit;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -371,6 +373,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "SGit-Info.plist";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "sgit transcribes the sound of a file you choose on this device, with Apple's speech model.";
 				INFOPLIST_KEY_CFBundleDisplayName = sgit;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";

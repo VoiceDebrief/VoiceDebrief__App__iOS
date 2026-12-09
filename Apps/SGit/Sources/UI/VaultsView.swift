@@ -11,6 +11,7 @@ struct VaultsView: View {
     @State private var adding = false
     @State private var creating = false
     @State private var showSettings = false
+    @State private var signIns = SignInsSetup.forThisBuild()
     @State private var forgetting: SavedVault?
 
     var body: some View {
@@ -114,12 +115,33 @@ struct VaultsView: View {
                 } label: {
                     sectionRow(.gallery)
                 }
+                NavigationLink {
+                    SignInsView(setup: signIns)
+                        .tracked("signins")
+                } label: {
+                    sectionRow(.signins)
+                }
+                .accessibilityIdentifier("sg.home.signins")
+                NavigationLink {
+                    LabHome(shelf: shelf, people: people)
+                        .tracked("lab")
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Large file lab")
+                            Text("Send large files, encrypted; test the network").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "flask")
+                    }
+                }
+                .accessibilityIdentifier("sg.home.lab")
                 Button { showSettings = true } label: {
                     sectionRow(.settings)
                 }
                 .buttonStyle(.plain)
             } footer: {
-                Text("Vaults to show somebody, each opened in the web Vault inside the app.")
+                Text("Vaults to show somebody, each opened in the web Vault inside the app. Sign-ins: what the app holds for GitHub and AWS. The large file lab: proofs of concept for sending large files, for the people building the app.")
             }
             Section {
                 Button("Add a vault you were sent", systemImage: "key") { adding = true }

@@ -262,8 +262,39 @@ struct ScreenshotRoot: View {
             NavigationStack { GalleryView(shelf: shelf) }
         case ("settings", _):
             NavigationStack { SettingsView(shelf: shelf) }
+        case ("signins", _):
+            SampleSignIns(set: LaunchOptions.sampleSet)
         default:
             Text("No screen called \(screen)")
+        }
+    }
+}
+
+/// Sign-ins in three states: the stand-in waiting for a code with three roles held ("full"), the stand-in signed in
+/// with nothing held ("signedin"), and what a release build shows ("notsetup"). The stand-in runs the real device
+/// flow over typed events; nothing here talks to GitHub or AWS.
+private struct SampleSignIns: View {
+    let set: String
+    @State private var setup: SignInsSetup?
+
+    var body: some View {
+        NavigationStack {
+            if let setup { SignInsView(setup: setup) } else { ProgressView() }
+        }
+        .task {
+            switch set {
+            case "notsetup":
+                setup = .notSetUp
+            case "signedin":
+                let github = SignInsStandIn.github(.approvesAtOnce, sleep: { _ in })
+                try? await github.signIn()
+                setup = .standIn(github: github, wallet: AWSWallet())
+            default:
+                let github = SignInsStandIn.github(.neverAnswered)
+                let start = Date()
+                setup = .standIn(github: github, wallet: SignInsStandIn.wallet(start: start, clock: { start }))
+                Task { try? await github.signIn() }
+            }
         }
     }
 }

@@ -50,6 +50,7 @@ One file per piece of work: `open/NNN-slug.md`, moved to `done/` when it is done
 | 051 | An exploration: YouTube in the app, Spotify, other accounts | the owner's three decisions |
 | 052 | The lab: edit with Apple Intelligence (L07) | the owner, on a device |
 | 053 | Receive a voice note from the share sheet (WhatsApp) | the owner: two identifiers and the App Group in the developer portal; a device |
+| 054 | A debrief without Apple Intelligence (local model spike) | a run on an A16 iPad; the owner: rules 1 and 4 |
 | 100 | The sgit app, milestone one | a device and the live server |
 | 102 | Prove the sgit app's large files against the live server | 100 on a device |
 | 103 | The sgit app after milestone one | 100; 011 and 017 |

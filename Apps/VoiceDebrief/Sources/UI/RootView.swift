@@ -35,7 +35,7 @@ struct RootView: View {
                 launched(.record) { RecordView(session: session, book: book, go: { tab = $0 }) }.tracked("record")
             }
             Tab(RootTab.library.title, systemImage: RootTab.library.symbol, value: RootTab.library) {
-                launched(.library) { LibraryView(session: session, book: book) }.tracked("library")
+                launched(.library) { LibraryView(session: session, book: book, go: { tab = $0 }) }.tracked("library")
             }
             Tab(RootTab.contacts.title, systemImage: RootTab.contacts.symbol, value: RootTab.contacts) {
                 NavigationStack { RecipientsView() }.tracked("contacts")

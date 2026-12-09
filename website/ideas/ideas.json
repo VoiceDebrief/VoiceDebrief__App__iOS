@@ -28,11 +28,11 @@
   }
  ],
  "counts": {
-  "seen-working": 28,
-  "built-untried": 122,
-  "in-progress": 47,
-  "proposed": 60,
-  "parked": 6
+  "seen-working": 35,
+  "built-untried": 124,
+  "in-progress": 46,
+  "proposed": 59,
+  "parked": 7
  },
  "ideas": [
   {
@@ -712,9 +712,9 @@
    "number": "035",
    "app": "VoiceDebrief",
    "title": "A readable width on iPad",
-   "status": "in-progress",
+   "status": "built-untried",
    "why": "The issue says: \"Built for this session's screens and the finished sessions' (library, note, settings, diagnostics, about, recipients, words, lab, credit, identity): a...\"",
-   "summary": "Built for this session's screens and the finished sessions' (library, note, settings, diagnostics, about, recipients, words, lab, credit, identity): a readableWidth() modifier, 720 points, centred. Not yet: VaultsView (the vaults session), file paths breaking at a slash.",
+   "summary": "Built for this session's screens and the finished sessions' (library, note, settings, diagnostics, about, recipients, words, lab, credit, identity): a readableWidth() modifier, 720 points, centred. Since the designer pass of 8 December 2026: the Vaults screens (list, a vault, a server, a file, every step) too, and file paths wrap after a slash. Untried on a device.",
    "detail": [
     "Finding 7, with 14. Every list on iPad: library, the note screens, vaults, vault.detail, settings, diagnostics, about, credit, recipients.",
     "In landscape on iPad a list runs from one edge of the detail column to the other, about 1,150 points, with a label at the far left and its value at the far right. Only the record screen holds its content to a readable width, as the design asks of every screen (\"so that a wide window is not a stretched phone\").",
@@ -947,7 +947,7 @@
    "title": "A send that can be seen, stopped and not lost",
    "status": "built-untried",
    "why": "The issue says: \"Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on...\"",
-   "summary": "Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say waiting, not sent or sent with a time; the briefing says could not be sent; an already-sent recipient asks first.",
+   "summary": "Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say waiting, not sent or sent with a time; the briefing says could not be sent; an already-sent recipient asks first; the Finish and send buttons are centred when they fit (item 6).",
    "detail": [
     "New findings 1, 2, 3, 7 and 13. Screens record.recording, record.working, library, record-briefing, note.finished. Found by four of five users, and in the code.",
     "Finishing and sending in one press (issue 026) is what the fifth user wanted: two taps from a thought to \"Maria has it\". That stands. Around it:",
@@ -978,7 +978,7 @@
    "title": "Two symbols with no words at the top of the first screen",
    "status": "built-untried",
    "why": "The issue says: \"Built (untried on a device): the counter and the badge are text (\"Test credit £4.85\", \"v0.1.x\"), not labels that the bar shows as symbols; Discard is on the...\"",
-   "summary": "Built (untried on a device): the counter and the badge are text (\"Test credit £4.85\", \"v0.1.x\"), not labels that the bar shows as symbols; Discard is on the right while recording, the language menu hidden then.",
+   "summary": "Built (untried on a device): the counter and the badge are text (\"Test credit £4.85\", \"v0.1.x\"), not labels that the bar shows as symbols; Discard is on the right while recording, the language menu hidden then; since 8 December 2026 the counter and the badge are hidden while recording too, so Discard is alone at the top.",
    "detail": [
     "New finding 4. Screens record, record.recording, library. Found by all five users.",
     "CreditCounter is a label \"Test credit £4.85\" with a test-tubes symbol; VersionBadge is a label with the version and a sparkle. In the navigation bar of an iPhone only the symbols are drawn, so the first screen has test tubes and a sparkle with no words, and nobody knew what either does. While recording, \"Discard\" sits between them and the title. On the library screen they are on the other side.",
@@ -1035,9 +1035,9 @@
    "number": "046",
    "app": "VoiceDebrief",
    "title": "Every empty screen says what to do next",
-   "status": "proposed",
-   "why": "Open, with nothing built yet: \"Status: open. Asked for by the owner, 14 November 2026, through the Sherpa brief: \"an empty state for every screen that says what to do next\". From the Sherpa...\"",
-   "summary": "The rule, from SGit Vaults' own first screen, which already does it: an empty screen says what this place is for in one sentence, then the one thing to do, as a button where one fits. It does not only say that nothing is here.",
+   "status": "built-untried",
+   "why": "The issue says: \"Built (8 December 2026, untried on a device): the Library, Vaults and Recipients rows below, as proposed; the Library's button opens Record. Contacts' Your...\"",
+   "summary": "Built (8 December 2026, untried on a device): the Library, Vaults and Recipients rows below, as proposed; the Library's button opens Record. Contacts' Your activity still to read.",
    "detail": [
     "The rule, from SGit Vaults' own first screen, which already does it: an empty screen says what this place is for in one sentence, then the one thing to do, as a button where one fits. It does not only say that nothing is here.",
     "| Screen | Today | Proposed | |---|---|---| | VoiceDebrief, Record (record-empty) | Says what recording does; the button is there. | Holds. | | VoiceDebrief, Library (library-empty) | \"No notes yet. A note is kept here the moment its recording stops.\" Says what, not what to do. | \"No notes yet. Record one on the Record tab: it is kept here the moment you stop, then transcribed and debriefed on this device.\" With a button that opens Record, if the shell can be asked to change tab. | | VoiceDebrief, Vaults (vaults-empty) | \"None yet.\" in the list, then the Create form. | \"No vaults yet. A vault keeps your notes encrypted, on this device first; once you have one, every finished note is saved into it.\" Above the Create form, as SGit Vaults does it. | | VoiceDebrief, Recipients (recipients, with only the built-in one) | Says what sending does; the add form follows. | Holds: one line could say...",
@@ -1046,9 +1046,9 @@
    "statusLine": "Status: open. Asked for by the owner, 14 November 2026, through the Sherpa brief: \"an empty state for every screen that says what to do next\". From the Sherpa session's reading of the empty pictures (screens.yml run 39, sgit-app-screens.yml run 19). Owner: each screen's own session; the Sherpa session writes the words.",
    "owner": "each screen's own session; the Sherpa session writes the words",
    "places": [
+    "Library tab",
     "Settings: Identity",
-    "Settings: Recipients",
-    "The repository: pictures of every screen"
+    "Settings: Recipients"
    ],
    "versions": [],
    "features": [],
@@ -1257,6 +1257,40 @@
    ],
    "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/053-share-extension.md",
    "source": "The owner's voice note"
+  },
+  {
+   "id": "issue-054",
+   "kind": "issue",
+   "number": "054",
+   "app": "VoiceDebrief",
+   "title": "A debrief on devices without Apple Intelligence (local model spike)",
+   "status": "parked",
+   "why": "The issue's status: \"Status: open: a spike, on branch claude/project-thread-k3wd6y, waiting for a run on an A16 iPad and for the owner's decision on rules 1 and 4. Asked for by Joey...\"",
+   "summary": "What the spike does",
+   "detail": [
+    "What the spike does",
+    "1. Apple's model first. Where SystemLanguageModel is available nothing changes. 2. Otherwise a small open model, if the person downloaded it. Qwen3 1.7B in 4 bits (mlx-community/Qwen3-1.7B-4bit, about 1 GB, Apache-2.0), run on the device's GPU through MLX (Packages/LocalLLM). Thinking is switched off in the chat template. The chunker is told the context is 4,096 tokens, as Apple's model reports, so the prompts and the reading of a long note in parts are unchanged. 3. Otherwise the transcript stands, as before, and the step says where to download the model. 4. Nothing downloads by itself. Settings, Diagnostics has \"Download the local model (about 1 GB)\", Cancel, Delete, and two tests that debrief an invented English and an invented Portuguese note. 5. Numbers, not impressions. Diagnostics shows which model a debrief would use and why, the device's RAM (ProcessInfo.physicalMemory), what...",
+    "Scope: the debrief only. Clean text, the Lab and the games still ask Apple's model alone.",
+    "What a run on the iPad must answer",
+    "- Does MLX run at all on the A16 iPad (4-core GPU) from a TestFlight build? - Load time, tokens per second in and out, peak memory, and whether iOS ends the app. - Whether the English and, above all, the European Portuguese debriefs are usable (issue 010's question). - What happens when the app goes to the background mid-debrief. A request is refused before it starts when the app is in the background, but one already running may fail, or crash inside MLX. - Whether the 1.5 GB free-memory floor holds against the default limit on a 6 GB iPad (often about 3 GB at best), or whether the increased memory limit entitlement is needed now.",
+    "The first merge to dev carries [internal] in its commit message, so the build goes to internal testers only. PR CI builds for the simulator only; the build for a device first happens on dev.",
+    "Since the first review: runs take turns on the model (LocalModelHub.begin() / finished()); the models folder is kept out of backups; a download pins the commit on its first attempt and checks every weights file against its published SHA-256; mlx-swift is pinned exactly and Package.resolved is committed.",
+    "Why it breaks two standing rules (the owner decides)"
+   ],
+   "statusLine": "Status: open: a spike, on branch claude/project-thread-k3wd6y, waiting for a run on an A16 iPad and for the owner's decision on rules 1 and 4. Asked for by Joey on 7 December 2026: his only device, an iPad (11th generation, A16), transcribes but says \"This device does not support Apple Intelligence\" where the debrief should be.",
+   "places": [
+    "A note: Clean text",
+    "Settings: Experiments, the Lab",
+    "Settings: Diagnostics"
+   ],
+   "versions": [
+    "v0.1.155"
+   ],
+   "features": [
+    "A debrief without Apple Intelligence, local model spike"
+   ],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/054-debrief-without-apple-intelligence.md",
+   "source": "The owner"
   },
   {
    "id": "issue-100",
@@ -2817,6 +2851,26 @@
    "versions": []
   },
   {
+   "id": "feature.choosing.the.mac.for.a.hand.started.build",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Choosing the Mac for a hand-started build",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": ".github/workflows/ios.yml: the runner input of workflow_dispatch (macos-26, the default, or macos-26-intel); a push always uses macos-26",
+   "detail": [
+    ".github/workflows/ios.yml: the runner input of workflow_dispatch (macos-26, the default, or macos-26-intel); a push always uses macos-26",
+    "Probed on 8 December 2026: macos-26-intel reports macOS 26.6.1, Xcode 26.6, Swift 6.3.3. No ios build has yet been run on it: whether the simulator tests behave the same there is untried, and the TestFlight upload is skipped from it until one run has gone green on a work/ branch. MLX (the local-model spike) may not build for an Intel simulator"
+   ],
+   "places": [
+    "The repository: CI"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
    "id": "feature.capture.without.loss",
    "kind": "feature",
    "app": "VoiceDebrief",
@@ -2928,6 +2982,51 @@
     "The chunking, prompts and format check have unit tests. The model's output has none. On a Mac with Apple Intelligence switched off the app said so and kept the transcript, as designed. First debrief, 13 November 2026, build 0.1.1 (5) on an iPhone: a short English note came back with the three headings and nothing invented, though it turned \"let's see if we recorded fine\" into an action. A second, one-line note on a Mac showed the model's habits: quotation marks copied from the prompt, a renamed heading (which the app flagged), the note repeated back as a key point. The prompt was changed for 0.1.2 and notes under 25 words are no longer summarised. Long notes and Portuguese are untried"
    ],
    "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.debrief.without.apple.intelligence.local.model.spike",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A debrief without Apple Intelligence, local model spike",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from Hugging Face, only on pressing Download); otherwise the...",
+   "detail": [
+    "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from Hugging Face, only on pressing Download); otherwise the transcript stands as before. Diagnostics shows which model a debrief would use, RAM, free memory, and the last local run's load time, tokens per second and peak memory, with two tests on invented notes (issue 054)",
+    "Unit tests: which model is chosen (Apple first, the local model only when downloaded and memory allows), the numbers of a long note added up, the markdown saying who wrote it. MLX cannot run in the simulator. Never run on a device: whether it runs on an A16 iPad, how fast, and how good its Portuguese is are unknown"
+   ],
+   "places": [
+    "Settings: Diagnostics"
+   ],
+   "issues": [
+    "054"
+   ],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": [
+    "v0.1.155"
+   ]
+  },
+  {
+   "id": "feature.saying.when.a.device.cannot.debrief",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Saying when a device cannot debrief",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/DebriefReach.swift, RecordView, NoteDetailView, Note.stateLine: on a device without Apple Intelligence (an A16 iPad), or with it switched off or still downloading, the record screen says before the first recording that notes are recorded and transcribed with no debrief, until \"Got it\"; the first-visit line and the empty Library stop promising a debrief; a note says why it has none and...",
+   "detail": [
+    "Model/DebriefReach.swift, RecordView, NoteDetailView, Note.stateLine: on a device without Apple Intelligence (an A16 iPad), or with it switched off or still downloading, the record screen says before the first recording that notes are recorded and transcribed with no debrief, until \"Got it\"; the first-visit line and the empty Library stop promising a debrief; a note says why it has none and whether running it again would help now; its row says \"Transcript only: no Apple Intelligence here\"; the button reads \"Transcribe again\" where no debrief can be written",
+    "Unit tests: the model's reasons read back from a note, and each row's words. Not yet seen on a device"
+   ],
+   "places": [
+    "Library, then a note",
+    "Record tab"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
@@ -4702,6 +4801,24 @@
    "versions": []
   },
   {
+   "id": "feature.sgit.vaults.the.large.file.lab",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "SGit Vaults, the large file lab",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Apps/SGit/Sources/Lab/ (at the owner's request, 8 December 2026; brief and maps on work/sgit-ios-cell in cell/large-files/), \"Large file lab\" on the home screen. POC 1: a file from Photos (asked for the original, .current) or Files, copied file to file into the app, with its size, copy time and SHA-256. POC 2: an SG/Send transfer of a lab file: AES-256-GCM over the SGMETA envelope made a piece at...",
+   "detail": [
+    "Apps/SGit/Sources/Lab/ (at the owner's request, 8 December 2026; brief and maps on work/sgit-ios-cell in cell/large-files/), \"Large file lab\" on the home screen. POC 1: a file from Photos (asked for the original, .current) or Files, copied file to file into the app, with its size, copy time and SHA-256. POC 2: an SG/Send transfer of a lab file: AES-256-GCM over the SGMETA envelope made a piece at a time (VaultGCMStream), each 10 MiB part PUT to its presigned S3 URL as soon as it is encrypted, parts in flight set by the user while it runs (0 pauses), each part retried up to five times, the screen kept on if chosen, then complete and a send.sgit.ai link; three levels of detail (a bar; stages; every part with its SHA-256, MD5 and ETag, and every request, timed); a journal of the parts written to the app's folder after each part; \"download it back and verify\" fetches in ranges, decrypts and...",
+    "Apps/SGit/Tests/LabTests.swift: the pipelined parts joined equal CryptoKit's one-shot AES-GCM; hashes, part count, envelope, throttle, link key. The same pipeline in Python (cell/large-files/tools/pipeline_upload.py) sent and verified 50 MiB, 500 MiB and 1 GiB on dev.send.sgraph.ai on 8 December 2026. The Swift upload has not yet run on a device"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
    "id": "feature.recording.with.the.screen.locked.or.the.app.in.the.backgroun",
    "kind": "feature",
    "app": "VoiceDebrief",
@@ -5149,17 +5266,19 @@
    "kind": "feature",
    "app": "SGit Vaults",
    "title": "Vaults on the device",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
    "summary": "UI/VaultsView.swift: add by key, read key or web link, pasted or scanned as a QR code; create; keys, access token and signing key in this app's Keychain",
    "detail": [
     "UI/VaultsView.swift: add by key, read key or web link, pasted or scanned as a QR code; create; keys, access token and signing key in this app's Keychain",
-    "Compiles. The Keychain, the camera and the live server: never run"
+    "Compiles. The Keychain, the camera and the live server: never run. Seen on the owner's iPhone, 0.1.147 (164), 30 November 2026: four shared vaults listed, two made on a laptop and added to the phone."
    ],
    "places": [
-    "SGit Vaults"
+    "SGit Vaults: Share"
    ],
-   "issues": [],
+   "issues": [
+    "164"
+   ],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
    "source": "The reality file",
    "versions": []
@@ -5189,18 +5308,20 @@
    "kind": "feature",
    "app": "SGit Vaults",
    "title": "Browsing",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
    "summary": "UI/VaultView.swift, UI/FileView.swift: folders, a grid or a list, thumbnails for images, an image at full size, a video player, Quick Look, Save to Photos, Share, rename, delete",
    "detail": [
     "UI/VaultView.swift, UI/FileView.swift: folders, a grid or a list, thumbnails for images, an image at full size, a video player, Quick Look, Save to Photos, Share, rename, delete",
-    "The listing has unit tests. The screens have never been seen"
+    "The listing has unit tests. The screens have never been seen. Seen on the owner's iPhone, 0.1.147 (164), 30 November 2026: a shared vault on dev.send.sgraph.ai of 136 files and 1.30 GB opened (folders with counts and sizes, two videos of 1.15 GB), and a folder of photos in the grid with their pictures and the not-on-this-device mark. A video showed the placeholder, not a picture (video thumbnails are not built)."
    ],
    "places": [
     "SGit Vaults: a vault",
     "SGit Vaults: Share"
    ],
-   "issues": [],
+   "issues": [
+    "164"
+   ],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
    "source": "The reality file",
    "versions": []
@@ -5272,17 +5393,19 @@
    "kind": "feature",
    "app": "SGit Vaults",
    "title": "The web Vault inside the app",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
    "summary": "UI/WebVaultView.swift: \"Open in the web Vault\" on a vault's three dots and on a file. The page dev.vault.sgraph.ai/en-gb/vault/?embed=1 is loaded in a web view that keeps nothing, announces itself, and is handed the vault key by a posted message (the web Vault's embed protocol); the key is not in the address. It opens looking only. \"Allow changes\" hands the page this device's access key for the...",
    "detail": [
     "UI/WebVaultView.swift: \"Open in the web Vault\" on a vault's three dots and on a file. The page dev.vault.sgraph.ai/en-gb/vault/?embed=1 is loaded in a web view that keeps nothing, announces itself, and is handed the vault key by a posted message (the web Vault's embed protocol); the key is not in the address. It opens looking only. \"Allow changes\" hands the page this device's access key for the visit, after a warning; it is not offered for a vault that holds large files, because the web Vault rewrites a folder without the mark that says a file is large",
-    "The protocol was tried on 14 November 2026 against the live page in Chromium with a throwaway vault made by sgit: opened by message, HTML preview shown, a deep link to a file honoured, nothing of the key in the address or in storage, and the access-key event turned \"Read-only\" into \"Synced\". The production host vault.sgraph.ai did not answer the handshake. The Swift has unit tests for the words and the host rule; the web view itself has never run on a device or a simulator"
+    "The protocol was tried on 14 November 2026 against the live page in Chromium with a throwaway vault made by sgit: opened by message, HTML preview shown, a deep link to a file honoured, nothing of the key in the address or in storage, and the access-key event turned \"Read-only\" into \"Synced\". The production host vault.sgraph.ai did not answer the handshake. The Swift has unit tests for the words and the host rule; the web view itself has never run on a device or a simulator. Seen on the owner's iPhone, 0.1.147 (164), 30 November 2026: two vaults opened in the web Vault inside the app, Read-only, with App and Files."
    ],
    "places": [
     "SGit Vaults: a vault"
    ],
-   "issues": [],
+   "issues": [
+    "164"
+   ],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
    "source": "The reality file",
    "versions": []
@@ -5292,17 +5415,19 @@
    "kind": "feature",
    "app": "SGit Vaults",
    "title": "A vault's own app, first",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
    "summary": "UI/WebVaultView.swift, UI/VaultView.swift: a vault on the server with an app.json (at the top or in .vault/) opens in its own app the first time it is opened in a session, full screen, with an App / Files switch at the top; \"This vault has its own app\" opens it again. A vault with only an index.html opens on that page in the file browser. Tried on the live page on 15 November 2026: the page loaded...",
    "detail": [
     "UI/WebVaultView.swift, UI/VaultView.swift: a vault on the server with an app.json (at the top or in .vault/) opens in its own app the first time it is opened in a session, full screen, with an App / Files switch at the top; \"This vault has its own app\" opens it again. A vault with only an index.html opens on that page in the file browser. Tried on the live page on 15 November 2026: the page loaded decides (/en-gb/app/?embed=1 runs the app, /en-gb/vault/?embed=1 is the file browser) and the message's mode is not used by either; the app page, given a vault with no app, goes to the sign-in page and loses the key, which the app notices and answers by switching to the file browser. Allow changes is offered on the files view only",
-    "Unit tests for where a vault starts and for noticing the sign-in page; tried in Chromium against two published vaults with apps and one without; not yet compiled when written"
+    "Unit tests for where a vault starts and for noticing the sign-in page; tried in Chromium against two published vaults with apps and one without; not yet compiled when written. Seen on the owner's iPhone, 0.1.147 (164), 30 November 2026: two vaults' own pages (index.html) rendered first, with Files beside."
    ],
    "places": [
     "SGit Vaults: a vault"
    ],
-   "issues": [],
+   "issues": [
+    "164"
+   ],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
    "source": "The reality file",
    "versions": []
@@ -5630,6 +5755,66 @@
    ],
    "places": [
     "SGit Vaults: History"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "sgit-feature.aws.request.signing.and.step.sessions.as.code.and.tests.noth",
+   "kind": "feature",
+   "app": "SGit Vaults",
+   "title": "AWS request signing and step sessions as code and tests; nothing calls AWS yet",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
+   "summary": "Apps/SGit/Sources/Auth/SigV4.swift (Signature Version 4 in CryptoKit, no AWS SDK; credentials never print), AWSWebIdentity.swift (the platform's role catalogue and behaviours read as data; one plan step becomes an unsigned AssumeRoleWithWebIdentity request whose session policy is that step's demands; the app's own floor: never roles-admin or cfn-roles, non-look roles exactly 900 s and never kept...",
+   "detail": [
+    "Apps/SGit/Sources/Auth/SigV4.swift (Signature Version 4 in CryptoKit, no AWS SDK; credentials never print), AWSWebIdentity.swift (the platform's role catalogue and behaviours read as data; one plan step becomes an unsigned AssumeRoleWithWebIdentity request whose session policy is that step's demands; the app's own floor: never roles-admin or cfn-roles, non-look roles exactly 900 s and never kept, credentials kept only for read-billing, read-dns and read-stacks)",
+    "SigV4Tests: all 34 cases of AWS's published SigV4 test suite (botocore 8ccc694). AWSWebIdentityTests against the platform catalogue at Site__Platform__AWS 6be8db6, development only. No STS reply is parsed until one is recorded"
+   ],
+   "places": [
+    "SGit Vaults"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "sgit-feature.github.sign.in.groundwork.the.device.flow.with.no.client.sec",
+   "kind": "feature",
+   "app": "SGit Vaults",
+   "title": "GitHub sign-in groundwork: the device flow with no client secret as code and tests; no client id and no call to GitHub yet",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
+   "summary": "Apps/SGit/Sources/Auth/DeviceFlow.swift (RFC 8628 state machine), GitHubAuth.swift (client id entered in Settings; tokens in the Keychain on this device only, only while unlocked, never synchronised, forgotten on sign-out or expiry), Redact.swift; Engine/SecretStore.swift gains whenUnlocked (default unchanged)",
+   "detail": [
+    "Apps/SGit/Sources/Auth/DeviceFlow.swift (RFC 8628 state machine), GitHubAuth.swift (client id entered in Settings; tokens in the Keychain on this device only, only while unlocked, never synchronised, forgotten on sign-out or expiry), Redact.swift; Engine/SecretStore.swift gains whenUnlocked (default unchanged)",
+    "DeviceFlowTests, KeychainHomeTests: the state machine, errors, storage rule, expiry, sign-out and redaction, with no invented replies. A real Keychain write needs a device check"
+   ],
+   "places": [
+    "SGit Vaults: Settings"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "sgit-feature.sign.ins.as.a.screen.it.signs.in.to.nothing.yet",
+   "kind": "feature",
+   "app": "SGit Vaults",
+   "title": "Sign-ins as a screen; it signs in to nothing yet",
+   "status": "seen-working",
+   "why": "The reality file, Built: built: in the repository and proven by a run.",
+   "summary": "Apps/SGit/Sources/Auth: SignInsView.swift (GitHub: paste the client id, Sign in, the code, GitHub's device page only, the states, Sign out; AWS: the held roles per design 12 with minutes left and Drop, green look and amber the rest), SignInsSetup.swift (a release build shows \"Not set up yet\"), SignInsStandIn.swift (debug builds only, marked on screen), AWSWallet.swift; GitHubAPI.swift: the...",
+   "detail": [
+    "Apps/SGit/Sources/Auth: SignInsView.swift (GitHub: paste the client id, Sign in, the code, GitHub's device page only, the states, Sign out; AWS: the held roles per design 12 with minutes left and Drop, green look and amber the rest), SignInsSetup.swift (a release build shows \"Not set up yet\"), SignInsStandIn.swift (debug builds only, marked on screen), AWSWallet.swift; GitHubAPI.swift: the read-only GitHub requests (who am I, installations, their repositories, a file or folder), API version pinned, token only in the Authorization header, names and paths checked so no value reaches another endpoint, tested as requests with no reply read yet ; GitHubAuth runs the device flow over typed events; the Sign-ins row on the home screen",
+    "SignInsTests on the CI simulator: the device flow end to end over typed events (approval after a slow-down, refusal, expiry on the app's clock, cancel), that a release build never shows the stand-in, that only github.com/login/device is opened, the wallet (order, expiry, forbidden roles never listed, minutes, Drop). Pictures: signins, signins-signedin, signins-notsetup. The release build shows \"Not set up yet\" by test of its rule, not yet seen on a device"
+   ],
+   "places": [
+    "SGit Vaults: a vault"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/built/index.html",
