@@ -6,6 +6,20 @@
  "nextArt": [],
  "versions": [
   {
+   "version": "v0.1.155",
+   "date": "9 December 2026",
+   "notes": [
+    "A test for devices without Apple Intelligence (an iPad with the A16 chip, iPhones before the 15 Pro): under Settings, Diagnostics you can download a small open model (Qwen3 1.7B, about 1 GB) that then writes the debrief on the device when Apple's model is not there. Two test buttons debrief an invented English and an invented Portuguese note and show load time, speed and memory. Nothing downloads unless you press Download; on devices with Apple Intelligence nothing changes (issue 054)."
+   ],
+   "hasPage": true,
+   "url": "https://ios.app.voicedebrief.ai/versions/v0.1.155/index.html",
+   "pictures": 0,
+   "art": [],
+   "issues": [
+    "054"
+   ]
+  },
+  {
    "version": "v0.1.154",
    "date": "8 December 2026",
    "notes": [

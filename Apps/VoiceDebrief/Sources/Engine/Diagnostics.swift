@@ -14,9 +14,22 @@ struct Diagnostics: Codable, Equatable, Sendable {
     var modelContextSize: Int?
     var modelLanguages: [String]
     var lastRun: DebriefRun?
+    /// The local model spike (issue 054). Defaults, so that the memberwise initialiser can leave them out.
+    var debriefTier: String = ""
+    var debriefTierReason: String = ""
+    var physicalMemoryBytes: Int64 = 0
+    var availableMemoryBytes: Int? = nil
+    var footprintBytes: Int? = nil
+    var localModel: String = ""
+    var localModelStatus: String = ""
+    var localModelRevision: String? = nil
+    var localModelLastStats: LocalRunStats? = nil
 
+    @MainActor
     static func gather(lastRun: DebriefRun?) async -> Diagnostics {
-        Diagnostics(
+        let hub = LocalModelHub.shared
+        let choice = hub.debriefChoice()
+        var report = Diagnostics(
             appVersion: AppInfo.versionLine(),
             system: ProcessInfo.processInfo.operatingSystemVersionString,
             machine: machineIdentifier(),
@@ -28,6 +41,16 @@ struct Diagnostics: Codable, Equatable, Sendable {
             modelContextSize: OnDeviceModel.contextSize,
             modelLanguages: OnDeviceModel.supportedLanguageIds,
             lastRun: lastRun.map(Diagnostics.withoutContent))
+        report.debriefTier = choice.tier.label
+        report.debriefTierReason = choice.reason
+        report.physicalMemoryBytes = DeviceMemory.physical
+        report.availableMemoryBytes = DeviceMemory.available()
+        report.footprintBytes = DeviceMemory.footprint()
+        report.localModel = LocalModelFacts.repo
+        report.localModelStatus = hub.statusText
+        report.localModelRevision = hub.revision
+        report.localModelLastStats = hub.lastStats
+        return report
     }
 
     /// A run with its words removed: the export says how the run went, not what was said.

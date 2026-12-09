@@ -18,9 +18,18 @@ enum DebriefReach: Equatable, Sendable {
     case downloading
     /// Anything else: the build has no SDK, or a reason the SDK does not name.
     case unavailable
+    /// Apple's model cannot write it, and the local model (issue 054) is downloaded and will.
+    case localModel
 
     /// This device, now.
     static var current: DebriefReach {
+        let apple = appleReach
+        if apple != .ready, LocalModelHub.isDownloadedOnDisk { return .localModel }
+        return apple
+    }
+
+    /// What Apple's model alone says. `current` adds the local model, as `LocalModelHub.debriefChoice()` does.
+    static var appleReach: DebriefReach {
         #if canImport(FoundationModels)
         switch SystemLanguageModel.default.availability {
         case .available: return .ready
@@ -57,6 +66,7 @@ enum DebriefReach: Equatable, Sendable {
         case .switchedOff: return "Transcript only: Apple Intelligence is off"
         case .downloading: return "Transcript only: Apple's model was downloading"
         case .unavailable: return "Transcript only: Apple's model was not available"
+        case .localModel: return "Transcript only"
         }
     }
 
@@ -68,6 +78,7 @@ enum DebriefReach: Equatable, Sendable {
         case .switchedOff: return "Apple Intelligence is switched off"
         case .downloading: return "Apple's model is still downloading"
         case .unavailable: return "Debriefs are not available right now"
+        case .localModel: return ""
         }
     }
 
@@ -84,6 +95,8 @@ enum DebriefReach: Equatable, Sendable {
             return "Notes are recorded and transcribed now. Debriefs start once the download finishes; run a note again to add one."
         case .unavailable:
             return "Notes are recorded and transcribed, with no debrief. Run a note again later to add one."
+        case .localModel:
+            return ""
         }
     }
 
@@ -100,9 +113,11 @@ enum DebriefReach: Equatable, Sendable {
             return "Apple's model was still downloading when this note was made. Run the note again to add a debrief."
         case .unavailable:
             return "Apple's model was not available when this note was made. Run the note again later to add a debrief."
+        case .localModel:
+            return "The local model is on this \(device) now: run this note again to add a debrief."
         }
     }
 
     /// True when running a note again could add a debrief on this device.
-    var canDebrief: Bool { self == .ready }
+    var canDebrief: Bool { self == .ready || self == .localModel }
 }

@@ -341,7 +341,8 @@ struct RecordView: View {
     // MARK: Devices without Apple Intelligence
 
     /// Whether this device can write a debrief now. Not observable, so it is read again when the app
-    /// comes back to the front, and every 30 seconds while Apple's model is downloading.
+    /// comes back to the front, when this screen appears, when the local model is downloaded or deleted, and
+    /// every 30 seconds while Apple's model is downloading.
     @State private var reach = DebriefReach.current
     @Environment(\.scenePhase) private var scenePhase
     /// The reach last dismissed with "Got it", so the card comes back if the reason changes.
@@ -379,6 +380,9 @@ struct RecordView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { self.reach = DebriefReach.current }
             }
+            // Back from Settings, Diagnostics after downloading (or deleting) the local model.
+            .onAppear { self.reach = DebriefReach.current }
+            .onChange(of: LocalModelHub.shared.isDownloaded) { _, _ in self.reach = DebriefReach.current }
             .task(id: reach) {
                 while self.reach == .downloading, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(30))
