@@ -130,45 +130,10 @@ struct LabSpeedView: View {
                 LabNoResults()
             } else {
                 let rows = run.handshakes
-                Chart {
-                    ForEach(rows) { timing in
-                        ForEach(timing.spans ?? [], id: \.phase) { span in
-                            BarMark(xStart: .value("Start", span.start + 0.5),
-                                    xEnd: .value("End", max(span.end - 0.5, span.start + 1)),
-                                    y: .value("Request", timing.name), height: .fixed(14))
-                                .foregroundStyle(by: .value("Phase", span.phase))
-                                .clipShape(RoundedRectangle(cornerRadius: 3))
-                        }
-                        PointMark(x: .value("End", timing.spans?.last?.end ?? Double(timing.totalMs)), y: .value("Request", timing.name))
-                            .opacity(0)
-                            .annotation(position: .trailing, spacing: 4) {
-                                Text("\(timing.totalMs) ms").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            }
-                    }
-                }
-                .chartForegroundStyleScale(domain: LabPhase.allCases.map(\.rawValue), range: LabPhase.allCases.map(\.colour))
-                .chartLegend(.hidden)
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                        AxisGridLine().foregroundStyle(Color.secondary.opacity(0.5))
-                        AxisValueLabel()
-                    }
-                }
-                .chartXAxisLabel("ms")
-                .chartOverlay { proxy in
-                    GeometryReader { _ in
-                        Rectangle().fill(.clear).contentShape(Rectangle())
-                            .onTapGesture { location in
-                                if let name: String = proxy.value(atY: location.y) {
-                                    detail = rows.first { $0.name == name }
-                                }
-                            }
-                    }
-                }
-                .frame(height: max(120, CGFloat(rows.count) * 28 + 28))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(rows.map(Self.spoken).joined(separator: ". "))
-                .accessibilityHint("Each request is listed in the table below")
+                LabHandshakeChart(rows: rows) { detail = $0 }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(rows.map(Self.spoken).joined(separator: ". "))
+                    .accessibilityHint("Each request is listed in the table below")
                 LabPhaseLegend()
                 Text("Reused: the connection was already open (no DNS, TCP or TLS). Tap a row for its table.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -252,6 +217,87 @@ struct LabSpeedView: View {
                 }
             }
         }
+    }
+}
+
+/// One bar of the waterfall, worked out before the chart so the chart stays simple to type-check.
+struct LabWaterfallBar: Identifiable {
+    let id: String
+    let row: String
+    let phase: String
+    let start: Double
+    let end: Double
+}
+
+struct LabWaterfallTotal: Identifiable {
+    let id: String
+    let row: String
+    let end: Double
+    let label: String
+}
+
+/// The handshake waterfall: each phase at its real offset, one row per request.
+struct LabHandshakeChart: View {
+    let rows: [LabTiming]
+    let tapped: (LabTiming) -> Void
+
+    private var bars: [LabWaterfallBar] {
+        rows.flatMap { timing in
+            (timing.spans ?? []).map { span in
+                LabWaterfallBar(id: timing.name + span.phase, row: timing.name, phase: span.phase,
+                                start: span.start + 0.5, end: max(span.end - 0.5, span.start + 1))
+            }
+        }
+    }
+
+    private var totals: [LabWaterfallTotal] {
+        rows.map { timing in
+            LabWaterfallTotal(id: timing.name, row: timing.name, end: timing.spans?.last?.end ?? Double(timing.totalMs),
+                              label: "\(timing.totalMs) ms")
+        }
+    }
+
+    var body: some View {
+        chart
+            .chartForegroundStyleScale(domain: LabPhase.allCases.map(\.rawValue), range: LabPhase.allCases.map(\.colour))
+            .chartLegend(.hidden)
+            .chartXAxis { axis }
+            .chartXAxisLabel("ms")
+            .chartOverlay { proxy in overlay(proxy) }
+            .frame(height: max(120, CGFloat(rows.count) * 28 + 28))
+    }
+
+    private var chart: some View {
+        Chart {
+            ForEach(bars) { bar in
+                BarMark(xStart: .value("Start", bar.start), xEnd: .value("End", bar.end),
+                        y: .value("Request", bar.row), height: .fixed(14))
+                    .foregroundStyle(by: .value("Phase", bar.phase))
+            }
+            ForEach(totals) { total in
+                PointMark(x: .value("End", total.end), y: .value("Request", total.row))
+                    .opacity(0)
+                    .annotation(position: .trailing, spacing: 4) {
+                        Text(total.label).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+            }
+        }
+    }
+
+    private var axis: some AxisContent {
+        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+            AxisGridLine().foregroundStyle(Color.secondary.opacity(0.5))
+            AxisValueLabel()
+        }
+    }
+
+    private func overlay(_ proxy: ChartProxy) -> some View {
+        Rectangle().fill(.clear).contentShape(Rectangle())
+            .onTapGesture { location in
+                if let name: String = proxy.value(atY: location.y), let found = rows.first(where: { $0.name == name }) {
+                    tapped(found)
+                }
+            }
     }
 }
 
@@ -371,26 +417,16 @@ struct LabSpeedCard: View {
     }
 
     private var bySize: some View {
-        let groups = sizesSeen.flatMap { size in [modes.0, modes.1].compactMap { mode in median(mode, size).map { (size, mode, $0) } } }
+        var groups: [(Int, String, Double)] = []
+        for size in sizesSeen {
+            for mode in [modes.0, modes.1] {
+                if let value = median(mode, size) { groups.append((size, mode, value)) }
+            }
+        }
         return VStack(alignment: .leading, spacing: 6) {
             Text("By size").font(.subheadline.weight(.semibold))
-            Chart {
-                ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
-                    BarMark(x: .value("Size", "\(group.0) MiB"), y: .value("Mbit/s", group.2), width: .ratio(0.7))
-                        .foregroundStyle(by: .value("Mode", group.1))
-                        .position(by: .value("Mode", group.1))
-                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
-                        .annotation(position: .top) {
-                            Text(LabStats.speed(group.2)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                        }
-                }
-                ForEach(samples) { sample in
-                    PointMark(x: .value("Size", "\(sample.sizeMiB) MiB"), y: .value("Mbit/s", sample.mbps))
-                        .position(by: .value("Mode", sample.mode))
-                        .symbolSize(30)
-                        .foregroundStyle(Color.secondary)
-                }
-            }
+            LabBySizeChart(groups: groups.map { LabSizeBar(size: "\($0.0) MiB", mode: $0.1, mbps: $0.2) },
+                           dots: samples.map { LabSizeBar(size: "\($0.sizeMiB) MiB", mode: $0.mode, mbps: $0.mbps) })
             .chartForegroundStyleScale(domain: [modes.0, modes.1], range: [LabSeries.one, LabSeries.four])
             .chartYAxisLabel("Mbit/s")
             .chartLegend(position: .bottom, alignment: .leading)
@@ -401,9 +437,11 @@ struct LabSpeedCard: View {
     }
 
     private func lanes(_ size: Int) -> some View {
-        let last = { (mode: String) in samples.last { $0.mode == mode && $0.sizeMiB == size } }
-        let rows = (last(modes.0).map { $0.lanes.map { LabLane(label: modes.0, start: $0.start, end: $0.end) } } ?? [])
-            + (last(modes.1)?.lanes ?? [])
+        let single: LabSpeedSample? = samples.last { $0.mode == modes.0 && $0.sizeMiB == size }
+        let parallel: LabSpeedSample? = samples.last { $0.mode == modes.1 && $0.sizeMiB == size }
+        var rows: [LabLane] = []
+        for lane in single?.lanes ?? [] { rows.append(LabLane(label: modes.0, start: lane.start, end: lane.end)) }
+        rows.append(contentsOf: parallel?.lanes ?? [])
         return Group {
             if !rows.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -420,6 +458,38 @@ struct LabSpeedCard: View {
                     .accessibilityLabel(rows.map { "\($0.label) from \(String(format: "%.2f", $0.start)) to \(String(format: "%.2f", $0.end)) seconds" }.joined(separator: ". "))
                     Text("The slowest of the four sets the time for all of them.").font(.footnote).foregroundStyle(.secondary)
                 }
+            }
+        }
+    }
+}
+
+struct LabSizeBar: Identifiable {
+    var id = UUID()
+    let size: String
+    let mode: String
+    let mbps: Double
+}
+
+/// Grouped bars by size (the median), each repeat a dot over its bar.
+struct LabBySizeChart: View {
+    let groups: [LabSizeBar]
+    let dots: [LabSizeBar]
+
+    var body: some View {
+        Chart {
+            ForEach(groups) { group in
+                BarMark(x: .value("Size", group.size), y: .value("Mbit/s", group.mbps), width: .ratio(0.7))
+                    .foregroundStyle(by: .value("Mode", group.mode))
+                    .position(by: .value("Mode", group.mode))
+                    .annotation(position: .top) {
+                        Text(LabStats.speed(group.mbps)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+            }
+            ForEach(dots) { dot in
+                PointMark(x: .value("Size", dot.size), y: .value("Mbit/s", dot.mbps))
+                    .position(by: .value("Mode", dot.mode))
+                    .symbolSize(30)
+                    .foregroundStyle(Color.secondary)
             }
         }
     }

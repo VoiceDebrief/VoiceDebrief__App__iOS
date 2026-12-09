@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// What the dashboard needs from an upload or a download, so both look and read the same.
@@ -14,6 +15,10 @@ protocol LabTransferShowing: AnyObject {
     var lastLine: String? { get }
     /// "sent" for an upload, "received" for a download.
     var doneWord: String { get }
+    /// True once the transfer has finished well.
+    var finished: Bool { get }
+    /// Tries the waiting parts again now.
+    func retryNow()
 }
 
 extension LabTransferShowing {
@@ -35,6 +40,7 @@ extension LabUploadRun: LabTransferShowing {
     var averageMbps: Double { mbps }
     var lastLine: String? { events.last?.text }
     var doneWord: String { "sent" }
+    var finished: Bool { phase == .done }
     var headline: String {
         switch phase {
         case .idle: "Ready"
@@ -48,41 +54,28 @@ extension LabUploadRun: LabTransferShowing {
     }
 }
 
-/// The big picture of a transfer: percentage, bar, parts, speed, time left, and every part as a square.
+/// The big picture of a transfer (cl-1.design's spec, Site__Agent__Design site/factory/dinis-cruz/cl-1/design/jobs/
+/// sgit-poc2-dashboard/, 9 Dec 2026): percentage, one composition bar in parts, the last two minutes of speed as a line,
+/// time tiles, the retry line, and every part as a square coloured by attempts.
 struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     let run: Run
     @State private var selected: LabPart?
+    @State private var speeds: [LabSpeedPoint] = []
+    @State private var tick = 0
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
+        TimelineView(.periodic(from: .now, by: 1)) { context in
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(run.headline).font(.headline).lineLimit(1)
-                    Spacer()
-                    Text(String(format: "%.0f%%", run.fraction * 100))
-                        .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
-                }
-                ProgressView(value: run.fraction).tint(run.waitingParts > 0 ? .orange : .accentColor)
-                Text("\(LabFormat.bytes(run.movedBytes)) of \(LabFormat.bytes(run.totalBytes))")
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                HStack(spacing: 8) {
-                    tile("\(run.doneParts)/\(run.parts.count)", "parts \(run.doneWord)", .green)
-                    tile("\(run.movingParts)", "moving", .blue)
-                    tile("\(run.waitingParts)", "waiting", run.waitingParts > 0 ? .red : .secondary)
-                    tile("\(max(0, run.parts.count - run.doneParts))", "missing", .secondary)
-                }
-                HStack(spacing: 8) {
-                    tile(String(format: "%.1f", run.liveMbps), "Mbit/s now", .primary)
-                    tile(String(format: "%.1f", run.averageMbps), "Mbit/s average", .primary)
-                    tile(LabFormat.clock(run.elapsed), "elapsed", .primary)
-                    tile(run.secondsLeft.map(LabFormat.clock) ?? "–", "left", .primary)
-                }
-                if let at = run.retryAt {
-                    Label("Trying the waiting parts again in \(max(0, Int(at.timeIntervalSinceNow))) s", systemImage: "arrow.clockwise")
-                        .font(.caption).foregroundStyle(.orange)
-                }
+                headlineRow
+                LabCompositionBar(parts: run.parts)
+                countLine
+                speedRow
+                timeTiles
+                if let at = run.retryAt { retryLine(at) }
                 if !run.parts.isEmpty {
                     LabPartsGrid(parts: run.parts) { selected = $0 }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(LabPartLook.summary(run.parts))
                     LabPartsLegend()
                 }
                 if let last = run.lastLine {
@@ -90,6 +83,7 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
                 }
             }
             .padding(.vertical, 4)
+            .onChange(of: context.date) { _, date in sample(date) }
         }
         .sheet(item: $selected) { part in
             LabPartSheet(number: part.number, parts: { run.parts })
@@ -97,36 +91,231 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
         }
     }
 
-    private func tile(_ value: String, _ label: String, _ colour: Color) -> some View {
+    private func sample(_ date: Date) {
+        guard !run.finished, !run.parts.isEmpty else { return }
+        speeds.append(LabSpeedPoint(date: date, mbps: run.liveMbps))
+        if speeds.count > 120 { speeds.removeFirst(speeds.count - 120) }
+    }
+
+    private var headlineRow: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) { headline; Spacer(); percent }
+                VStack(alignment: .leading) { headline; percent }
+            }
+            Text("\(LabFormat.bytes(run.movedBytes)) of \(LabFormat.bytes(run.totalBytes))")
+                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        }
+    }
+
+    private var headline: some View { Text(run.headline).font(.headline).lineLimit(1) }
+
+    @ViewBuilder private var percent: some View {
+        if run.finished {
+            Label(run.doneWord.capitalized, systemImage: "checkmark.circle.fill")
+                .font(.title2.bold())
+                .labelStyle(LabStatusLabelStyle(colour: LabPartLook.good))
+        } else {
+            Text(String(format: "%.0f%%", run.fraction * 100))
+                .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
+        }
+    }
+
+    private var countLine: some View {
+        let toDo = max(0, run.parts.count - run.doneParts - run.movingParts - run.waitingParts)
+        return HStack(spacing: 4) {
+            count(run.doneParts, run.doneWord)
+            dot
+            count(run.movingParts, "moving")
+            if run.waitingParts > 0 {
+                dot
+                Image(systemName: "pause.circle.fill").foregroundStyle(LabPartLook.critical)
+                count(run.waitingParts, "waiting")
+            }
+            dot
+            count(toDo, "to do")
+        }
+        .font(.footnote.monospacedDigit())
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var dot: some View { Text("·").foregroundStyle(.secondary) }
+
+    private func count(_ value: Int, _ word: String) -> some View {
+        (Text("\(value) ").fontWeight(.semibold).foregroundStyle(.primary) + Text(word).foregroundStyle(.secondary))
+    }
+
+    private var speedRow: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Chart {
+                ForEach(speeds) { point in
+                    AreaMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps))
+                        .foregroundStyle(LabSeries.accent.opacity(0.18))
+                        .interpolationMethod(.monotone)
+                    LineMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps))
+                        .foregroundStyle(LabSeries.accent)
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                        .interpolationMethod(.monotone)
+                }
+                if run.averageMbps > 0 {
+                    RuleMark(y: .value("Average", run.averageMbps))
+                        .foregroundStyle(Color.secondary)
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                }
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .chartYScale(domain: 0...max(1, (speeds.map(\.mbps).max() ?? 0), run.averageMbps) * 1.1)
+            .frame(height: 56)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(format: "Speed now %.1f megabits per second, average %.1f", run.liveMbps, run.averageMbps))
+            VStack(alignment: .leading, spacing: 2) {
+                if run.parts.isEmpty {
+                    Text("Preparing").font(.callout.weight(.semibold))
+                } else {
+                    Text(LabStats.speed(run.liveMbps)).font(.title.bold().monospacedDigit())
+                    Text("Mbit/s now").font(.caption).foregroundStyle(.secondary)
+                    Text("avg \(LabStats.speed(run.averageMbps))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 96, alignment: .leading)
+        }
+    }
+
+    private var timeTiles: some View {
+        let left = run.secondsLeft
+        let third: (String, String) = run.finished
+            ? (LabFormat.clock(run.elapsed), "took")
+            : (left.map { Date.now.addingTimeInterval($0).formatted(.dateTime.hour().minute()) } ?? "–", "done at")
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                tile(LabFormat.clock(run.elapsed), "elapsed")
+                tile(left.map(LabFormat.clock) ?? "–", "left")
+                tile(third.0, third.1)
+            }
+            VStack(spacing: 8) {
+                tile(LabFormat.clock(run.elapsed), "elapsed")
+                tile(left.map(LabFormat.clock) ?? "–", "left")
+                tile(third.0, third.1)
+            }
+        }
+    }
+
+    private func tile(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.callout.weight(.semibold).monospacedDigit()).foregroundStyle(colour).lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text(label).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(.callout.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.caption2).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func retryLine(_ at: Date) -> some View {
+        HStack {
+            Label {
+                Text("Trying \(run.waitingParts) waiting part\(run.waitingParts == 1 ? "" : "s") again in \(max(0, Int(at.timeIntervalSinceNow))) s")
+                    .foregroundStyle(.primary)
+            } icon: {
+                Image(systemName: "arrow.clockwise").foregroundStyle(LabPartLook.critical)
+            }
+            .font(.caption)
+            Spacer()
+            Button("Try now") { run.retryNow() }
+                .buttonStyle(.bordered).controlSize(.mini)
+        }
+    }
+}
+
+struct LabSpeedPoint: Identifiable {
+    let date: Date
+    let mbps: Double
+    var id: Date { date }
+}
+
+/// An icon in a status colour beside words in the text colour.
+struct LabStatusLabelStyle: LabelStyle {
+    let colour: Color
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon.foregroundStyle(colour)
+            configuration.title
+        }
+    }
+}
+
+/// One bar in part counts: sent, moving, waiting (striped), to do.
+struct LabCompositionBar: View {
+    let parts: [LabPart]
+
+    var body: some View {
+        let sent = parts.filter { $0.state == .sent }.count
+        let moving = parts.filter { $0.state == .sending }.count
+        let waiting = parts.filter { $0.state == .held }.count
+        let total = max(parts.count, 1)
+        let toDo = max(0, parts.count - sent - moving - waiting)
+        GeometryReader { geometry in
+            let unit = geometry.size.width / CGFloat(total)
+            HStack(spacing: 1) {
+                if sent > 0 { Rectangle().fill(LabSeries.accent).frame(width: max(0, unit * CGFloat(sent) - 1)) }
+                if moving > 0 { Rectangle().fill(LabSeries.accent.opacity(0.45)).frame(width: max(0, unit * CGFloat(moving) - 1)) }
+                if waiting > 0 {
+                    LabStripes(colour: LabPartLook.critical).frame(width: max(0, unit * CGFloat(waiting) - 1))
+                }
+                if toDo > 0 || parts.isEmpty { Rectangle().fill(Color(.tertiarySystemFill)) }
+            }
+        }
+        .frame(height: 14)
+        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .accessibilityHidden(true)
+    }
+}
+
+/// Critical with 45° stripes in a darker tone: the only striped state, so waiting never reads as a fourth attempt.
+struct LabStripes: View {
+    let colour: Color
+
+    var body: some View {
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(colour))
+            var stripes = Path()
+            let step: CGFloat = 5
+            var x: CGFloat = -size.height
+            while x < size.width + size.height {
+                stripes.move(to: CGPoint(x: x, y: size.height))
+                stripes.addLine(to: CGPoint(x: x + size.height, y: 0))
+                x += step
+            }
+            context.stroke(stripes, with: .color(.black.opacity(0.3)), lineWidth: 1.5)
+        }
     }
 }
 
 /// How a part is drawn: the colour says how many attempts it took, the fill how much of it has moved.
 enum LabPartLook {
+    static let good = Color(dsHex: 0x0AAC23)
+    static let warning = Color(dsHex: 0xFBB315)
+    static let serious = Color(dsHex: 0xF18A59)
+    static let critical = Color(dsHex: 0xDC3C3D)
+
     static func colour(_ part: LabPart) -> Color {
         switch part.state {
-        case .waiting, .failed: .gray.opacity(0.25)
-        case .encrypting, .ready: .gray.opacity(0.5)
-        case .held: .red
+        case .waiting, .failed, .encrypting, .ready: Color(.tertiarySystemFill)
+        case .held: critical
         case .sending, .sent: attempts(part.attempts)
         }
     }
 
-    /// Green on the first attempt, then yellow, orange and red as it takes more.
+    /// Good on the first attempt, then warning, serious and critical as it takes more.
     static func attempts(_ count: Int) -> Color {
         switch count {
-        case ...1: .green
-        case 2: .yellow
-        case 3: .orange
-        default: .red
+        case ...1: good
+        case 2: warning
+        case 3: serious
+        default: critical
         }
     }
 
@@ -136,6 +325,20 @@ enum LabPartLook {
         case .sending: part.bytes > 0 ? min(1, Double(part.sentBytes) / Double(part.bytes)) : 0
         default: 0
         }
+    }
+
+    /// "100 parts: 62 sent, 4 moving, 2 waiting; 9 needed a second try, 2 a third".
+    static func summary(_ parts: [LabPart]) -> String {
+        let sent = parts.filter { $0.state == .sent }.count
+        let moving = parts.filter { $0.state == .sending }.count
+        let waiting = parts.filter { $0.state == .held }.count
+        let second = parts.filter { $0.attempts == 2 }.count
+        let third = parts.filter { $0.attempts == 3 }.count
+        let more = parts.filter { $0.attempts >= 4 }.count
+        var text = "\(parts.count) parts: \(sent) done, \(moving) moving, \(waiting) waiting"
+        let tries = [(second, "a second try"), (third, "a third"), (more, "four or more")].filter { $0.0 > 0 }
+        if !tries.isEmpty { text += "; " + tries.map { "\($0.0) needed \($0.1)" }.joined(separator: ", ") }
+        return text
     }
 }
 
@@ -148,52 +351,83 @@ struct LabPartsGrid: View {
         let size: CGFloat = parts.count > 400 ? 10 : parts.count > 150 ? 14 : 20
         LazyVGrid(columns: [GridItem(.adaptive(minimum: size, maximum: size + 4), spacing: 3)], spacing: 3) {
             ForEach(parts) { part in
-                square(part, size: size)
+                LabPartSquare(part: part, size: size)
                     .onTapGesture { tapped?(part) }
                     .accessibilityLabel("Part \(part.number), \(part.state.rawValue), \(part.attempts) attempts")
             }
         }
         .padding(.vertical, 2)
     }
+}
 
-    private func square(_ part: LabPart, size: CGFloat) -> some View {
+struct LabPartSquare: View {
+    let part: LabPart
+    let size: CGFloat
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
+
+    var body: some View {
         let colour = LabPartLook.colour(part)
         let fill = LabPartLook.fill(part)
-        return ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 3).fill(Color.gray.opacity(0.18))
-            if part.state == .sending || part.state == .sent || part.state == .held {
+        let filled = part.state == .sending || part.state == .sent || part.state == .held
+        ZStack(alignment: .bottom) {
+            RoundedRectangle(cornerRadius: 3).fill(Color(.tertiarySystemFill))
+            if part.state == .held {
+                LabStripes(colour: colour).clipShape(RoundedRectangle(cornerRadius: 3))
+            } else if filled {
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(colour.opacity(part.state == .sent ? 1 : 0.85))
+                    .fill(colour)
                     .frame(height: max(2, size * fill))
-            } else if part.state == .ready || part.state == .encrypting {
-                RoundedRectangle(cornerRadius: 3).strokeBorder(colour, lineWidth: 1.5)
+                    .animation(reduceMotion ? nil : .linear(duration: 1), value: fill)
             }
         }
         .frame(height: size)
         .overlay {
             if part.state == .sending {
                 RoundedRectangle(cornerRadius: 3).strokeBorder(colour, lineWidth: 1.5)
+            } else if part.state == .ready || part.state == .encrypting {
+                RoundedRectangle(cornerRadius: 3).strokeBorder(Color.secondary, lineWidth: 1.5)
+            } else if filled && scheme == .light {
+                RoundedRectangle(cornerRadius: 3).strokeBorder(Color.black.opacity(0.18), lineWidth: 1)
             }
         }
+        .opacity(part.state == .sending && pulse ? 0.65 : 1)
+        .onAppear { startPulse() }
+        .onChange(of: part.state) { _, _ in startPulse() }
+    }
+
+    private func startPulse() {
+        guard part.state == .sending, !reduceMotion else { pulse = false; return }
+        withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true }
     }
 }
 
 struct LabPartsLegend: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        HStack(spacing: 10) {
-            key(.gray.opacity(0.3), "to do")
-            key(.green, "1st try")
-            key(.yellow, "2nd")
-            key(.orange, "3rd")
-            key(.red, "4+ or waiting")
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 58), alignment: .leading)], alignment: .leading, spacing: 4) {
+            key(AnyView(RoundedRectangle(cornerRadius: 2).fill(Color(.tertiarySystemFill))), "to do")
+            key(swatch(LabPartLook.good), "1st try")
+            key(swatch(LabPartLook.warning), "2nd")
+            key(swatch(LabPartLook.serious), "3rd")
+            key(swatch(LabPartLook.critical), "4th+")
+            key(AnyView(LabStripes(colour: LabPartLook.critical).clipShape(RoundedRectangle(cornerRadius: 2))), "waiting")
         }
         .font(.caption2)
         .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
     }
 
-    private func key(_ colour: Color, _ text: String) -> some View {
-        HStack(spacing: 3) {
-            RoundedRectangle(cornerRadius: 2).fill(colour).frame(width: 9, height: 9)
+    private func swatch(_ colour: Color) -> AnyView {
+        AnyView(RoundedRectangle(cornerRadius: 2).fill(colour)
+            .overlay { if scheme == .light { RoundedRectangle(cornerRadius: 2).strokeBorder(Color.black.opacity(0.18), lineWidth: 1) } })
+    }
+
+    private func key(_ mark: AnyView, _ text: String) -> some View {
+        HStack(spacing: 4) {
+            mark.frame(width: 9, height: 9)
             Text(text)
         }
     }

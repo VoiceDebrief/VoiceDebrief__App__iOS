@@ -221,12 +221,12 @@ struct LabTests {
         part.state = .sending
         part.sentBytes = 25
         part.attempts = 1
-        #expect(LabPartLook.colour(part) == .green)
+        #expect(LabPartLook.colour(part) == LabPartLook.good)
         #expect(LabPartLook.fill(part) == 0.25)
         part.attempts = 3
-        #expect(LabPartLook.colour(part) == .orange)
+        #expect(LabPartLook.colour(part) == LabPartLook.serious)
         part.state = .held
-        #expect(LabPartLook.colour(part) == .red)
+        #expect(LabPartLook.colour(part) == LabPartLook.critical)
     }
 
     @Test func journalsFromOlderBuildsStillRead() throws {
@@ -234,6 +234,15 @@ struct LabTests {
         let part = try JSONDecoder().decode(LabPart.self, from: Data(json.utf8))
         #expect(part.state == .failed)
         #expect(LabPartLook.fill(part) == 0)
+    }
+
+    @Test func theGridSaysItInWords() {
+        var parts = (1...5).map { LabPart(number: $0) }
+        parts[0].state = .sent; parts[0].attempts = 1
+        parts[1].state = .sent; parts[1].attempts = 2
+        parts[2].state = .held; parts[2].attempts = 6
+        parts[3].state = .sending; parts[3].attempts = 3
+        #expect(LabPartLook.summary(parts) == "5 parts: 2 done, 1 moving, 1 waiting; 1 needed a second try, 1 needed a third, 1 needed four or more")
     }
 
     @Test func theClockReadsLikeAClock() {
