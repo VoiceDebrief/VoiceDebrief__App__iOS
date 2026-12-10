@@ -5,6 +5,8 @@ struct ActivityView: View {
     private let log = UsageLog.shared
     @State private var sending = false
     @State private var said: String?
+    /// The log as a text file, made when the screen opens and whenever the log grows, for the share sheet.
+    @State private var shareFile: URL?
 
     var body: some View {
         List {
@@ -26,6 +28,15 @@ struct ActivityView: View {
                 }
             }
             Section {
+                if let shareFile {
+                    ShareLink(item: shareFile) {
+                        Label("Share logs", systemImage: "square.and.arrow.up")
+                    }
+                }
+            } footer: {
+                Text("A text file of what the app did, with the time of each step, the app version and the device. Send it to whoever is checking the app, in Messages, Mail or anywhere the share sheet reaches. It holds no transcript, note text, audio, name or key.")
+            }
+            Section {
                 Button {
                     Task { await send() }
                 } label: {
@@ -40,6 +51,15 @@ struct ActivityView: View {
         }
         .readableWidth()
         .navigationTitle("Your activity")
+        .task(id: log.events.count) { shareFile = makeShareFile() }
+    }
+
+    private func makeShareFile() -> URL? {
+        let text = log.text(app: AppInfo.versionLine(), device: Diagnostics.machineIdentifier(),
+                            system: ProcessInfo.processInfo.operatingSystemVersionString)
+        let url = FileManager.default.temporaryDirectory.appending(path: "VoiceDebrief-log.txt")
+        do { try text.write(to: url, atomically: true, encoding: .utf8) } catch { return nil }
+        return url
     }
 
     private func send() async {

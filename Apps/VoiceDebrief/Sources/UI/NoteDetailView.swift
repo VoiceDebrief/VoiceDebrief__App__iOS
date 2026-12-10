@@ -114,6 +114,9 @@ struct NoteDetailView: View {
                 if let transcript = note.run.transcript, !transcript.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
+                            if let debrief = note.run.debrief, !debrief.isEmpty {
+                                DebriefShareButton(debrief: debrief)
+                            }
                             ShareLink(item: note.run.markdown) {
                                 Label("Export a copy (leaves the app unencrypted)", systemImage: "square.and.arrow.up")
                             }

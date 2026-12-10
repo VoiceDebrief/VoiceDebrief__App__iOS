@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 131,
+  "built-untried": 132,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3833,10 +3833,10 @@
    "title": "Your activity",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Engine/UsageLog.swift (.tracked(\"screen\") on every section; actions for recording, finishing, tiles, sending the report), UI/ActivityView.swift: last used, screens with counts and time, actions with counts; sent to the developer's lane as voicedebrief/usage/v1 (screen and action ids and times, no content); tools/conductor files it",
+   "summary": "Engine/UsageLog.swift (.tracked(\"screen\") on every section; actions for recording, finishing, tiles, sending the report), UI/ActivityView.swift: last used, screens with counts and time, actions with counts; sent to the developer's lane as voicedebrief/usage/v1 (screen and action ids and times, no content); tools/conductor files it Share logs (10 December 2026): ActivityView makes a text file from...",
    "detail": [
-    "Engine/UsageLog.swift (.tracked(\"screen\") on every section; actions for recording, finishing, tiles, sending the report), UI/ActivityView.swift: last used, screens with counts and time, actions with counts; sent to the developer's lane as voicedebrief/usage/v1 (screen and action ids and times, no content); tools/conductor files it",
-    "No test; not run on a device"
+    "Engine/UsageLog.swift (.tracked(\"screen\") on every section; actions for recording, finishing, tiles, sending the report), UI/ActivityView.swift: last used, screens with counts and time, actions with counts; sent to the developer's lane as voicedebrief/usage/v1 (screen and action ids and times, no content); tools/conductor files it Share logs (10 December 2026): ActivityView makes a text file from UsageLog.text (header with app version, build, device and system; one line per event with its time) for the share sheet, reached also from Settings, Advanced. Events have an optional detail of facts only (counts, durations, error type, domain and code, never an error message); recorded now: app launch and scene changes, recording start, stop and interruption, each pipeline step with its outcome and seconds, each send, retry and give-up. Writes are batched every two seconds and on going to the...",
+    "Unit tests (UsageLogTests): the text header and lines, an error reduced to facts, the detail kept across a reopen, an older log still opening. Not run on a device"
    ],
    "places": [
     "The repository: tools/conductor"
@@ -3922,6 +3922,26 @@
    "places": [
     "Record tab",
     "Settings: Recipients"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.share.the.debrief.as.a.card",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Share the debrief as a card",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/ShareCard.swift (DebriefCard, DebriefShareButton), under the transcript on a note that has a debrief: the debrief drawn with ImageRenderer as a PNG and offered with its text through the system share sheet (ShareLink); text only if the picture cannot be drawn. No audio, no transcript, no account or API of any messaging app",
+   "detail": [
+    "UI/ShareCard.swift (DebriefCard, DebriefShareButton), under the transcript on a note that has a debrief: the debrief drawn with ImageRenderer as a PNG and offered with its text through the system share sheet (ShareLink); text only if the picture cannot be drawn. No audio, no transcript, no account or API of any messaging app",
+    "Not run on a device; no test"
+   ],
+   "places": [
+    "Library, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
