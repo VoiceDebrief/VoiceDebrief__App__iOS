@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 130,
+  "built-untried": 131,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3900,6 +3900,26 @@
    "places": [
     "Record tab",
     "Settings: Recipients"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.share.the.debrief.as.a.card",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Share the debrief as a card",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/ShareCard.swift (DebriefCard, DebriefShareButton), under the transcript on a note that has a debrief: the debrief drawn with ImageRenderer as a PNG and offered with its text through the system share sheet (ShareLink); text only if the picture cannot be drawn. No audio, no transcript, no account or API of any messaging app",
+   "detail": [
+    "UI/ShareCard.swift (DebriefCard, DebriefShareButton), under the transcript on a note that has a debrief: the debrief drawn with ImageRenderer as a PNG and offered with its text through the system share sheet (ShareLink); text only if the picture cannot be drawn. No audio, no transcript, no account or API of any messaging app",
+    "Not run on a device; no test"
+   ],
+   "places": [
+    "Library, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
