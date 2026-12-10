@@ -19,7 +19,7 @@ struct UsageLogTests {
         #expect(text.contains("Events 2"))
         #expect(text.contains("action record.started | locale en-GB"))
         #expect(text.contains("screen record 3.2s") || text.contains("screen record 3.3s"))
-        #expect(text.split(separator: "\n").count == 8 + 2)
+        #expect(text.split(separator: "\n").count == 7 + 2)
     }
 
     @Test func anErrorIsReportedAsFactsNotItsMessage() {
