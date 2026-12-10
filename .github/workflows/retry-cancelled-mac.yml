@@ -1,0 +1,62 @@
+name: retry-cancelled-mac
+
+# Hourly: give an ios run that GitHub cancelled for lack of a Mac one more try. Costs a few seconds
+# of ubuntu time when there is nothing to do. Rules (keep them tight, a loop here costs Mac minutes):
+#   - only the workflow "ios", only push runs, only the newest run of dev and of each open work/** branch
+#   - only runs that ended "cancelled" or "startup_failure" on their first attempt (run_attempt 1),
+#     so each run is re-run at most once, ever
+#   - for "cancelled", only when a job never got a runner: a run superseded by a newer push is no longer
+#     the newest and is left alone, and so is any run that failed on code (conclusion "failure").
+#     (A run a person cancelled while it was still queued looks the same and is re-run once.)
+#   - never a run on macos-26-intel: only jobs labelled exactly macos-26 qualify
+#   - the re-run keeps the same commit; TestFlight still comes only from the Apple-chip run
+# Token: the built-in GITHUB_TOKEN, actions: write to re-run, contents: read. No third-party actions.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: retry-cancelled-mac
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Re-run capacity-cancelled ios runs once
+        run: |
+          set -euo pipefail
+          branches=$( { echo dev; gh api "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == env.REPO) | .head.ref | select(startswith("work/"))'; } | sort -u)
+          for b in $branches; do
+            run=$(gh api -X GET "repos/$REPO/actions/workflows/ios.yml/runs" -f branch="$b" -f event=push -f per_page=1 \
+              --jq '.workflow_runs[0] // empty | [.id, .status, .conclusion, .run_attempt] | @tsv')
+            [ -n "$run" ] || continue
+            IFS=$'\t' read -r id status conclusion attempt <<< "$run"
+            echo "$b: run $id status=$status conclusion=$conclusion attempt=$attempt"
+            [ "$status" = completed ] && [ "$attempt" = 1 ] || continue
+            case "$conclusion" in
+              startup_failure) ;;
+              cancelled)
+                # Capacity cancellation: a job ended cancelled and never had a runner.
+                never=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" \
+                  --jq '[.jobs[] | select(.conclusion == "cancelled" and ((.runner_name // "") == ""))] | length')
+                [ "$never" -gt 0 ] || { echo "  cancelled with a runner: leaving it"; continue; } ;;
+              *) continue ;;
+            esac
+            # Only Apple-chip jobs: skip if any job is labelled for the Intel Mac.
+            intel=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" \
+              --jq '[.jobs[] | select(any(.labels[]?; test("intel")))] | length')
+            [ "$intel" = 0 ] || { echo "  Intel run: leaving it"; continue; }
+            echo "  re-running $id once"
+            gh api -X POST "repos/$REPO/actions/runs/$id/rerun-failed-jobs" || echo "  re-run refused"
+          done
