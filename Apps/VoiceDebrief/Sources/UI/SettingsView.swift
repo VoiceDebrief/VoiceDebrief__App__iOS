@@ -77,6 +77,7 @@ struct SettingsView: View {
 
                 Section("Advanced") {
                     NavigationLink("Diagnostics") { DiagnosticsView(session: session) }
+                    NavigationLink("Activity log and Share logs") { ActivityView() }
                     NavigationLink("Every step the vault engine took") { TrafficView(log: book.log) }
                 }
 

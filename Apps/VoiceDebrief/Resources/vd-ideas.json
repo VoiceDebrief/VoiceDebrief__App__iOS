@@ -3811,10 +3811,10 @@
    "title": "Your activity",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Engine/UsageLog.swift (.tracked(\"screen\") on every section; actions for recording, finishing, tiles, sending the report), UI/ActivityView.swift: last used, screens with counts and time, actions with counts; sent to the developer's lane as voicedebrief/usage/v1 (screen and action ids and times, no content); tools/conductor files it",
+   "summary": "Engine/UsageLog.swift (.tracked(\"screen\") on every section; actions for recording, finishing, tiles, sending the report), UI/ActivityView.swift: last used, screens with counts and time, actions with counts; sent to the developer's lane as voicedebrief/usage/v1 (screen and action ids and times, no content); tools/conductor files it Share logs (10 December 2026): ActivityView makes a text file from...",
    "detail": [
-    "Engine/UsageLog.swift (.tracked(\"screen\") on every section; actions for recording, finishing, tiles, sending the report), UI/ActivityView.swift: last used, screens with counts and time, actions with counts; sent to the developer's lane as voicedebrief/usage/v1 (screen and action ids and times, no content); tools/conductor files it",
-    "No test; not run on a device"
+    "Engine/UsageLog.swift (.tracked(\"screen\") on every section; actions for recording, finishing, tiles, sending the report), UI/ActivityView.swift: last used, screens with counts and time, actions with counts; sent to the developer's lane as voicedebrief/usage/v1 (screen and action ids and times, no content); tools/conductor files it Share logs (10 December 2026): ActivityView makes a text file from UsageLog.text (header with app version, build, device and system; one line per event with its time) for the share sheet, reached also from Settings, Advanced. Events have an optional detail of facts only (counts, durations, error type, domain and code, never an error message); recorded now: app launch and scene changes, recording start, stop and interruption, each pipeline step with its outcome and seconds, each send, retry and give-up. Writes are batched every two seconds and on going to the...",
+    "Unit tests (UsageLogTests): the text header and lines, an error reduced to facts, the detail kept across a reopen, an older log still opening. Not run on a device"
    ],
    "places": [
     "The repository: tools/conductor"

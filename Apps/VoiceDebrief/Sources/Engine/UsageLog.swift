@@ -17,6 +17,9 @@ final class UsageLog {
         let kind: String        // "screen" or "action"
         let name: String        // "record", "library", "record.start", "note.send" ...
         var seconds: Double?    // for a screen: how long it was open
+        /// Facts only (a count, a duration, an error code, "built-in" or "contact"): never a word the person
+        /// said or wrote, a name or a key. Absent in logs written before this field existed.
+        var detail: String?
     }
 
     let file: URL
@@ -33,7 +36,14 @@ final class UsageLog {
     }
 
     func screen(_ name: String, seconds: Double) { append(Event(at: Date(), kind: "screen", name: name, seconds: seconds)) }
-    func action(_ name: String) { append(Event(at: Date(), kind: "action", name: name, seconds: nil)) }
+    func action(_ name: String, detail: String? = nil) { append(Event(at: Date(), kind: "action", name: name, seconds: nil, detail: detail)) }
+
+    /// An error as facts only: its type, domain and code. Its message is left out, because a message can quote
+    /// a file name or a word.
+    static func facts(of error: Error) -> String {
+        let ns = error as NSError
+        return "\(String(describing: type(of: error))) \(ns.domain) \(ns.code)"
+    }
 
     var lastUsed: Date? { events.last?.at }
 
@@ -60,7 +70,25 @@ final class UsageLog {
         return try encoder.encode(Report(app: app, device: device, made: Date(), events: events))
     }
 
-    func clear() { events = []; write() }
+    /// The log as plain text, one line per event with its time, under a header that says which build and device
+    /// it came from. This is what "Share logs" hands to the share sheet. Same content rules as `report`.
+    func text(app: String, device: String, system: String, made: Date = Date()) -> String {
+        let stamp = ISO8601DateFormatter()
+        stamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var lines = ["VoiceDebrief activity log", "App \(app)", "Device \(device)", "System \(system)",
+                     "Made \(stamp.string(from: made))", "Events \(events.count)", "No transcript, note text, audio, name or key is in this log.", ""]
+        for event in events {
+            var line = "\(stamp.string(from: event.at)) \(event.kind) \(event.name)"
+            if let seconds = event.seconds { line += String(format: " %.1fs", seconds) }
+            if let detail = event.detail { line += " | \(detail)" }
+            lines.append(line)
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    func clear() { events = []; writeNow() }
+
+    private var writeScheduled = false
 
     private func append(_ event: Event) {
         events.append(event)
@@ -68,7 +96,21 @@ final class UsageLog {
         write()
     }
 
+    /// Writes soon, once for a burst of events (issue 056: a write for every event stalled the main thread, and
+    /// the log now takes many more events).
     private func write() {
+        guard !writeScheduled else { return }
+        writeScheduled = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            self?.writeScheduled = false
+            self?.writeNow()
+        }
+    }
+
+    func flush() { writeNow() }
+
+    private func writeNow() {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
