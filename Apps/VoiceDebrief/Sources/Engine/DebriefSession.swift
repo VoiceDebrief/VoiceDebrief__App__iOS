@@ -75,6 +75,7 @@ final class DebriefSession {
     }
 
     private func recordingWasInterrupted() async {
+        UsageLog.shared.action("record.interrupted")
         guard recordingSince != nil else { return }
         let recipient = recordingRecipient
         // A cut-off note goes on its own only to Claude (developer). A contact gets a partial note only
@@ -153,6 +154,7 @@ final class DebriefSession {
         // The note and its file exist before recording starts: see NoteStore.begin.
         guard let (note, audio) = store.begin(source: "Recorded here", localeId: localeId) else {
             failure = store.problem ?? "A place for the recording could not be made."
+            UsageLog.shared.action("record.no-place-for-note")
             return
         }
         do {
@@ -173,9 +175,11 @@ final class DebriefSession {
             failure = nil
             recordingSince = Date()
             RemoteControl.begin(title: "Recording a voice note") { [weak self] in self?.finishRequests += 1 }
+            UsageLog.shared.action("record.started", detail: "locale \(localeId), input \(AVAudioSession.sharedInstance().currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ","))")
         } catch {
             store.delete(note.id)
             failure = error.localizedDescription
+            UsageLog.shared.action("record.start-failed", detail: UsageLog.facts(of: error))
             return
         }
         meter = Task { [weak self] in
@@ -335,8 +339,10 @@ final class DebriefSession {
         recordingRecipient = nil
         guard let id = recordingNoteId else {
             failure = "Nothing was recorded."
+            UsageLog.shared.action("record.stop-nothing-recorded")
             return nil
         }
+        UsageLog.shared.action("record.stopped", detail: "loudest \(String(format: "%.0f", loudestDecibels)) dB, sending \(sending)")
         recordingNoteId = nil
         // The recorder wrote only zeros but the live engine heard sound: make the note from what it heard.
         var check = String(format: "recorder loudest %.0f dB", loudestDecibels)
@@ -613,6 +619,7 @@ final class DebriefSession {
             }
         }
         current.audioSeconds = SpeechFileTranscriber.audioSeconds(url: url)
+        UsageLog.shared.action("note.process.start", detail: note.run.source == "Recorded here" ? "recorded here" : "imported")
         /// Writes the run to the library; `finished` ends the note's processing and frees the recorder.
         func publish(finished: Bool = false) {
             store.update(noteId, run: current, processing: !finished)
@@ -627,6 +634,7 @@ final class DebriefSession {
         working = "Transcribing"
         var started = Date()
         current.steps.append(StepRecord(name: "Transcript", outcome: .running, seconds: 0, note: ""))
+        UsageLog.shared.action("step.transcript.start", detail: "locale \(localeId), audio \(String(format: "%.1f", current.audioSeconds ?? 0))s")
         publish()
         do {
             let transcript = try await SpeechFileTranscriber.transcribe(url: url, localeId: localeId) { status in
@@ -651,6 +659,7 @@ final class DebriefSession {
         working = "Writing the debrief"
         started = Date()
         current.steps.append(StepRecord(name: "Debrief", outcome: .running, seconds: 0, note: ""))
+        UsageLog.shared.action("step.debrief.start")
         publish()
         // A note made for someone (a contact, an agent) goes as soon as its transcript is ready: they read
         // the transcript, and the debrief more than doubled the wait (the owner, 14 November 2026: "it is
@@ -757,6 +766,8 @@ final class DebriefSession {
         run.steps[last].outcome = outcome
         run.steps[last].seconds = Date().timeIntervalSince(since)
         run.steps[last].note = note
+        // The step's name, how it ended and how long it took: never its note, which can quote an error or a word.
+        UsageLog.shared.action("step.\(run.steps[last].name.lowercased())", detail: "\(outcome.rawValue) \(String(format: "%.1f", run.steps[last].seconds))s")
     }
 
     func clearFailure() {
@@ -854,7 +865,7 @@ final class DebriefSession {
                 sharing = .sent(messages.count)
                 store.recordSend(noteId, to: name.isEmpty ? "lane \(lane.vault)" : name)
                 CreditLedger.shared.charge(.send, noteId: noteId)
-                UsageLog.shared.action("send.sent.try\(attempt)")
+                UsageLog.shared.action("send.sent.try\(attempt)", detail: "\(messages.count) parts, \(audio.count) bytes of audio, to \(lane.vault == DeveloperLane.builtIn?.vault ? "built-in lane" : "contact")")
                 return
             } catch {
                 var why = error.localizedDescription
@@ -865,12 +876,12 @@ final class DebriefSession {
                     // Kept on the note, so the row and the briefing can say it did not go; it goes again
                     // when the network next comes back or the app next opens.
                     store.setPendingSend(noteId, store.note(noteId)?.pendingSend, problem: problem)
-                    UsageLog.shared.action("send.gave-up")
+                    UsageLog.shared.action("send.gave-up", detail: "after \(attempt) tries, \(UsageLog.facts(of: error))")
                     return
                 }
                 let failedAt = Date()
                 sharing = .retrying(attempt: attempt + 1, of: SendRetry.attempts, next: failedAt.addingTimeInterval(wait), why: why)
-                UsageLog.shared.action("send.retry\(attempt + 1)")
+                UsageLog.shared.action("send.retry\(attempt + 1)", detail: UsageLog.facts(of: error))
                 // Wait, one second at a time, until the next try is due or the network has come back.
                 let net = NetworkWatch.shared
                 while Date() < failedAt.addingTimeInterval(wait) {
