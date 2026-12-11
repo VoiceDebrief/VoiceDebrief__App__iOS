@@ -128,7 +128,6 @@ struct RecordView: View {
                         } right: {
                             // Tabs: the live conversation, Claude's updates, the agents, and your notes.
                             RecordSidePane(session: session, book: book) {
-                                recent
                                 explore
                             }
                         }
@@ -391,10 +390,10 @@ struct RecordView: View {
             }
             if banner == .reach { reachCard }
             reachWatch
-            if !wide {
-                recent
-                explore
-            }
+            // Record, then the latest notes under it; the Explore tiles follow on a phone and sit in the
+            // right column on an iPad or Mac.
+            if !isRecording { recent }
+            if !wide { explore }
         }
     }
 
@@ -481,14 +480,14 @@ struct RecordView: View {
     private var explore: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             DSSectionHeader(title: "Explore", symbol: "square.grid.2x2.fill",
-                            subtitle: "Everything else the app can do. Each tile opens it.")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: DS.Space.s)], spacing: DS.Space.s) {
+                            subtitle: wide ? nil : "Everything else the app can do. Each tile opens it.")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 130 : 150), spacing: DS.Space.s)], spacing: DS.Space.s) {
                 ForEach(RootTab.allCases.filter { $0 != .record }) { tab in
                     Button {
                         UsageLog.shared.action("home.tile.\(tab.rawValue)")
                         go(tab)
                     } label: {
-                        SectionTile(tab: tab)
+                        SectionTile(tab: tab, compact: wide)
                     }
                     .buttonStyle(.plain)
                 }
@@ -578,7 +577,7 @@ struct RecordView: View {
 
     @ViewBuilder
     private var recent: some View {
-        let notes = Array(session.store.notes.prefix(3))
+        let notes = Array(session.store.notes.prefix(5))
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Recent")
@@ -599,6 +598,15 @@ struct RecordView: View {
                     }
                 }
                 .dsSurface()
+                Button {
+                    UsageLog.shared.action("home.recent.all")
+                    go(.library)
+                } label: {
+                    Label("All notes", systemImage: "list.bullet")
+                        .font(.callout)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 4)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -631,6 +639,14 @@ struct RecordView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Who the note is for, said plainly above the choices.
+    private var addresseeSentence: String {
+        guard let recipient = addresseeRecipient else { return "Just for you: kept on this device" }
+        return recipient.name == RecipientStore.builtInName
+            ? "For Claude (developer): sent when you stop"
+            : "For \(recipient.name): sent when you stop"
+    }
+
     private var chipRow: some View {
         HStack(spacing: 8) { chipItems }
     }
@@ -644,9 +660,10 @@ struct RecordView: View {
                     RecipientsView()
                 } label: {
                     Label("Add", systemImage: "plus")
-                        .font(.subheadline)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
+                        .font(.body)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .frame(minHeight: 44)
                         .background(Color(.tertiarySystemFill), in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -655,9 +672,10 @@ struct RecordView: View {
     private func chip(_ title: String, systemImage: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: selected ? "checkmark" : systemImage)
-                .font(.subheadline.weight(selected ? .semibold : .regular))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
+                .font(.body.weight(selected ? .semibold : .regular))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(minHeight: 44)
                 .foregroundStyle(selected ? Color.white : Color.primary)
                 .background(selected ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
         }
@@ -674,9 +692,9 @@ struct RecordView: View {
                 // I'm sending it to").
                 SendRoute(from: MyLook.shared.subject(id: "me"), to: routeTo, size: 44)
                     .padding(.vertical, 4)
-                Text("Record a note for")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(addresseeSentence)
+                    .font(.callout.weight(.medium))
+                    .multilineTextAlignment(.center)
                 addresseeChips
             } else {
                 // Who it is for is said once, in the header above (not here as well).

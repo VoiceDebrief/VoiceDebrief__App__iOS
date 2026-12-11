@@ -24,7 +24,7 @@ struct VaultsView: View {
                         // What a vault is for, then where to make one (issue 046).
                         VStack(alignment: .leading, spacing: 4) {
                             Text("No vaults yet").font(.headline)
-                            Text("A vault keeps your notes encrypted, on this device first. Once you have one, every finished note is saved into it. Make one under Create, below.")
+                            Text("A vault keeps your notes encrypted on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "device"). You can back it up to a server later. Once you have one, every finished note is saved into it. Make one under Create, below.")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                         }

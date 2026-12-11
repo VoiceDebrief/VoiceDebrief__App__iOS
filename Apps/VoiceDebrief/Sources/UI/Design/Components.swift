@@ -64,11 +64,13 @@ struct DSSectionHeader: View {
 /// A part of the app as a tile: its drawing, its icon and name, and one line.
 struct SectionTile: View {
     let tab: RootTab
+    /// Smaller artwork and a one-line caption, so that every tile fits in the iPad's right column.
+    var compact = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Color.clear
-                .aspectRatio(4.0 / 3.0, contentMode: .fit)
+                .aspectRatio(compact ? 3.0 : 4.0 / 3.0, contentMode: .fit)
                 .overlay {
                     Image(tab.art)
                         .resizable()
@@ -89,9 +91,9 @@ struct SectionTile: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(compact ? 1 : 2, reservesSpace: true)
             }
-            .padding(DS.Space.s)
+            .padding(compact ? DS.Space.xs : DS.Space.s)
         }
         .dsSurface()
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))

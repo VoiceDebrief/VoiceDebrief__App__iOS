@@ -58,6 +58,13 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
         return !core.isEmpty && core.allSatisfy(\.isLetter)
     }
 
+    /// A line of transcript for showing, without the marks ("#um") the speech model writes for hesitations.
+    /// Display only: the stored transcript is not changed.
+    static func withoutHesitations(_ text: String) -> String {
+        let kept = text.split(separator: " ", omittingEmptySubsequences: true).filter { !isHesitationMark($0) }
+        return kept.isEmpty ? text : kept.joined(separator: " ")
+    }
+
     /// The line under "In one sentence", if the debrief has one.
     static func oneSentence(in debrief: String) -> String? {
         let lines = debrief.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }

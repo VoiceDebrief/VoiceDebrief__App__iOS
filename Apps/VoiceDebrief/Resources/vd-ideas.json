@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 132,
+  "built-untried": 133,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3315,6 +3315,28 @@
    ],
    "places": [
     "Record tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.home.layout",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Home layout",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/RecordView.swift, UI/RecordSidePane.swift, UI/Design/Components.swift: on iPad and Mac the left column holds the record control, Import, the news cards and the latest five notes (recent, with All notes opening the Library); the right column is the tabs with Explore as the last tab, its tiles compact (SectionTile(compact:)); on a phone one column in the order record, recent, Explore. The...",
+   "detail": [
+    "UI/RecordView.swift, UI/RecordSidePane.swift, UI/Design/Components.swift: on iPad and Mac the left column holds the record control, Import, the news cards and the latest five notes (recent, with All notes opening the Library); the right column is the tabs with Explore as the last tab, its tiles compact (SectionTile(compact:)); on a phone one column in the order record, recent, Explore. The recipient chips are 44 points high with body text, and a sentence above them says who the note is for (addresseeSentence). Note.withoutHesitations hides \"#um\" style marks in the transcript on screen only",
+    "Unit test: the marks are left out of a line and the stored text is unchanged. Not run on a device; whether the tiles fit one iPad screen is unchecked"
+   ],
+   "places": [
+    "Library tab",
+    "Record tab",
+    "Settings: Recipients"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
