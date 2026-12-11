@@ -1,0 +1,7 @@
+# What changed in v0.1.179
+
+Released 11 December 2026. Every push to the repository's `dev` branch is a release; this page was written by CI from the notes that came with it. [Every version](../index.md) · [What is built](../../built/index.md)
+
+SGit Vaults large file lab, after the owner's test of v0.1.166. A fix for the freeze when sending a file: the dashboard's speed line now waits for two readings and keeps a fixed two-minute axis (a time axis with one reading has no width, the likely cause), and the striped squares draw only at a sane size. Choosing the file to send opens a list with a thumbnail and the size of each, in place of the long menu. And the first step of a file manager: a progress bar while a file comes in from Photos or Files (with speed and time left when the size is known), a thumbnail for each file, and a page for each file, to cl-1.design's design and review: watch it (sized to the video), Send encrypted as the main button, Trim and Transcript beside it, what it holds (length, picture size, codec, frame rate, data rate, sound, recording date) and its SHA-256, kept from when it came in; Rename, Share and Save to Photos under More; Delete last, confirmed. In the list, a thumbnail with the length on it and a line such as "224.9 MB · 1080p · 30 fps"; swipe left to delete, right to send. Not yet tried on a device.
+
+Pictures of the screens are added to this page when the screens workflow has taken them for this version.
