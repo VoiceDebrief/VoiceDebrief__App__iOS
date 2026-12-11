@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 133,
+  "built-untried": 134,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3315,6 +3315,28 @@
    ],
    "places": [
     "Record tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.record.note.and.inbox.tidy",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Record, Note and Inbox tidy",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one Send to chip row (tap to choose, tap again to clear, nothing chosen is Just me) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming...",
+   "detail": [
+    "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one Send to chip row (tap to choose, tap again to clear, nothing chosen is Just me) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming the length (no Discard at the top); a note is one column (title and one status line, player, transcript, topics and debrief, an action row of Share, a disabled Translate placeholder, Save to vault, and a ⋯ menu with the rarer actions, then collapsed Details); the Inbox opens a note on tap, deletes on swipe after a question, and shows one status per row. Translate and the infographic are not built",
+    "Unit tests: the Inbox status, including that \"Waiting for Claude's reply\" is said only for a note sent to Claude (developer) with no reply, and the note's one status line. Not run on a device. The ScreensTests that tap \"Discard\", \"developer\" and \"Delete from this device\" do not yet follow the new places (screens workflow)"
+   ],
+   "places": [
+    "Library, then a note",
+    "Record tab",
+    "Settings: Recipients"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
