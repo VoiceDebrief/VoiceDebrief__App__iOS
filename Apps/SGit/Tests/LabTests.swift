@@ -414,7 +414,10 @@ struct LabTests {
     }
 
     @Test func aSharedLinkComesWithPlainWords() {
-        let text = LabSentSheet.message("https://send.sgit.ai/open/#abc/def")
+        let text = LabSentSheet.message("https://send.sgit.ai/open/#abc/def", fileName: "IMG_1894.MOV", ends: Date())
+        #expect(text.hasPrefix("I've sent you a video with SGit."))
+        #expect(text.contains("It works until"))
+        #expect(LabSentSheet.message("x", fileName: "contract.pdf").hasPrefix("I've sent you a file"))
         #expect(text.contains("https://send.sgit.ai/open/#abc/def"))
         #expect(text.contains("Only people with this link can open it."))
     }

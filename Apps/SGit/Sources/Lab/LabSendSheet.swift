@@ -484,7 +484,7 @@ struct LabSentSheet: View {
                                 Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc").frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.bordered)
-                            ShareLink(item: LabSentSheet.message(link)) {
+                            ShareLink(item: LabSentSheet.message(link, fileName: run.fileName, ends: run.linkEnds)) {
                                 Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.bordered)
@@ -537,8 +537,14 @@ struct LabSentSheet: View {
     }
 
     /// The words that go with a shared link (the family client's second pass); the person can change them before sending.
-    static func message(_ link: String) -> String {
-        "I've sent you a file with SGit. Tap to open it:\n\(link)\nOnly people with this link can open it."
+    static func message(_ link: String, fileName: String = "", ends: Date? = nil) -> String {
+        let ext = (fileName as NSString).pathExtension.lowercased()
+        let kind = LabFileFacts.videoExtensions.contains(ext) ? "a video"
+            : LabFileFacts.imageExtensions.contains(ext) ? "a photo"
+            : LabFileFacts.soundExtensions.contains(ext) ? "a recording" : "a file"
+        var text = "I've sent you \(kind) with SGit. Tap to open it:\n\(link)\nOnly people with this link can open it."
+        if let ends { text += " It works until \(ends.formatted(.dateTime.weekday(.wide).day().month(.wide)))." }
+        return text
     }
 
     private var downloadWords: String {
