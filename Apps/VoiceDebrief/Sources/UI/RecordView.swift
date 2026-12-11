@@ -84,12 +84,6 @@ struct RecordView: View {
     /// True while the Talk to Claude button owns the recording, so this screen leaves it alone.
     @AppStorage("vd.talking") private var talking = false
 
-    /// The chosen recipient as a face for the route strip; Claude (developer) is drawn as the conductor.
-    private var routeTo: [AvatarSubject] {
-        guard let to = addresseeRecipient else { return [] }
-        return [AvatarSubject(recipient: to)]
-    }
-
     private var addresseeRecipient: Recipient? {
         addressee.isEmpty ? nil : RecipientStore.shared.all.first { $0.link == addressee }
     }
@@ -158,7 +152,7 @@ struct RecordView: View {
             .navigationTitle("VoiceDebrief")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // While recording the only thing at the top is Discard (issue 044).
+                // While recording nothing sits at the top; Discard is a button beside Pause once paused.
                 if !isRecording {
                     ToolbarItem(placement: .topBarLeading) { CreditCounter() }
                     ToolbarItem(placement: .topBarLeading) { VersionBadge() }
@@ -180,21 +174,6 @@ struct RecordView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         LanguageMenu()
                             .disabled(session.isBusy)
-                    }
-                }
-                // Throwing a recording away is kept far from the thumb and takes two presses.
-                if isRecording {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Discard", role: .destructive) { confirmingDiscard = true }
-                            .font(.footnote)
-                            .alert("Throw this recording away?", isPresented: $confirmingDiscard) {
-                                Button("Throw it away", role: .destructive) {
-                                    Task { await session.discardRecording() }
-                                }
-                                Button("Keep recording", role: .cancel) {}
-                            } message: {
-                                Text("What you have said so far will be deleted from this device. It cannot be brought back.")
-                            }
                     }
                 }
             }
@@ -639,12 +618,12 @@ struct RecordView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Who the note is for, said plainly above the choices.
-    private var addresseeSentence: String {
-        guard let recipient = addresseeRecipient else { return "Just for you: kept on this device" }
+    /// One line under the chips that follows the choice.
+    private var addresseeCaption: String {
+        guard let recipient = addresseeRecipient else { return "Kept on this \(deviceWord). Nothing is sent." }
         return recipient.name == RecipientStore.builtInName
-            ? "For Claude (developer): sent when you stop"
-            : "For \(recipient.name): sent when you stop"
+            ? "Sent to Claude (developer) when you stop. A copy stays on this \(deviceWord)."
+            : "Sent to \(recipient.name) when you stop. A copy stays on this \(deviceWord)."
     }
 
     private var chipRow: some View {
@@ -654,12 +633,16 @@ struct RecordView: View {
     @ViewBuilder private var chipItems: some View {
                 chip("Just me", systemImage: "person", selected: addresseeRecipient == nil) { addressee = "" }
                 ForEach(RecipientStore.shared.all) { recipient in
-                    chip(recipient.name, systemImage: "paperplane", selected: addressee == recipient.link) { addressee = recipient.link }
+                    // Tap again to clear: nothing chosen is Just me.
+                    chip(recipient.name, systemImage: "paperplane", selected: addressee == recipient.link) {
+                        addressee = addressee == recipient.link ? "" : recipient.link
+                    }
                 }
                 NavigationLink {
                     RecipientsView()
                 } label: {
                     Label("Add", systemImage: "plus")
+                        .accessibilityLabel("Add another person to send to")
                         .font(.body)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
@@ -688,14 +671,15 @@ struct RecordView: View {
             if !isRecording {
                 Text("Record a voice note")
                     .font(.title2.weight(.semibold))
-                // Who it is from and who it goes to, at a glance (the owner: "me on the left, an arrow, who
-                // I'm sending it to").
-                SendRoute(from: MyLook.shared.subject(id: "me"), to: routeTo, size: 44)
-                    .padding(.vertical, 4)
-                Text(addresseeSentence)
-                    .font(.callout.weight(.medium))
-                    .multilineTextAlignment(.center)
+                // One "Send to" row, tap to choose or to clear, and one line under it that follows the choice.
+                Text("Send to")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
                 addresseeChips
+                Text(addresseeCaption)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             } else {
                 // Who it is for is said once, in the header above (not here as well).
                 LevelBars(levels: session.levels.map { pow($0, 1 / max(sensitivity, 0.2)) }, height: barHeight, barWidth: 4)
@@ -724,15 +708,15 @@ struct RecordView: View {
                 // Words on both buttons (the design: every user stumbled on an unlabelled icon). Side by
                 // side when they fit, stacked at the larger text sizes.
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { pauseButton; stopButton }
-                    VStack(spacing: 10) { stopButton; pauseButton }
+                    HStack(spacing: 12) { pauseButton; if session.paused { discardButton }; stopButton }
+                    VStack(spacing: 10) { stopButton; pauseButton; if session.paused { discardButton } }
                 }
                 .padding(.horizontal, 16)
             } else {
                 startButton
             }
 
-            if !isRecording {
+            if !isRecording, session.isProcessing {
                 Text(caption)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -763,6 +747,14 @@ struct RecordView: View {
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
+        .alert("Discard this recording?", isPresented: $confirmingDiscard) {
+            Button("Discard", role: .destructive) {
+                Task { await session.discardRecording() }
+            }
+            Button("Keep recording", role: .cancel) {}
+        } message: {
+            Text("The \(Self.spoken(session.recordedSeconds)) you have recorded will be deleted from this \(deviceWord). It cannot be brought back.")
+        }
     }
 
     /// Before recording: the round button, with what it does written beneath it.
@@ -820,6 +812,22 @@ struct RecordView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(session.paused ? "Carry on recording" : "Pause recording")
+    }
+
+    /// Shown once paused: throws the recording away after one question.
+    private var discardButton: some View {
+        Button { confirmingDiscard = true } label: {
+            Label("Discard", systemImage: "trash")
+                .font(.headline)
+                .foregroundStyle(.red)
+                .padding(.horizontal, 22)
+                .frame(minHeight: 56)
+                .frame(maxWidth: .infinity)
+                .overlay(Capsule().strokeBorder(Color.red, lineWidth: 2))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Discard this recording")
     }
 
     /// What finishing does, said on the button: kept, then written up, and sent if a person was chosen.
