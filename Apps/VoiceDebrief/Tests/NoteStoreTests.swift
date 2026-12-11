@@ -105,6 +105,12 @@ struct NoteTitleTests {
         #expect(!Note.isHesitationMark("#1"))
     }
 
+    @Test func hesitationMarksAreLeftOutOfADisplayedLine() {
+        #expect(Note.withoutHesitations("#um the world, SO.") == "the world, SO.")
+        #expect(Note.withoutHesitations("Nothing to remove here") == "Nothing to remove here")
+        #expect(Note.withoutHesitations("#um") == "#um")
+    }
+
     @Test func aSentenceIsNotTakenFromTheNextSection() {
         #expect(Note.oneSentence(in: "## In one sentence\n\n## Actions\n- x") == nil)
         #expect(Note.oneSentence(in: "## In one sentence\n- A bullet.") == "A bullet.")

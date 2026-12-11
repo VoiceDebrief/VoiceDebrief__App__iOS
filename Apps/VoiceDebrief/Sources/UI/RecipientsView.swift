@@ -57,7 +57,7 @@ struct RecipientsView: View {
                 PhotosPicker(selection: $picked, matching: .images) {
                     Label("Choose a picture of their QR code", systemImage: "photo")
                 }
-                TextField("Or paste their link (sgi1. ...)", text: $link, axis: .vertical)
+                TextField("Or paste the invite link they sent you", text: $link, axis: .vertical)
                     .lineLimit(1...3)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -70,7 +70,7 @@ struct RecipientsView: View {
             } header: {
                 Text("Add somebody")
             } footer: {
-                Text("Ask them for their QR code or link. It holds where their inbox is, a token that can only write to it, and their public key. It cannot be used to read anything.")
+                Text("Ask them for their QR code or invite link. It lets you send them notes. It can't be used to read anything.")
             }
         }
         .readableWidth()

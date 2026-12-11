@@ -53,7 +53,7 @@ struct RunSections: View {
                         Text(Timecode.format(ms: line.startMs))
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(onLine == nil ? Color.secondary : Color.accentColor)
-                        Text(line.text)
+                        Text(Note.withoutHesitations(line.text))
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { onLine?(line.startMs) }

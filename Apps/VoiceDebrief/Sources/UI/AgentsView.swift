@@ -117,7 +117,7 @@ struct AgentsView: View {
                 Text("You have no vault you can write to yet: create one on the Vaults tab first.")
                     .font(.footnote).foregroundStyle(.orange)
             }
-            Text("2. Give it to Claude (developer). Its key is sealed on this device to Claude's key; the server cannot read it.")
+            Text("2. Give it to Claude (developer). Its key is sealed on this device to Claude's key. Only Claude can open it. The server can't read it.")
             // One clear button, a visible "sending", and an unmissable result (the owner tapped four times
             // because nothing showed that it had gone).
             Button {

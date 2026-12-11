@@ -21,7 +21,7 @@ struct RecordSidePane<Notes: View>: View {
             case .live: "Live"
             case .updates: "Updates"
             case .agents: "Agents"
-            case .notes: "Notes"
+            case .notes: "Explore"
             }
         }
         var symbol: String {
@@ -29,7 +29,7 @@ struct RecordSidePane<Notes: View>: View {
             case .live: "dot.radiowaves.left.and.right"
             case .updates: "bell.badge"
             case .agents: "person.3.sequence"
-            case .notes: "waveform"
+            case .notes: "square.grid.2x2"
             }
         }
     }
