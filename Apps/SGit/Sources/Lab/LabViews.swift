@@ -342,12 +342,16 @@ struct LabSendView: View {
 
     private var setup: some View {
         Section {
-            Picker("File", selection: $chosen) {
-                Text("Choose").tag(URL?.none)
-                ForEach(LabFiles.all(), id: \.self) { url in
-                    Text("\(url.lastPathComponent) (\(LabFormat.bytes(LabFiles.size(url))))").tag(URL?.some(url))
+            NavigationLink {
+                LabFileChooser(chosen: $chosen)
+            } label: {
+                if let chosen {
+                    LabFileRow(url: chosen)
+                } else {
+                    Label("Choose a file", systemImage: "doc.badge.plus")
                 }
             }
+            .disabled(run.running)
             TextField("Server", text: $serverText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

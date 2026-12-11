@@ -166,6 +166,26 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
 
     private var speedRow: some View {
         HStack(alignment: .center, spacing: 12) {
+            speedLine
+            VStack(alignment: .leading, spacing: 2) {
+                if run.parts.isEmpty {
+                    Text("Preparing").font(.callout.weight(.semibold))
+                } else {
+                    Text(LabStats.speed(run.liveMbps)).font(.title.bold().monospacedDigit())
+                    Text("Mbit/s now").font(.caption).foregroundStyle(.secondary)
+                    Text("avg \(LabStats.speed(run.averageMbps))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 96, alignment: .leading)
+        }
+    }
+
+    /// The last two minutes of speed. Drawn only from two points, on a fixed two-minute time axis: a time axis of
+    /// one point has no width, the likely cause of the freeze on send in v0.1.166 (11 Dec 2026).
+    @ViewBuilder private var speedLine: some View {
+        if speeds.count >= 2, let last = speeds.last?.date, let first = speeds.first?.date {
+            let start = min(first, last.addingTimeInterval(-120))
+            let top = max(1, speeds.map(\.mbps).max() ?? 0, run.averageMbps) * 1.1
             Chart {
                 ForEach(speeds) { point in
                     AreaMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps))
@@ -184,20 +204,17 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
             }
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
-            .chartYScale(domain: 0...max(1, (speeds.map(\.mbps).max() ?? 0), run.averageMbps) * 1.1)
+            .chartXScale(domain: start...last)
+            .chartYScale(domain: 0...top)
             .frame(height: 56)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(format: "Speed now %.1f megabits per second, average %.1f", run.liveMbps, run.averageMbps))
-            VStack(alignment: .leading, spacing: 2) {
-                if run.parts.isEmpty {
-                    Text("Preparing").font(.callout.weight(.semibold))
-                } else {
-                    Text(LabStats.speed(run.liveMbps)).font(.title.bold().monospacedDigit())
-                    Text("Mbit/s now").font(.caption).foregroundStyle(.secondary)
-                    Text("avg \(LabStats.speed(run.averageMbps))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                }
-            }
-            .frame(width: 96, alignment: .leading)
+        } else {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color(.tertiarySystemFill))
+                .frame(height: 56)
+                .overlay { Text("Speed shows here once parts move").font(.caption2).foregroundStyle(.secondary) }
+                .accessibilityHidden(true)
         }
     }
 
@@ -318,6 +335,8 @@ struct LabStripes: View {
 
     var body: some View {
         Canvas { context, size in
+            guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
+                  size.width < 10_000, size.height < 10_000 else { return }
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(colour))
             var stripes = Path()
             let step: CGFloat = 5

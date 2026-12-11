@@ -524,3 +524,36 @@ struct LabFileView: View {
         }
     }
 }
+
+/// Choosing a lab file: the same rows as POC 1, with a thumbnail and the size, the chosen one ticked.
+struct LabFileChooser: View {
+    @Binding var chosen: URL?
+    @State private var files: [URL] = []
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            if files.isEmpty {
+                Text("No files yet. Bring one in with POC 1.").foregroundStyle(.secondary)
+            }
+            ForEach(files, id: \.self) { url in
+                Button {
+                    chosen = url
+                    dismiss()
+                } label: {
+                    HStack {
+                        LabFileRow(url: url)
+                        Spacer()
+                        if url == chosen {
+                            Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityLabel("Chosen")
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .navigationTitle("Choose a file")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { files = LabFiles.all() }
+    }
+}
