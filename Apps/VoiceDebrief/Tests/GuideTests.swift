@@ -124,4 +124,13 @@ struct GuideTests {
         #expect(!StepPictureAndNotes.sideBySide(width: 600))
         #expect(StepPictureAndNotes.sideBySide(width: 700))
     }
+
+    @Test func theFrontPageNewsIsAFewPlainSentences() {
+        let notes = ["Version 0.1.9 tidies Record. A second sentence. A third one. A fourth that is left out. A fifth."]
+        #expect(PlainNews.lines(notes) == ["Version 0.1.9 tidies Record.", "A second sentence.", "A third one."])
+        #expect(PlainNews.lines([]).isEmpty)
+        let long = String(repeating: "word ", count: 120)
+        let cut = PlainNews.lines([long])
+        #expect(cut.count == 1 && cut[0].count <= 290 && cut[0].hasSuffix("..."))
+    }
 }

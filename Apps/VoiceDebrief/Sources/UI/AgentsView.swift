@@ -67,7 +67,10 @@ struct AgentsView: View {
                 ScrollView { Image(uiImage: image).resizable().scaledToFit().padding() }
                     .navigationTitle("Overview")
             } else {
-                ContentUnavailableView("Pick an agent", systemImage: "person.3", description: Text("Its work, what it is waiting for, and your conversation with it."))
+                ContentUnavailableView("Your agents show up here", systemImage: "person.3",
+                                       description: Text(desk.report == nil
+                                           ? "Finish the three steps on the left. Then pick an agent to see what it is doing, what it waits for, and to write to it."
+                                           : "Pick an agent on the left to see what it is doing, what it waits for, and to write to it."))
             }
         }
         .task { await desk.refresh(book: book) }
@@ -104,50 +107,93 @@ struct AgentsView: View {
         }
     }
 
+    /// The three steps, each ticked when done; only the step you are on shows its control. The whole setup
+    /// goes away once the first report has arrived (the list of agents replaces it).
     @ViewBuilder
     private var setup: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Connect your agents").font(.headline)
-            Text("1. Choose a vault of yours that is on a server (or create one on the Vaults tab and push it).")
-            Picker("Vault", selection: Binding(get: { desk.vaultId }, set: { desk.vaultId = $0 })) {
-                Text("None").tag("")
-                ForEach(book.vaults.filter { $0.canWrite }) { v in Text(v.name).tag(v.id) }
-            }
-            if book.vaults.filter({ $0.canWrite }).isEmpty {
-                Text("You have no vault you can write to yet: create one on the Vaults tab first.")
-                    .font(.footnote).foregroundStyle(.orange)
-            }
-            Text("2. Give it to Claude (developer). Its key is sealed on this device to Claude's key. Only Claude can open it. The server can't read it.")
-            // One clear button, a visible "sending", and an unmissable result (the owner tapped four times
-            // because nothing showed that it had gone).
-            Button {
-                guard let vault else { return }
-                Task {
-                    sharing = true
-                    defer { sharing = false }
-                    do { try await desk.shareVault(vault); given = vault.id; said = nil }
-                    catch { said = "Not sent: \(error.localizedDescription)" }
+        let writable = book.vaults.filter { $0.canWrite }
+        let haveVault = vault != nil
+        let handedOver = haveVault && given == vault?.id
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Agents are helpers, like Claude, that work for you and report back here.")
+                .font(.callout.weight(.semibold))
+            step(done: haveVault, title: "Choose a vault for the reports") {
+                if writable.isEmpty {
+                    Text("A vault is a private, encrypted folder. Claude writes its reports into one of yours.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button {
+                        Task {
+                            await book.create(name: "Agents")
+                            if let made = book.vaults.last(where: { $0.canWrite }) { desk.vaultId = made.id }
+                        }
+                    } label: {
+                        Label("Create a vault", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(book.busy != nil)
+                } else {
+                    Picker("Vault", selection: Binding(get: { desk.vaultId }, set: { desk.vaultId = $0 })) {
+                        Text("Choose a vault").tag("")
+                        ForEach(writable) { v in Text(v.name).tag(v.id) }
+                    }
                 }
-            } label: {
-                HStack(spacing: 8) {
-                    if sharing { ProgressView().controlSize(.small) }
-                    else { Image(systemName: given == vault?.id ? "checkmark.circle.fill" : "paperplane.fill") }
-                    Text(sharing ? "Sending, sealed to Claude's key" : given == vault?.id ? "Given to Claude" : "Give this vault to Claude (developer)")
+            }
+            if let vault, vault.remoteId == nil, !handedOver {
+                Label("This vault is only on this device. Back it up to a server on the Vaults tab so Claude can read it.",
+                      systemImage: "info.circle")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            step(done: handedOver, title: "Give it to Claude (developer)") {
+                Text("Its key is sealed on this device to Claude's key. Only Claude can open it; the server can't read it.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if haveVault {
+                    Button {
+                        guard let vault else { return }
+                        Task {
+                            sharing = true
+                            defer { sharing = false }
+                            do { try await desk.shareVault(vault); given = vault.id; said = nil }
+                            catch { said = "Not sent: \(error.localizedDescription)" }
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if sharing { ProgressView().controlSize(.small) } else { Image(systemName: "paperplane.fill") }
+                            Text(sharing ? "Sending, sealed to Claude's key" : "Give this vault to Claude")
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(sharing)
                 }
-                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(vault == nil || sharing || given == vault?.id)
-            if given != nil, given == vault?.id {
-                Label("Sent. Claude has the key, sealed to its key; the first report and its replies arrive in this vault in a few minutes. Pull to refresh.", systemImage: "checkmark.seal.fill")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.green)
+            if handedOver {
+                // A status, not a greyed-out button.
+                Label("Given to Claude. The first report arrives in a few minutes.", systemImage: "checkmark.seal.fill")
+                    .font(.footnote).foregroundStyle(.green)
             }
-            Text("3. Pull to refresh. The report appears here; nothing is invented by the app.")
+            step(done: false, title: "The first report arrives") {
+                Text("Pull down to refresh. Nothing here is invented by the app.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             if let said { Text(said).font(.footnote).foregroundStyle(.red) }
         }
         .font(.callout)
+    }
+
+    /// One checklist row: a tick or an empty circle and the title; the body only while it is not done.
+    @ViewBuilder
+    private func step<Inner: View>(done: Bool, title: String, @ViewBuilder _ content: () -> Inner) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label {
+                Text(title).font(.callout.weight(done ? .regular : .semibold))
+                    .foregroundStyle(done ? .secondary : .primary)
+            } icon: {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(done ? Color.green : Color.secondary)
+            }
+            if !done { content().padding(.leading, 28) }
+        }
     }
 
     private func detail(_ agent: AgentsReport.Agent, report: AgentsReport) -> some View {

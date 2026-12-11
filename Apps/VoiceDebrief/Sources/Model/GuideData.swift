@@ -233,3 +233,27 @@ struct GuideBook: Codable, Sendable {
         bundle.url(forResource: name, withExtension: "jpg")
     }
 }
+
+/// A version's notes as a few plain lines for the Guide's front page: the first sentences, at most three
+/// lines and about 280 characters, never cut in the middle of a word.
+enum PlainNews {
+    static func lines(_ notes: [String], maxLines: Int = 3, maxCharacters: Int = 280) -> [String] {
+        guard let first = notes.first?.trimmingCharacters(in: .whitespacesAndNewlines), !first.isEmpty else { return [] }
+        var sentences: [String] = []
+        first.enumerateSubstrings(in: first.startIndex..., options: .bySentences) { sentence, _, _, _ in
+            if let sentence = sentence?.trimmingCharacters(in: .whitespacesAndNewlines), !sentence.isEmpty { sentences.append(sentence) }
+        }
+        var out: [String] = []
+        var total = 0
+        for sentence in sentences {
+            guard out.count < maxLines, total + sentence.count <= maxCharacters || out.isEmpty else { break }
+            out.append(sentence)
+            total += sentence.count
+        }
+        if out.count == 1, let only = out.first, only.count > maxCharacters {
+            let cut = only.prefix(maxCharacters)
+            out = [(cut.lastIndex(of: " ").map { String(cut[..<$0]) } ?? String(cut)) + "..."]
+        }
+        return out
+    }
+}
