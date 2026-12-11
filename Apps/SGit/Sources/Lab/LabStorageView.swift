@@ -153,7 +153,16 @@ struct LabTransferRecord: Identifiable {
     var server: String?
     var percent = 0
     var canResume = false
+    var lastDownloadCount: Int?
+    var lastServerStatus: String?
     var id: String { "\(way)-\(transferId)" }
+
+    /// The server's last answer, as kept in the journal, when no fresher one is at hand.
+    var keptInfo: LabLinkControl.Info? {
+        guard lastDownloadCount != nil || lastServerStatus != nil else { return nil }
+        return LabLinkControl.Info(status: lastServerStatus ?? "completed", download_count: lastDownloadCount, max_downloads: maxDownloads,
+                                   expires_at: nil, is_expired: lastServerStatus == "gone" ? true : nil)
+    }
 
     /// What a list shows as the name: whom or what it was for, else the file's name.
     var title: String { label.map { "\($0) · \(file)" } ?? file }
@@ -176,13 +185,14 @@ struct LabTransferRecord: Identifiable {
                 linkEnds: journal.linkEnds ?? journal.started.addingTimeInterval(7 * 86400),
                 maxDownloads: journal.maxDownloads, stoppedAt: journal.stoppedAt, ownDownloads: journal.ownDownloads ?? 0,
                 label: journal.label, server: journal.server,
-                percent: journal.parts.isEmpty ? 0 : journal.sentCount * 100 / journal.parts.count, canResume: journal.canResume)
+                percent: journal.parts.isEmpty ? 0 : journal.sentCount * 100 / journal.parts.count, canResume: journal.canResume,
+                lastDownloadCount: journal.lastDownloadCount, lastServerStatus: journal.lastServerStatus)
         }
         let received = LabDownloadJournal.all().map { journal in
             LabTransferRecord(
                 way: .received, transferId: journal.transferId, file: journal.fileName ?? "(not finished)",
                 bytes: journal.fileBytes ?? journal.totalBytes, date: journal.started,
-                status: journal.finished ? "Received" : "Part way: \(journal.done.count) parts here",
+                status: journal.finished ? "Received" : "Not all here yet: carry on in Receive",
                 link: journal.link, sha256: journal.plaintextSHA256 ?? "", finished: journal.finished)
         }
         return (sent + received).sorted { $0.date > $1.date }
@@ -224,6 +234,10 @@ struct LabLinkState: Equatable {
             return LabLinkState(kind: .partWay, words: "Sending stopped at \(record.percent)%\(record.canResume ? ", can resume" : "")",
                                 symbol: "pause.circle")
         }
+        let info = info ?? record.keptInfo
+        if info?.status == "gone" {
+            return LabLinkState(kind: .ended, words: "No longer on the server", symbol: "clock")
+        }
         let ends = info?.expires_at.map { Date(timeIntervalSince1970: $0 / 1000) } ?? record.linkEnds ?? now
         if info?.status == "deleted" || info?.is_expired == true || ends <= now {
             return LabLinkState(kind: .ended, words: "Ended \(ends.formatted(short))", symbol: "clock")
@@ -233,7 +247,7 @@ struct LabLinkState: Equatable {
         if limit > 0, let count, count >= limit {
             return LabLinkState(kind: .usedUp, words: "Used up: \(count) of \(limit) downloads", symbol: "link.badge.plus")
         }
-        let downloads = count.map { limit > 0 ? " · \($0) of \(limit) downloads" : $0 == 0 ? " · not opened yet" : " · opened \($0 == 1 ? "once" : $0 == 2 ? "twice" : "\($0) times")" } ?? ""
+        let downloads = count.map { limit > 0 ? " · \($0) of \(limit) downloads" : $0 == 0 ? " · not downloaded yet" : " · downloaded \($0 == 1 ? "once" : $0 == 2 ? "twice" : "\($0) times")" } ?? ""
         if ends.timeIntervalSince(now) < 86400 {
             let day = Calendar.current.isDate(ends, inSameDayAs: now) ? "today" : "tomorrow"
             return LabLinkState(kind: .endingSoon, words: "Ends \(day) at \(ends.formatted(date: .omitted, time: .shortened))\(downloads)",
@@ -258,8 +272,19 @@ enum LabLinkActions {
 
     static func info(_ record: LabTransferRecord) async -> LabLinkControl.Info? {
         guard record.way == .sent, record.finished, record.stoppedAt == nil,
-              let serverText = record.server, let server = URL(string: serverText) else { return nil }
-        return try? await LabLinkControl.info(record.transferId, server: server)
+              let serverText = record.server, let server = URL(string: serverText),
+              let info = try? await LabLinkControl.info(record.transferId, server: server) else { return nil }
+        return info
+    }
+
+    /// Keeps the server's answers in the journals, so the next list opens with them.
+    static func keep(_ answers: [String: LabLinkControl.Info]) {
+        for (transferId, info) in answers {
+            guard var journal = LabJournal.load(transferId) else { continue }
+            journal.lastDownloadCount = info.download_count
+            journal.lastServerStatus = info.status
+            journal.save()
+        }
     }
 }
 
@@ -404,7 +429,9 @@ struct LabTransfersView: View {
                         if record.way == .sent, state(record).working, LabLinkControl.canStop(record.transferId), shelf?.token != nil {
                             Button(role: .destructive) { toStop = record } label: { Label("Stop", systemImage: "xmark.octagon") }
                         }
-                        Button { toForget = record } label: { Label("Forget", systemImage: "trash") }.tint(.gray)
+                        Button {
+                            if record.way == .sent, state(record).working { toForget = record } else { record.forget(); reload() }
+                        } label: { Label("Forget", systemImage: "eye.slash") }.tint(.gray)
                     }
                 }
             }
@@ -413,11 +440,18 @@ struct LabTransfersView: View {
 
     private func reload() { records = LabTransferRecord.all() }
 
+    /// Asks about every working link at once and shows the answers together, so rows do not jump one by one.
     private func refresh() async {
         reload()
-        for record in records where record.way == .sent && record.finished && record.stoppedAt == nil {
-            if let info = await LabLinkActions.info(record) { infos[record.transferId] = info }
+        let asking = records.filter { $0.way == .sent && $0.finished && $0.stoppedAt == nil }
+        let answers = await withTaskGroup(of: (String, LabLinkControl.Info?).self) { group in
+            for record in asking { group.addTask { (record.transferId, await LabLinkActions.info(record)) } }
+            var found: [String: LabLinkControl.Info] = [:]
+            for await (id, info) in group { if let info { found[id] = info } }
+            return found
         }
+        infos = answers
+        LabLinkActions.keep(answers)
     }
 
     private func stop(_ record: LabTransferRecord, forget: Bool = false) async {
@@ -536,7 +570,14 @@ struct LabLinkPage: View {
                 }
             }
             Section {
-                Button("Forget on this phone") { confirmForget = true }
+                Button("Forget on this phone") {
+                    if state.working {
+                        confirmForget = true
+                    } else {
+                        record.forget()
+                        dismiss()
+                    }
+                }
             } footer: {
                 Text(state.working ? "Forgetting removes it from this phone; the link keeps working until it ends unless you stop it first."
                                    : "Forgetting removes it from this phone.")
@@ -544,8 +585,8 @@ struct LabLinkPage: View {
         }
         .navigationTitle(record.title)
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { info = await LabLinkActions.info(record) }
-        .task { info = await LabLinkActions.info(record) }
+        .refreshable { await ask() }
+        .task { await ask() }
         .confirmationDialog("Stop this link?", isPresented: $confirmStop, titleVisibility: .visible) {
             Button("Stop the link", role: .destructive) { Task { await stop() } }
         } message: {
@@ -567,7 +608,13 @@ struct LabLinkPage: View {
         }
     }
 
+    private func ask() async {
+        info = await LabLinkActions.info(record)
+        if let info { LabLinkActions.keep([record.transferId: info]) }
+    }
+
     private var downloadWords: String {
+        let info = info ?? record.keptInfo
         let limit = info?.max_downloads ?? record.maxDownloads ?? 0
         let limitWords = limit == 0 ? "no limit" : "up to \(limit)"
         guard let count = info?.download_count else { return limit == 0 ? "No limit" : "Up to \(limit)" }

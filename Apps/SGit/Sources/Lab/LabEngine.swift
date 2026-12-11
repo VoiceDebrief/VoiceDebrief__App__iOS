@@ -154,6 +154,9 @@ struct LabJournal: Codable, Sendable {
     var stoppedAt: Date?
     var ownDownloads: Int?
     var label: String?
+    /// The server's last answer about the link, kept so a list opens right before it asks again.
+    var lastDownloadCount: Int?
+    var lastServerStatus: String?
 
     /// Seconds the part URLs have left, or nil when unknown.
     var urlSecondsLeft: TimeInterval? {

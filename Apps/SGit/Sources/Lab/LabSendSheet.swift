@@ -614,10 +614,14 @@ enum LabLinkControl {
         let is_expired: Bool?
     }
 
+    /// The server's view of a link. A 404 means the transfer is no longer there (deleted elsewhere or purged), which is
+    /// an answer ("gone"), not a failure; only a network error or another status throws.
     static func info(_ transferId: String, server: URL) async throws -> Info {
         let url = server.appending(path: "api/transfers/info/\(transferId)")
         let (data, response) = try await URLSession.shared.data(from: url)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failed(what: "read the link's state") }
+        let status = (response as? HTTPURLResponse)?.statusCode
+        if status == 404 { return Info(status: "gone", download_count: nil, max_downloads: nil, expires_at: nil, is_expired: true) }
+        guard status == 200 else { throw Failed(what: "read the link's state") }
         return try JSONDecoder().decode(Info.self, from: data)
     }
 

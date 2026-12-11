@@ -442,6 +442,8 @@ struct LabTests {
         #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3)), info: gone, now: now).kind == .ended)
         let once = try JSONDecoder().decode(LabLinkControl.Info.self, from: Data(
             #"{"status":"completed","download_count":2,"max_downloads":0,"expires_at":1900000000000,"is_expired":false}"#.utf8))
-        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3), own: 1), info: once, now: now).words.hasSuffix("opened once"))
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3), own: 1), info: once, now: now).words.hasSuffix("downloaded once"))
+        let purged = LabLinkControl.Info(status: "gone", download_count: nil, max_downloads: nil, expires_at: nil, is_expired: true)
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3)), info: purged, now: now).words == "No longer on the server")
     }
 }
