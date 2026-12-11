@@ -11,6 +11,8 @@ struct LivePanel: View {
     let session: DebriefSession
     let book: VaultBook
     @AppStorage("vd.live.clearedAt") private var clearedAt: Double = 0
+    /// Notes whose card was dismissed, by id, comma separated.
+    @AppStorage("vd.live.dismissed") private var dismissedText = ""
     /// Shown as its own tab, so the panel's own heading is left out.
     var showsHeading = true
     @State private var expanded: Set<String> = []
@@ -22,14 +24,22 @@ struct LivePanel: View {
     /// gave only to them ("Claude (your lane)"), so its messages are known to be theirs.
     static func isClaude(_ name: String) -> Bool { name == RecipientStore.builtInName || name.hasPrefix("Claude") }
 
-    /// Notes sent to Claude since the last Clear, newest first.
-    private var threads: [Note] {
-        session.store.notes
+    /// Notes sent to Claude since the last Clear, and not dismissed, newest first. The side pane shows the
+    /// Live tab only while this is not empty.
+    static func threads(in notes: [Note], clearedAt: Double, dismissed: String) -> [Note] {
+        let gone = Set(dismissed.split(separator: ",").map(String.init))
+        return notes
             .filter { note in
-                let toClaude = (note.sends ?? []).contains { Self.isClaude($0.to) } || note.pendingSend.map { Self.isClaude($0.name) } == true
-                return toClaude && note.createdAt.timeIntervalSince1970 > clearedAt
+                let toClaude = (note.sends ?? []).contains { isClaude($0.to) } || note.pendingSend.map { isClaude($0.name) } == true
+                return toClaude && note.createdAt.timeIntervalSince1970 > clearedAt && !gone.contains(note.id)
             }
             .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private var threads: [Note] { Self.threads(in: session.store.notes, clearedAt: clearedAt, dismissed: dismissedText) }
+
+    private func dismiss(_ note: Note) {
+        dismissedText = (dismissedText.split(separator: ",").map(String.init) + [note.id]).suffix(200).joined(separator: ",")
     }
 
     private func replies(to note: Note) -> [AgentsReport.Message] {
@@ -48,21 +58,18 @@ struct LivePanel: View {
                         .font(.headline)
                 }
                 Spacer()
-                if let check = desk.lastCheck {
-                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                if let check = desk.lastCheck, !desk.vaultId.isEmpty {
+                    TimelineView(.periodic(from: .now, by: 30)) { _ in
                         Text(WaitText.checked(at: check.at, now: Date()))
                             .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
-                Button("Clear") { clearedAt = Date().timeIntervalSince1970 }
+                Button("Dismiss all") { clearedAt = Date().timeIntervalSince1970 }
                     .font(.footnote)
                     .disabled(threads.isEmpty)
             }
-            if desk.vaultId.isEmpty {
-                Text("Give Claude a vault on the Agents screen, and its answers appear here as they arrive.")
-                    .font(.callout).foregroundStyle(.secondary)
-            } else if threads.isEmpty {
-                Text("Record a note for Claude (or press the green button anywhere) and follow it here: sent, received, answered.")
+            if threads.isEmpty {
+                Text("Nothing is waiting. A note you send to Claude shows here until you dismiss it.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             ForEach(threads) { note in card(note) }
@@ -100,15 +107,16 @@ struct LivePanel: View {
                 Text(note.title).font(.callout.weight(.semibold)).lineLimit(2)
                 Spacer()
                 statusChip(state)
+                Button { dismiss(note) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss this card")
             }
-            // A clock from the moment it was sent until the first answer, so the wait can be seen.
+            // A fixed line, not a counter: when it went, and that nobody has read it yet, or how long the answer took.
             if let sent = sentAt(note) {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    let answeredAt = state == .answered ? answers.first.map { desk.seenAt[$0.id] ?? $0.at } : nil
-                    Text(WaitText.line(sent: sent, answeredAt: answeredAt, now: Date()))
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(state == .answered ? .green : .secondary)
-                }
+                let answeredAt = state == .answered ? answers.first.map { desk.seenAt[$0.id] ?? $0.at } : nil
+                Text(WaitText.line(sent: sent, answeredAt: answeredAt, connected: !desk.vaultId.isEmpty))
+                    .font(.caption)
+                    .foregroundStyle(state == .answered ? .green : .secondary)
             }
             // Only when the sound was not fine, in words; the numbers are under Full details.
             if let line = MicrophoneSummary.line(note.run.microphoneCheck) {
@@ -149,7 +157,7 @@ struct LivePanel: View {
     private func statusChip(_ state: Status) -> some View {
         let look: (String, Color, String) = switch state {
         case .sending: ("Sending", .secondary, "arrow.up.circle")
-        case .sent: ("Sent", .blue, "paperplane.fill")
+        case .sent: ("Sent", .secondary, "paperplane.fill")
         case .received: ("Claude has it", .orange, "tray.and.arrow.down.fill")
         case .answered: ("Answered", .green, "checkmark.circle.fill")
         case .failed: ("Not sent", .red, "exclamationmark.triangle.fill")
@@ -157,7 +165,7 @@ struct LivePanel: View {
         return Label(look.0, systemImage: look.2)
             .font(.caption.weight(.semibold))
             .foregroundStyle(look.1)
-            .symbolEffect(.pulse, isActive: state == .sent || state == .received)
+            .symbolEffect(.pulse, isActive: state == .received)
     }
 
     /// The steps, each from its start to its end, from the moment recording began.

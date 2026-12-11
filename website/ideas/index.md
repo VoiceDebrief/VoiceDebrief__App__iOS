@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 132 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 137 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 7 |
@@ -82,6 +82,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Debrief on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | A debrief without Apple Intelligence, local model spike | Feature | VoiceDebrief | Settings: Diagnostics | [v0.1.155](../versions/v0.1.155/index.md) [v0.1.161](../versions/v0.1.161/index.md) | [reality file](../built/index.md) |
+| Record and Note controls | Feature | VoiceDebrief | A note: the send bar; Library, then a note; Record tab |   | [reality file](../built/index.md) |
 | Saying when a device cannot debrief | Feature | VoiceDebrief | Library, then a note; Record tab |   | [reality file](../built/index.md) |
 | Live text and a level display while recording | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | A send tries again, and says it went | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -89,6 +90,9 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Claude's replies in the app | Feature | VoiceDebrief | Record tab; The repository: tools/conductor |   | [reality file](../built/index.md) |
 | Memo details and agents by topic | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The record screen's side tabs and divider | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
+| Record, Note and Inbox tidy | Feature | VoiceDebrief | Library, then a note; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
+| Home layout | Feature | VoiceDebrief | Library tab; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
+| Text styles and fixed words | Feature | VoiceDebrief | A note: Clean text; Library, then a note; Settings: Experiments, Your words |   | [reality file](../built/index.md) |
 | Rescue of silent recordings | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The speech language from the preferred languages | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | An interrupted note picked up again | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -105,6 +109,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Play a recording | Feature | VoiceDebrief | A note: the player |   | [reality file](../built/index.md) |
 | A briefing on opening | Feature | VoiceDebrief | Record tab; Record tab: the briefing card |   | [reality file](../built/index.md) |
 | The Guide: ideas, what is new, feature guides | Feature | VoiceDebrief | Library tab; Record tab: the briefing card |   | [reality file](../built/index.md) |
+| Guide front page and Agents setup in plain words | Feature | VoiceDebrief | The balance in the top bar |   | [reality file](../built/index.md) |
 | Articles to read in the app | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Release cards | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | A welcome on the first launch | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |

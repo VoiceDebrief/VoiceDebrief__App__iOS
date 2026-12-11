@@ -11,6 +11,8 @@ struct InboxView: View {
     private var desk: AgentsDesk { AgentsDesk.shared }
     /// The decision whose answer is being changed.
     @State private var changing: String?
+    /// The note a swipe asked to delete, until the question is answered.
+    @State private var deleting: Note?
 
     private var replies: [AgentsReport.Message] { (desk.report?.messages ?? []).filter { $0.from != "you" } }
     private var decisions: [AgentsReport.Decision] { desk.report?.decisions ?? [] }
@@ -79,6 +81,21 @@ struct InboxView: View {
             }
         }
         .navigationTitle("Inbox")
+        .navigationDestination(for: String.self) { id in
+            NoteDetailView(noteId: id, session: session, book: book)
+        }
+        .alert("Delete this note from this device?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+            Button("Delete the note and its recording", role: .destructive) {
+                if let note = deleting, session.canDelete(note.id) {
+                    session.store.delete(note.id)
+                    CreditLedger.shared.charge(.deleteNote, noteId: note.id)
+                }
+                deleting = nil
+            }
+            Button("Cancel", role: .cancel) { deleting = nil }
+        } message: {
+            Text("A copy saved to a vault stays in the vault.")
+        }
         .refreshable { await desk.refresh(book: book) }
         .task { await desk.refresh(book: book) }
         .toolbar {
@@ -119,20 +136,38 @@ struct InboxView: View {
     }
 
     private func memoRow(_ note: Note) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Image(systemName: "waveform").foregroundStyle(Color.accentColor)
-                Text(note.title).font(.callout.weight(.semibold)).lineLimit(3)
-            }
-            Text(note.stateLine).font(.caption).foregroundStyle(.secondary)
-            let answers = replies.filter { $0.replyTo == note.id }.sorted { $0.at < $1.at }
-            if answers.isEmpty {
-                Text(note.sends?.isEmpty == false ? "No answer yet." : "Not sent yet.")
-                    .font(.caption).foregroundStyle(.secondary)
+        let answers = replies.filter { $0.replyTo == note.id }.sorted { $0.at < $1.at }
+        return VStack(alignment: .leading, spacing: 6) {
+            // Tap the row to open the note; swipe to delete it (with the same question as on the note).
+            NavigationLink(value: note.id) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(note.title).font(.callout.weight(.semibold)).lineLimit(2)
+                    Text(Self.status(of: note, answered: !answers.isEmpty))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             ForEach(answers) { reply in replyBubble(reply) }
         }
         .padding(.vertical, 4)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if session.canDelete(note.id) {
+                Button("Delete", role: .destructive) { deleting = note }
+            }
+        }
+    }
+
+    /// One short status for a row. "Waiting for Claude's reply" only when the note went to Claude
+    /// (developer), the one recipient whose answers come back here, and nothing has come back yet.
+    static func status(of note: Note, answered: Bool) -> String {
+        if let to = note.pendingSend?.name { return "Waiting to send to \(to)" }
+        if note.sendProblem != nil { return "Not sent" }
+        if !answered, (note.sends ?? []).contains(where: { $0.to == RecipientStore.builtInName }) {
+            return "Waiting for Claude's reply"
+        }
+        if note.processing { return "Interrupted" }
+        if note.run.debrief != nil { return "Transcript and debrief ready" }
+        if note.run.transcript?.isEmpty == false { return "Transcript only" }
+        return note.stateLine
     }
 
     private func replyBubble(_ reply: AgentsReport.Message) -> some View {

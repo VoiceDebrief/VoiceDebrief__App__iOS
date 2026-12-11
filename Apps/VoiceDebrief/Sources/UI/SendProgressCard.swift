@@ -76,7 +76,8 @@ struct SendProgressCard: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .animation(.snappy, value: writingUp)
         .animation(.snappy, value: sentAt)
-        .sensoryFeedback(.success, trigger: sentAt)
+        // Never while the microphone is open: a buzz can end up in the next recording.
+        .sensoryFeedback(.success, trigger: sentAt) { _, new in new != nil && session.recordingNote == nil }
         .onChange(of: sentAt) { _, sent in
             guard sent != nil, !clearing else { return }
             clearing = true

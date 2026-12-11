@@ -1,17 +1,23 @@
 import Foundation
 
-/// The clock on an agent card (Record screen, Live panel): how long a note sent to Claude has waited,
-/// or how long the answer took. A live count in seconds only while that means something: a note that
-/// has waited over an hour says when it was sent instead of ticking on for days ("Waiting 16772m 16s").
+/// The line on an agent card (Record screen, Live panel). "Sent" only means the lane server took the
+/// encrypted note, so the card says when it was sent and that nobody has read it yet, with no running
+/// count (the old "Waiting 16772m 16s" grew for days). Once an answer exists it says how long it took.
 enum WaitText {
-    /// After this long without an answer the card stops counting and says when the note went.
-    static let liveLimit: TimeInterval = 60 * 60
-
-    static func line(sent: Date, answeredAt: Date?, now: Date) -> String {
+    static func line(sent: Date, answeredAt: Date?, connected: Bool = true, timeZone: TimeZone = .current) -> String {
         if let answeredAt { return "Answered in \(duration(answeredAt.timeIntervalSince(sent)))" }
-        let waited = now.timeIntervalSince(sent)
-        if waited < liveLimit { return "Waiting \(duration(waited))" }
-        return "Sent \(duration(waited)) ago, no answer yet"
+        // Nothing can reply when no vault has been given to Claude: say so plainly.
+        if !connected { return "No reply yet, connect an agent" }
+        return "Sent at \(clock(sent, timeZone: timeZone)), not yet read"
+    }
+
+    /// "09:41": a fixed time, in the given time zone, so the card does not tick.
+    static func clock(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.timeZone = timeZone
+        f.dateFormat = "HH:mm"
+        return f.string(from: date)
     }
 
     /// "12s", "4m 12s", "3h 5m", "1 day", "11 days".

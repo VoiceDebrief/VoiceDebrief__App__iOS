@@ -57,7 +57,7 @@ struct RecipientsView: View {
                 PhotosPicker(selection: $picked, matching: .images) {
                     Label("Choose a picture of their QR code", systemImage: "photo")
                 }
-                TextField("Or paste their link (sgi1. ...)", text: $link, axis: .vertical)
+                TextField("Or paste the invite link they sent you", text: $link, axis: .vertical)
                     .lineLimit(1...3)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -70,7 +70,7 @@ struct RecipientsView: View {
             } header: {
                 Text("Add somebody")
             } footer: {
-                Text("Ask them for their QR code or link. It holds where their inbox is, a token that can only write to it, and their public key. It cannot be used to read anything.")
+                Text("Ask them for their QR code or invite link. It lets you send them notes. It can't be used to read anything.")
             }
         }
         .readableWidth()
@@ -211,95 +211,14 @@ struct QRScanner: UIViewControllerRepresentable {
     }
 }
 
-/// On a note: one button per recipient, in a bar that stays at the bottom of the screen however
-/// the note above it grows. A note that is not finished yet is sent the moment it is.
-struct SendBar: View {
+/// What a send of this note is doing, in one line: queued, sending, trying again, sent or failed.
+/// Nothing at all when nothing is happening. (The send buttons are in the note's ⋯ menu: `SendMenuItems`.)
+struct SendStatusView: View {
     let noteId: String
     let session: DebriefSession
-    private let recipients = RecipientStore.shared
-    @State private var confirmingBuiltIn = false
-    @State private var sendingAgain: Recipient?
-
-    private var sending: Bool {
-        if case .sending = session.sharing(for: noteId) { return true }
-        return false
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            status
-            // "Add" stays in sight at the right; the recipients scroll beside it (it was cut off at the
-            // right edge on an iPhone, issue 031).
-            HStack(spacing: 8) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        // A person's own recipients first; the one built into this test build last, and quieter.
-                        ForEach(recipients.added) { recipient in
-                            let sent = session.store.note(noteId)?.wasSent(to: recipient.name) ?? false
-                            Button {
-                                if sent { sendingAgain = recipient } else { session.send(noteId: noteId, to: recipient) }
-                            } label: {
-                                Label(sent ? "Sent to \(recipient.name)" : "Send to \(recipient.name)", systemImage: sent ? "checkmark" : "paperplane.fill")
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(.capsule)
-                            .disabled(sending || recipient.lane == nil || session.queuedSends[noteId] != nil)
-                        }
-                        if recipients.builtIn != nil {
-                            Button {
-                                confirmingBuiltIn = true
-                            } label: {
-                                Label("Developer (test)", systemImage: "paperplane")
-                            }
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
-                            .disabled(sending || session.queuedSends[noteId] != nil)
-                        }
-                    }
-                    .padding(.leading, 16)
-                }
-                NavigationLink {
-                    RecipientsView()
-                } label: {
-                    Label("Add", systemImage: "person.badge.plus")
-                        .labelStyle(.iconOnly)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel("Add a recipient")
-                .padding(.trailing, 16)
-            }
-            Text("Sends the audio, transcript and debrief, encrypted. Sending to the developer asks you first.")
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 16)
-        }
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
-        .alert("Send this note again?", isPresented: Binding(get: { sendingAgain != nil }, set: { if !$0 { sendingAgain = nil } })) {
-            Button("Send again") {
-                if let recipient = sendingAgain { session.send(noteId: noteId, to: recipient) }
-                sendingAgain = nil
-            }
-            Button("Cancel", role: .cancel) { sendingAgain = nil }
-        } message: {
-            Text("It was already sent to \(sendingAgain?.name ?? "them"). Sending it again sends another copy, and is charged again.")
-        }
-        .alert("Send this note to the developer of this test build?", isPresented: $confirmingBuiltIn) {
-            Button("Send the audio, transcript and debrief") {
-                if let recipient = recipients.builtIn { session.send(noteId: noteId, to: recipient) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("It is encrypted on this device to the key \(DeveloperLane.builtInFingerprint). The server that carries it cannot read it.")
-        }
-    }
 
     @ViewBuilder
-    private var status: some View {
+    var body: some View {
         if let name = session.queuedSends[noteId] {
             HStack(spacing: 8) {
                 Label("Will be sent to \(name == RecipientStore.builtInName ? "the developer" : name) as soon as it is finished", systemImage: "clock")
@@ -344,5 +263,64 @@ struct SendBar: View {
                 }
             }
         }
+    }
+}
+
+/// The send choices in a note's ⋯ menu: one entry per contact you added, then Claude (developer), which asks
+/// first. A note that is not finished yet is sent the moment it is.
+struct SendMenuItems: View {
+    let noteId: String
+    let session: DebriefSession
+    @Binding var confirmingBuiltIn: Bool
+    @Binding var sendingAgain: Recipient?
+    private let recipients = RecipientStore.shared
+
+    private var sending: Bool {
+        if case .sending = session.sharing(for: noteId) { return true }
+        return false
+    }
+
+    var body: some View {
+        ForEach(recipients.added) { recipient in
+            let sent = session.store.note(noteId)?.wasSent(to: recipient.name) ?? false
+            Button {
+                if sent { sendingAgain = recipient } else { session.send(noteId: noteId, to: recipient) }
+            } label: {
+                Label(sent ? "Sent to \(recipient.name)" : "Send to \(recipient.name)", systemImage: sent ? "checkmark" : "paperplane.fill")
+            }
+            .disabled(sending || recipient.lane == nil || session.queuedSends[noteId] != nil)
+        }
+        if recipients.builtIn != nil {
+            Button {
+                confirmingBuiltIn = true
+            } label: {
+                Label("Send to Claude (developer)", systemImage: "paperplane")
+            }
+            .disabled(sending || session.queuedSends[noteId] != nil)
+        }
+    }
+}
+
+extension View {
+    /// The two questions a send can ask: "again?" for a note already sent, and the developer's first-time ask.
+    func sendAlerts(noteId: String, session: DebriefSession, confirmingBuiltIn: Binding<Bool>, sendingAgain: Binding<Recipient?>) -> some View {
+        self
+            .alert("Send this note again?", isPresented: Binding(get: { sendingAgain.wrappedValue != nil }, set: { if !$0 { sendingAgain.wrappedValue = nil } })) {
+                Button("Send again") {
+                    if let recipient = sendingAgain.wrappedValue { session.send(noteId: noteId, to: recipient) }
+                    sendingAgain.wrappedValue = nil
+                }
+                Button("Cancel", role: .cancel) { sendingAgain.wrappedValue = nil }
+            } message: {
+                Text("It was already sent to \(sendingAgain.wrappedValue?.name ?? "them"). Sending it again sends another copy, and is charged again.")
+            }
+            .alert("Send this note to the developer of this test build?", isPresented: confirmingBuiltIn) {
+                Button("Send the audio, transcript and debrief") {
+                    if let recipient = RecipientStore.shared.builtIn { session.send(noteId: noteId, to: recipient) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("It is encrypted on this device to the key \(DeveloperLane.builtInFingerprint). The server that carries it cannot read it.")
+            }
     }
 }

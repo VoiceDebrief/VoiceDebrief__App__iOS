@@ -1,0 +1,7 @@
+# What changed in v0.1.175
+
+Released 11 December 2026. Every push to the repository's `dev` branch is a release; this page was written by CI from the notes that came with it. [Every version](../index.md) · [What is built](../../built/index.md)
+
+Record, Note and Inbox tidied. Record: one "Send to" row of chips (Just me, Claude (developer), and one for each person you add, then + Add); tap a chip to choose it and again to clear it, and with nothing chosen the note is kept on the device only. One line under the row follows the choice. The Me to This device picture is gone. Paused: Discard is a full-size outlined red button beside Carry on and Stop, and asks "Discard this recording?" with the length; the small Discard at the top is gone (pause first to discard). Note: one column. The title and one status line, the player, the transcript, the topics and debrief, then a row of Share, Translate (not built, greyed), Save to vault and a ⋯ menu holding Transcribe again, Write a clean text, Export a copy, Share the recording, Send to each contact and to Claude (developer), and Delete from this device (asks first). The send bar at the bottom is gone; a send's progress, retry and failure still show under the status line. Details are folded away. Inbox: a row opens its note, swipe to delete (asks first), one short status, and "Waiting for Claude's reply" only for a note sent to Claude (developer) with no answer yet. Not yet tried on a device.
+
+Pictures of the screens are added to this page when the screens workflow has taken them for this version.

@@ -7,6 +7,14 @@ struct RunSections: View {
     var oneSentenceShown = false
     /// Called with a line's start when it is tapped, to play the recording from there.
     var onLine: ((Int) -> Void)? = nil
+    /// False on a note's page, which puts its actions between the words and the details.
+    var showsDetails = true
+    /// The note's words fixed by hand, applied when the transcript is shown.
+    var fixes: [String: String] = [:]
+    /// Called with a line's text when "Fix a word" is chosen for it. Nil where words cannot be fixed.
+    var onFix: ((String) -> Void)? = nil
+    @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
+    private var style: TextStyle { TextStyle(rawValue: styleRaw) ?? .work }
 
     /// The debrief's blocks, without the one sentence when the heading shows it.
     private func blocks(_ debrief: String) -> [DebriefBlock] {
@@ -22,6 +30,41 @@ struct RunSections: View {
     }
 
     var body: some View {
+        if let transcript = run.transcript, !transcript.isEmpty {
+            Section {
+                ForEach(transcript.lines) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(Timecode.format(ms: line.startMs))
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(onLine == nil ? Color.secondary : Color.accentColor)
+                        Text(style.apply(Corrections.apply(Note.withoutHesitations(line.text), fixes: fixes)))
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { onLine?(line.startMs) }
+                    .contextMenu {
+                        if let onFix { Button { onFix(line.text) } label: { Label("Fix a word", systemImage: "pencil") } }
+                    }
+                    .accessibilityAddTraits(onLine == nil ? [] : .isButton)
+                    .accessibilityHint(onLine == nil ? "" : "Plays the recording from here")
+                }
+            } header: {
+                HStack {
+                    Text("Transcript")
+                    Spacer()
+                    Picker("Style", selection: $styleRaw) {
+                        ForEach(TextStyle.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.menu)
+                    .textCase(nil)
+                    .accessibilityHint(style.blurb)
+                }
+            } footer: {
+                let hold = onFix == nil ? "" : " Press and hold a line to fix a word."
+                let fixed = fixes.isEmpty ? "" : " \(fixes.count) fixed by you."
+                Text("\(style.title): \(style.blurb.lowercased()). The recording's own words are kept.\(hold)\(fixed)")
+            }
+        }
+
         if let debrief = run.debrief {
             Section {
                 ForEach(Array(blocks(debrief).enumerated()), id: \.offset) { _, block in
@@ -40,58 +83,45 @@ struct RunSections: View {
                 .listRowSeparator(.hidden)
                 .textSelection(.enabled)
             } header: {
-                Text("Debrief")
+                Text("Topics and debrief")
             } footer: {
                 Text("Written by a model, not a stenographer. It can mishear, and it can add things nobody said. Check anything that matters against the audio.")
             }
         }
 
-        if let transcript = run.transcript, !transcript.isEmpty {
-            Section("Transcript") {
-                ForEach(transcript.lines) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(Timecode.format(ms: line.startMs))
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(onLine == nil ? Color.secondary : Color.accentColor)
-                        Text(line.text)
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture { onLine?(line.startMs) }
-                    .accessibilityAddTraits(onLine == nil ? [] : .isButton)
-                    .accessibilityHint(onLine == nil ? "" : "Plays the recording from here")
-                }
-            }
-            Section {
-                ShareLink(item: run.markdown) {
-                    Label("Share the debrief and transcript", systemImage: "square.and.arrow.up")
-                }
-                if let debrief = run.debrief, !debrief.isEmpty {
-                    DebriefShareButton(debrief: debrief)
-                }
-            }
-        }
+        if showsDetails { RunDetailsSection(run: run) }
+    }
+}
 
-        Section("Details") {
-            LabeledContent("Source", value: run.source)
-            if let seconds = run.audioSeconds {
-                LabeledContent("Audio", value: Timecode.format(ms: Int((seconds * 1000).rounded())))
-            }
-            ForEach(run.steps) { step in
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        Text(step.name)
-                        Spacer()
-                        Text(step.outcome == .running ? "Working" : Timecode.duration(seconds: step.seconds))
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
-                    if !step.note.isEmpty {
-                        Text(step.note)
-                            .font(.footnote)
-                            .foregroundStyle(step.outcome == .done ? Color.secondary : DS.Palette.amber)
+/// Source, audio and how each step went, folded away until asked for.
+struct RunDetailsSection: View {
+    let run: DebriefRun
+
+    var body: some View {
+        Section {
+            DisclosureGroup("Details") {
+                LabeledContent("Source", value: run.source)
+                if let seconds = run.audioSeconds {
+                    LabeledContent("Audio", value: Timecode.format(ms: Int((seconds * 1000).rounded())))
+                }
+                ForEach(run.steps) { step in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text(step.name)
+                            Spacer()
+                            Text(step.outcome == .running ? "Working" : Timecode.duration(seconds: step.seconds))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        if !step.note.isEmpty {
+                            Text(step.note)
+                                .font(.footnote)
+                                .foregroundStyle(step.outcome == .done ? Color.secondary : DS.Palette.amber)
+                        }
                     }
                 }
             }
+            .font(.footnote)
         }
     }
 }
@@ -151,6 +181,8 @@ struct LevelBars: View {
 struct PlayerSection: View {
     let url: URL
     let player: NotePlayer
+    /// On a note's page: just the player. The recording's Share lives in the note's ⋯ menu.
+    var compact = false
 
     private var size: String {
         let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
@@ -179,16 +211,18 @@ struct PlayerSection: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            ShareLink(item: url, preview: SharePreview("Voice note recording")) {
-                Label("Share or save the recording", systemImage: "square.and.arrow.up")
+            if !compact {
+                ShareLink(item: url, preview: SharePreview("Voice note recording")) {
+                    Label("Share or save the recording", systemImage: "square.and.arrow.up")
+                }
             }
             if let problem = player.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(DS.Palette.amber)
             }
         } header: {
-            Text("Recording")
+            if !compact { Text("Recording") }
         } footer: {
-            Text("Tap a line of the transcript to hear it. Sharing lets you save the audio to Files or send it anywhere; it leaves this device unencrypted.")
+            if !compact { Text("Tap a line of the transcript to hear it. Sharing lets you save the audio to Files or send it anywhere; it leaves this device unencrypted.") }
         }
         .onAppear { player.load(url) }
         .onChange(of: url) { _, new in player.load(new) }

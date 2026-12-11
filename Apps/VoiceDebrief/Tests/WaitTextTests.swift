@@ -5,20 +5,20 @@ import Testing
 struct WaitTextTests {
     let sent = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test func aFreshNoteCountsInMinutesAndSeconds() {
-        #expect(WaitText.line(sent: sent, answeredAt: nil, now: sent.addingTimeInterval(9)) == "Waiting 9s")
-        #expect(WaitText.line(sent: sent, answeredAt: nil, now: sent.addingTimeInterval(252)) == "Waiting 4m 12s")
+    let utc = TimeZone(identifier: "UTC")!
+
+    @Test func anUnansweredNoteSaysWhenItWentAndDoesNotCount() {
+        // 1_800_000_000 is 08:00:00 UTC; the old card read "Waiting 16772m 16s" on Joey's iPad.
+        #expect(WaitText.line(sent: sent, answeredAt: nil, timeZone: utc) == "Sent at 08:00, not yet read")
+        #expect(WaitText.clock(sent.addingTimeInterval(61 * 60), timeZone: utc) == "09:01")
     }
 
-    @Test func anOldUnansweredNoteSaysWhenItWentInsteadOfCountingForDays() {
-        // The card on Joey's iPad read "Waiting 16772m 16s".
-        let line = WaitText.line(sent: sent, answeredAt: nil, now: sent.addingTimeInterval(16772 * 60 + 16))
-        #expect(line == "Sent 11 days ago, no answer yet")
-        #expect(WaitText.line(sent: sent, answeredAt: nil, now: sent.addingTimeInterval(3 * 3600 + 300)) == "Sent 3h 5m ago, no answer yet")
+    @Test func withNoAgentConnectedItSaysSo() {
+        #expect(WaitText.line(sent: sent, answeredAt: nil, connected: false, timeZone: utc) == "No reply yet, connect an agent")
     }
 
     @Test func anAnswerSaysHowLongItTook() {
-        #expect(WaitText.line(sent: sent, answeredAt: sent.addingTimeInterval(95), now: sent.addingTimeInterval(99_999)) == "Answered in 1m 35s")
-        #expect(WaitText.line(sent: sent, answeredAt: sent.addingTimeInterval(90_000), now: sent) == "Answered in 1 day")
+        #expect(WaitText.line(sent: sent, answeredAt: sent.addingTimeInterval(95)) == "Answered in 1m 35s")
+        #expect(WaitText.line(sent: sent, answeredAt: sent.addingTimeInterval(90_000)) == "Answered in 1 day")
     }
 }

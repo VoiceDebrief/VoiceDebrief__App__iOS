@@ -21,7 +21,7 @@ struct RecordSidePane<Notes: View>: View {
             case .live: "Live"
             case .updates: "Updates"
             case .agents: "Agents"
-            case .notes: "Notes"
+            case .notes: "Explore"
             }
         }
         var symbol: String {
@@ -29,7 +29,7 @@ struct RecordSidePane<Notes: View>: View {
             case .live: "dot.radiowaves.left.and.right"
             case .updates: "bell.badge"
             case .agents: "person.3.sequence"
-            case .notes: "waveform"
+            case .notes: "square.grid.2x2"
             }
         }
     }
@@ -38,7 +38,16 @@ struct RecordSidePane<Notes: View>: View {
     /// When each tab was last looked at, as seconds since 1970, in one string ("live=…;updates=…").
     @AppStorage("vd.pane.seen") private var seenText = ""
     private var desk: AgentsDesk { AgentsDesk.shared }
-    private var tab: Tab { Tab(rawValue: tabName) ?? .live }
+    @AppStorage("vd.live.clearedAt") private var liveClearedAt: Double = 0
+    @AppStorage("vd.live.dismissed") private var liveDismissed = ""
+
+    /// Live is only there while a note sent to Claude has a card; otherwise it would be an empty tab.
+    private var hasLive: Bool { !LivePanel.threads(in: session.store.notes, clearedAt: liveClearedAt, dismissed: liveDismissed).isEmpty }
+    private var tabs: [Tab] { Tab.allCases.filter { $0 != .live || hasLive } }
+    private var tab: Tab {
+        let wanted = Tab(rawValue: tabName) ?? .live
+        return tabs.contains(wanted) ? wanted : .notes
+    }
 
     private var seen: [Tab: Date] {
         var out: [Tab: Date] = [:]
@@ -107,7 +116,7 @@ struct RecordSidePane<Notes: View>: View {
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DS.Space.xs) {
-                ForEach(Tab.allCases) { t in
+                ForEach(tabs) { t in
                     let n = t == tab ? 0 : count(t)
                     Button {
                         markSeen(tab)

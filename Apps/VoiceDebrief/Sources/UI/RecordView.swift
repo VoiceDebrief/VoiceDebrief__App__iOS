@@ -84,16 +84,18 @@ struct RecordView: View {
     /// True while the Talk to Claude button owns the recording, so this screen leaves it alone.
     @AppStorage("vd.talking") private var talking = false
 
-    /// The chosen recipient as a face for the route strip; Claude (developer) is drawn as the conductor.
-    private var routeTo: [AvatarSubject] {
-        guard let to = addresseeRecipient else { return [] }
-        return [AvatarSubject(recipient: to)]
-    }
-
     private var addresseeRecipient: Recipient? {
         addressee.isEmpty ? nil : RecipientStore.shared.all.first { $0.link == addressee }
     }
     @State private var queuedNoteId: String?
+    /// Haptics play only while the microphone is closed: one just before it opens, one after it closes
+    /// (Apple: vibrations must not disrupt the microphone). Nothing plays while it records.
+    @State private var startTick = 0
+    @State private var stopTick = 0
+    /// True between the tap and the microphone opening, so a second tap does not start twice.
+    @State private var starting = false
+    /// The record button grows with the text size, up to a limit.
+    @ScaledMetric(relativeTo: .largeTitle) private var micSize: CGFloat = 120
     /// True while this screen is showing: it then finishes a Talk to Claude recording too.
     @State private var onScreen = false
     /// What is new since the app was last opened, worked out once when the screen first appears (issue 025).
@@ -120,7 +122,6 @@ struct RecordView: View {
                         } right: {
                             // Tabs: the live conversation, Claude's updates, the agents, and your notes.
                             RecordSidePane(session: session, book: book) {
-                                recent
                                 explore
                             }
                         }
@@ -151,7 +152,7 @@ struct RecordView: View {
             .navigationTitle("VoiceDebrief")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // While recording the only thing at the top is Discard (issue 044).
+                // While recording nothing sits at the top; Discard is a button beside Pause once paused.
                 if !isRecording {
                     ToolbarItem(placement: .topBarLeading) { CreditCounter() }
                     ToolbarItem(placement: .topBarLeading) { VersionBadge() }
@@ -173,21 +174,6 @@ struct RecordView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         LanguageMenu()
                             .disabled(session.isBusy)
-                    }
-                }
-                // Throwing a recording away is kept far from the thumb and takes two presses.
-                if isRecording {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Discard", role: .destructive) { confirmingDiscard = true }
-                            .font(.footnote)
-                            .alert("Throw this recording away?", isPresented: $confirmingDiscard) {
-                                Button("Throw it away", role: .destructive) {
-                                    Task { await session.discardRecording() }
-                                }
-                                Button("Keep recording", role: .cancel) {}
-                            } message: {
-                                Text("What you have said so far will be deleted from this device. It cannot be brought back.")
-                            }
                     }
                 }
             }
@@ -213,7 +199,8 @@ struct RecordView: View {
                 // Keep the screen awake while recording: the recording stops if the app leaves the front.
                 Task { @MainActor in UIApplication.shared.isIdleTimerDisabled = recording }
             }
-            .sensoryFeedback(.impact, trigger: isRecording)
+            .sensoryFeedback(.start, trigger: startTick)
+            .sensoryFeedback(.stop, trigger: stopTick)
             .onChange(of: session.finishRequests) { _, _ in
                 // A spoken "send this now", or a headphone or car button, finishes like the tick.
                 // A Talk recording on this tab finishes here too: the floating button is not shown here (audit M2).
@@ -251,12 +238,15 @@ struct RecordView: View {
                     Text(Self.clock(session.recordedSeconds))
                         .font(.system(.largeTitle, design: .rounded).monospacedDigit())
                         .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 } else {
                     Label("Recording", systemImage: "circle.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.red)
                     Text(since, style: .timer)
                         .font(.system(.largeTitle, design: .rounded).monospacedDigit())
+                        // The counter by the buttons says the time to VoiceOver, without the pauses.
+                        .accessibilityHidden(true)
                 }
                 destinationLine
             }
@@ -270,16 +260,16 @@ struct RecordView: View {
                 Label("For \(to.name)", systemImage: "paperplane.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
-                Text("Sent to \(to.name) when you finish. A copy stays on this device.")
+                Text("Sent to \(to.name) when you finish. A copy stays on this \(deviceWord).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
         } else {
             VStack(spacing: 2) {
-                Label("Just for you", systemImage: "person.fill")
+                Label("Just me", systemImage: "person.fill")
                     .font(.footnote.weight(.semibold))
-                Text("Kept on this device only. Nothing is sent.")
+                Text("Kept on this \(deviceWord) only. Nothing is sent.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -379,10 +369,10 @@ struct RecordView: View {
             }
             if banner == .reach { reachCard }
             reachWatch
-            if !wide {
-                recent
-                explore
-            }
+            // Record, then the latest notes under it; the Explore tiles follow on a phone and sit in the
+            // right column on an iPad or Mac.
+            if !isRecording { recent }
+            if !wide { explore }
         }
     }
 
@@ -469,14 +459,14 @@ struct RecordView: View {
     private var explore: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             DSSectionHeader(title: "Explore", symbol: "square.grid.2x2.fill",
-                            subtitle: "Everything else the app can do. Each tile opens it.")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: DS.Space.s)], spacing: DS.Space.s) {
+                            subtitle: wide ? nil : "Everything else the app can do. Each tile opens it.")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 130 : 150), spacing: DS.Space.s)], spacing: DS.Space.s) {
                 ForEach(RootTab.allCases.filter { $0 != .record }) { tab in
                     Button {
                         UsageLog.shared.action("home.tile.\(tab.rawValue)")
                         go(tab)
                     } label: {
-                        SectionTile(tab: tab)
+                        SectionTile(tab: tab, compact: wide)
                     }
                     .buttonStyle(.plain)
                 }
@@ -566,7 +556,7 @@ struct RecordView: View {
 
     @ViewBuilder
     private var recent: some View {
-        let notes = Array(session.store.notes.prefix(3))
+        let notes = Array(session.store.notes.prefix(5))
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Recent")
@@ -587,6 +577,15 @@ struct RecordView: View {
                     }
                 }
                 .dsSurface()
+                Button {
+                    UsageLog.shared.action("home.recent.all")
+                    go(.library)
+                } label: {
+                    Label("All notes", systemImage: "list.bullet")
+                        .font(.callout)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 4)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -619,6 +618,14 @@ struct RecordView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// One line under the chips that follows the choice.
+    private var addresseeCaption: String {
+        guard let recipient = addresseeRecipient else { return "Kept on this \(deviceWord). Nothing is sent." }
+        return recipient.name == RecipientStore.builtInName
+            ? "Sent to Claude (developer) when you stop. A copy stays on this \(deviceWord)."
+            : "Sent to \(recipient.name) when you stop. A copy stays on this \(deviceWord)."
+    }
+
     private var chipRow: some View {
         HStack(spacing: 8) { chipItems }
     }
@@ -626,15 +633,20 @@ struct RecordView: View {
     @ViewBuilder private var chipItems: some View {
                 chip("Just me", systemImage: "person", selected: addresseeRecipient == nil) { addressee = "" }
                 ForEach(RecipientStore.shared.all) { recipient in
-                    chip(recipient.name, systemImage: "paperplane", selected: addressee == recipient.link) { addressee = recipient.link }
+                    // Tap again to clear: nothing chosen is Just me.
+                    chip(recipient.name, systemImage: "paperplane", selected: addressee == recipient.link) {
+                        addressee = addressee == recipient.link ? "" : recipient.link
+                    }
                 }
                 NavigationLink {
                     RecipientsView()
                 } label: {
                     Label("Add", systemImage: "plus")
-                        .font(.subheadline)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
+                        .accessibilityLabel("Add another person to send to")
+                        .font(.body)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .frame(minHeight: 44)
                         .background(Color(.tertiarySystemFill), in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -643,9 +655,10 @@ struct RecordView: View {
     private func chip(_ title: String, systemImage: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: selected ? "checkmark" : systemImage)
-                .font(.subheadline.weight(selected ? .semibold : .regular))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
+                .font(.body.weight(selected ? .semibold : .regular))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(minHeight: 44)
                 .foregroundStyle(selected ? Color.white : Color.primary)
                 .background(selected ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
         }
@@ -658,14 +671,15 @@ struct RecordView: View {
             if !isRecording {
                 Text("Record a voice note")
                     .font(.title2.weight(.semibold))
-                // Who it is from and who it goes to, at a glance (the owner: "me on the left, an arrow, who
-                // I'm sending it to").
-                SendRoute(from: MyLook.shared.subject(id: "me"), to: routeTo, size: 44)
-                    .padding(.vertical, 4)
-                Text("Record a note for")
-                    .font(.caption)
+                // One "Send to" row, tap to choose or to clear, and one line under it that follows the choice.
+                Text("Send to")
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                 addresseeChips
+                Text(addresseeCaption)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             } else {
                 // Who it is for is said once, in the header above (not here as well).
                 LevelBars(levels: session.levels.map { pow($0, 1 / max(sensitivity, 0.2)) }, height: barHeight, barWidth: 4)
@@ -675,9 +689,14 @@ struct RecordView: View {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     HStack(spacing: 10) {
                         if session.paused { Label("Paused", systemImage: "pause.fill").foregroundStyle(.orange) }
-                        Text(Timecode.duration(seconds: session.recordedSeconds)).monospacedDigit()
-                        Text("·")
-                        Text("\(session.wordsHeard) words").monospacedDigit()
+                        Group {
+                            Text(Timecode.duration(seconds: session.recordedSeconds)).monospacedDigit()
+                            Text("·")
+                            Text("\(session.wordsHeard) words").monospacedDigit()
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(Self.spoken(session.recordedSeconds)) recorded, \(session.wordsHeard) words")
+                        .accessibilityAddTraits(.updatesFrequently)
                         Button { tuning = true } label: { Image(systemName: "slider.horizontal.3") }
                             .accessibilityLabel("Tune this screen")
                     }
@@ -685,51 +704,24 @@ struct RecordView: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            HStack(spacing: 24) {
             if isRecording {
-                // Pause and carry on, in the same note (the owner: "a pause button and the finish button").
-                Button {
-                    Task { if session.paused { await session.resumeRecording() } else { await session.pauseRecording() } }
-                } label: {
-                    Image(systemName: session.paused ? "play.fill" : "pause.fill")
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 64, height: 64)
-                        .background(Color.orange, in: Circle())
+                // Words on both buttons (the design: every user stumbled on an unlabelled icon). Side by
+                // side when they fit, stacked at the larger text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { pauseButton; if session.paused { discardButton }; stopButton }
+                    VStack(spacing: 10) { stopButton; pauseButton; if session.paused { discardButton } }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(session.paused ? "Carry on recording" : "Pause")
-            }
-            Button {
-                Task { await toggle() }
-            } label: {
-                ZStack {
-                    Circle()
-                        .fill(localeId.isEmpty ? AnyShapeStyle(Color.gray) : AnyShapeStyle(tunedColour.gradient))
-                        .frame(width: 120, height: 120)
-                    Circle()
-                        .strokeBorder(.white.opacity(0.35), lineWidth: 2)
-                        .frame(width: 120, height: 120)
-                    Circle()
-                        .strokeBorder(tunedColour.opacity(isRecording ? 0.5 : 0.18), lineWidth: 8)
-                        .frame(width: 140, height: 140)
-                    Image(systemName: isRecording ? "checkmark" : "mic.fill")
-                        .font(.system(size: 46, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            // Live whatever the pipeline is doing: a thought that arrives while the last note is being
-            // written up is recorded, and waits its turn (issue 030).
-            .disabled(localeId.isEmpty)
-            .accessibilityLabel(isRecording ? (addresseeRecipient.map { "Finish and send to \($0.name)" } ?? "Finish and debrief") : "Record")
+                .padding(.horizontal, 16)
+            } else {
+                startButton
             }
 
-            Text(caption)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if !isRecording, session.isProcessing {
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
             if isRecording {
                 // The words that act, in plain sight (the owner: "if I had a list of the keywords").
                 Text("Say \"send this now\" or \"stop recording\" at the end, then pause. Headphone play/pause also finishes.")
@@ -755,6 +747,130 @@ struct RecordView: View {
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
+        .alert("Discard this recording?", isPresented: $confirmingDiscard) {
+            Button("Discard", role: .destructive) {
+                Task { await session.discardRecording() }
+            }
+            Button("Keep recording", role: .cancel) {}
+        } message: {
+            Text("The \(Self.spoken(session.recordedSeconds)) you have recorded will be deleted from this \(deviceWord). It cannot be brought back.")
+        }
+    }
+
+    /// Before recording: the round button, with what it does written beneath it.
+    private var startButton: some View {
+        let size = min(micSize, 180)
+        return Button {
+            Task { await toggle() }
+        } label: {
+            VStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(localeId.isEmpty ? AnyShapeStyle(Color.gray) : AnyShapeStyle(tunedColour.gradient))
+                        .frame(width: size, height: size)
+                    Circle()
+                        .strokeBorder(.white.opacity(0.35), lineWidth: 2)
+                        .frame(width: size, height: size)
+                    Circle()
+                        .strokeBorder(tunedColour.opacity(0.18), lineWidth: 8)
+                        .frame(width: size + 20, height: size + 20)
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: size * 0.38, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                Text(addresseeRecipient.map { "Start recording for \($0.name)" } ?? "Start recording")
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // Live whatever the pipeline is doing: a thought that arrives while the last note is being
+        // written up is recorded, and waits its turn (issue 030).
+        .disabled(localeId.isEmpty || starting)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(addresseeRecipient.map { "Start recording for \($0.name)" } ?? "Start recording")
+        .accessibilityHint(addresseeRecipient.map { "Kept on this \(deviceWord) and sent to \($0.name) when you stop" }
+                           ?? "Recordings stay on this \(deviceWord)")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// Pause and carry on, in the same note (the owner: "a pause button and the finish button").
+    private var pauseButton: some View {
+        Button {
+            Task { if session.paused { await session.resumeRecording() } else { await session.pauseRecording() } }
+        } label: {
+            Label(session.paused ? "Carry on" : "Pause", systemImage: session.paused ? "play.fill" : "pause.fill")
+                .font(.headline)
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 22)
+                .frame(minHeight: 56)
+                .frame(maxWidth: .infinity)
+                .background(Color(.tertiarySystemFill), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(session.paused ? "Carry on recording" : "Pause recording")
+    }
+
+    /// Shown once paused: throws the recording away after one question.
+    private var discardButton: some View {
+        Button { confirmingDiscard = true } label: {
+            Label("Discard", systemImage: "trash")
+                .font(.headline)
+                .foregroundStyle(.red)
+                .padding(.horizontal, 22)
+                .frame(minHeight: 56)
+                .frame(maxWidth: .infinity)
+                .overlay(Capsule().strokeBorder(Color.red, lineWidth: 2))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Discard this recording")
+    }
+
+    /// What finishing does, said on the button: kept, then written up, and sent if a person was chosen.
+    private var stopTitle: String {
+        if let to = session.recordingRecipient ?? addresseeRecipient { return "Stop and send to \(to.name)" }
+        return reach.canDebrief ? "Stop and debrief" : "Stop and transcribe"
+    }
+
+    private var stopButton: some View {
+        Button {
+            Task { await toggle() }
+        } label: {
+            Label(stopTitle, systemImage: "checkmark")
+                .font(.headline)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 22)
+                .frame(minHeight: 56)
+                .frame(maxWidth: .infinity)
+                .background(tunedColour.gradient, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .layoutPriority(1)
+        .accessibilityLabel(stopTitle)
+        .accessibilityHint("The recording is kept either way")
+    }
+
+    /// "2 minutes, 14 seconds", for VoiceOver.
+    static func spoken(_ seconds: TimeInterval) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute, .second] : [.minute, .second]
+        return formatter.string(from: seconds.rounded(.down)) ?? Timecode.duration(seconds: seconds)
+    }
+
+    /// After the microphone has closed: the stop haptic, then (only now) a VoiceOver announcement.
+    /// Said only when a note was kept: a recording that came to nothing is not announced as saved.
+    private func recordingEnded(after seconds: TimeInterval, saved: Bool) {
+        stopTick += 1
+        if saved {
+            AccessibilityNotification.Announcement("Recording stopped, \(Self.spoken(seconds)), saved").post()
+        }
     }
 
     private var finishAndSendButtons: some View {
@@ -764,7 +880,10 @@ struct RecordView: View {
                     Task {
                         // The session sends it (audit M3); it goes to this one instead of the chosen contact.
                         session.redirectRecording(to: recipient)
-                        if let id = await session.stopRecording() {
+                        let seconds = session.recordedSeconds
+                        let id = await session.stopRecording()
+                        recordingEnded(after: seconds, saved: id != nil)
+                        if let id {
                             queuedFor = recipient.name
                             queuedNoteId = id
                         }
@@ -780,16 +899,12 @@ struct RecordView: View {
     }
 
     private var caption: String {
-        if isRecording {
-            // Who it is for is said once, under the clock, so this line does not name the recipient again.
-            return "Tap to finish: the note is kept, then transcribed and debriefed"
-        }
         if session.isProcessing {
             let more = session.waiting.isEmpty ? "" : ", \(session.waiting.count) more waiting"
-            return "Tap to record. The last note is being written up\(more)."
+            return "You can record now. The last note is being written up\(more)."
         }
-        if let to = addresseeRecipient { return "Tap to record for \(to.name). It is saved as you speak and sent when you finish." }
-        return "Tap to record. It is saved as you speak."
+        if let to = addresseeRecipient { return "Saved on this \(deviceWord) as you speak, and sent to \(to.name) when you stop." }
+        return "Saved on this \(deviceWord) as you speak. Nothing is sent unless you choose a person."
     }
 
     private func toggle() async {
@@ -798,7 +913,11 @@ struct RecordView: View {
             // Who it goes to was fixed when it started (a contact here, or Claude from the Talk button), and
             // the session sends it however the recording ends (audit M3).
             let recipient = session.recordingRecipient
-            if let id = await session.stopRecording() {
+            let seconds = session.recordedSeconds
+            let stopped = await session.stopRecording()
+            // The microphone is closed by now.
+            recordingEnded(after: seconds, saved: stopped != nil)
+            if let id = stopped {
                 if let to = recipient {
                     // Chosen before recording, so finishing is the send: no second question.
                     let image = attached, line = attachedLine
@@ -815,7 +934,17 @@ struct RecordView: View {
                 }
             }
         } else {
+            guard !starting else { return }
+            starting = true
+            defer { starting = false }
             UsageLog.shared.action(addresseeRecipient == nil ? "record.start" : "record.start.for-contact")
+            // The haptic first, then the microphone about a tenth of a second later, so the buzz is not recorded.
+            startTick += 1
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !isRecording else {
+                UsageLog.shared.action("record.start.skipped-already-recording")
+                return
+            }
             await session.startRecording(localeId: localeId, for: addresseeRecipient)
         }
     }

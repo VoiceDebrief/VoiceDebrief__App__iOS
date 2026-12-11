@@ -143,20 +143,22 @@ struct GuideHome: View {
         let unseen = history?.since(lastSeen, current: current) ?? []
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.l) {
-                if let card = history?.latestCard(current: current) {
+                StartHere()
+
+                if let latest = history?.all(current: current).first {
                     VStack(alignment: .leading, spacing: DS.Space.xs) {
-                        DSSectionHeader(title: "Latest release", symbol: "sparkles")
+                        DSSectionHeader(title: "What's new in \(latest.version)", symbol: "sparkles")
                         Button { selection = .latestCard } label: {
-                            ReleaseCardTile(version: card.version, text: card.text, selected: wide && (selection ?? .latestCard) == .latestCard)
+                            WhatsNewTile(entry: latest, selected: wide && (selection ?? .latestCard) == .latestCard)
                         }
                         .buttonStyle(.plain)
-                        TryButtons(text: card.text, go: go)
+                        if let card = history?.latestCard(current: current) { TryButtons(text: card.text, go: go) }
                     }
                 }
 
                 if history != nil {
                     choice(.whatsNew, symbol: "shippingbox",
-                           title: unseen.isEmpty ? "Every version" : (unseen.count == 1 ? "1 version since you last looked" : "\(unseen.count) versions since you last looked"),
+                           title: unseen.isEmpty ? "Older versions" : (unseen.count == 1 ? "1 version since you last looked" : "\(unseen.count) versions since you last looked"),
                            line: "What changed in each release, newest first", badge: !unseen.isEmpty)
                 }
 
@@ -233,50 +235,48 @@ enum GuideStyle {
     }
 }
 
-/// A release card that fits its width and takes the height its lines need.
-struct FittedCard: View {
-    let text: String
-    var maxFont: CGFloat = 17
-
+/// Plain words at the top of the Guide, for someone who has just opened the app.
+struct StartHere: View {
     var body: some View {
-        let lines = CGFloat(text.components(separatedBy: "\n").count)
-        ViewThatFitsWidth { width in
-            let size = max(6, min(maxFont, (width - 2 * DS.Space.m) / (72 * 0.61)))
-            Text(text)
-                .font(.system(size: size, design: .monospaced))
-                .foregroundStyle(GuideStyle.cardInk)
-                .lineSpacing(0)
-                .fixedSize()
-                .padding(DS.Space.m)
-                .frame(width: width, height: lines * size * 1.25 + 2 * DS.Space.m, alignment: .topLeading)
-        }
-        .background(GuideStyle.cardGround, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text.replacingOccurrences(of: #"[+|\-]{2,}|[|+]"#, with: " ", options: .regularExpression))
-    }
-}
-
-/// Gives its content the width it is offered and takes the height the content reports.
-struct ViewThatFitsWidth<Content: View>: View {
-    @ViewBuilder var content: (CGFloat) -> Content
-    @State private var width: CGFloat = 320
-
-    var body: some View {
-        content(width)
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
+            DSSectionHeader(title: "Start here", symbol: "flag")
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                line("1", "Record. Press the big button on the Record screen and talk. It is saved as you speak.")
+                line("2", "Choose who it is for. Under \"Send to\", pick Just me to keep it on this device, or a person or Claude to send it when you stop.")
+                line("3", "Find it again. Every note is in the Library, newest first. Open one to read the transcript and the debrief.")
+            }
+            .padding(DS.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .dsSurface()
+        }
+    }
+
+    private func line(_ number: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+            Text(number).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                .frame(width: 24, height: 24).background(Color.accentColor, in: Circle())
+            Text(text).font(.callout)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// The latest card as a tile at the top of the Guide.
-struct ReleaseCardTile: View {
-    let version: String
-    let text: String
+/// The running version's notes in a few plain lines (no box drawing): the first sentences of what changed.
+struct WhatsNewTile: View {
+    let entry: VersionEntry
     var selected: Bool = false
 
     var body: some View {
-        FittedCard(text: text, maxFont: 13)
-            .overlay(GuideStyle.selectionRing(selected))
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
+            ForEach(Array(PlainNews.lines(entry.notes).enumerated()), id: \.offset) { _, line in
+                Text(line).font(.callout).multilineTextAlignment(.leading)
+            }
+            Text("Read more").font(.subheadline.weight(.medium)).foregroundStyle(Color.accentColor)
+        }
+        .padding(DS.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsSurface()
+        .overlay(GuideStyle.selectionRing(selected))
     }
 }
 
@@ -303,33 +303,33 @@ struct TryButtons: View {
     }
 }
 
-/// The latest card large, its Try buttons, and that version's notes.
+/// The running version's notes in full, in plain text, with its Try buttons; older versions are one tap away.
 struct ReleaseCardDetail: View {
     let history: VersionHistory
     let current: String
     let go: (RootTab) -> Void
 
     var body: some View {
-        let entry = history.all(current: current).first { $0.art?.isEmpty == false }
+        let entry = history.all(current: current).first
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.m) {
-                if let entry, let card = entry.art?.first {
+                if let entry {
                     Text(entry.version == current ? "In this build, \(entry.version)" : "Released in \(entry.version)")
                         .font(DS.TypeScale.eyebrow).foregroundStyle(.secondary)
-                    FittedCard(text: card, maxFont: 19)
-                    TryButtons(text: card, go: go)
-                    ForEach(Array((entry.art ?? []).dropFirst().enumerated()), id: \.offset) { FittedCard(text: $0.element, maxFont: 19) }
-                    if !entry.notes.isEmpty {
-                        DSSectionHeader(title: "The notes", symbol: "text.alignleft")
-                        ForEach(Array(entry.notes.enumerated()), id: \.offset) {
-                            Text($0.element).lineSpacing(3).textSelection(.enabled)
-                        }
+                    if let card = entry.art?.first { TryButtons(text: card, go: go) }
+                    ForEach(Array(entry.notes.enumerated()), id: \.offset) {
+                        Text($0.element).lineSpacing(3).textSelection(.enabled)
                     }
                     if let url = URL(string: entry.url) {
                         Link(destination: url) { Label("This version's page", systemImage: "arrow.up.right.square") }
                     }
+                    NavigationLink {
+                        WhatsNewView(history: history, current: current)
+                    } label: {
+                        Label("Older versions", systemImage: "shippingbox")
+                    }
                 } else {
-                    DSEmptyState(tab: .guide, title: "No release card yet", message: "A release card is written with a change; the next release will carry one.")
+                    DSEmptyState(tab: .guide, title: "No release notes", message: "This build carries no release notes.")
                 }
             }
             .padding(DS.Space.l)
@@ -337,7 +337,7 @@ struct ReleaseCardDetail: View {
             .frame(maxWidth: .infinity)
         }
         .background(DS.Palette.ground)
-        .navigationTitle("Latest release")
+        .navigationTitle("What's new")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
