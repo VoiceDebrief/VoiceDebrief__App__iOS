@@ -270,8 +270,6 @@ struct SendBar: View {
                 .padding(.trailing, 16)
             }
             Text("Sends the audio, transcript and debrief, encrypted. Sending to the developer asks you first.")
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 16)

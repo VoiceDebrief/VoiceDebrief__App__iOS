@@ -109,6 +109,24 @@ struct NoteDetailView: View {
                 if offersSend(note) { SendBar(noteId: noteId, session: session) }
             }
             .navigationTitle("Note")
+            .toolbar {
+                // One way to send (the bar below). A copy that leaves the app is out of the way, and says so.
+                if let transcript = note.run.transcript, !transcript.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            if let debrief = note.run.debrief, !debrief.isEmpty {
+                                DebriefShareButton(debrief: debrief)
+                            }
+                            ShareLink(item: note.run.markdown) {
+                                Label("Export a copy (leaves the app unencrypted)", systemImage: "square.and.arrow.up")
+                            }
+                        } label: {
+                            Label("More actions for this note", systemImage: "ellipsis.circle")
+                        }
+                        .accessibilityHint("Exporting a copy leaves VoiceDebrief unencrypted")
+                    }
+                }
+            }
             .task(id: noteId) {
                 // Opening a finished note to read it is charged, once in a session. A note that opens
                 // itself while it is still being made is not.

@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 131,
+  "built-untried": 132,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3141,6 +3141,28 @@
     "v0.1.155",
     "v0.1.161"
    ]
+  },
+  {
+   "id": "feature.record.and.note.controls",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Record and Note controls",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/RecordView.swift, UI/NoteDetailView.swift, UI/SendProgressCard.swift: \"Start recording\" button with words; while recording labelled \"Pause\" and \"Stop and debrief/transcribe/send to X\" buttons (stacked when text is large); haptic before the microphone opens and after it closes, none while open; VoiceOver labels, a spoken timer and an announcement after stopping; one send bar on a note, with...",
+   "detail": [
+    "UI/RecordView.swift, UI/NoteDetailView.swift, UI/SendProgressCard.swift: \"Start recording\" button with words; while recording labelled \"Pause\" and \"Stop and debrief/transcribe/send to X\" buttons (stacked when text is large); haptic before the microphone opens and after it closes, none while open; VoiceOver labels, a spoken timer and an announcement after stopping; one send bar on a note, with \"Export a copy\" in a ⋯ menu",
+    "Not run on a device. Nothing tests the haptics or VoiceOver output"
+   ],
+   "places": [
+    "A note: the send bar",
+    "Library, then a note",
+    "Record tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
   },
   {
    "id": "feature.saying.when.a.device.cannot.debrief",
