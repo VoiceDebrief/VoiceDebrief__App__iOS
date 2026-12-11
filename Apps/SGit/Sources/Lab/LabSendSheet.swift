@@ -228,6 +228,7 @@ struct LabSendSheet: View {
             }
             .safeAreaInset(edge: .bottom) { button }
             .task { await load() }
+            .onAppear { if !run.running { run.sendLabel = "" } }
         }
         .presentationDetents(offersCopy ? [.large] : [.medium, .large])
         .interactiveDismissDisabled(working != nil)
@@ -312,6 +313,8 @@ struct LabSendSheet: View {
     }
 
     @ViewBuilder private var linkChoice: some View {
+        TextField("For (optional): a name or a job", text: $run.sendLabel)
+            .textInputAutocapitalization(.sentences)
         VStack(alignment: .leading, spacing: 6) {
             Picker("Works for", selection: $run.linkDays) {
                 Text("1 day").tag(1)

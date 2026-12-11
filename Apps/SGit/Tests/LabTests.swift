@@ -421,4 +421,27 @@ struct LabTests {
         #expect(text.contains("https://send.sgit.ai/open/#abc/def"))
         #expect(text.contains("Only people with this link can open it."))
     }
+
+    private func sent(finished: Bool = true, ends: Date?, max: Int? = 0, stopped: Date? = nil, own: Int = 0) -> LabTransferRecord {
+        LabTransferRecord(way: .sent, transferId: "t1", file: "a.mov", bytes: 10, date: Date(timeIntervalSince1970: 0), status: "Sent",
+                          link: "https://send.sgit.ai/open/#t1/k", sha256: "", finished: finished, linkEnds: ends, maxDownloads: max,
+                          stoppedAt: stopped, ownDownloads: own, percent: 41)
+    }
+
+    @Test func aLinkSaysItsStateInWords() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(7 * 86400)), now: now).kind == .working)
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(3600)), now: now).kind == .endingSoon)
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(-60)), now: now).kind == .ended)
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3), stopped: now), now: now).kind == .stopped)
+        #expect(LabLinkState.of(sent(finished: false, ends: nil), now: now).words.hasPrefix("Sending stopped at 41%"))
+        let used = try JSONDecoder().decode(LabLinkControl.Info.self, from: Data(
+            #"{"status":"completed","download_count":3,"max_downloads":2,"expires_at":1900000000000,"is_expired":false}"#.utf8))
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3), max: 2, own: 1), info: used, now: now).kind == .usedUp)
+        let gone = try JSONDecoder().decode(LabLinkControl.Info.self, from: Data(#"{"status":"deleted"}"#.utf8))
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3)), info: gone, now: now).kind == .ended)
+        let once = try JSONDecoder().decode(LabLinkControl.Info.self, from: Data(
+            #"{"status":"completed","download_count":2,"max_downloads":0,"expires_at":1900000000000,"is_expired":false}"#.utf8))
+        #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3), own: 1), info: once, now: now).words.hasSuffix("opened once"))
+    }
 }

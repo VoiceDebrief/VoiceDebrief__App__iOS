@@ -147,6 +147,13 @@ struct LabJournal: Codable, Sendable {
     var paused: Bool?
     /// True once Stop told the server to drop the parts: it cannot be resumed.
     var dropped: Bool?
+    // Link control (11 Dec 2026): when the link ends, its download limit (0: none), when this phone stopped it,
+    // downloads this phone made itself (they count on the server), and an optional name for whom or what it was sent.
+    var linkEnds: Date?
+    var maxDownloads: Int?
+    var stoppedAt: Date?
+    var ownDownloads: Int?
+    var label: String?
 
     /// Seconds the part URLs have left, or nil when unknown.
     var urlSecondsLeft: TimeInterval? {
@@ -170,7 +177,10 @@ struct LabJournal: Codable, Sendable {
     func remove() {
         try? FileManager.default.removeItem(at: Self.folder.appending(path: "\(transferId).json"))
         LabKeychain.remove(transferId)
+        LabKeychain.remove("stop.\(transferId)")
     }
+
+    static func load(_ transferId: String) -> LabJournal? { all().first { $0.transferId == transferId } }
 
     static var folder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

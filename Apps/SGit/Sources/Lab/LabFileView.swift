@@ -501,6 +501,8 @@ struct LabFileView: View {
     @State private var showSent = false
     @State private var run = LabUploadRun.shared
     @State private var goCut = false
+    @State private var links: [LabTransferRecord] = []
+    @State private var linkToStop: LabTransferRecord?
     @State private var goTranscript = false
     @Environment(\.dismiss) private var dismiss
 
@@ -522,6 +524,26 @@ struct LabFileView: View {
                 mainActions
             }
             if sending { Section("Sending") { LabTransferDashboard(run: run) } }
+            if !links.isEmpty {
+                Section("Sent and received") {
+                    ForEach(links) { link in
+                        NavigationLink {
+                            if link.way == .sent {
+                                LabLinkPage(record: link, shelf: shelf, people: people)
+                            } else {
+                                LabTransferDetail(record: link)
+                            }
+                        } label: {
+                            LabLinkRow(record: link)
+                        }
+                        .swipeActions(edge: .trailing) {
+                            if link.way == .sent, LabLinkState.of(link).working, LabLinkControl.canStop(link.transferId), shelf?.token != nil {
+                                Button(role: .destructive) { linkToStop = link } label: { Label("Stop", systemImage: "xmark.octagon") }
+                            }
+                        }
+                    }
+                }
+            }
             if !mediaFacts.isEmpty {
                 Section(isVideo ? "Video" : LabFileFacts.isSound(url) ? "Sound" : "Picture") {
                     ForEach(mediaFacts) { LabValue(name: $0.name, value: $0.value) }
@@ -580,6 +602,21 @@ struct LabFileView: View {
             Text(LabFileView.deleteWords)
         }
         .task(id: url) { await load() }
+        .onAppear { reloadLinks() }
+        .onChange(of: run.phase) { _, _ in reloadLinks() }
+        .confirmationDialog("Stop this link?", isPresented: Binding(get: { linkToStop != nil }, set: { if !$0 { linkToStop = nil } }),
+                            titleVisibility: .visible) {
+            Button("Stop the link", role: .destructive) {
+                if let link = linkToStop, let token = shelf?.token {
+                    Task {
+                        do { try await LabLinkActions.stop(link, token: token) } catch { problem = error.localizedDescription }
+                        reloadLinks()
+                    }
+                }
+            }
+        } message: {
+            Text("Anyone who has it will no longer be able to open the file. This cannot be undone.")
+        }
         .onDisappear { player?.pause() }
     }
 
@@ -667,6 +704,12 @@ struct LabFileView: View {
         } icon: {
             Image(systemName: symbol).foregroundStyle(colour)
         }
+    }
+
+    /// This file's transfers, matched by name (a smaller copy has its own name and its own page).
+    private func reloadLinks() {
+        let name = url.lastPathComponent
+        links = LabTransferRecord.all().filter { $0.file == name }
     }
 
     private func load() async {

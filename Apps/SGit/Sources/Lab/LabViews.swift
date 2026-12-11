@@ -81,7 +81,7 @@ struct LabHome: View {
                 NavigationLink { LabPhoneView().tracked("lab.poc11") } label: {
                     row("POC 11: What is on this phone", "Every file the lab keeps, with its size: watch it, save it to Photos, share it, or delete it; and the space used by parts and logs.", built: true)
                 }
-                NavigationLink { LabTransfersView().tracked("lab.poc12") } label: {
+                NavigationLink { LabTransfersView(shelf: shelf, people: people).tracked("lab.poc12") } label: {
                     row("POC 12: Sent and received", "Every transfer from this phone, with its link and QR code, kept until you forget it.", built: true)
                 }
                 NavigationLink { LabServerAsksView().tracked("lab.asks") } label: {

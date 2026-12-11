@@ -120,6 +120,8 @@ final class LabUploadRun {
     var linkEnds: Date?
     /// Downloads this phone made itself (Verify): the server counts each request for a download address.
     var ownDownloads = 0
+    /// Whom or what the send is for, as typed on the send sheet (optional); shown in history instead of the file name.
+    var sendLabel = ""
     /// When iOS ends the continued task, resume by itself the next time the app is in front.
     var autoResume = true
     /// When the parts that gave up will be tried again (nil when none is waiting).
@@ -272,6 +274,7 @@ final class LabUploadRun {
         LabLogFile.archive(Self.logName)
         LabLogFile.reset(Self.logName)
         restored = false
+        ownDownloads = 0
         keepOnServer = false
         events = []
         parts = []
@@ -491,6 +494,10 @@ final class LabUploadRun {
         journal?.server = server?.absoluteString
         journal?.filePath = filePath
         journal?.urlsIssued = Date()
+        journal?.linkEnds = linkEnds
+        journal?.maxDownloads = linkDownloads
+        let label = sendLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        journal?.label = label.isEmpty ? nil : label
         journal?.save()
         if let key { LabKeychain.save(transferId, key: key) }
         log(2, "upload", "Transfer \(transferId) opened; \(count) part URLs, each valid for \(expires.map { "\($0) s" } ?? "an unknown time")")
@@ -920,6 +927,8 @@ final class LabUploadRun {
         guard let transferId, let key, let server, !verifying, linkDownloads == 0 else { return }
         verifying = true
         ownDownloads += 1
+        journal?.ownDownloads = ownDownloads
+        journal?.save()
         verifyText = "Downloading…"
         let client = LabSendClient(server: server, token: token)
         let total = ciphertextBytes

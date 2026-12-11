@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 138,
+  "built-untried": 139,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -5197,6 +5197,23 @@
    "summary": "Apps/SGit/Sources/Lab/LabSendSheet.swift, from cl-1.design's spec (Site__Agent__Design site/factory/dinis-cruz/cl-1/design/jobs/sgit-send-sheet/), itself from the client panel (AgileCell__App__SGit-iOS research/2026-12-11__panel-first-pass-synthesis.md). From a file's page, the list's leading swipe and its menu. What will happen: time on Wi-Fi from this phone's last finished upload of 5 MB or more...",
    "detail": [
     "Apps/SGit/Sources/Lab/LabSendSheet.swift, from cl-1.design's spec (Site__Agent__Design site/factory/dinis-cruz/cl-1/design/jobs/sgit-send-sheet/), itself from the client panel (AgileCell__App__SGit-iOS research/2026-12-11__panel-first-pass-synthesis.md). From a file's page, the list's leading swipe and its menu. What will happen: time on Wi-Fi from this phone's last finished upload of 5 MB or more on that kind of network (LabSpeedMemory, kept in UserDefaults per Wi-Fi or mobile), data used on mobile, lock or keep open, a warning past 45 minutes. A smaller copy for videos when on mobile data, over 500 MB or over 10 minutes: 1080p HEVC, 720p or sound, sizes from AVAssetExportSession.estimatedOutputFileLengthInBytes, made with AVMetadataItemFilter.forSharing() under a background task and kept as a lab file. Photos stripped of GPS, TIFF, Exif, Exif aux, maker and IPTC details (LabStrip..."
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.sgit.vaults.link.control.11.december.2026",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "SGit Vaults, link control (11 December 2026)",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Apps/SGit/Sources/Lab/LabStorageView.swift (LabTransfersView, LabLinkPage, LabLinkState, LabLinkActions, LabLinkRow), from cl-1.design's spec (Site__Agent__Design jobs/sgit-link-control/) and the UX researcher's round 1 (AgileCell__App__SGit-iOS research/ux/). The journal of a send keeps when the link ends, its download limit, when this phone stopped it, the downloads this phone made itself...",
+   "detail": [
+    "Apps/SGit/Sources/Lab/LabStorageView.swift (LabTransfersView, LabLinkPage, LabLinkState, LabLinkActions, LabLinkRow), from cl-1.design's spec (Site__Agent__Design jobs/sgit-link-control/) and the UX researcher's round 1 (AgileCell__App__SGit-iOS research/ux/). The journal of a send keeps when the link ends, its download limit, when this phone stopped it, the downloads this phone made itself (Verify), and an optional \"For\" name from the send sheet. A link's state is worked out from those and, when the page or list is opened or pulled, GET /api/transfers/info (download count less this phone's own, limit, expiry, deleted): working, ending within 24 hours, used up, ended, stopped by you, part way. POC 12 groups them (working links, not finished, ended and stopped, received), searches by name, swipes to Stop (confirmed, DELETE with the stop secret) or Forget (asks to stop a working link..."
    ],
    "places": [],
    "issues": [],

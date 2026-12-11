@@ -144,7 +144,25 @@ struct LabTransferRecord: Identifiable {
     let status: String
     let link: String?
     let sha256: String
+    var finished = false
+    var linkEnds: Date?
+    var maxDownloads: Int?
+    var stoppedAt: Date?
+    var ownDownloads = 0
+    var label: String?
+    var server: String?
+    var percent = 0
+    var canResume = false
     var id: String { "\(way)-\(transferId)" }
+
+    /// What a list shows as the name: whom or what it was for, else the file's name.
+    var title: String { label.map { "\($0) · \(file)" } ?? file }
+
+    /// The lab file this transfer sent or received, when it is still on the phone (matched by name).
+    var localFile: URL? {
+        let url = LabFiles.folder.appending(path: file)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
 
     static func all() -> [LabTransferRecord] {
         let sent = LabJournal.all().map { journal in
@@ -154,58 +172,425 @@ struct LabTransferRecord: Identifiable {
                     : journal.canResume ? "Part way: \(journal.sentCount) of \(journal.parts.count) parts, can resume"
                     : "Part way: \(journal.sentCount) of \(journal.parts.count) parts",
                 link: journal.finished ? LabKeychain.load(journal.transferId).map { "https://send.sgit.ai/open/#\(journal.transferId)/\(LabKeyText.of($0))" } : nil,
-                sha256: journal.plaintextSHA256)
+                sha256: journal.plaintextSHA256, finished: journal.finished,
+                linkEnds: journal.linkEnds ?? journal.started.addingTimeInterval(7 * 86400),
+                maxDownloads: journal.maxDownloads, stoppedAt: journal.stoppedAt, ownDownloads: journal.ownDownloads ?? 0,
+                label: journal.label, server: journal.server,
+                percent: journal.parts.isEmpty ? 0 : journal.sentCount * 100 / journal.parts.count, canResume: journal.canResume)
         }
         let received = LabDownloadJournal.all().map { journal in
             LabTransferRecord(
                 way: .received, transferId: journal.transferId, file: journal.fileName ?? "(not finished)",
                 bytes: journal.fileBytes ?? journal.totalBytes, date: journal.started,
                 status: journal.finished ? "Received" : "Part way: \(journal.done.count) parts here",
-                link: journal.link, sha256: journal.plaintextSHA256 ?? "")
+                link: journal.link, sha256: journal.plaintextSHA256 ?? "", finished: journal.finished)
         }
         return (sent + received).sorted { $0.date > $1.date }
     }
 
     func forget() {
         switch way {
-        case .sent: LabJournal.all().first { $0.transferId == transferId }?.remove()
+        case .sent: LabJournal.load(transferId)?.remove()
         case .received: LabDownloadJournal.load(transferId)?.remove()
         }
     }
 }
 
-/// POC 12: every transfer sent or received on this phone, with its link and QR code, kept until you forget it.
-struct LabTransfersView: View {
-    @State private var records: [LabTransferRecord] = []
+/// A sent link's state in words (cl-1.design's link-control spec, section 2), from what the app keeps and, when it
+/// has asked, what the server says. Colour goes on the icon only.
+struct LabLinkState: Equatable {
+    enum Kind { case working, endingSoon, usedUp, ended, stopped, partWay }
+    let kind: Kind
+    let words: String
+    let symbol: String
+
+    var working: Bool { kind == .working || kind == .endingSoon }
+
+    var colour: Color {
+        switch kind {
+        case .working: LabSeries.accent
+        case .endingSoon, .partWay: LabPartLook.warning
+        default: .secondary
+        }
+    }
+
+    static func of(_ record: LabTransferRecord, info: LabLinkControl.Info? = nil, now: Date = Date()) -> LabLinkState {
+        let short = Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated)
+        if let stopped = record.stoppedAt {
+            return LabLinkState(kind: .stopped, words: "Stopped by you, \(stopped.formatted(short)) \(stopped.formatted(date: .omitted, time: .shortened))",
+                                symbol: "xmark.circle")
+        }
+        if !record.finished {
+            return LabLinkState(kind: .partWay, words: "Sending stopped at \(record.percent)%\(record.canResume ? ", can resume" : "")",
+                                symbol: "pause.circle")
+        }
+        let ends = info?.expires_at.map { Date(timeIntervalSince1970: $0 / 1000) } ?? record.linkEnds ?? now
+        if info?.status == "deleted" || info?.is_expired == true || ends <= now {
+            return LabLinkState(kind: .ended, words: "Ended \(ends.formatted(short))", symbol: "clock")
+        }
+        let limit = info?.max_downloads ?? record.maxDownloads ?? 0
+        let count = info?.download_count.map { max(0, $0 - record.ownDownloads) }
+        if limit > 0, let count, count >= limit {
+            return LabLinkState(kind: .usedUp, words: "Used up: \(count) of \(limit) downloads", symbol: "link.badge.plus")
+        }
+        let downloads = count.map { limit > 0 ? " · \($0) of \(limit) downloads" : $0 == 0 ? " · not opened yet" : " · opened \($0 == 1 ? "once" : $0 == 2 ? "twice" : "\($0) times")" } ?? ""
+        if ends.timeIntervalSince(now) < 86400 {
+            let day = Calendar.current.isDate(ends, inSameDayAs: now) ? "today" : "tomorrow"
+            return LabLinkState(kind: .endingSoon, words: "Ends \(day) at \(ends.formatted(date: .omitted, time: .shortened))\(downloads)",
+                                symbol: "clock.badge.exclamationmark")
+        }
+        return LabLinkState(kind: .working, words: "Works until \(ends.formatted(short))\(downloads)", symbol: "link")
+    }
+}
+
+enum LabLinkActions {
+    /// Ends a sent link on the server, then writes the stop into its journal so the app can say "Stopped by you".
+    static func stop(_ record: LabTransferRecord, token: String) async throws {
+        guard let serverText = record.server, let server = URL(string: serverText) else {
+            throw LabLinkControl.Failed(what: "stop the link: its server is not known")
+        }
+        try await LabLinkControl.stop(record.transferId, server: server, token: token)
+        if var journal = LabJournal.load(record.transferId) {
+            journal.stoppedAt = Date()
+            journal.save()
+        }
+    }
+
+    static func info(_ record: LabTransferRecord) async -> LabLinkControl.Info? {
+        guard record.way == .sent, record.finished, record.stoppedAt == nil,
+              let serverText = record.server, let server = URL(string: serverText) else { return nil }
+        return try? await LabLinkControl.info(record.transferId, server: server)
+    }
+}
+
+/// One sent or received transfer as a row: thumbnail, name (or whom it was for), and its state in words.
+struct LabLinkRow: View {
+    let record: LabTransferRecord
+    var info: LabLinkControl.Info?
 
     var body: some View {
-        List {
-            Section {
-                if records.isEmpty { Text("Nothing sent or received yet.").foregroundStyle(.secondary) }
-                ForEach(records) { record in
-                    NavigationLink { LabTransferDetail(record: record) } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Label(record.file, systemImage: record.way == .sent ? "arrow.up.circle" : "arrow.down.circle")
-                                .lineLimit(2)
-                            Text("\(record.status) · \(LabFormat.bytes(record.bytes)) · \(record.date.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            Text(record.transferId).font(.caption2.monospaced()).foregroundStyle(.secondary)
-                        }
-                    }
+        let state = LabLinkState.of(record, info: info)
+        HStack(spacing: 12) {
+            if let file = record.localFile {
+                LabThumbnailSquare(url: file, side: 44)
+            } else {
+                Image(systemName: record.way == .sent ? "arrow.up.doc" : "arrow.down.doc")
+                    .font(.title3).foregroundStyle(.secondary).frame(width: 44, height: 44)
+                    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(record.title).lineLimit(1).truncationMode(.middle)
+                if record.way == .sent {
+                    Label { Text(state.words).foregroundStyle(.secondary) } icon: { Image(systemName: state.symbol).foregroundStyle(state.colour) }
+                        .font(.caption.monospacedDigit())
+                } else {
+                    Text("\(record.status) · \(record.date.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
-                .onDelete { offsets in
-                    for index in offsets { records[index].forget() }
-                    reload()
-                }
-            } footer: {
-                Text("The keys are in this phone's Keychain, never in a file. Swipe to forget one: its link is then gone from this phone (the transfer stays on the server until it expires).")
             }
         }
-        .navigationTitle("POC 12")
+        .frame(minHeight: 52)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A 44 pt (or any size) thumbnail of a lab file, from the row cache.
+struct LabThumbnailSquare: View {
+    let url: URL
+    var side: CGFloat = 44
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.15))
+            if let image { Image(uiImage: image).resizable().scaledToFill() }
+        }
+        .frame(width: side, height: side)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .accessibilityHidden(true)
+        .task(id: url) {
+            let key = LabRowCache.key(url)
+            if let cached = LabRowCache.thumbnails[key] { image = cached; return }
+            image = await LabFileFacts.thumbnail(url, side: side * 3)
+        }
+    }
+}
+
+/// POC 12, now link control (cl-1.design's spec, Site__Agent__Design site/factory/dinis-cruz/cl-1/design/jobs/
+/// sgit-link-control/): working links, ended and stopped, part way, received; Stop and Forget.
+struct LabTransfersView: View {
+    var shelf: VaultShelf?
+    var people: PeopleModel?
+    @State private var records: [LabTransferRecord] = []
+    @State private var infos: [String: LabLinkControl.Info] = [:]
+    @State private var search = ""
+    @State private var toStop: LabTransferRecord?
+    @State private var toForget: LabTransferRecord?
+    @State private var problem: String?
+
+    private var shown: [LabTransferRecord] {
+        let words = search.trimmingCharacters(in: .whitespaces)
+        guard !words.isEmpty else { return records }
+        return records.filter { $0.title.localizedCaseInsensitiveContains(words) }
+    }
+
+    private func state(_ record: LabTransferRecord) -> LabLinkState { LabLinkState.of(record, info: infos[record.transferId]) }
+
+    var body: some View {
+        let sent = shown.filter { $0.way == .sent }
+        let working = sent.filter { state($0).working }
+        let partWay = sent.filter { state($0).kind == .partWay }
+        let ended = sent.filter { !state($0).working && state($0).kind != .partWay }
+        let received = shown.filter { $0.way == .received }
+        List {
+            if records.isEmpty { Text("Nothing sent or received yet.").foregroundStyle(.secondary) }
+            if let problem {
+                Label { Text(problem) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(LabPartLook.critical) }
+            }
+            section("Working links", working)
+            section("Not finished", partWay)
+            section("Ended and stopped", ended)
+            section("Received", received)
+        }
+        .navigationTitle("Sent and received")
+        .searchable(text: $search, prompt: "Search by name")
+        .refreshable { await refresh() }
         .onAppear(perform: reload)
+        .task { await refresh() }
+        .confirmationDialog("Stop this link?", isPresented: Binding(get: { toStop != nil }, set: { if !$0 { toStop = nil } }),
+                            titleVisibility: .visible) {
+            Button("Stop the link", role: .destructive) { if let record = toStop { Task { await stop(record) } } }
+        } message: {
+            Text("Anyone who has it will no longer be able to open the file. This cannot be undone.")
+        }
+        .confirmationDialog(forgetQuestion, isPresented: Binding(get: { toForget != nil }, set: { if !$0 { toForget = nil } }),
+                            titleVisibility: .visible) {
+            if let record = toForget, state(record).working, LabLinkControl.canStop(record.transferId) {
+                Button("Stop and forget", role: .destructive) { Task { await stop(record, forget: true) } }
+            }
+            Button("Just forget") { if let record = toForget { record.forget(); reload() } }
+        } message: {
+            Text(forgetWords)
+        }
+    }
+
+    private var forgetQuestion: String {
+        guard let record = toForget, state(record).working else { return "Forget this on this phone?" }
+        return "This link still works until \(record.linkEnds?.formatted(.dateTime.weekday(.wide).day().month(.wide)) ?? "it ends"). Stop it as well?"
+    }
+
+    private var forgetWords: String {
+        guard let record = toForget, state(record).working else { return "It goes from this list. The file stays in your files." }
+        return LabLinkControl.canStop(record.transferId)
+            ? "Just forget removes it from this phone, and the link keeps working until it ends."
+            : "This link cannot be stopped from here (it was sent before links could be stopped). Forgetting it removes it from this phone; it keeps working until it ends."
+    }
+
+    @ViewBuilder private func section(_ title: String, _ items: [LabTransferRecord]) -> some View {
+        if !items.isEmpty {
+            Section(title) {
+                ForEach(items) { record in
+                    NavigationLink {
+                        if record.way == .sent {
+                            LabLinkPage(record: record, shelf: shelf, people: people)
+                        } else {
+                            LabTransferDetail(record: record)
+                        }
+                    } label: {
+                        LabLinkRow(record: record, info: infos[record.transferId])
+                    }
+                    .swipeActions(edge: .trailing) {
+                        if record.way == .sent, state(record).working, LabLinkControl.canStop(record.transferId), shelf?.token != nil {
+                            Button(role: .destructive) { toStop = record } label: { Label("Stop", systemImage: "xmark.octagon") }
+                        }
+                        Button { toForget = record } label: { Label("Forget", systemImage: "trash") }.tint(.gray)
+                    }
+                }
+            }
+        }
     }
 
     private func reload() { records = LabTransferRecord.all() }
+
+    private func refresh() async {
+        reload()
+        for record in records where record.way == .sent && record.finished && record.stoppedAt == nil {
+            if let info = await LabLinkActions.info(record) { infos[record.transferId] = info }
+        }
+    }
+
+    private func stop(_ record: LabTransferRecord, forget: Bool = false) async {
+        problem = nil
+        guard let token = shelf?.token else { return }
+        do {
+            try await LabLinkActions.stop(record, token: token)
+            if forget { record.forget() }
+        } catch {
+            problem = error.localizedDescription
+        }
+        reload()
+    }
+}
+
+/// A sent link's own page (link-control spec, section 5).
+struct LabLinkPage: View {
+    @State var record: LabTransferRecord
+    var shelf: VaultShelf?
+    var people: PeopleModel?
+    @State private var info: LabLinkControl.Info?
+    @State private var showQR = false
+    @State private var copied = false
+    @State private var confirmStop = false
+    @State private var confirmForget = false
+    @State private var stopping = false
+    @State private var problem: String?
+    @State private var sendAgain: LabSendTarget?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let state = LabLinkState.of(record, info: info)
+        List {
+            Section {
+                HStack(spacing: 12) {
+                    Image(systemName: state.symbol).font(.system(size: 32)).foregroundStyle(state.colour).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(state.words).font(.title3.weight(.semibold))
+                        Text("Sent \(record.date.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if state.working, let link = record.link {
+                Section("The link") {
+                    Text(link).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+                    HStack {
+                        Button {
+                            Clipboard.copySecret(link)
+                            copied = true
+                        } label: {
+                            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        ShareLink(item: LabSentSheet.message(link, fileName: record.file, ends: record.linkEnds)) {
+                            Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    DisclosureGroup("Show QR code", isExpanded: $showQR) {
+                        if let image = QRCode.image(link) {
+                            Image(uiImage: image).interpolation(.none).resizable().scaledToFit()
+                                .frame(maxWidth: 240).frame(maxWidth: .infinity)
+                                .accessibilityLabel("QR code of the link")
+                        }
+                    }
+                }
+            } else if !state.working, state.kind != .partWay, let file = record.localFile, shelf != nil {
+                Section {
+                    Button { sendAgain = LabSendTarget(url: file) } label: {
+                        Label("Send again", systemImage: "arrow.up.circle").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                } footer: {
+                    Text("A new link for the same file.")
+                }
+            }
+            Section {
+                LabValue(name: "Works until", value: record.linkEnds?.formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute()) ?? "–")
+                LabValue(name: "Downloads", value: downloadWords)
+            }
+            Section("The file") {
+                if let file = record.localFile {
+                    NavigationLink { LabFileView(url: file, shelf: shelf, people: people) } label: { LabFileRow(url: file) }
+                } else {
+                    LabValue(name: record.file, value: LabFormat.bytes(record.bytes))
+                    Text("Not on this phone any more").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            if state.working {
+                Section {
+                    if LabLinkControl.canStop(record.transferId) {
+                        Button(role: .destructive) { confirmStop = true } label: {
+                            Label(stopping ? "Stopping…" : "Stop the link now", systemImage: "xmark.octagon").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(stopping || shelf?.token == nil)
+                    } else {
+                        Text("Not for this link: it was sent before links could be stopped. It works until it ends.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if let problem {
+                        Label { Text(problem) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(LabPartLook.critical) }
+                    }
+                }
+            }
+            Section {
+                DisclosureGroup("Details") {
+                    LabValue(name: "Transfer", value: record.transferId)
+                    LabValue(name: "Sent at", value: record.date.formatted(date: .abbreviated, time: .standard))
+                    LabValue(name: "Size sent", value: LabFormat.bytes(record.bytes))
+                    if !record.sha256.isEmpty {
+                        Text("SHA-256 \(record.sha256)").font(.caption2.monospaced()).textSelection(.enabled)
+                    }
+                    if let label = record.label { LabValue(name: "For", value: label) }
+                }
+            }
+            Section {
+                Button("Forget on this phone") { confirmForget = true }
+            } footer: {
+                Text(state.working ? "Forgetting removes it from this phone; the link keeps working until it ends unless you stop it first."
+                                   : "Forgetting removes it from this phone.")
+            }
+        }
+        .navigationTitle(record.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { info = await LabLinkActions.info(record) }
+        .task { info = await LabLinkActions.info(record) }
+        .confirmationDialog("Stop this link?", isPresented: $confirmStop, titleVisibility: .visible) {
+            Button("Stop the link", role: .destructive) { Task { await stop() } }
+        } message: {
+            Text("Anyone who has it will no longer be able to open the file. This cannot be undone.")
+        }
+        .confirmationDialog("Forget on this phone?", isPresented: $confirmForget, titleVisibility: .visible) {
+            if state.working, LabLinkControl.canStop(record.transferId), shelf?.token != nil {
+                Button("Stop and forget", role: .destructive) { Task { await stop(thenForget: true) } }
+            }
+            Button(state.working ? "Just forget" : "Forget") {
+                record.forget()
+                dismiss()
+            }
+        } message: {
+            Text(state.working ? "This link still works. Stop it as well?" : "It goes from this phone's list.")
+        }
+        .sheet(item: $sendAgain) { target in
+            if let shelf { LabSendSheet(url: target.url, shelf: shelf) }
+        }
+    }
+
+    private var downloadWords: String {
+        let limit = info?.max_downloads ?? record.maxDownloads ?? 0
+        let limitWords = limit == 0 ? "no limit" : "up to \(limit)"
+        guard let count = info?.download_count else { return limit == 0 ? "No limit" : "Up to \(limit)" }
+        return "\(max(0, count - record.ownDownloads)) so far, \(limitWords)"
+    }
+
+    private func stop(thenForget: Bool = false) async {
+        guard let token = shelf?.token else { return }
+        stopping = true
+        problem = nil
+        do {
+            try await LabLinkActions.stop(record, token: token)
+            if thenForget {
+                record.forget()
+                dismiss()
+            } else {
+                record.stoppedAt = Date()
+            }
+        } catch {
+            problem = error.localizedDescription
+        }
+        stopping = false
+    }
 }
 
 struct LabTransferDetail: View {
