@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a transcript is shown, copied and shared. Rule-based, on the device, free. The stored
+/// How a transcript is shown, copied and shared: rule-based, on the device, free. The stored
 /// transcript is never changed: the style only decides what is displayed or handed on.
 enum TextStyle: String, CaseIterable, Identifiable, Sendable {
     case work, friends, quick
