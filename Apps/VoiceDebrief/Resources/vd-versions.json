@@ -93,7 +93,6 @@
    "version": "v0.1.170",
    "date": "10 December 2026",
    "notes": [
-    "CI: an hourly workflow re-runs, once, an ios run that GitHub cancelled because no Apple-chip Mac was free (dev and open work/ branches, newest commit only, never Intel, never a run that failed on code). No change to the app.",
     "CI: an hourly workflow re-runs, once, an ios run that GitHub cancelled because no Apple-chip Mac was free (dev and open work/ branches, newest commit only, never Intel, never a run that failed on code). Only the app's bundled version list changes."
    ],
    "hasPage": true,
