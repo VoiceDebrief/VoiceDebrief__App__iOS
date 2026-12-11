@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 import Testing
 @testable import SGit
 
@@ -371,5 +373,35 @@ struct LabTests {
         #expect(LabFileFacts.clock(3725) == "1:02:05")
         #expect(LabFileFacts.rate(12_400_000) == "12.4 Mbit/s")
         #expect(LabFileFacts.rate(128_000) == "128 kbit/s")
+    }
+
+    @Test func timesAreSaidInWordsAndNeverInvented() {
+        #expect(LabSpeedMemory.words(30) == "under a minute")
+        #expect(LabSpeedMemory.words(25 * 60) == "about 25 minutes")
+        #expect(LabSpeedMemory.words(130 * 60) == "about 2 hours 10 min")
+        #expect(LabSpeedMemory.seconds(bytes: 100_000_000, mbps: 8) == 100)
+        LabSpeedMemory.remember(mbps: 50, bytes: 1_000, onMobile: true)
+        #expect(LabSpeedMemory.mbps(onMobile: true) != 50)
+    }
+
+    @Test func strippingAPhotoRemovesItsLocation() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "lab-strip-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "place.jpg")
+        let context = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        context.setFillColor(red: 0.2, green: 0.4, blue: 0.6, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        let image = context.makeImage()!
+        let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)!
+        let gps: [CFString: Any] = [kCGImagePropertyGPSLatitude: 38.72, kCGImagePropertyGPSLatitudeRef: "N",
+                                    kCGImagePropertyGPSLongitude: 9.14, kCGImagePropertyGPSLongitudeRef: "W"]
+        CGImageDestinationAddImage(destination, image, [kCGImagePropertyGPSDictionary: gps] as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+        #expect(LabStrip.hasLocation(url))
+        let stripped = try LabStrip.image(url)
+        #expect(stripped.lastPathComponent == "place.jpg")
+        #expect(!LabStrip.hasLocation(stripped))
     }
 }

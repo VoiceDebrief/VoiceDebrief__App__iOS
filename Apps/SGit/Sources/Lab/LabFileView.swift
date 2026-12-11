@@ -496,7 +496,10 @@ struct LabFileView: View {
     @State private var confirmDelete = false
     @State private var problem: String?
     @State private var saved: String?
-    @State private var goSend = false
+    @State private var showSend = false
+    @State private var sentFile: URL?
+    @State private var showSent = false
+    @State private var run = LabUploadRun.shared
     @State private var goCut = false
     @State private var goTranscript = false
     @Environment(\.dismiss) private var dismiss
@@ -508,6 +511,8 @@ struct LabFileView: View {
     }
 
     private var isVideo: Bool { LabFileFacts.isVideo(url) }
+    /// True while an upload started from this page runs, or has just ended.
+    private var sending: Bool { sentFile != nil && run.phase != .idle && run.fileName == sentFile?.lastPathComponent }
     private var canTranscribe: Bool { people != nil && (isVideo || LabFileFacts.isSound(url)) }
 
     var body: some View {
@@ -516,6 +521,7 @@ struct LabFileView: View {
                 look
                 mainActions
             }
+            if sending { Section("Sending") { LabTransferDashboard(run: run) } }
             if !mediaFacts.isEmpty {
                 Section(isVideo ? "Video" : LabFileFacts.isSound(url) ? "Sound" : "Picture") {
                     ForEach(mediaFacts) { LabValue(name: $0.name, value: $0.value) }
@@ -549,8 +555,12 @@ struct LabFileView: View {
                 }
             }
         }
-        .navigationDestination(isPresented: $goSend) {
-            if let shelf { LabSendView(shelf: shelf, initial: url) }
+        .sheet(isPresented: $showSend) {
+            if let shelf { LabSendSheet(url: url, shelf: shelf) { sentFile = $0 } }
+        }
+        .sheet(isPresented: $showSent) { LabSentSheet() }
+        .onChange(of: run.phase) { _, phase in
+            if phase == .done, sentFile != nil, run.fileName == sentFile?.lastPathComponent { showSent = true }
         }
         .navigationDestination(isPresented: $goCut) { LabMediaView(initial: url) }
         .navigationDestination(isPresented: $goTranscript) {
@@ -601,7 +611,7 @@ struct LabFileView: View {
 
     @ViewBuilder private var mainActions: some View {
         if shelf != nil {
-            Button { goSend = true } label: {
+            Button { showSend = true } label: {
                 Label("Send encrypted", systemImage: "lock.shield.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)

@@ -128,6 +128,7 @@ struct LabIntakeView: View {
     @State private var log: [LabEvent] = []
     @State private var clock = Date()
     @State private var sendTarget: URL?
+    @State private var watchTarget: URL?
     @State private var cutTarget: URL?
     @State private var deleteTarget: URL?
     @State private var renameTarget: URL?
@@ -181,9 +182,10 @@ struct LabIntakeView: View {
         }
         .navigationTitle("POC 1")
         .onAppear { files = LabFiles.all() }
-        .navigationDestination(item: $sendTarget) { url in
-            if let shelf { LabSendView(shelf: shelf, initial: url) }
+        .sheet(item: Binding(get: { sendTarget.map(LabSendTarget.init) }, set: { sendTarget = $0?.url })) { target in
+            if let shelf { LabSendSheet(url: target.url, shelf: shelf) { _ in watchTarget = target.url } }
         }
+        .navigationDestination(item: $watchTarget) { url in LabFileView(url: url, shelf: shelf, people: people) }
         .navigationDestination(item: $cutTarget) { url in LabMediaView(initial: url) }
         .confirmationDialog("Delete \(deleteTarget?.lastPathComponent ?? "this file")?",
                             isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),

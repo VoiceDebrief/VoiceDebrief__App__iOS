@@ -113,6 +113,11 @@ final class LabUploadRun {
     var verifyText: String?
     var verifying = false
     var keepAwake = true
+    /// How long the link works, in days, and how many downloads it allows (0: unlimited); set by the send sheet.
+    var linkDays = 7
+    var linkDownloads = 0
+    /// When the link stops working, once the transfer exists.
+    var linkEnds: Date?
     /// When iOS ends the continued task, resume by itself the next time the app is in front.
     var autoResume = true
     /// When the parts that gave up will be tried again (nil when none is waiting).
@@ -204,7 +209,7 @@ final class LabUploadRun {
         resumeLast()
     }
 
-    func start(file: URL, server: URL, token: String) {
+    func start(file: URL, server: URL, token: String, policy chosen: LabNetworkPolicy? = nil) {
         guard !running else { return }
         self.token = token
         begin(fileName: file.lastPathComponent, server: server)
@@ -213,12 +218,15 @@ final class LabUploadRun {
         let partMiB = self.partMiB
         let client = LabSendClient(server: server, token: token)
         let throttle = self.throttle
-        let policy = LabNetworkPolicy.current
+        let policy = chosen ?? LabNetworkPolicy.current
+        let days = max(1, linkDays), downloads = max(0, linkDownloads)
+        linkEnds = Date().addingTimeInterval(TimeInterval(days) * 86400)
         log(1, "plan", "Sending \(fileName) to \(server.host() ?? server.absoluteString); network rule: \(policy.title)")
         startRamp(policy: policy)
         task = Task.detached { [weak self] in
             guard let self else { return }
-            await self.run(file: file, client: client, key: key, throttle: throttle, partMiB: partMiB, policy: policy)
+            await self.run(file: file, client: client, key: key, throttle: throttle, partMiB: partMiB, policy: policy,
+                           days: days, downloads: downloads)
         }
     }
 
@@ -309,7 +317,7 @@ final class LabUploadRun {
             log(1, "app", "Keep going when locked: iOS refused to register \(identifier)")
             return
         }
-        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Sending \(fileName)",
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Sending a file",
                                                        subtitle: "Encrypted on this phone, in parts")
         request.strategy = .fail
         do {
@@ -362,7 +370,7 @@ final class LabUploadRun {
         continued.progress.totalUnitCount = Int64(max(ciphertextBytes, 1))
         continued.progress.completedUnitCount = Int64(movedBytes)
         let held = heldParts > 0 ? " · \(heldParts) waiting to try again" : ""
-        continued.updateTitle("Sending \(fileName)", subtitle: "\(sentParts) of \(parts.count) parts · \(String(format: "%.1f", liveMbps)) Mbit/s\(held)")
+        continued.updateTitle("Sending a file", subtitle: "\(sentParts) of \(parts.count) parts · \(String(format: "%.1f", liveMbps)) Mbit/s\(held)")
     }
 
     private func finishContinued(success: Bool) {
@@ -562,6 +570,7 @@ final class LabUploadRun {
     private func finishedUpload(link: String) {
         self.link = link
         ended(.done)
+        LabSpeedMemory.remember(mbps: mbps, bytes: sentBytes, onMobile: LabNetworkWatch.shared.now.onMobile)
         log(1, "done", "Sent: \(LabFormat.bytes(ciphertextBytes)) in \(LabFormat.duration(elapsed)), \(String(format: "%.1f", mbps)) Mbit/s average")
     }
 
@@ -592,7 +601,7 @@ final class LabUploadRun {
     }
 
     private nonisolated func run(file: URL, client: LabSendClient, key: SymmetricKey, throttle: LabThrottle, partMiB: Int,
-                                 policy: LabNetworkPolicy) async {
+                                 policy: LabNetworkPolicy, days: Int = 7, downloads: Int = 0) async {
         var uploadId: String?
         var transferId: String?
         do {
@@ -613,13 +622,13 @@ final class LabUploadRun {
             await planned(fileBytes: fileBytes, ciphertextBytes: cipherBytes, partBytes: partBytes, count: count)
 
             t = Date()
-            let expiresAt = Int(Date().addingTimeInterval(7 * 86400).timeIntervalSince1970 * 1000)
+            let expiresAt = Int(Date().addingTimeInterval(TimeInterval(days) * 86400).timeIntervalSince1970 * 1000)
             let (createdData, _) = try await client.call("POST", "/api/transfers/create", json: [
                 "file_size_bytes": cipherBytes, "content_type_hint": "application/octet-stream",
-                "max_downloads": 0, "expires_at": expiresAt])
+                "max_downloads": downloads, "expires_at": expiresAt])
             let created = try client.decode(LabSendClient.Created.self, createdData, "transfers/create")
             transferId = created.transfer_id
-            await log(3, "api", "POST /api/transfers/create 200 in \(ms(since: t)) ms: transfer \(created.transfer_id), expires in 7 days")
+            await log(3, "api", "POST /api/transfers/create 200 in \(ms(since: t)) ms: transfer \(created.transfer_id), expires in \(days) day\(days == 1 ? "" : "s")\(downloads > 0 ? ", \(downloads) downloads" : "")")
 
             t = Date()
             let (initData, _) = try await client.call("POST", "/api/presigned/initiate", json: [
