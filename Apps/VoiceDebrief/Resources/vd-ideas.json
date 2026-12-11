@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 131,
+  "built-untried": 132,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -5055,6 +5055,23 @@
    "summary": "Apps/SGit/Sources/Lab/LabSpeedTest.swift (engine), LabSpeedView.swift (screen), LabNetwork.swift (LabTiming gains phase spans from the fetch start, body byte counts, TLS version). From cl-1.design's spec (Site__Agent__Design, site/factory/dinis-cruz/cl-1/design/jobs/sgit-poc9-network-tester/): cards Setup, Handshake, Upload, Download, M-Lab, Log. Sizes 5, 10, 20 MiB or all, 1 to 5 repeats; per...",
    "detail": [
     "Apps/SGit/Sources/Lab/LabSpeedTest.swift (engine), LabSpeedView.swift (screen), LabNetwork.swift (LabTiming gains phase spans from the fetch start, body byte counts, TLS version). From cl-1.design's spec (Site__Agent__Design, site/factory/dinis-cruz/cl-1/design/jobs/sgit-poc9-network-tester/): cards Setup, Handshake, Upload, Download, M-Lab, Log. Sizes 5, 10, 20 MiB or all, 1 to 5 repeats; per size and repeat: upload 1 part (completed, then downloaded), upload 4 in parallel (quarters; cancelled after, as parts under 5 MiB cannot be completed), download whole, download 4 ranges. One request's time is request start to response end; four in parallel is wall time, earliest fetch start to latest response end. Mbit/s from URLSession's body byte counts. Handshake waterfall in Swift Charts with fixed phase colours (light and dark), legend, medians (Setup, Wait, Receive), a table per request..."
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.sgit.vaults.the.large.file.lab.a.page.for.each.file.11.decem",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "SGit Vaults, the large file lab, a page for each file (11 December 2026)",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Apps/SGit/Sources/Lab/LabFileView.swift, POC 1 in LabViews.swift. After the owner's test of v0.1.166, the first step of a file manager. POC 1 shows a progress bar while a file comes in: from Files, bytes copied in 8 MiB pieces with MiB/s and time left (LabCopy, LabCopyMeter); from Photos, the fraction Photos reports through loadTransferable's Progress, or a spinner when it reports none. Each file...",
+   "detail": [
+    "Apps/SGit/Sources/Lab/LabFileView.swift, POC 1 in LabViews.swift. After the owner's test of v0.1.166, the first step of a file manager. POC 1 shows a progress bar while a file comes in: from Files, bytes copied in 8 MiB pieces with MiB/s and time left (LabCopy, LabCopyMeter); from Photos, the fraction Photos reports through loadTransferable's Progress, or a spinner when it reports none. Each file in the list has a thumbnail (a frame of a video, a reduced image) and opens its own page: the video plays (AVKit) or the picture shows, Open full screen (Quick Look), what the file is (size, kind, date in the lab; for video and sound: length, data rate, picture size and orientation, frame rate, codec, HDR, sound codec, sample rate and channels, recording date; for images: pixel size and camera), the SHA-256 on request, and actions: cut, split or make smaller (POC 5 opened on that file)..."
    ],
    "places": [],
    "issues": [],

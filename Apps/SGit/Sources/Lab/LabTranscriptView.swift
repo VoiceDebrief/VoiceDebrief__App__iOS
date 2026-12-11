@@ -34,6 +34,8 @@ struct LabLockView: View {
 /// sendable to an agent: often all an agent needs, at a tiny fraction of the video's size.
 struct LabTranscriptView: View {
     let people: PeopleModel
+    /// The file to start on, when opened from a file's page.
+    var initial: URL?
     @State private var chosen: URL?
     @State private var locales: [String] = []
     @State private var locale = ""
@@ -95,6 +97,7 @@ struct LabTranscriptView: View {
             }
         }
         .navigationTitle("POC 6")
+        .onAppear { if chosen == nil, let initial { chosen = initial } }
         .task {
             locales = await SpeechTranscriber.supportedLocales.map { $0.identifier(.bcp47) }.sorted()
             let preferred = await SpeechTranscriber.supportedLocale(equivalentTo: Locale.current)?.identifier(.bcp47)

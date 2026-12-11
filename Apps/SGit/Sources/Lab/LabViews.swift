@@ -48,7 +48,7 @@ struct LabHome: View {
     var body: some View {
         List {
             Section {
-                NavigationLink { LabIntakeView().tracked("lab.poc1") } label: {
+                NavigationLink { LabIntakeView(shelf: shelf, people: people).tracked("lab.poc1") } label: {
                     row("POC 1: Bring a file in", "Photos (the original, not converted) or Files, copied into the app with its size, time and SHA-256.", built: true)
                 }
                 NavigationLink { LabSendView(shelf: shelf).tracked("lab.poc2") } label: {
@@ -116,7 +116,11 @@ struct LabHome: View {
 
 /// POC 1: getting a large file into the app without converting it and without holding it in memory.
 struct LabIntakeView: View {
+    var shelf: VaultShelf?
+    var people: PeopleModel?
     @State private var photo: PhotosPickerItem?
+    @State private var copying = false
+    @State private var meter = LabCopyMeter()
     @State private var importing = false
     @State private var busy: String?
     @State private var started = Date()
@@ -132,29 +136,42 @@ struct LabIntakeView: View {
                 }
                 Button { importing = true } label: { Label("From Files", systemImage: "folder") }
                 if let busy {
-                    TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        Label("\(busy) \(LabFormat.duration(Date().timeIntervalSince(started)))", systemImage: "hourglass")
+                    if copying {
+                        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                            LabCopyProgress(title: busy, started: started, meter: meter)
+                        }
+                    } else {
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
+                            Label("\(busy) \(LabFormat.duration(Date().timeIntervalSince(started)))", systemImage: "hourglass")
+                        }
                     }
                 }
                 LabValue(name: "Free space", value: LabFormat.bytes(LabFiles.freeBytes))
             } footer: {
                 Text("Photos is asked for the file as it is stored (no conversion where it can). Copies go file to file; nothing is loaded whole into memory.")
             }
-            Section("In the lab") {
+            Section {
                 if files.isEmpty { Text("No files yet").foregroundStyle(.secondary) }
                 ForEach(files, id: \.self) { url in
-                    LabValue(name: url.lastPathComponent, value: LabFormat.bytes(LabFiles.size(url)))
+                    NavigationLink { LabFileView(url: url, shelf: shelf, people: people) } label: { LabFileRow(url: url) }
+                        .contextMenu {
+                            Button(role: .destructive) { remove(url) } label: { Label("Delete", systemImage: "trash") }
+                        }
                 }
                 .onDelete { offsets in
-                    for index in offsets { try? FileManager.default.removeItem(at: files[index]) }
-                    files = LabFiles.all()
+                    for index in offsets { remove(files[index]) }
                 }
+            } header: {
+                Text("In the lab")
+            } footer: {
+                if !files.isEmpty { Text("Tap a file to watch it, see what it holds, rename it, cut it, send it or delete it.") }
             }
             if !log.isEmpty {
                 Section("Log, newest first") { LabLogList(events: Array(log.reversed())) }
             }
         }
         .navigationTitle("POC 1")
+        .onAppear { files = LabFiles.all() }
         .onChange(of: photo) { _, item in
             guard let item else { return }
             photo = nil
@@ -169,19 +186,36 @@ struct LabIntakeView: View {
         log.append(LabEvent(ms: Int(Date().timeIntervalSince(clock) * 1000), level: level, stage: stage, text: text))
     }
 
+    private func remove(_ url: URL) {
+        if let reason = LabFiles.busyReason(url) {
+            note(1, "delete", reason)
+            return
+        }
+        do {
+            try FileManager.default.removeItem(at: url)
+            note(2, "delete", "Deleted \(url.lastPathComponent)")
+        } catch {
+            note(1, "delete", "Could not delete \(url.lastPathComponent): \(error.localizedDescription)")
+        }
+        files = LabFiles.all()
+    }
+
     private func take(photo item: PhotosPickerItem) async {
         busy = "Copying from Photos"
         started = Date()
+        meter.reset()
+        copying = true
         note(2, "photos", "Asking Photos for the original (types: \(item.supportedContentTypes.map(\.identifier).joined(separator: ", ")))")
-        do {
-            guard let picked = try await item.loadTransferable(type: PickedFile.self) else {
-                note(1, "photos", "Photos gave nothing back")
-                busy = nil
-                return
-            }
-            await adopt(picked.url, from: "Photos")
-        } catch {
-            note(1, "photos", "Photos failed: \(error.localizedDescription)")
+        let meter = self.meter
+        let result: Result<PickedFile?, Error> = await withCheckedContinuation { continuation in
+            let progress = item.loadTransferable(type: PickedFile.self) { result in continuation.resume(returning: result) }
+            meter.watch(progress)
+        }
+        copying = false
+        switch result {
+        case .success(let picked?): await adopt(picked.url, from: "Photos")
+        case .success(nil): note(1, "photos", "Photos gave nothing back")
+        case .failure(let error): note(1, "photos", "Photos failed: \(error.localizedDescription)")
         }
         busy = nil
     }
@@ -189,8 +223,12 @@ struct LabIntakeView: View {
     private func take(file url: URL) async {
         busy = "Copying from Files"
         started = Date()
-        let copied = await Task.detached { PickedFile.keepAll(scoped: url) }.value
-        if let first = copied.first { await adopt(first.url, from: "Files") } else { note(1, "files", "Could not read \(url.lastPathComponent)") }
+        meter.reset()
+        copying = true
+        let meter = self.meter
+        let copied = await Task.detached { LabCopy.fromFiles(url, meter: meter) }.value
+        copying = false
+        if let copied { await adopt(copied, from: "Files") } else { note(1, "files", "Could not read \(url.lastPathComponent)") }
         busy = nil
     }
 
@@ -200,7 +238,7 @@ struct LabIntakeView: View {
             let kept = try LabFiles.adopt(url)
             let bytes = LabFiles.size(kept)
             note(2, "copy", "\(source): \(kept.lastPathComponent), \(LabFormat.bytes(bytes)) in \(LabFormat.duration(copySeconds)) (\(String(format: "%.0f", Double(bytes) / max(copySeconds, 0.001) / 1_048_576)) MiB/s)")
-            busy = "Hashing"
+            busy = "Working out the SHA-256"
             let hashStart = Date()
             let hash = await Task.detached { (try? VaultFileCipher.sha256(of: kept)) ?? "" }.value
             let hashSeconds = Date().timeIntervalSince(hashStart)
@@ -215,6 +253,8 @@ struct LabIntakeView: View {
 /// POC 2: send one lab file as an SG/Send transfer, encrypting while uploading, with the three levels of detail.
 struct LabSendView: View {
     let shelf: VaultShelf
+    /// The file to start on, when opened from a file's page.
+    var initial: URL?
     @Bindable private var run = LabUploadRun.shared
     @State private var chosen: URL?
     @State private var level = 2
@@ -264,7 +304,7 @@ struct LabSendView: View {
         }
         .navigationTitle("POC 2")
         .scrollDismissesKeyboard(.immediately)
-        .onAppear { if chosen == nil { chosen = LabFiles.all().first } }
+        .onAppear { if chosen == nil { chosen = initial ?? LabFiles.all().first } }
     }
 
     /// Start, pause, resume, try again, stop, send again: all in one place.

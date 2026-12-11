@@ -5,6 +5,8 @@ import SwiftUI
 /// POC 5: see a video, choose the part to send (or split it into pieces), and make it smaller, on the phone, before
 /// anything is encrypted or sent. Each result is a new lab file, which POC 2 sends.
 struct LabMediaView: View {
+    /// The video to start on, when opened from a file's page.
+    var initial: URL?
     enum Quality: String, CaseIterable, Identifiable {
         case original, hevc1080, p720, p540, p480, sound
         var id: String { rawValue }
@@ -134,7 +136,7 @@ struct LabMediaView: View {
         }
         .navigationTitle("POC 5")
         .onChange(of: chosen) { _, url in Task { await open(url) } }
-        .onAppear { if chosen == nil { chosen = videos.first } }
+        .onAppear { if chosen == nil { chosen = initial ?? videos.first } }
         .onDisappear { player?.pause() }
     }
 

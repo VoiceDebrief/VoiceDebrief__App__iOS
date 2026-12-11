@@ -295,4 +295,60 @@ struct LabTests {
         #expect(LabStats.speed(41.04) == "41.0")
         #expect(LabStats.speed(121.9) == "122")
     }
+
+    @Test func aRenameKeepsTheExtensionAndCleansTheName() {
+        let old = URL(fileURLWithPath: "/tmp/IMG_1894.mov")
+        #expect(LabFiles.cleanName("Interview with the mayor", keeping: old) == "Interview with the mayor.mov")
+        #expect(LabFiles.cleanName("  clip.mp4 ", keeping: old) == "clip.mp4")
+        #expect(LabFiles.cleanName("a/b:c", keeping: old) == "a-b-c.mov")
+        #expect(LabFiles.cleanName("..hidden", keeping: old) == "hidden.mov")
+        #expect(LabFiles.cleanName("   ", keeping: old) == "")
+    }
+
+    @Test func aRenameRefusesATakenName() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "lab-rename-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = folder.appending(path: "a.mov"), second = folder.appending(path: "b.mov")
+        try Data([1]).write(to: first)
+        try Data([2]).write(to: second)
+        #expect(throws: LabFiles.NameTaken.self) { try LabFiles.rename(first, to: "b") }
+        let renamed = try LabFiles.rename(first, to: "c")
+        #expect(renamed.lastPathComponent == "c.mov")
+        #expect(try Data(contentsOf: renamed) == Data([1]))
+        #expect(!FileManager.default.fileExists(atPath: first.path))
+    }
+
+    @Test func theCopyIsExactAndCountsEveryByte() throws {
+        let source = try temporaryFile(bytes: (8 << 20) * 2 + 12_345)
+        let target = FileManager.default.temporaryDirectory.appending(path: "lab-copy-\(UUID().uuidString).bin")
+        defer { try? FileManager.default.removeItem(at: source); try? FileManager.default.removeItem(at: target) }
+        var reports: [Int64] = []
+        try LabCopy.copy(source, to: target) { reports.append($0) }
+        #expect(reports == [8 << 20, 16 << 20, (16 << 20) + 12_345])
+        #expect(try Data(contentsOf: source) == Data(contentsOf: target))
+    }
+
+    @Test func theMeterGivesAFractionOnlyWhenItKnows() {
+        let meter = LabCopyMeter()
+        #expect(meter.fraction == nil)
+        meter.set(total: 200)
+        meter.set(done: 50)
+        #expect(meter.fraction == 0.25)
+        meter.reset()
+        let progress = Progress(totalUnitCount: 10)
+        progress.completedUnitCount = 4
+        meter.watch(progress)
+        #expect(meter.fraction == 0.4)
+    }
+
+    @Test func codecsAndLengthsReadPlainly() {
+        #expect(LabFileFacts.codecName(0x6876_6331) == "HEVC (H.265)")
+        #expect(LabFileFacts.codecName(0x6176_6331) == "H.264")
+        #expect(LabFileFacts.codecName(0x7A7A_7A7A) == "zzzz")
+        #expect(LabFileFacts.clock(65.4) == "1:05")
+        #expect(LabFileFacts.clock(3725) == "1:02:05")
+        #expect(LabFileFacts.rate(12_400_000) == "12.4 Mbit/s")
+        #expect(LabFileFacts.rate(128_000) == "128 kbit/s")
+    }
 }
