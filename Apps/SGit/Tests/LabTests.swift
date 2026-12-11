@@ -342,6 +342,27 @@ struct LabTests {
         #expect(meter.fraction == 0.4)
     }
 
+    @Test func aPhotosBarThatDoesNotMoveBecomesASpinner() {
+        let meter = LabCopyMeter()
+        let start = Date(timeIntervalSince1970: 1_000)
+        let progress = Progress(totalUnitCount: 100)
+        meter.watch(progress, at: start)
+        #expect(meter.fraction(at: start) == 0)
+        #expect(meter.fraction(at: start.addingTimeInterval(1.5)) == 0)
+        #expect(meter.fraction(at: start.addingTimeInterval(2.5)) == nil)
+        progress.completedUnitCount = 50
+        #expect(meter.fraction(at: start.addingTimeInterval(3)) == nil)
+    }
+
+    @Test func aRecordFollowsItsFileAndPicturesNameTheirSize() {
+        #expect(LabFileFacts.resolutionLabel(width: 3840, height: 2160) == "4K")
+        #expect(LabFileFacts.resolutionLabel(width: 1080, height: 1920) == "1080p")
+        #expect(LabFileFacts.resolutionLabel(width: 854, height: 480) == "480p")
+        #expect(LabFileFacts.fpsText(59.94) == "59.94 fps")
+        #expect(LabFileFacts.fpsText(30.0) == "30 fps")
+        #expect(LabFiles.recordURL(URL(fileURLWithPath: "/x/lab/files/a.mov")).lastPathComponent == "a.mov.json")
+    }
+
     @Test func codecsAndLengthsReadPlainly() {
         #expect(LabFileFacts.codecName(0x6876_6331) == "HEVC (H.265)")
         #expect(LabFileFacts.codecName(0x6176_6331) == "H.264")

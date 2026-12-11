@@ -127,6 +127,12 @@ struct LabIntakeView: View {
     @State private var files: [URL] = LabFiles.all()
     @State private var log: [LabEvent] = []
     @State private var clock = Date()
+    @State private var sendTarget: URL?
+    @State private var cutTarget: URL?
+    @State private var deleteTarget: URL?
+    @State private var renameTarget: URL?
+    @State private var newName = ""
+    @State private var blocked: String?
 
     var body: some View {
         List {
@@ -154,12 +160,15 @@ struct LabIntakeView: View {
                 if files.isEmpty { Text("No files yet").foregroundStyle(.secondary) }
                 ForEach(files, id: \.self) { url in
                     NavigationLink { LabFileView(url: url, shelf: shelf, people: people) } label: { LabFileRow(url: url) }
-                        .contextMenu {
-                            Button(role: .destructive) { remove(url) } label: { Label("Delete", systemImage: "trash") }
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) { askDelete(url) } label: { Label("Delete", systemImage: "trash") }
                         }
-                }
-                .onDelete { offsets in
-                    for index in offsets { remove(files[index]) }
+                        .swipeActions(edge: .leading) {
+                            if shelf != nil {
+                                Button { sendTarget = url } label: { Label("Send", systemImage: "lock.shield") }.tint(LabSeries.accent)
+                            }
+                        }
+                        .contextMenu { menu(url) }
                 }
             } header: {
                 Text("In the lab")
@@ -172,6 +181,32 @@ struct LabIntakeView: View {
         }
         .navigationTitle("POC 1")
         .onAppear { files = LabFiles.all() }
+        .navigationDestination(item: $sendTarget) { url in
+            if let shelf { LabSendView(shelf: shelf, initial: url) }
+        }
+        .navigationDestination(item: $cutTarget) { url in LabMediaView(initial: url) }
+        .confirmationDialog("Delete \(deleteTarget?.lastPathComponent ?? "this file")?",
+                            isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),
+                            titleVisibility: .visible) {
+            Button("Delete from this phone", role: .destructive) {
+                if let url = deleteTarget { remove(url) }
+                deleteTarget = nil
+            }
+        } message: {
+            Text(LabFileView.deleteWords)
+        }
+        .alert("Not now", isPresented: Binding(get: { blocked != nil }, set: { if !$0 { blocked = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(blocked ?? "")
+        }
+        .alert("Rename", isPresented: Binding(get: { renameTarget != nil }, set: { if !$0 { renameTarget = nil } })) {
+            TextField("Name", text: $newName).textInputAutocapitalization(.never)
+            Button("Cancel", role: .cancel) { renameTarget = nil }
+            Button("Rename") { rename() }
+        } message: {
+            Text("Leave the extension off to keep it as it is.")
+        }
         .onChange(of: photo) { _, item in
             guard let item else { return }
             photo = nil
@@ -186,13 +221,59 @@ struct LabIntakeView: View {
         log.append(LabEvent(ms: Int(Date().timeIntervalSince(clock) * 1000), level: level, stage: stage, text: text))
     }
 
+    @ViewBuilder private func menu(_ url: URL) -> some View {
+        if shelf != nil {
+            Button { sendTarget = url } label: { Label("Send encrypted", systemImage: "lock.shield") }
+        }
+        if LabFileFacts.isVideo(url) {
+            Button { cutTarget = url } label: { Label("Trim or make smaller", systemImage: "scissors") }
+        }
+        Button {
+            if let reason = LabFiles.busyReason(url) { blocked = reason; return }
+            newName = url.deletingPathExtension().lastPathComponent
+            renameTarget = url
+        } label: { Label("Rename", systemImage: "pencil") }
+        ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+        if LabFileFacts.isVideo(url) || LabFileFacts.isImage(url) {
+            Button {
+                Task {
+                    do {
+                        try await PhotoLibrary.save(url, isVideo: LabFileFacts.isVideo(url))
+                        note(2, "photos", "Saved \(url.lastPathComponent) to Photos")
+                    } catch {
+                        blocked = error.localizedDescription
+                    }
+                }
+            } label: { Label("Save to Photos", systemImage: "square.and.arrow.down") }
+        }
+        Divider()
+        Button(role: .destructive) { askDelete(url) } label: { Label("Delete", systemImage: "trash") }
+    }
+
+    private func askDelete(_ url: URL) {
+        if let reason = LabFiles.busyReason(url) { blocked = reason; return }
+        deleteTarget = url
+    }
+
+    private func rename() {
+        guard let url = renameTarget else { return }
+        renameTarget = nil
+        do {
+            let renamed = try LabFiles.rename(url, to: newName)
+            note(2, "rename", "\(url.lastPathComponent) is now \(renamed.lastPathComponent)")
+        } catch {
+            blocked = error.localizedDescription
+        }
+        files = LabFiles.all()
+    }
+
     private func remove(_ url: URL) {
         if let reason = LabFiles.busyReason(url) {
-            note(1, "delete", reason)
+            blocked = reason
             return
         }
         do {
-            try FileManager.default.removeItem(at: url)
+            try LabFiles.delete(url)
             note(2, "delete", "Deleted \(url.lastPathComponent)")
         } catch {
             note(1, "delete", "Could not delete \(url.lastPathComponent): \(error.localizedDescription)")
@@ -201,7 +282,7 @@ struct LabIntakeView: View {
     }
 
     private func take(photo item: PhotosPickerItem) async {
-        busy = "Copying from Photos"
+        busy = "Getting the original from Photos"
         started = Date()
         meter.reset()
         copying = true
@@ -238,12 +319,13 @@ struct LabIntakeView: View {
             let kept = try LabFiles.adopt(url)
             let bytes = LabFiles.size(kept)
             note(2, "copy", "\(source): \(kept.lastPathComponent), \(LabFormat.bytes(bytes)) in \(LabFormat.duration(copySeconds)) (\(String(format: "%.0f", Double(bytes) / max(copySeconds, 0.001) / 1_048_576)) MiB/s)")
-            busy = "Working out the SHA-256"
-            let hashStart = Date()
-            let hash = await Task.detached { (try? VaultFileCipher.sha256(of: kept)) ?? "" }.value
-            let hashSeconds = Date().timeIntervalSince(hashStart)
-            note(3, "hash", "sha256 \(hash) in \(LabFormat.duration(hashSeconds)) (\(String(format: "%.0f", Double(bytes) / max(hashSeconds, 0.001) / 1_048_576)) MiB/s)")
             files = LabFiles.all()
+            busy = "Checking (SHA-256)"
+            let hashStart = Date()
+            let hash = await Task.detached { try? VaultFileCipher.sha256(of: kept) }.value
+            let hashSeconds = Date().timeIntervalSince(hashStart)
+            LabFiles.save(LabFileRecord(sha256: hash, source: source, added: Date()), for: kept)
+            note(3, "hash", "sha256 \(hash ?? "could not be worked out") in \(LabFormat.duration(hashSeconds)) (\(String(format: "%.0f", Double(bytes) / max(hashSeconds, 0.001) / 1_048_576)) MiB/s)")
         } catch {
             note(1, "copy", "Could not keep the file: \(error.localizedDescription)")
         }

@@ -14,21 +14,38 @@ final class LabCopyMeter: @unchecked Sendable {
     private var _done: Int64 = 0
     private var _total: Int64 = 0
     private var _progress: Progress?
+    private var _lastValue = -1.0
+    private var _lastChange = Date.distantPast
+    private var _stalled = false
 
     func set(done: Int64) { lock.withLock { _done = done } }
     func set(total: Int64) { lock.withLock { _total = total } }
-    func watch(_ progress: Progress?) { lock.withLock { _progress = progress } }
-    func reset() { lock.withLock { _done = 0; _total = 0; _progress = nil } }
+    func watch(_ progress: Progress?, at now: Date = Date()) {
+        lock.withLock { _progress = progress; _lastValue = -1; _lastChange = now; _stalled = false }
+    }
+    func reset() { lock.withLock { _done = 0; _total = 0; _progress = nil; _lastValue = -1; _stalled = false } }
 
     /// Bytes copied and the size, when known.
     var bytes: (done: Int64, total: Int64) { lock.withLock { (_done, _total) } }
 
+    var fraction: Double? { fraction(at: Date()) }
+
     /// From 0 to 1, from the bytes when the size is known, else from what Photos reports; nil when neither is known.
-    var fraction: Double? {
+    /// Photos often gives a total and then no steps: once its fraction has not moved for 2 s the answer is nil for the
+    /// rest of the copy, so the bar never sits at 0% and jumps to 100% (cl-1.design's review, 11 Dec 2026).
+    func fraction(at now: Date) -> Double? {
         lock.withLock {
             if _total > 0 { return min(1, Double(_done) / Double(_total)) }
-            if let progress = _progress, progress.totalUnitCount > 0 { return progress.fractionCompleted }
-            return nil
+            guard !_stalled, let progress = _progress, progress.totalUnitCount > 0 else { return nil }
+            let value = progress.fractionCompleted
+            if value != _lastValue {
+                _lastValue = value
+                _lastChange = now
+            } else if now.timeIntervalSince(_lastChange) > 2 {
+                _stalled = true
+                return nil
+            }
+            return value
         }
     }
 }
@@ -97,7 +114,6 @@ struct LabCopyProgress: View {
                     .foregroundStyle(.secondary)
             } else {
                 ProgressView().frame(maxWidth: .infinity, alignment: .leading)
-                Text("Photos does not say how far it has got for this file").font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -158,10 +174,10 @@ enum LabFileFacts {
             if let size = try? await track.load(.naturalSize), let transform = try? await track.load(.preferredTransform) {
                 let shown = size.applying(transform)
                 let width = Int(abs(shown.width)), height = Int(abs(shown.height))
-                out.append(LabFact(name: "Picture", value: "\(width) × \(height)\(height > width ? " (portrait)" : "")"))
+                out.append(LabFact(name: "Picture", value: "\(width) × \(height) (\(resolutionLabel(width: width, height: height))\(height > width ? ", portrait" : ""))"))
             }
             if let fps = try? await track.load(.nominalFrameRate), fps > 0 {
-                out.append(LabFact(name: "Frame rate", value: String(format: "%.2f fps", fps)))
+                out.append(LabFact(name: "Frame rate", value: fpsText(fps)))
             }
             if let formats = try? await track.load(.formatDescriptions), let first = formats.first {
                 out.append(LabFact(name: "Video codec", value: codecName(CMFormatDescriptionGetMediaSubType(first))))
@@ -204,6 +220,44 @@ enum LabFileFacts {
             out.append(LabFact(name: "Camera", value: model))
         }
         return out
+    }
+
+    /// "4K", "1080p", "720p": the shorter side names the picture.
+    static func resolutionLabel(width: Int, height: Int) -> String {
+        let short = min(width, height)
+        switch short {
+        case 2160...: return "4K"
+        case 1440..<2160: return "1440p"
+        default: return "\(short)p"
+        }
+    }
+
+    /// "60 fps", "29.97 fps".
+    static func fpsText(_ fps: Float) -> String {
+        abs(fps - fps.rounded()) < 0.05 ? String(format: "%.0f fps", fps.rounded()) : String(format: "%.2f fps", fps)
+    }
+
+    /// What a row says under the name, and the length for the badge: "224.9 MB · 1080p · 30 fps", "0:45".
+    static func summary(_ url: URL) async -> (meta: String, badge: String?) {
+        var items = [LabFormat.bytes(LabFiles.size(url))]
+        var badge: String?
+        if isVideo(url) || isSound(url) {
+            let asset = AVURLAsset(url: url)
+            if let duration = try? await asset.load(.duration), duration.seconds.isFinite, duration.seconds > 0 {
+                badge = clock(duration.seconds)
+            }
+            if let track = try? await asset.loadTracks(withMediaType: .video).first {
+                if let size = try? await track.load(.naturalSize) {
+                    items.append(resolutionLabel(width: Int(abs(size.width)), height: Int(abs(size.height))))
+                }
+                if let fps = try? await track.load(.nominalFrameRate), fps > 0 { items.append(fpsText(fps)) }
+            }
+        } else if isImage(url), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let width = properties[kCGImagePropertyPixelWidth] as? Int, let height = properties[kCGImagePropertyPixelHeight] as? Int {
+            items.append("\(width) × \(height)")
+        }
+        return (items.joined(separator: " · "), badge)
     }
 
     static func clock(_ seconds: Double) -> String {
@@ -280,6 +334,7 @@ extension LabFiles {
         let target = url.deletingLastPathComponent().appending(path: name)
         guard !FileManager.default.fileExists(atPath: target.path) else { throw NameTaken() }
         try FileManager.default.moveItem(at: url, to: target)
+        moveRecord(from: url, to: target)
         return target
     }
 
@@ -294,30 +349,124 @@ extension LabFiles {
     }
 }
 
-/// A file's row in the list: a thumbnail, the name, and its size.
+/// What the lab knows about a file from when it came in: its SHA-256, where it came from, and when.
+/// Kept beside the files (`lab/meta/<name>.json`), so a file's page shows them at once.
+struct LabFileRecord: Codable, Equatable {
+    var sha256: String?
+    var source: String?
+    var added: Date
+}
+
+extension LabFiles {
+    static var recordFolder: URL { folder.deletingLastPathComponent().appending(path: "meta", directoryHint: .isDirectory) }
+
+    static func recordURL(_ url: URL) -> URL { recordFolder.appending(path: url.lastPathComponent + ".json") }
+
+    static func record(for url: URL) -> LabFileRecord? {
+        guard let data = try? Data(contentsOf: recordURL(url)) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(LabFileRecord.self, from: data)
+    }
+
+    static func save(_ record: LabFileRecord, for url: URL) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(record) else { return }
+        try? FileManager.default.createDirectory(at: recordFolder, withIntermediateDirectories: true)
+        try? data.write(to: recordURL(url), options: .atomic)
+    }
+
+    static func moveRecord(from old: URL, to new: URL) {
+        guard FileManager.default.fileExists(atPath: recordURL(old).path) else { return }
+        try? FileManager.default.removeItem(at: recordURL(new))
+        try? FileManager.default.moveItem(at: recordURL(old), to: recordURL(new))
+    }
+
+    /// Deletes a lab file and what is known about it.
+    static func delete(_ url: URL) throws {
+        try FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: recordURL(url))
+    }
+}
+
+/// Thumbnails and row lines, made once per file version (path and modification date), not on every scroll.
+@MainActor
+enum LabRowCache {
+    static var thumbnails: [String: UIImage] = [:]
+    static var summaries: [String: (meta: String, badge: String?)] = [:]
+
+    static func key(_ url: URL) -> String {
+        let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        return "\(url.path)|\(date.timeIntervalSince1970)"
+    }
+
+    static func remember(_ image: UIImage?, _ summary: (meta: String, badge: String?), for key: String) {
+        if thumbnails.count > 300 { thumbnails.removeAll() }
+        if summaries.count > 1000 { summaries.removeAll() }
+        if let image { thumbnails[key] = image }
+        summaries[key] = summary
+    }
+}
+
+/// A file's row: a 56 pt thumbnail with the length on it, the name (cut in the middle), and a line of what it is.
 struct LabFileRow: View {
     let url: URL
     @State private var thumbnail: UIImage?
+    @State private var meta: String?
+    @State private var badge: String?
 
     var body: some View {
         HStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.15))
+                RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.15))
                 if let thumbnail {
                     Image(uiImage: thumbnail).resizable().scaledToFill()
                 } else {
                     Image(systemName: symbol).foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 48, height: 48)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .frame(width: 56, height: 56)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(alignment: .bottomTrailing) {
+                if let badge {
+                    Text(badge)
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 4))
+                        .padding(3)
+                }
+            }
             .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(url.lastPathComponent).lineLimit(2)
-                Text(LabFormat.bytes(LabFiles.size(url))).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                Text(meta ?? LabFormat.bytes(LabFiles.size(url)))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
-        .task(id: url) { thumbnail = await LabFileFacts.thumbnail(url, side: 144) }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(badge.map { "length \($0)" } ?? "")
+        .task(id: LabRowCache.key(url)) { await load() }
+    }
+
+    private func load() async {
+        let key = LabRowCache.key(url)
+        if let summary = LabRowCache.summaries[key] {
+            thumbnail = LabRowCache.thumbnails[key]
+            meta = summary.meta
+            badge = summary.badge
+            return
+        }
+        let image = await LabFileFacts.thumbnail(url, side: 168)
+        let summary = await LabFileFacts.summary(url)
+        LabRowCache.remember(image, summary, for: key)
+        thumbnail = image
+        meta = summary.meta
+        badge = summary.badge
     }
 
     private var symbol: String {
@@ -328,16 +477,18 @@ struct LabFileRow: View {
     }
 }
 
-/// A file's own page: watch it, see what it is, and act on it.
+/// A file's own page (cl-1.design's spec, Site__Agent__Design site/factory/dinis-cruz/cl-1/design/jobs/sgit-files-home/,
+/// sections 3.3 and 4): the preview, Send encrypted as the main action, Trim and Transcript beside it, what the file
+/// is in sections, its SHA-256, and Delete last. Rename, Share and Save to Photos are under More.
 struct LabFileView: View {
     let shelf: VaultShelf?
     let people: PeopleModel?
     @State private var url: URL
-    @State private var facts: [LabFact] = []
     @State private var mediaFacts: [LabFact] = []
-    @State private var hash: String?
+    @State private var record: LabFileRecord?
     @State private var hashing = false
     @State private var player: AVPlayer?
+    @State private var aspect: CGFloat?
     @State private var picture: UIImage?
     @State private var preview: URL?
     @State private var renaming = false
@@ -345,6 +496,9 @@ struct LabFileView: View {
     @State private var confirmDelete = false
     @State private var problem: String?
     @State private var saved: String?
+    @State private var goSend = false
+    @State private var goCut = false
+    @State private var goTranscript = false
     @Environment(\.dismiss) private var dismiss
 
     init(url: URL, shelf: VaultShelf?, people: PeopleModel?) {
@@ -353,32 +507,29 @@ struct LabFileView: View {
         self.people = people
     }
 
+    private var isVideo: Bool { LabFileFacts.isVideo(url) }
+    private var canTranscribe: Bool { people != nil && (isVideo || LabFileFacts.isSound(url)) }
+
     var body: some View {
         List {
-            Section { look }
-            Section("About this file") {
-                ForEach(facts) { LabValue(name: $0.name, value: $0.value) }
-                ForEach(mediaFacts) { LabValue(name: $0.name, value: $0.value) }
-                if let hash {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("SHA-256")
-                        Text(hash).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
-                    }
-                } else {
-                    Button {
-                        Task { await workOutHash() }
-                    } label: {
-                        Label(hashing ? "Working out the SHA-256…" : "Work out the SHA-256", systemImage: "number")
-                    }
-                    .disabled(hashing)
+            Section {
+                look
+                mainActions
+            }
+            if !mediaFacts.isEmpty {
+                Section(isVideo ? "Video" : LabFileFacts.isSound(url) ? "Sound" : "Picture") {
+                    ForEach(mediaFacts) { LabValue(name: $0.name, value: $0.value) }
                 }
             }
-            Section("Do") { actions }
-            if let problem {
-                Section { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+            Section("File") {
+                ForEach(LabFileFacts.basic(url)) { LabValue(name: $0.name, value: $0.value) }
+                if let source = record?.source { LabValue(name: "Came from", value: source) }
             }
-            if let saved {
-                Section { Label(saved, systemImage: "checkmark.circle").foregroundStyle(.green) }
+            Section("Integrity") { integrity }
+            if let problem { Section { notice(problem, "exclamationmark.triangle.fill", LabPartLook.critical) } }
+            if let saved { Section { notice(saved, "checkmark.circle.fill", LabPartLook.good) } }
+            Section {
+                Button(role: .destructive) { askDelete() } label: { Label("Delete from this phone", systemImage: "trash") }
             }
         }
         .navigationTitle(url.lastPathComponent)
@@ -387,11 +538,23 @@ struct LabFileView: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { startRename() } label: { Label("Rename", systemImage: "pencil") }
+                    ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+                    if isVideo || LabFileFacts.isImage(url) {
+                        Button { Task { await saveToPhotos() } } label: { Label("Save to Photos", systemImage: "square.and.arrow.down") }
+                    }
+                    Divider()
                     Button(role: .destructive) { askDelete() } label: { Label("Delete", systemImage: "trash") }
                 } label: {
                     Image(systemName: "ellipsis.circle").accessibilityLabel("More")
                 }
             }
+        }
+        .navigationDestination(isPresented: $goSend) {
+            if let shelf { LabSendView(shelf: shelf, initial: url) }
+        }
+        .navigationDestination(isPresented: $goCut) { LabMediaView(initial: url) }
+        .navigationDestination(isPresented: $goTranscript) {
+            if let people { LabTranscriptView(people: people, initial: url) }
         }
         .quickLookPreview($preview)
         .alert("Rename", isPresented: $renaming) {
@@ -402,28 +565,32 @@ struct LabFileView: View {
             Text("Leave the extension off to keep .\(url.pathExtension).")
         }
         .confirmationDialog("Delete \(url.lastPathComponent)?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete from the lab", role: .destructive) { delete() }
+            Button("Delete from this phone", role: .destructive) { delete() }
         } message: {
-            Text("It is removed from this phone's lab. Copies in Photos, Files or already sent stay where they are.")
+            Text(LabFileView.deleteWords)
         }
         .task(id: url) { await load() }
         .onDisappear { player?.pause() }
     }
 
+    static let deleteWords = "It is removed from this phone. Copies in Photos or Files stay, and copies already sent stay on the server until their links expire."
+
     @ViewBuilder private var look: some View {
         if let player {
             VideoPlayer(player: player)
-                .frame(height: 260)
+                .aspectRatio(aspect ?? 16 / 9, contentMode: .fit)
+                .frame(maxHeight: 460)
+                .frame(maxWidth: .infinity)
                 .listRowInsets(EdgeInsets())
         } else if let picture {
             Image(uiImage: picture)
                 .resizable()
                 .scaledToFit()
-                .frame(maxHeight: 320)
+                .frame(maxHeight: 360)
                 .frame(maxWidth: .infinity)
-                .accessibilityLabel("The picture")
+                .accessibilityLabel("Picture: \(url.deletingPathExtension().lastPathComponent)")
         } else if LabFileFacts.isSound(url) {
-            Label("Sound file: open it to listen", systemImage: "waveform")
+            Label("Sound: open it to listen", systemImage: "waveform")
         } else {
             Label("No preview here: open it to see it", systemImage: "doc")
         }
@@ -432,39 +599,80 @@ struct LabFileView: View {
         }
     }
 
-    @ViewBuilder private var actions: some View {
-        if LabFileFacts.isVideo(url) {
-            NavigationLink { LabMediaView(initial: url) } label: {
-                Label("Cut, split or make smaller", systemImage: "scissors")
+    @ViewBuilder private var mainActions: some View {
+        if shelf != nil {
+            Button { goSend = true } label: {
+                Label("Send encrypted", systemImage: "lock.shield.fill").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        if isVideo || canTranscribe {
+            HStack(spacing: 10) {
+                if isVideo {
+                    Button { goCut = true } label: {
+                        Label("Trim or smaller", systemImage: "scissors").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                if canTranscribe {
+                    Button { goTranscript = true } label: {
+                        Label("Transcript", systemImage: "text.bubble").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
             }
         }
-        if let people, LabFileFacts.isVideo(url) || LabFileFacts.isSound(url) {
-            NavigationLink { LabTranscriptView(people: people, initial: url) } label: {
-                Label("Transcript on the phone", systemImage: "text.bubble")
+    }
+
+    @ViewBuilder private var integrity: some View {
+        if let hash = record?.sha256 {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("SHA-256")
+                    Spacer()
+                    Button("Copy") {
+                        UIPasteboard.general.string = hash
+                        saved = "SHA-256 copied"
+                    }
+                    .buttonStyle(.borderless)
+                }
+                Text(hash).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                Text(record?.source == nil ? "Worked out on this phone" : "Checked when it came in")
+                    .font(.caption2).foregroundStyle(.secondary)
             }
-        }
-        if let shelf {
-            NavigationLink { LabSendView(shelf: shelf, initial: url) } label: {
-                Label("Send encrypted", systemImage: "lock.shield")
-            }
-        }
-        if LabFileFacts.isVideo(url) || LabFileFacts.isImage(url) {
+        } else {
             Button {
-                Task { await saveToPhotos() }
+                Task { await workOutHash() }
             } label: {
-                Label("Save to Photos", systemImage: "square.and.arrow.down")
+                Label(hashing ? "Working out the SHA-256…" : "Work out the SHA-256", systemImage: "number")
             }
+            .disabled(hashing)
         }
-        Button { startRename() } label: { Label("Rename", systemImage: "pencil") }
-        Button(role: .destructive) { askDelete() } label: { Label("Delete", systemImage: "trash") }
+    }
+
+    private func notice(_ text: String, _ symbol: String, _ colour: Color) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(colour)
+        }
     }
 
     private func load() async {
-        facts = LabFileFacts.basic(url)
-        hash = nil
-        if LabFileFacts.isVideo(url) || LabFileFacts.isSound(url) {
+        record = LabFiles.record(for: url)
+        mediaFacts = []
+        if isVideo || LabFileFacts.isSound(url) {
             mediaFacts = await LabFileFacts.media(url)
-            if LabFileFacts.isVideo(url) { player = AVPlayer(url: url) }
+            if isVideo {
+                let asset = AVURLAsset(url: url)
+                if let track = try? await asset.loadTracks(withMediaType: .video).first,
+                   let size = try? await track.load(.naturalSize), let transform = try? await track.load(.preferredTransform) {
+                    let shown = size.applying(transform)
+                    if abs(shown.height) > 0 { aspect = abs(shown.width) / abs(shown.height) }
+                }
+                player = AVPlayer(url: url)
+            }
         } else if LabFileFacts.isImage(url) {
             mediaFacts = LabFileFacts.image(url)
             picture = await LabFileFacts.thumbnail(url, side: 1200)
@@ -474,8 +682,16 @@ struct LabFileView: View {
     private func workOutHash() async {
         hashing = true
         let target = url
-        hash = await Task.detached { (try? VaultFileCipher.sha256(of: target)) ?? "could not read the file" }.value
+        let hash = await Task.detached { try? VaultFileCipher.sha256(of: target) }.value
         hashing = false
+        guard let hash else {
+            problem = "Could not read the file to work out its SHA-256."
+            return
+        }
+        var updated = record ?? LabFileRecord(sha256: nil, source: nil, added: Date())
+        updated.sha256 = hash
+        LabFiles.save(updated, for: url)
+        record = updated
     }
 
     private func startRename() {
@@ -507,7 +723,7 @@ struct LabFileView: View {
         player?.pause()
         player = nil
         do {
-            try FileManager.default.removeItem(at: url)
+            try LabFiles.delete(url)
             dismiss()
         } catch {
             problem = error.localizedDescription
@@ -517,7 +733,7 @@ struct LabFileView: View {
     private func saveToPhotos() async {
         problem = nil
         do {
-            try await PhotoLibrary.save(url, isVideo: LabFileFacts.isVideo(url))
+            try await PhotoLibrary.save(url, isVideo: isVideo)
             saved = "Saved to Photos"
         } catch {
             problem = error.localizedDescription
