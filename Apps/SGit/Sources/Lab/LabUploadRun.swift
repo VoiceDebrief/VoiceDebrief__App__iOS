@@ -623,10 +623,12 @@ final class LabUploadRun {
 
             t = Date()
             let expiresAt = Int(Date().addingTimeInterval(TimeInterval(days) * 86400).timeIntervalSince1970 * 1000)
+            let stop = LabLinkControl.newStopSecret()
             let (createdData, _) = try await client.call("POST", "/api/transfers/create", json: [
                 "file_size_bytes": cipherBytes, "content_type_hint": "application/octet-stream",
-                "max_downloads": downloads, "expires_at": expiresAt])
+                "max_downloads": downloads, "expires_at": expiresAt, "delete_auth_hash": LabLinkControl.hash(stop)])
             let created = try client.decode(LabSendClient.Created.self, createdData, "transfers/create")
+            LabLinkControl.keep(stop, for: created.transfer_id)
             transferId = created.transfer_id
             await log(3, "api", "POST /api/transfers/create 200 in \(ms(since: t)) ms: transfer \(created.transfer_id), expires in \(days) day\(days == 1 ? "" : "s")\(downloads > 0 ? ", \(downloads) downloads" : "")")
 

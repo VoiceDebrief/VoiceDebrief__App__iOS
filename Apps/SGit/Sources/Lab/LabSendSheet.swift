@@ -1,4 +1,5 @@
 import AVFoundation
+import CryptoKit
 import ImageIO
 import SGitVault
 import SwiftUI
@@ -391,9 +392,16 @@ struct LabSendSheet: View {
 
 /// After a send has finished: the link to copy or share, its QR code, and how long it works.
 struct LabSentSheet: View {
+    var shelf: VaultShelf?
     @Bindable private var run = LabUploadRun.shared
     @State private var showQR = false
     @State private var copied = false
+    @State private var downloads: Int?
+    @State private var stopped = false
+    @State private var confirmStop = false
+    @State private var stopping = false
+    @State private var problem: String?
+    @AppStorage("lab.server") private var serverText = "https://dev.send.sgraph.ai"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -409,7 +417,15 @@ struct LabSentSheet: View {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(LabPartLook.good)
                     }
                 }
-                if let link = run.link {
+                if stopped {
+                    Section {
+                        Label {
+                            Text("Stopped by you. Nobody can open the link now.")
+                        } icon: {
+                            Image(systemName: "xmark.octagon.fill").foregroundStyle(LabPartLook.critical)
+                        }
+                    }
+                } else if let link = run.link {
                     Section("The link") {
                         Text(link).font(.caption.monospaced()).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
                         HStack {
@@ -436,20 +452,64 @@ struct LabSentSheet: View {
                     }
                     Section {
                         LabValue(name: "Works until", value: run.linkEnds?.formatted(.dateTime.weekday(.wide).day().month(.wide)) ?? "–")
-                        LabValue(name: "Downloads", value: run.linkDownloads == 0 ? "Unlimited" : "\(run.linkDownloads)")
-                        VStack(alignment: .leading, spacing: 2) {
-                            Label("Stop the link now", systemImage: "xmark.octagon").foregroundStyle(.secondary)
-                            Text("Coming: needs the server").font(.caption).foregroundStyle(.secondary)
+                        LabValue(name: "Downloads", value: downloadWords)
+                    }
+                    Section {
+                        if let id = run.transferId, LabLinkControl.canStop(id) {
+                            Button(role: .destructive) { confirmStop = true } label: {
+                                Label(stopping ? "Stopping…" : "Stop the link now", systemImage: "xmark.octagon")
+                            }
+                            .disabled(stopping || shelf?.token == nil)
+                        } else {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Label("Stop the link now", systemImage: "xmark.octagon").foregroundStyle(.secondary)
+                                Text("Not for this link: it was sent before links could be stopped").font(.caption).foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
                         }
-                        .accessibilityElement(children: .combine)
+                        if let problem {
+                            Label { Text(problem) } icon: {
+                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(LabPartLook.critical)
+                            }
+                        }
                     }
                 }
             }
             .navigationTitle("Sent")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .confirmationDialog("Stop this link now?", isPresented: $confirmStop, titleVisibility: .visible) {
+                Button("Stop the link", role: .destructive) { Task { await stop() } }
+            } message: {
+                Text("Nobody will be able to open it again. This cannot be undone. Anyone who already downloaded the file keeps their copy.")
+            }
+            .task { await refresh() }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private var downloadWords: String {
+        let limit = run.linkDownloads == 0 ? "unlimited" : "up to \(run.linkDownloads)"
+        guard let downloads else { return run.linkDownloads == 0 ? "Unlimited" : "Up to \(run.linkDownloads)" }
+        return "\(downloads) so far, \(limit)"
+    }
+
+    private func refresh() async {
+        guard let id = run.transferId, let server = URL(string: serverText) else { return }
+        downloads = (try? await LabLinkControl.info(id, server: server))?.download_count
+    }
+
+    private func stop() async {
+        guard let id = run.transferId, let server = URL(string: serverText), let token = shelf?.token else { return }
+        stopping = true
+        problem = nil
+        do {
+            try await LabLinkControl.stop(id, server: server, token: token)
+            stopped = true
+        } catch {
+            problem = error.localizedDescription
+        }
+        stopping = false
     }
 }
 
@@ -457,4 +517,60 @@ struct LabSentSheet: View {
 struct LabSendTarget: Identifiable {
     let url: URL
     var id: String { url.path }
+}
+
+/// Ending a link and reading how it is used, with routes the server already has (checked 11 Dec 2026 on
+/// dev.send.sgraph.ai): a transfer created with `delete_auth_hash` (SHA-256, hex, of a secret) is deleted by
+/// DELETE /api/transfers/delete/{id} with the secret in `x-sgraph-transfer-delete-auth`, after which its downloads
+/// answer 404; GET /api/transfers/info/{id} gives the download count, the limit and the expiry, with no key.
+enum LabLinkControl {
+    /// 32 random bytes, written base64url: the secret that ends this transfer, kept in the Keychain only.
+    static func newStopSecret() -> String {
+        Data(SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+
+    static func hash(_ secret: String) -> String { SHA256.hash(data: Data(secret.utf8)).map { String(format: "%02x", $0) }.joined() }
+
+    static func keep(_ secret: String, for transferId: String) {
+        LabKeychain.save("stop.\(transferId)", key: SymmetricKey(data: Data(secret.utf8)))
+    }
+
+    static func secret(for transferId: String) -> String? {
+        LabKeychain.load("stop.\(transferId)").map { key in key.withUnsafeBytes { String(decoding: Data($0), as: UTF8.self) } }
+    }
+
+    /// True when this phone can end the link (it was sent from here after 11 Dec 2026).
+    static func canStop(_ transferId: String) -> Bool { secret(for: transferId) != nil }
+
+    struct Info: Decodable, Sendable {
+        let status: String
+        let download_count: Int?
+        let max_downloads: Int?
+        let expires_at: Double?
+        let is_expired: Bool?
+    }
+
+    static func info(_ transferId: String, server: URL) async throws -> Info {
+        let url = server.appending(path: "api/transfers/info/\(transferId)")
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failed(what: "read the link's state") }
+        return try JSONDecoder().decode(Info.self, from: data)
+    }
+
+    /// Ends the link on the server: nobody can download the file after this.
+    static func stop(_ transferId: String, server: URL, token: String) async throws {
+        guard let secret = secret(for: transferId) else { throw Failed(what: "stop this link: it was not sent with a way to stop it") }
+        var request = URLRequest(url: server.appending(path: "api/transfers/delete/\(transferId)"))
+        request.httpMethod = "DELETE"
+        request.setValue(token, forHTTPHeaderField: "x-sgraph-access-token")
+        request.setValue(secret, forHTTPHeaderField: "x-sgraph-transfer-delete-auth")
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failed(what: "stop the link") }
+    }
+
+    struct Failed: LocalizedError {
+        let what: String
+        var errorDescription: String? { "Could not \(what)." }
+    }
 }

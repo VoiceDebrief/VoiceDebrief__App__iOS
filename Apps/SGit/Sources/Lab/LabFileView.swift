@@ -558,7 +558,7 @@ struct LabFileView: View {
         .sheet(isPresented: $showSend) {
             if let shelf { LabSendSheet(url: url, shelf: shelf) { sentFile = $0 } }
         }
-        .sheet(isPresented: $showSent) { LabSentSheet() }
+        .sheet(isPresented: $showSent) { LabSentSheet(shelf: shelf) }
         .onChange(of: run.phase) { _, phase in
             if phase == .done, sentFile != nil, run.fileName == sentFile?.lastPathComponent { showSent = true }
         }

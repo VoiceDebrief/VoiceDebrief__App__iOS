@@ -404,4 +404,12 @@ struct LabTests {
         #expect(stripped.lastPathComponent == "place.jpg")
         #expect(!LabStrip.hasLocation(stripped))
     }
+
+    @Test func aLinkIsStoppedWithASecretWhoseHashTheServerKeeps() {
+        #expect(LabLinkControl.hash("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        let secret = LabLinkControl.newStopSecret()
+        #expect(secret.count == 43)
+        #expect(!secret.contains("+") && !secret.contains("/") && !secret.contains("="))
+        #expect(LabLinkControl.newStopSecret() != secret)
+    }
 }
