@@ -2,7 +2,7 @@
 
 iPhone and iPad app: voice note in, transcript and short debrief out, results in an sgit vault the user
 owns. Read `website/built/index.md` (what exists) and `issues/open/` (what is next) at session start.
-Longer notes: `docs/agent-notes.md`. Where it is going: `website/design/`, `website/articles/`, `website/plan/`.
+Longer notes: `docs/agent-notes.md`. Read `website/articles/` before proposing anything large; also `website/design/`, `website/plan/`.
 
 ## Commands
 
@@ -28,14 +28,15 @@ Longer notes: `docs/agent-notes.md`. Where it is going: `website/design/`, `webs
 - Reality: if `website/built/index.md` does not list it as built, it does not exist. Update that file in
   the same commit as the code. Label anything unbuilt as proposed. No screen may claim what the app does not do.
 - Secrets: never commit a vault key, access key, API key or private key, or anything that decrypts what
-  is committed. Nothing in an app may be secret (see `docs/agent-notes.md`).
+  is committed. Nothing in an app may be secret. The developer lane link in `DeveloperLane.swift` is
+  public on purpose (see `docs/agent-notes.md`).
 - `version` is owned by CI. Do not edit it (denied in `.claude/settings.json`). Describe a change in a
   `next` row at the top of `website/versions/index.md`.
-- Merges to `dev` carry `[internal]` in the commit message. Pull before pushing: CI adds a commit to
-  `dev` after every push.
+- Merges to `dev` carry `[internal]` in the commit message. Without it, `testflight-external.yml` sends
+  the green build to external testers. Pull before pushing: CI adds a commit to `dev` after every push.
 - Work on `work/<topic>` branches. When green, merge `origin/dev` into the branch, push, wait for
   green, then push the same commit to `dev`. Never rebase or force-push.
-- Shared files (versions page, reality file, `issues/README.md`) are reconciled at merge time. One
+- Keep to the files your brief names. Shared files (versions page, reality file, `issues/README.md`) are reconciled at merge time. One
   session at a time edits the Xcode project file.
 - No third-party packages. Changes to `Packages/SGitVault` are recorded in its `SOURCE.md`.
 - Tests: Swift Testing in the app, XCTest in `SGitVault`. Replay recorded real model and server
