@@ -482,7 +482,11 @@ struct LabSendView: View {
                     } label: {
                         Label(run.verifying ? "Verifying…" : "Download it back and verify", systemImage: "checkmark.shield")
                     }
-                    .disabled(run.verifying)
+                    .disabled(run.verifying || run.linkDownloads > 0)
+                    if run.linkDownloads > 0 {
+                        Text("Not for a link with a download limit: the server counts this check as a download.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     if let text = run.verifyText { Text(text).font(.callout) }
                 }
             }

@@ -118,6 +118,8 @@ final class LabUploadRun {
     var linkDownloads = 0
     /// When the link stops working, once the transfer exists.
     var linkEnds: Date?
+    /// Downloads this phone made itself (Verify): the server counts each request for a download address.
+    var ownDownloads = 0
     /// When iOS ends the continued task, resume by itself the next time the app is in front.
     var autoResume = true
     /// When the parts that gave up will be tried again (nil when none is waiting).
@@ -915,8 +917,9 @@ final class LabUploadRun {
     // MARK: Verify: download in ranges, decrypt, compare hashes
 
     func verify(token: String) {
-        guard let transferId, let key, let server, !verifying else { return }
+        guard let transferId, let key, let server, !verifying, linkDownloads == 0 else { return }
         verifying = true
+        ownDownloads += 1
         verifyText = "Downloading…"
         let client = LabSendClient(server: server, token: token)
         let total = ciphertextBytes

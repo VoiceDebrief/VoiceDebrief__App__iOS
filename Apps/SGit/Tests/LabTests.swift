@@ -412,4 +412,10 @@ struct LabTests {
         #expect(!secret.contains("+") && !secret.contains("/") && !secret.contains("="))
         #expect(LabLinkControl.newStopSecret() != secret)
     }
+
+    @Test func aSharedLinkComesWithPlainWords() {
+        let text = LabSentSheet.message("https://send.sgit.ai/open/#abc/def")
+        #expect(text.contains("https://send.sgit.ai/open/#abc/def"))
+        #expect(text.contains("Only people with this link can open it."))
+    }
 }

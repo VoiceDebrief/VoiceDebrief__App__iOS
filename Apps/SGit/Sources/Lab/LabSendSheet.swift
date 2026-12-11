@@ -76,7 +76,7 @@ enum LabSmallerCopy {
 
     /// Makes the copy as a new lab file, without location and other identifying metadata (`forSharing`).
     /// Runs under a background task so it can finish if the phone locks for a short while.
-    static func make(_ url: URL, _ kind: LabCopyKind) async throws -> URL {
+    static func make(_ url: URL, _ kind: LabCopyKind, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> URL {
         guard let preset = kind.preset,
               let session = AVAssetExportSession(asset: AVURLAsset(url: url), presetName: preset) else {
             throw LabCopyFailed()
@@ -89,7 +89,14 @@ enum LabSmallerCopy {
         let target = temporary.appending(path: "\(base) \(kind.title).\(kind.fileExtension)")
         let background = await UIApplication.shared.beginBackgroundTask(withName: "Making a smaller copy")
         defer { Task { @MainActor in UIApplication.shared.endBackgroundTask(background) } }
+        let watcher = Task {
+            for await state in session.states(updateInterval: 0.25) {
+                if case .exporting(let exporting) = state { progress(exporting.fractionCompleted) }
+            }
+        }
+        defer { watcher.cancel() }
         try await session.export(to: target, as: kind.fileType)
+        try Task.checkCancellation()
         return try LabFiles.adopt(target)
     }
 
@@ -112,13 +119,20 @@ enum LabStrip {
         guard let destination = CGImageDestinationCreateWithURL(target as CFURL, type, 1, nil) else {
             throw LabSmallerCopy.LabCopyFailed()
         }
-        let removed: [CFString: Any] = [
-            kCGImagePropertyGPSDictionary: kCFNull as Any, kCGImagePropertyTIFFDictionary: kCFNull as Any,
-            kCGImagePropertyExifDictionary: kCFNull as Any, kCGImagePropertyExifAuxDictionary: kCFNull as Any,
-            kCGImagePropertyMakerAppleDictionary: kCFNull as Any, kCGImagePropertyIPTCDictionary: kCFNull as Any,
-        ]
-        CGImageDestinationAddImageFromSource(destination, source, 0, removed as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { throw LabSmallerCopy.LabCopyFailed() }
+        // Only the orientation is carried over, so the picture still stands the right way up. The image data is copied
+        // as it is (CGImageDestinationCopyImageSource): nothing is decoded or compressed again.
+        let metadata = CGImageMetadataCreateMutable()
+        if let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+           let orientation = properties[kCGImagePropertyOrientation] {
+            CGImageMetadataSetValueMatchingImageProperty(metadata, kCGImagePropertyTIFFDictionary, kCGImagePropertyTIFFOrientation,
+                                                         orientation as CFTypeRef)
+        }
+        let options: [CFString: Any] = [kCGImageDestinationMetadata: metadata, kCGImageDestinationMergeMetadata: false,
+                                        kCGImageMetadataShouldExcludeGPS: true, kCGImageMetadataShouldExcludeXMP: true]
+        var error: Unmanaged<CFError>?
+        guard CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, &error) else {
+            throw LabSmallerCopy.LabCopyFailed()
+        }
         return target
     }
 
@@ -145,6 +159,8 @@ struct LabSendSheet: View {
     @State private var waitForWifi = LabNetworkPolicy.current == .wifiOnly
     @State private var strip = true
     @State private var working: String?
+    @State private var copyFraction: Double?
+    @State private var sendTask: Task<Void, Never>?
     @State private var problem: String?
     @AppStorage("lab.server") private var serverText = "https://dev.send.sgraph.ai"
     @Environment(\.dismiss) private var dismiss
@@ -198,7 +214,17 @@ struct LabSendSheet: View {
             .navigationTitle("Send")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(working != nil) }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        if working != nil {
+                            sendTask?.cancel()
+                            working = nil
+                            copyFraction = nil
+                        } else {
+                            dismiss()
+                        }
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom) { button }
             .task { await load() }
@@ -252,20 +278,26 @@ struct LabSendSheet: View {
         Label { Text(text).monospacedDigit() } icon: { Image(systemName: symbol).foregroundStyle(.secondary) }
     }
 
+    /// The original, and the copies that would be at most 80% of its size (a copy that saves little is not offered).
+    private var copyOptions: [LabCopyKind] {
+        LabCopyKind.allCases.filter { option in
+            option == .original || (bytes(option).map { Double($0) <= Double(originalBytes) * 0.8 } ?? false)
+        }
+    }
+
     @ViewBuilder private var copyChoice: some View {
         Picker("Copy", selection: $kind) {
-            ForEach(LabCopyKind.allCases) { Text($0.title).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .accessibilityValue(choiceWords(kind))
-        ForEach(LabCopyKind.allCases) { option in
-            HStack {
-                Text(option.title).fontWeight(option == kind ? .semibold : .regular)
-                Spacer()
-                Text(choiceWords(option)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            ForEach(copyOptions) { option in
+                HStack {
+                    Text(option.title)
+                    Spacer()
+                    Text(choiceWords(option)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                .tag(option)
             }
-            .accessibilityElement(children: .combine)
         }
+        .pickerStyle(.inline)
+        .labelsHidden()
         if kind != .original {
             Text("The copy is made on this phone, then sent. Keep the app open while the copy is made.")
                 .font(.footnote).foregroundStyle(.secondary)
@@ -331,9 +363,17 @@ struct LabSendSheet: View {
             if shelf.token == nil {
                 Text("Add your access key in Settings to send.").font(.callout).frame(maxWidth: .infinity)
             } else if let working {
-                ProgressView { Text(working) }.frame(maxWidth: .infinity, minHeight: 50)
+                if let copyFraction {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProgressView(value: copyFraction)
+                        Text("\(working) \(Int(copyFraction * 100))%").font(.callout.monospacedDigit())
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                } else {
+                    ProgressView { Text(working) }.frame(maxWidth: .infinity, minHeight: 50)
+                }
             } else {
-                Button { Task { await send() } } label: {
+                Button { sendTask = Task { await send() } } label: {
                     Text(buttonWords).font(.headline).frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(.borderedProminent)
@@ -371,17 +411,25 @@ struct LabSendSheet: View {
         var file = url
         do {
             if isVideo && kind != .original {
-                working = "Making a smaller copy…"
-                file = try await LabSmallerCopy.make(url, kind)
+                working = "Making a smaller copy"
+                copyFraction = 0
+                file = try await LabSmallerCopy.make(url, kind) { value in Task { @MainActor in copyFraction = value } }
+                copyFraction = nil
             } else if isImage && strip {
                 working = "Removing location and camera details…"
                 file = try LabStrip.image(url)
             }
+        } catch is CancellationError {
+            working = nil
+            copyFraction = nil
+            return
         } catch {
             working = nil
-            problem = error.localizedDescription
+            copyFraction = nil
+            problem = Task.isCancelled ? nil : error.localizedDescription
             return
         }
+        guard !Task.isCancelled else { return }
         working = nil
         let policy: LabNetworkPolicy? = onMobile ? (waitForWifi ? .wifiOnly : (LabNetworkPolicy.current == .wifiOnly ? .any : nil)) : nil
         run.start(file: file, server: server, token: token, policy: policy)
@@ -436,7 +484,7 @@ struct LabSentSheet: View {
                                 Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc").frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.bordered)
-                            ShareLink(item: link) {
+                            ShareLink(item: LabSentSheet.message(link)) {
                                 Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.bordered)
@@ -488,9 +536,15 @@ struct LabSentSheet: View {
         .presentationDetents([.medium, .large])
     }
 
+    /// The words that go with a shared link (the family client's second pass); the person can change them before sending.
+    static func message(_ link: String) -> String {
+        "I've sent you a file with SGit. Tap to open it:\n\(link)\nOnly people with this link can open it."
+    }
+
     private var downloadWords: String {
         let limit = run.linkDownloads == 0 ? "unlimited" : "up to \(run.linkDownloads)"
-        guard let downloads else { return run.linkDownloads == 0 ? "Unlimited" : "Up to \(run.linkDownloads)" }
+        guard let counted = downloads else { return run.linkDownloads == 0 ? "Unlimited" : "Up to \(run.linkDownloads)" }
+        let downloads = max(0, counted - run.ownDownloads)
         return "\(downloads) so far, \(limit)"
     }
 
