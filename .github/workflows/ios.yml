@@ -73,11 +73,43 @@ env:
   SCHEME: VoiceDebrief
 
 jobs:
+  gate:
+    name: Does this pull request still need a Mac build?
+    # A work/ branch is built by its push run, but a push run only starts when the newest push touches an
+    # app path. If the last commit changed only the site, the pull request (whose path filter looks at the
+    # whole diff) is the only run, so it must build. This ubuntu job asks whether a push run already exists
+    # for the head commit; if it does, the Mac job is skipped, so one commit is never built on two Macs.
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'work/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # If the lookup fails, build: a duplicate build is better than none.
+          n=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs" \
+                -f head_sha="$SHA" -f event=push -f per_page=1 --jq '.total_count' 2>/dev/null) || n=0
+          if [ "${n:-0}" -gt 0 ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "A push run already builds $SHA: no second Mac build." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "No push run for $SHA (its commit changed no app path): building here." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   mac:
     name: Build and test (one Mac)
-    # A work/ branch is built by its push run; its pull request does not build it a second time on a
-    # second Mac (the job is skipped, which is neither a failure nor an email).
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'work/')
+    needs: gate
+    # The gate only runs for a pull request from a work/ branch; elsewhere it is skipped, and a skipped or
+    # failed gate never stops a build (only an explicit build=false does).
+    if: ${{ !cancelled() && needs.gate.outputs.build != 'false' }}
     # A push always uses macos-26; only a hand-started run can choose another Mac.
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
