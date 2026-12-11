@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 134,
+  "built-untried": 135,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3331,7 +3331,7 @@
    "summary": "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one Send to chip row (tap to choose, tap again to clear, nothing chosen is Just me) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming...",
    "detail": [
     "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one Send to chip row (tap to choose, tap again to clear, nothing chosen is Just me) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming the length (no Discard at the top); a note is one column (title and one status line, player, transcript, topics and debrief, an action row of Share, a disabled Translate placeholder, Save to vault, and a ⋯ menu with the rarer actions, then collapsed Details); the Inbox opens a note on tap, deletes on swipe after a question, and shows one status per row. Translate and the infographic are not built",
-    "Unit tests: the Inbox status, including that \"Waiting for Claude's reply\" is said only for a note sent to Claude (developer) with no reply, and the note's one status line. Not run on a device. The ScreensTests that tap \"Discard\", \"developer\" and \"Delete from this device\" do not yet follow the new places (screens workflow)"
+    "Unit tests: the Inbox status, including that \"Waiting for Claude's reply\" is said only for a note sent to Claude (developer) with no reply, and the note's one status line. Not run on a device. The ScreensTests that tap Discard, developer and Delete now follow the new places (Pause then Discard; the ⋯ menu), unconfirmed until the screens workflow runs"
    ],
    "places": [
     "Library, then a note",
@@ -3449,9 +3449,9 @@
    "title": "Live with Claude",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/LivePanel.swift, top of the record screen's right column on iPad and Mac: notes sent to Claude since the last Clear, each with a status from the note's sends, the conductor's acks (when its drain picked the note up) and replies naming the note; a running clock; the reply's image (image, a path in the agents vault); a waterfall of the steps with durations (Waterfall). Reads the agents vault...",
+   "summary": "UI/LivePanel.swift, top of the record screen's right column on iPad and Mac: notes sent to Claude since the last Clear, each with a status from the note's sends, the conductor's acks (when its drain picked the note up) and replies naming the note; a fixed line (\"Sent at 09:41, not yet read\", or \"No reply yet, connect an agent\" with no vault given; no running counter); each card can be dismissed...",
    "detail": [
-    "UI/LivePanel.swift, top of the record screen's right column on iPad and Mac: notes sent to Claude since the last Clear, each with a status from the note's sends, the conductor's acks (when its drain picked the note up) and replies naming the note; a running clock; the reply's image (image, a path in the agents vault); a waterfall of the steps with durations (Waterfall). Reads the agents vault every 10 s while on screen (AgentsDesk.refresh, which records when each reply was first seen)",
+    "UI/LivePanel.swift, top of the record screen's right column on iPad and Mac: notes sent to Claude since the last Clear, each with a status from the note's sends, the conductor's acks (when its drain picked the note up) and replies naming the note; a fixed line (\"Sent at 09:41, not yet read\", or \"No reply yet, connect an agent\" with no vault given; no running counter); each card can be dismissed and the Live tab shows only while a card does; the reply's image (image, a path in the agents vault); a waterfall of the steps with durations (Waterfall). Reads the agents vault every 10 s while on screen (AgentsDesk.refresh, which records when each reply was first seen)",
     "Not run on a device; the conductor does not yet write acks everywhere"
    ],
    "places": [
@@ -3714,6 +3714,26 @@
    "places": [
     "Library tab",
     "Record tab: the briefing card"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.guide.front.page.and.agents.setup.in.plain.words",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Guide front page and Agents setup in plain words",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/Guide/GuideView.swift (StartHere, WhatsNewTile, ReleaseCardDetail), Model/GuideData.swift (PlainNews), UI/AgentsView.swift: the Guide opens on three \"Start here\" lines, then \"What's new in\" the running version as its first three sentences, older versions behind one link; the monospace release boxes are no longer shown. Agents: one sentence, then a checklist of three steps with ticks (a vault...",
+   "detail": [
+    "UI/Guide/GuideView.swift (StartHere, WhatsNewTile, ReleaseCardDetail), Model/GuideData.swift (PlainNews), UI/AgentsView.swift: the Guide opens on three \"Start here\" lines, then \"What's new in\" the running version as its first three sentences, older versions behind one link; the monospace release boxes are no longer shown. Agents: one sentence, then a checklist of three steps with ticks (a vault, give it to Claude, the first report), a \"Create a vault\" button when there is no vault, only the current step open, and the whole setup gone once a report has arrived",
+    "Unit tests: the front-page sentences (PlainNews), the Live card lines. Not run on a device. The How-to pictures are still the old ones (they show the version and credit chips) and need retaking by the screens workflow"
+   ],
+   "places": [
+    "The balance in the top bar"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

@@ -29,8 +29,13 @@ struct RecordWideLayout<Pinned: View, Left: View, Right: View>: View {
                     VStack(spacing: DS.Space.s) { pinned }
                         .padding(.horizontal, DS.Space.l)
                         .padding(.top, DS.Space.s)
+                        .padding(.bottom, DS.Space.xs)
                         .frame(maxWidth: 620)
                         .frame(maxWidth: .infinity)
+                        // Opaque and on top, so a card scrolling up never shows through or under the
+                        // Import button (the "Sent 2 notes to Claude" card did).
+                        .background(Color(.systemBackground))
+                        .zIndex(1)
                     ScrollView {
                         VStack(spacing: DS.Space.l) { left }
                             .padding(.horizontal, DS.Space.l)
@@ -38,6 +43,7 @@ struct RecordWideLayout<Pinned: View, Left: View, Right: View>: View {
                             .frame(maxWidth: 620)
                             .frame(maxWidth: .infinity)
                     }
+                    .clipped()
                 }
                 .frame(width: total * share)
 

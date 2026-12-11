@@ -59,15 +59,15 @@ final class ScreensTests: XCTestCase {
     @MainActor func test29_identity() { shoot("identity") }
     @MainActor func test30_note_queued() { shoot("note.queued") }
     // What the app asks before it sends, deletes or discards: tap the control, then the picture.
-    @MainActor func test31_send_asks() { shoot("note.finished", wait: 6, tap: "developer", as: "note.finished-send") }
-    @MainActor func test32_delete_asks() { shoot("note.finished", wait: 6, toTheEnd: true, tap: "Delete from this device", as: "note.finished-delete") }
+    @MainActor func test31_send_asks() { shoot("note.finished", wait: 6, tap: "More actions>developer", as: "note.finished-send") }
+    @MainActor func test32_delete_asks() { shoot("note.finished", wait: 6, tap: "More actions>Delete from this", as: "note.finished-delete") }
     @MainActor func test34_record_sending() { shoot("record.sending") }
     // Opened again six hours after the last time, on a newer version: what the app says is new.
     @MainActor func test35_record_briefing() {
         let lastOpened = String(Int(Date().timeIntervalSince1970) - 6 * 3600)
         shoot("record", as: "record-briefing", extra: ["-vd.lastOpened", lastOpened, "-vd.lastVersion", "0.1.0"])
     }
-    @MainActor func test33_discard_asks() { shoot("record.recording", tap: "Discard", as: "record.recording-discard") }
+    @MainActor func test33_discard_asks() { shoot("record.recording", tap: "Pause>Discard", as: "record.recording-discard") }
 
     // The Guide (two columns on an iPad: the list, and the latest release card beside it), one feature
     // guide, the release card on its own, and Play as it opens and some way into a game. The record
@@ -115,9 +115,11 @@ final class ScreensTests: XCTestCase {
         if let tap {
             // By a word in the label, whatever its case, so that a reworded button is still found: the
             // button for the developer has been renamed twice.
-            let control = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", tap)).firstMatch
-            tapped = control.waitForExistence(timeout: 5)
-            if tapped {
+            // "A>B" taps A, then B: Discard only shows once paused, and the rarer actions sit in a menu.
+            for word in tap.split(separator: ">") {
+                let control = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", String(word))).firstMatch
+                tapped = control.waitForExistence(timeout: 5)
+                guard tapped else { break }
                 control.tap()
                 sleep(2)
             }
