@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 135,
+  "built-untried": 136,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3359,6 +3359,28 @@
     "Library tab",
     "Record tab",
     "Settings: Recipients"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.text.styles.and.fixed.words",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Text styles and fixed words",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/TextStyle.swift (TextStyle, Corrections), UI/FixWordView.swift, RunSections and NoteDetailView, Note.fixes, NoteStore.setFixes: a Work / Friends / Quick style menu above the transcript (rule-based, on the device, kept in vd.textStyle) changes how the transcript is shown and what Share the transcript sends; the stored transcript and the debrief are unchanged. Press and hold a line, Fix a...",
+   "detail": [
+    "Model/TextStyle.swift (TextStyle, Corrections), UI/FixWordView.swift, RunSections and NoteDetailView, Note.fixes, NoteStore.setFixes: a Work / Friends / Quick style menu above the transcript (rule-based, on the device, kept in vd.textStyle) changes how the transcript is shown and what Share the transcript sends; the stored transcript and the debrief are unchanged. Press and hold a line, Fix a word: the person picks a word and types the right one; the fix lives in that note's fixes (cleared if the note is transcribed again) and the right word is added to Your words. Speech engine hints are not built: Apple's SpeechTranscriber takes no contextual strings (only DictationTranscriber does, per Apple's reply on its developer forum), so Your words feed the clean text only",
+    "Unit tests: each style, whole-word fixes, tappable words, and a note showing fixes and style while its stored line is unchanged. Not run on a device"
+   ],
+   "places": [
+    "A note: Clean text",
+    "Library, then a note",
+    "Settings: Experiments, Your words"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

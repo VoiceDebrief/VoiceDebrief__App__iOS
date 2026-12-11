@@ -13,6 +13,8 @@ struct NoteDetailView: View {
     @State private var confirmingBuiltIn = false
     @State private var sendingAgain: Recipient?
     @State private var player = NotePlayer()
+    @State private var fixingLine: String?
+    @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -34,7 +36,9 @@ struct NoteDetailView: View {
 
                 RunSections(run: note.run, oneSentenceShown: oneSentence(note) != nil,
                             onLine: session.store.audioURL(for: noteId) == nil ? nil : { player.play(fromMs: $0) },
-                            showsDetails: false)
+                            showsDetails: false,
+                            fixes: note.fixes ?? [:],
+                            onFix: note.processing ? nil : { fixingLine = $0 })
 
                 if session.workingText(for: noteId) == nil { actionRow(note) }
 
@@ -63,6 +67,18 @@ struct NoteDetailView: View {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { savingToVault = false } } }
                 }
                 .presentationDetents([.medium, .large])
+            }
+            .sheet(item: Binding(get: { fixingLine.map(FixTarget.init) }, set: { fixingLine = $0?.line })) { target in
+                FixWordView(line: target.line, fixes: note.fixes ?? [:]) { heard, right in
+                    var all = note.fixes ?? [:]
+                    all[heard.lowercased()] = right
+                    session.store.setFixes(noteId, all)
+                    GlossaryStore.shared.add(right, heardAs: [heard])
+                } onRemove: { heard in
+                    var all = note.fixes ?? [:]
+                    all[heard] = nil
+                    session.store.setFixes(noteId, all)
+                }
             }
             .sendAlerts(noteId: noteId, session: session, confirmingBuiltIn: $confirmingBuiltIn, sendingAgain: $sendingAgain)
             .task(id: noteId) {
@@ -156,8 +172,8 @@ struct NoteDetailView: View {
         return HStack(spacing: 8) {
             Menu {
                 if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: debrief) }
-                if let transcript = note.run.transcript, !transcript.isEmpty {
-                    ShareLink(item: transcript.lines.map { Note.withoutHesitations($0.text) }.joined(separator: "\n")) { Label("Share the transcript", systemImage: "text.alignleft") }
+                if note.run.transcript?.isEmpty == false {
+                    ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
                 }
             } label: {
                 Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
@@ -271,4 +287,11 @@ struct NoteDetailView: View {
         parts.append(note.run.source)
         return parts.joined(separator: " · ")
     }
+}
+
+
+/// A line of transcript being fixed, as an item a sheet can be shown for.
+private struct FixTarget: Identifiable {
+    let line: String
+    var id: String { line }
 }

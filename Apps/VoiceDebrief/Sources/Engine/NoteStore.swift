@@ -134,7 +134,7 @@ final class NoteStore {
     /// Replaces a note's run and whether it is still being processed, and writes it.
     func update(_ id: String, run: DebriefRun, processing: Bool) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
-        if notes[index].run.transcript != run.transcript { notes[index].clean = nil }   // made from the old words
+        if notes[index].run.transcript != run.transcript { notes[index].clean = nil; notes[index].fixes = nil }   // made from the old words
         notes[index].run = run
         notes[index].processing = processing
         if !processing { notes[index].resumeAttempts = nil }
@@ -177,6 +177,13 @@ final class NoteStore {
     func setClean(_ id: String, _ clean: CleanText?) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
         notes[index].clean = clean
+        write(notes[index])
+    }
+
+    /// Sets the words fixed by hand in a note (nil clears them), and writes it.
+    func setFixes(_ id: String, _ fixes: [String: String]?) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].fixes = (fixes?.isEmpty ?? true) ? nil : fixes
         write(notes[index])
     }
 

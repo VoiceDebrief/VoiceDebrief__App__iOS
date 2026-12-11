@@ -9,6 +9,12 @@ struct RunSections: View {
     var onLine: ((Int) -> Void)? = nil
     /// False on a note's page, which puts its actions between the words and the details.
     var showsDetails = true
+    /// The note's words fixed by hand, applied when the transcript is shown.
+    var fixes: [String: String] = [:]
+    /// Called with a line's text when "Fix a word" is chosen for it. Nil where words cannot be fixed.
+    var onFix: ((String) -> Void)? = nil
+    @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
+    private var style: TextStyle { TextStyle(rawValue: styleRaw) ?? .work }
 
     /// The debrief's blocks, without the one sentence when the heading shows it.
     private func blocks(_ debrief: String) -> [DebriefBlock] {
@@ -25,19 +31,37 @@ struct RunSections: View {
 
     var body: some View {
         if let transcript = run.transcript, !transcript.isEmpty {
-            Section("Transcript") {
+            Section {
                 ForEach(transcript.lines) { line in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(Timecode.format(ms: line.startMs))
                             .font(.footnote.monospacedDigit())
                             .foregroundStyle(onLine == nil ? Color.secondary : Color.accentColor)
-                        Text(Note.withoutHesitations(line.text))
+                        Text(style.apply(Corrections.apply(Note.withoutHesitations(line.text), fixes: fixes)))
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { onLine?(line.startMs) }
+                    .contextMenu {
+                        if let onFix { Button { onFix(line.text) } label: { Label("Fix a word", systemImage: "pencil") } }
+                    }
                     .accessibilityAddTraits(onLine == nil ? [] : .isButton)
                     .accessibilityHint(onLine == nil ? "" : "Plays the recording from here")
                 }
+            } header: {
+                HStack {
+                    Text("Transcript")
+                    Spacer()
+                    Picker("Style", selection: $styleRaw) {
+                        ForEach(TextStyle.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.menu)
+                    .textCase(nil)
+                    .accessibilityHint(style.blurb)
+                }
+            } footer: {
+                let hold = onFix == nil ? "" : " Press and hold a line to fix a word."
+                let fixed = fixes.isEmpty ? "" : " \(fixes.count) fixed by you."
+                Text("\(style.title): \(style.blurb.lowercased()). The recording's own words are kept.\(hold)\(fixed)")
             }
         }
 

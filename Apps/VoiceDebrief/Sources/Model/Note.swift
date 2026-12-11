@@ -23,6 +23,9 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     /// How many times this note was picked up again at launch after being cut off (audit M4). Reset when
     /// it finishes, so a later interruption gets its own try. Optional, so older notes still read.
     var resumeAttempts: Int? = nil
+    /// Words the person fixed by hand: what was heard (lowercased) and what it should be. The stored
+    /// transcript is not changed; these are applied when it is shown, copied or shared.
+    var fixes: [String: String]? = nil
 
     func wasSent(to name: String) -> Bool { sends?.contains { $0.to == name } ?? false }
     /// Why the last automatic save did not happen, in plain words.
@@ -63,6 +66,17 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     static func withoutHesitations(_ text: String) -> String {
         let kept = text.split(separator: " ", omittingEmptySubsequences: true).filter { !isHesitationMark($0) }
         return kept.isEmpty ? text : kept.joined(separator: " ")
+    }
+
+    /// One line of transcript as shown, copied or shared: hesitation marks left out, the person's fixes
+    /// applied, then the chosen style. The stored line is not changed.
+    func shown(_ line: String, style: TextStyle) -> String {
+        style.apply(Corrections.apply(Note.withoutHesitations(line), fixes: fixes ?? [:]))
+    }
+
+    /// The whole transcript as shown, copied or shared, a phrase to a line.
+    func transcriptText(style: TextStyle) -> String {
+        (run.transcript?.lines ?? []).map { shown($0.text, style: style) }.joined(separator: "\n")
     }
 
     /// The line under "In one sentence", if the debrief has one.

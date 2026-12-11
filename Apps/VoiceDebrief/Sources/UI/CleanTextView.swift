@@ -179,7 +179,7 @@ struct GlossaryView: View {
                 }
                 .disabled(word.trimmingCharacters(in: .whitespaces).isEmpty)
             } footer: {
-                Text("Apple's speech model cannot be given your words in advance, so they are given to the model that writes the clean text. Answering one of its questions adds a word here.")
+                Text("Apple's speech model cannot be given your words in advance, so they are given to the model that writes the clean text. Answering one of its questions adds a word here, and so does fixing a word in a transcript (press and hold a line).")
             }
             Section("Your words") {
                 if glossary.terms.isEmpty {
