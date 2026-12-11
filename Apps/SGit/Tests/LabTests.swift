@@ -446,4 +446,22 @@ struct LabTests {
         let purged = LabLinkControl.Info(status: "gone", download_count: nil, max_downloads: nil, expires_at: nil, is_expired: true)
         #expect(LabLinkState.of(sent(ends: now.addingTimeInterval(86400 * 3)), info: purged, now: now).words == "No longer on the server")
     }
+
+    @Test func aFileFindsItsLinksByHashThenByName() {
+        var mine = sent(ends: nil)
+        mine.fileSHA256 = "aaa"
+        var copy = sent(ends: nil)
+        copy.sourceSHA256 = "aaa"
+        copy.copyLabel = "720p copy"
+        var other = sent(ends: nil)
+        other.fileSHA256 = "bbb"
+        let old = sent(ends: nil)
+        let url = URL(fileURLWithPath: "/lab/files/a.mov")
+        #expect(mine.belongs(to: url, sha256: "aaa"))
+        #expect(copy.belongs(to: url, sha256: "aaa"))
+        #expect(!other.belongs(to: url, sha256: "aaa"))
+        #expect(old.belongs(to: url, sha256: "aaa"))
+        #expect(!old.belongs(to: URL(fileURLWithPath: "/lab/files/b.mov"), sha256: nil))
+        #expect(copy.titleOnFilePage.hasPrefix("720p copy · Sent"))
+    }
 }

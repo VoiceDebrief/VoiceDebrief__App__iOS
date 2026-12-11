@@ -155,7 +155,22 @@ struct LabTransferRecord: Identifiable {
     var canResume = false
     var lastDownloadCount: Int?
     var lastServerStatus: String?
+    var fileSHA256: String?
+    var sourceSHA256: String?
+    var copyLabel: String?
     var id: String { "\(way)-\(transferId)" }
+
+    /// True when this transfer sent this file or a copy made from it: by SHA-256 when both sides have one, else by name.
+    func belongs(to url: URL, sha256 mine: String?) -> Bool {
+        if let mine, fileSHA256 != nil || sourceSHA256 != nil { return fileSHA256 == mine || sourceSHA256 == mine }
+        return file == url.lastPathComponent
+    }
+
+    /// The row title on a file's own page, where the file's name would only repeat: whom it was for, the copy, or the date.
+    var titleOnFilePage: String {
+        [label, copyLabel, "\(way == .sent ? "Sent" : "Received") \(date.formatted(date: .abbreviated, time: .shortened))"]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
 
     /// The server's last answer, as kept in the journal, when no fresher one is at hand.
     var keptInfo: LabLinkControl.Info? {
@@ -186,7 +201,8 @@ struct LabTransferRecord: Identifiable {
                 maxDownloads: journal.maxDownloads, stoppedAt: journal.stoppedAt, ownDownloads: journal.ownDownloads ?? 0,
                 label: journal.label, server: journal.server,
                 percent: journal.parts.isEmpty ? 0 : journal.sentCount * 100 / journal.parts.count, canResume: journal.canResume,
-                lastDownloadCount: journal.lastDownloadCount, lastServerStatus: journal.lastServerStatus)
+                lastDownloadCount: journal.lastDownloadCount, lastServerStatus: journal.lastServerStatus,
+                fileSHA256: journal.fileSHA256, sourceSHA256: journal.sourceSHA256, copyLabel: journal.copyLabel)
         }
         let received = LabDownloadJournal.all().map { journal in
             LabTransferRecord(
@@ -292,6 +308,8 @@ enum LabLinkActions {
 struct LabLinkRow: View {
     let record: LabTransferRecord
     var info: LabLinkControl.Info?
+    /// On a file's own page the name would repeat, so the row says whom it was for, the copy or the date instead.
+    var onFilePage = false
 
     var body: some View {
         let state = LabLinkState.of(record, info: info)
@@ -305,7 +323,7 @@ struct LabLinkRow: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(record.title).lineLimit(1).truncationMode(.middle)
+                Text(onFilePage ? record.titleOnFilePage : record.title).lineLimit(1).truncationMode(.middle)
                 if record.way == .sent {
                     Label { Text(state.words).foregroundStyle(.secondary) } icon: { Image(systemName: state.symbol).foregroundStyle(state.colour) }
                         .font(.caption.monospacedDigit())

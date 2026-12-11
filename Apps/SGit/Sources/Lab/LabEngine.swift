@@ -157,6 +157,11 @@ struct LabJournal: Codable, Sendable {
     /// The server's last answer about the link, kept so a list opens right before it asks again.
     var lastDownloadCount: Int?
     var lastServerStatus: String?
+    /// The SHA-256 of the lab file as it was on the phone, and of the file it was made from when it is a copy (a smaller
+    /// copy, or a photo without its location), with words for that copy: how a file's page finds its own links.
+    var fileSHA256: String?
+    var sourceSHA256: String?
+    var copyLabel: String?
 
     /// Seconds the part URLs have left, or nil when unknown.
     var urlSecondsLeft: TimeInterval? {

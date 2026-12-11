@@ -534,7 +534,7 @@ struct LabFileView: View {
                                 LabTransferDetail(record: link)
                             }
                         } label: {
-                            LabLinkRow(record: link)
+                            LabLinkRow(record: link, onFilePage: true)
                         }
                         .swipeActions(edge: .trailing) {
                             if link.way == .sent, LabLinkState.of(link).working, LabLinkControl.canStop(link.transferId), shelf?.token != nil {
@@ -597,9 +597,15 @@ struct LabFileView: View {
             Text("Leave the extension off to keep .\(url.pathExtension).")
         }
         .confirmationDialog("Delete \(url.lastPathComponent)?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete from this phone", role: .destructive) { delete() }
+            if !stoppableLinks.isEmpty, shelf?.token != nil {
+                Button("Delete and stop its links", role: .destructive) { Task { await deleteAndStop() } }
+                Button("Delete from this phone only", role: .destructive) { delete() }
+            } else {
+                Button("Delete from this phone", role: .destructive) { delete() }
+            }
         } message: {
-            Text(LabFileView.deleteWords)
+            Text(stoppableLinks.isEmpty ? LabFileView.deleteWords
+                 : "It is removed from this phone. \(stoppableLinks.count == 1 ? "Its link still works" : "\(stoppableLinks.count) of its links still work"): stop \(stoppableLinks.count == 1 ? "it" : "them") as well, or leave \(stoppableLinks.count == 1 ? "it" : "them") working until \(stoppableLinks.count == 1 ? "it ends" : "they end").")
         }
         .task(id: url) { await load() }
         .onAppear { reloadLinks() }
@@ -708,8 +714,13 @@ struct LabFileView: View {
 
     /// This file's transfers, matched by name (a smaller copy has its own name and its own page).
     private func reloadLinks() {
-        let name = url.lastPathComponent
-        links = LabTransferRecord.all().filter { $0.file == name }
+        let mine = LabFiles.record(for: url)?.sha256
+        links = LabTransferRecord.all().filter { $0.belongs(to: url, sha256: mine) }
+    }
+
+    /// This file's links that still work and can be stopped from here.
+    private var stoppableLinks: [LabTransferRecord] {
+        links.filter { $0.way == .sent && LabLinkState.of($0).working && LabLinkControl.canStop($0.transferId) }
     }
 
     private func load() async {
@@ -770,6 +781,18 @@ struct LabFileView: View {
         problem = nil
         if let reason = LabFiles.busyReason(url) { problem = reason; return }
         confirmDelete = true
+    }
+
+    private func deleteAndStop() async {
+        guard let token = shelf?.token else { return }
+        for link in stoppableLinks {
+            do { try await LabLinkActions.stop(link, token: token) } catch {
+                problem = error.localizedDescription
+                reloadLinks()
+                return
+            }
+        }
+        delete()
     }
 
     private func delete() {

@@ -434,6 +434,19 @@ struct LabSendSheet: View {
         }
         guard !Task.isCancelled else { return }
         working = nil
+        let original = LabFiles.record(for: url)?.sha256
+        if file == url {
+            run.sendFileSHA256 = original
+            run.sendSourceSHA256 = nil
+            run.sendCopyLabel = nil
+        } else {
+            run.sendFileSHA256 = nil
+            run.sendSourceSHA256 = original
+            run.sendCopyLabel = isImage ? "Without location" : "\(kind.title) copy"
+            if isVideo {
+                LabFiles.save(LabFileRecord(sha256: nil, source: "Smaller copy (\(kind.title)) of \(url.lastPathComponent)", added: Date()), for: file)
+            }
+        }
         let policy: LabNetworkPolicy? = onMobile ? (waitForWifi ? .wifiOnly : (LabNetworkPolicy.current == .wifiOnly ? .any : nil)) : nil
         run.start(file: file, server: server, token: token, policy: policy)
         started(file)

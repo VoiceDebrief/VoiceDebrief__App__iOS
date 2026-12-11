@@ -122,6 +122,10 @@ final class LabUploadRun {
     var ownDownloads = 0
     /// Whom or what the send is for, as typed on the send sheet (optional); shown in history instead of the file name.
     var sendLabel = ""
+    /// Set by the send sheet before start: the file's SHA-256, its original's when it is a copy, and the copy's words.
+    var sendFileSHA256: String?
+    var sendSourceSHA256: String?
+    var sendCopyLabel: String?
     /// When iOS ends the continued task, resume by itself the next time the app is in front.
     var autoResume = true
     /// When the parts that gave up will be tried again (nil when none is waiting).
@@ -498,6 +502,9 @@ final class LabUploadRun {
         journal?.maxDownloads = linkDownloads
         let label = sendLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         journal?.label = label.isEmpty ? nil : label
+        journal?.fileSHA256 = sendFileSHA256
+        journal?.sourceSHA256 = sendSourceSHA256
+        journal?.copyLabel = sendCopyLabel
         journal?.save()
         if let key { LabKeychain.save(transferId, key: key) }
         log(2, "upload", "Transfer \(transferId) opened; \(count) part URLs, each valid for \(expires.map { "\($0) s" } ?? "an unknown time")")
