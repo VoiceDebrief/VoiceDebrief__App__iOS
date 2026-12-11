@@ -3765,9 +3765,9 @@
    "title": "Release cards",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "website/admin/cards.mjs, release.mjs, validate.mjs; ReleaseCardView in UI/Guide/WhatsNewView.swift: ASCII boxes at most 72 columns written to website/versions/next/, moved onto the version's page at release with the version and date filled in, carried in vd-versions.json and sg-versions.json, shown in monospace in What is new",
+   "summary": "website/admin/cards.mjs, release.mjs, validate.mjs; ReleaseCardView in UI/Guide/WhatsNewView.swift: ASCII boxes at most 72 columns written to website/versions/next/, moved onto the version's page at release with the version and date filled in, carried in vd-versions.json and sg-versions.json, no longer shown in the app (What is new shows each version's notes as plain text; ReleaseCardView and...",
    "detail": [
-    "website/admin/cards.mjs, release.mjs, validate.mjs; ReleaseCardView in UI/Guide/WhatsNewView.swift: ASCII boxes at most 72 columns written to website/versions/next/, moved onto the version's page at release with the version and date filled in, carried in vd-versions.json and sg-versions.json, shown in monospace in What is new",
+    "website/admin/cards.mjs, release.mjs, validate.mjs; ReleaseCardView in UI/Guide/WhatsNewView.swift: ASCII boxes at most 72 columns written to website/versions/next/, moved onto the version's page at release with the version and date filled in, carried in vd-versions.json and sg-versions.json, no longer shown in the app (What is new shows each version's notes as plain text; ReleaseCardView and FittedCard were removed); the Try buttons still read the card's WHERE and TRY lines",
     "The release step was run twice over a copy of the repository: the card moved once, the page took it once. A unit test fills a card. Not yet through a real release; not run on a device"
    ],
    "places": [],
