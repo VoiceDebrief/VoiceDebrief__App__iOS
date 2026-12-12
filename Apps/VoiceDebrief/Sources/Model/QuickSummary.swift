@@ -112,7 +112,8 @@ struct QuickSummary: Equatable, Sendable {
         let whole = NSRange(location: 0, length: ns.length)
 
         let datePatterns = [
-            "\\b\\d{1,2}[/.-]\\d{1,2}(?:[/.-]\\d{2,4})?\\b",
+            "\\b\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?\\b",
+            "\\b\\d{1,2}\\.\\d{1,2}\\.\\d{2,4}\\b",
             "\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+|de\\s+)?" + months + "\\b(?:\\s+(?:de\\s+)?\\d{4})?",
             "\\b" + months + "\\s+\\d{1,2}(?:st|nd|rd|th)?\\b",
             "\\b" + weekdays + "\\b",
@@ -129,7 +130,7 @@ struct QuickSummary: Equatable, Sendable {
             }
         }
 
-        let numberPattern = "(?:[€£$]\\s?)?\\d+(?:[.,:]\\d+)*(?:\\s?(?:%|€|£|\\$|euros?|pounds?|dollars?|hours?|minutes?|horas?|minutos?|km|kg|k))?"
+        let numberPattern = "(?:[€£$]\\s?)?\\d+(?:[.,:]\\d+)*(?:\\s?(?:[%€£$]|(?:euros?|pounds?|dollars?|hours?|minutes?|horas?|minutos?|km|kg|k)\\b))?"
         var numbers: [String] = []
         if let regex = try? NSRegularExpression(pattern: numberPattern, options: [.caseInsensitive]) {
             for match in regex.matches(in: text, range: whole) {

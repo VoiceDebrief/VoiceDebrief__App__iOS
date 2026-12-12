@@ -94,7 +94,7 @@ struct NoteDetailView: View {
                     CreditLedger.shared.chargeOnce(.readNote, noteId: noteId)
                 }
             }
-            .task(id: "\(noteId)-\(note.run.transcript?.characterCount ?? 0)-\(note.fixes?.count ?? 0)-\(note.run.debrief == nil)-\(note.processing)") {
+            .task(id: "\(noteId)-\(note.run.transcript?.characterCount ?? 0)-\(note.fixes?.count ?? 0)-\(note.run.debrief == nil)-\(note.processing)-\(DebriefReach.current.canDebrief)") {
                 quick = computeQuickSummary(note)
             }
             .navigationBarTitleDisplayMode(.inline)

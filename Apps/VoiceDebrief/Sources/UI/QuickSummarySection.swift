@@ -9,7 +9,7 @@ struct QuickSummarySection: View {
 
     var body: some View {
         Section {
-            ForEach(summary.sentences, id: \.self) { sentence in
+            ForEach(Array(summary.sentences.enumerated()), id: \.offset) { _, sentence in
                 Label(style.apply(sentence), systemImage: "quote.opening")
                     .labelStyle(.titleOnly)
                     .textSelection(.enabled)
