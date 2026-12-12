@@ -168,7 +168,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | SGit Vaults, the large file lab, POC 9 network tester to design (9 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the large file lab, a page for each file (11 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the send sheet (11 December 2026, released in v0.1.180) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| SGit Vaults, link control (11 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| SGit Vaults, link control (11 December 2026, released in v0.1.181) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the freeze on send fixed (12 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Recording with the screen locked or the app in the background: the audio background mode is declared | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The access key on the Create screen | Feature | SGit Vaults | SGit Vaults: the Create sheet |   | [reality file](../sgit-app/built/index.md) |

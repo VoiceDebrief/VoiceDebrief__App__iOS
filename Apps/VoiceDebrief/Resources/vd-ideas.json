@@ -5205,10 +5205,10 @@
    "versions": []
   },
   {
-   "id": "feature.sgit.vaults.link.control.11.december.2026",
+   "id": "feature.sgit.vaults.link.control.11.december.2026.released.in.v0.1.1",
    "kind": "feature",
    "app": "VoiceDebrief",
-   "title": "SGit Vaults, link control (11 December 2026)",
+   "title": "SGit Vaults, link control (11 December 2026, released in v0.1.181)",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "Apps/SGit/Sources/Lab/LabStorageView.swift (LabTransfersView, LabLinkPage, LabLinkState, LabLinkActions, LabLinkRow), from cl-1.design's spec (Site__Agent__Design jobs/sgit-link-control/) and the UX researcher's round 1 (AgileCell__App__SGit-iOS research/ux/). The journal of a send keeps when the link ends, its download limit, when this phone stopped it, the downloads this phone made itself...",
