@@ -15,6 +15,8 @@ struct NoteDetailView: View {
     @State private var player = NotePlayer()
     @State private var fixingLine: String?
     @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
+    /// The quick summary, worked out once when the note's words change, not on every redraw.
+    @State private var quick: QuickSummary?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -32,6 +34,10 @@ struct NoteDetailView: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
+                }
+
+                if let summary = quick, quickSummaryApplies(note) {
+                    QuickSummarySection(summary: summary, style: TextStyle(rawValue: styleRaw) ?? .work)
                 }
 
                 RunSections(run: note.run, oneSentenceShown: oneSentence(note) != nil,
@@ -87,6 +93,9 @@ struct NoteDetailView: View {
                 if !note.processing, session.workingText(for: noteId) == nil {
                     CreditLedger.shared.chargeOnce(.readNote, noteId: noteId)
                 }
+            }
+            .task(id: "\(noteId)-\(note.run.transcript?.characterCount ?? 0)-\(note.fixes?.count ?? 0)-\(note.run.debrief == nil)-\(note.processing)-\(DebriefReach.current.canDebrief)") {
+                quick = computeQuickSummary(note)
             }
             .navigationBarTitleDisplayMode(.inline)
             .onDisappear { player.stop() }
@@ -248,6 +257,20 @@ struct NoteDetailView: View {
               let recorded = DebriefReach.recorded(step.note) else { return nil }
         let now = DebriefReach.current
         return (now.canDebrief ? now : recorded).noteMessage(device: deviceWord)
+    }
+
+    /// Whether a finished note with words and no debrief is on a device that cannot write one now (Apple
+    /// Intelligence off or missing, and no local model). Never where a debrief can be written.
+    private func quickSummaryApplies(_ note: Note) -> Bool {
+        note.run.debrief == nil && !note.processing && session.workingText(for: noteId) == nil
+            && note.run.transcript?.isEmpty == false && !DebriefReach.current.canDebrief
+    }
+
+    private func computeQuickSummary(_ note: Note) -> QuickSummary? {
+        guard quickSummaryApplies(note), let transcript = note.run.transcript else { return nil }
+        let fixes = note.fixes ?? [:]
+        let text = transcript.lines.map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) }.joined(separator: " ")
+        return QuickSummary.make(from: text, localeId: note.run.localeId)
     }
 
     /// What running it does: it replaces only what the note already has (issue 036: no "replaces this
