@@ -264,6 +264,12 @@ struct ScreenshotRoot: View {
             NavigationStack { SettingsView(shelf: shelf) }
         case ("signins", _):
             SampleSignIns(set: LaunchOptions.sampleSet)
+        case ("lab.dashboard", _):
+            LabFakeDashboardScreen()
+        case ("lab.homerow", _):
+            LabFakeHomeRowScreen()
+        case ("lab.grid", _):
+            LabFakeGridScreen()
         default:
             Text("No screen called \(screen)")
         }

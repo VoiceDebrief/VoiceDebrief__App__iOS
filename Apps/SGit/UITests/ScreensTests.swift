@@ -16,7 +16,8 @@ final class ScreensTests: XCTestCase {
                         "vault.adding-refused", "vault-dark", "share.key-dark", "vault-large", "share-large",
                         "secrets", "secret", "questions", "guide",
                         "people-empty", "people-home", "people-you", "people-contacts", "people-inbox", "keys-and-access", "trust-map", "share-with-people", "photo-gallery", "move",
-                        "signins", "signins-signedin", "signins-notsetup", "vaults-signins"]
+                        "signins", "signins-signedin", "signins-notsetup", "vaults-signins",
+                        "lab.dashboard", "lab.homerow", "lab.grid"]
 
     @MainActor func test01_vaults() { shoot("vaults") }
     @MainActor func test02_vaults_empty() { shoot("vaults", set: "empty") }
@@ -64,9 +65,22 @@ final class ScreensTests: XCTestCase {
     @MainActor func test39_signins_notsetup() { shoot("signins", set: "notsetup") }
     // The home screen scrolled to its second group, so the Sign-ins row is in a picture.
     @MainActor func test40_vaults_signins() { shoot("vaults", set: "signins", scrollTo: "sg.home.signins") }
+    // The large file lab with a simulated send of 23 parts (no network): each must stay responsive while parts move.
+    // The owner's send froze on v0.1.166 to v0.1.180; a failure here names the view that freezes.
+    @MainActor func test41_lab_dashboard() { shoot("lab.dashboard", wait: 10); stillAnswers("POC 2") }
+    @MainActor func test42_lab_homerow() { shoot("lab.homerow", wait: 10); stillAnswers("Vaults") }
+    @MainActor func test43_lab_grid() { shoot("lab.grid", wait: 10); stillAnswers("Parts") }
+
+    /// Fails when the app no longer answers: a query needs the main thread, a screenshot does not.
+    @MainActor private func stillAnswers(_ title: String) {
+        let app = XCUIApplication()
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 20), "The app stopped answering on \(title)")
+        sleep(3)
+        XCTAssertTrue(app.navigationBars[title].exists, "The app stopped answering on \(title) after 3 more seconds")
+    }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 40)
+        XCTAssertEqual(Self.shots.count, 43)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
