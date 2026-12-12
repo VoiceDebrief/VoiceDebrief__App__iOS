@@ -38,68 +38,68 @@ struct RootView: View {
                 launched(.record) { RecordView(session: session, book: book, go: { tab = $0 }) }.tracked("record")
             }
             Tab(RootTab.library.title, systemImage: RootTab.library.symbol, value: RootTab.library) {
-                launched(.library) { LibraryView(session: session, book: book, go: { tab = $0 }) }.tracked("library")
+                launched(.library) { LibraryView(session: session, book: book, go: { tab = $0 }) }.homeBack { tab = .record }.tracked("library")
             }
             Tab(RootTab.contacts.title, systemImage: RootTab.contacts.symbol, value: RootTab.contacts) {
-                NavigationStack { RecipientsView() }.tracked("contacts")
+                NavigationStack { RecipientsView() }.homeBack { tab = .record }.tracked("contacts")
             }
             Tab(RootTab.vaults.title, systemImage: RootTab.vaults.symbol, value: RootTab.vaults) {
-                launched(.vaults) { VaultsView(book: book) }.tracked("vaults")
+                launched(.vaults) { VaultsView(book: book) }.homeBack { tab = .record }.tracked("vaults")
             }
             Tab(RootTab.agents.title, systemImage: RootTab.agents.symbol, value: RootTab.agents) {
-                AgentsView(book: book).tracked("agents")
+                AgentsView(book: book).homeBack { tab = .record }.tracked("agents")
             }
             .defaultVisibility(.hidden, for: .tabBar)
             // The games, out of the Lab and onto the sidebar (the owner: "brilliant; make them a top-level item").
             Tab(RootTab.play.title, systemImage: RootTab.play.symbol, value: RootTab.play) {
-                NavigationStack { GamePlayView() }.tracked("play")
+                NavigationStack { GamePlayView() }.homeBack { tab = .record }.tracked("play")
             }
             .defaultVisibility(.hidden, for: .tabBar)
             Tab(RootTab.guide.title, systemImage: RootTab.guide.symbol, value: RootTab.guide) {
                 GuideView(go: { tab = $0 }, opening: guideOpening)
                     // Room at the bottom so the floating Talk button does not cover the last lines.
                     .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 76) }
-                    .tracked("guide")
+                    .homeBack { tab = .record }.tracked("guide")
             }
             .defaultVisibility(.hidden, for: .tabBar)
             TabSection("You") {
                 // Your memos, Claude's answers, decisions waiting for you (the owner, 15 November 2026:
                 // "how do I follow up this memo? I need an inbox workflow").
                 Tab(RootTab.inbox.title, systemImage: RootTab.inbox.symbol, value: RootTab.inbox) {
-                    NavigationStack { InboxView(session: session, book: book, go: { tab = $0 }) }.tracked("inbox")
+                    NavigationStack { InboxView(session: session, book: book, go: { tab = $0 }) }.homeBack { tab = .record }.tracked("inbox")
                 }
                 .badge(AgentsDesk.shared.report?.decisions?.count ?? 0)
                 .defaultVisibility(.hidden, for: .tabBar)
                 Tab(RootTab.identity.title, systemImage: RootTab.identity.symbol, value: RootTab.identity) {
-                    NavigationStack { IdentityView(vaults: book) }.tracked("identity")
+                    NavigationStack { IdentityView(vaults: book) }.homeBack { tab = .record }.tracked("identity")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
                 Tab(RootTab.credit.title, systemImage: RootTab.credit.symbol, value: RootTab.credit) {
-                    NavigationStack { CreditView() }.tracked("credit")
+                    NavigationStack { CreditView() }.homeBack { tab = .record }.tracked("credit")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
                 Tab(RootTab.activity.title, systemImage: RootTab.activity.symbol, value: RootTab.activity) {
-                    NavigationStack { ActivityView() }.tracked("activity")
+                    NavigationStack { ActivityView() }.homeBack { tab = .record }.tracked("activity")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
             }
             TabSection("Experiments") {
                 Tab(RootTab.lab.title, systemImage: RootTab.lab.symbol, value: RootTab.lab) {
-                    NavigationStack { LabView(store: session.store) }.tracked("lab")
+                    NavigationStack { LabView(store: session.store) }.homeBack { tab = .record }.tracked("lab")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
                 Tab(RootTab.words.title, systemImage: RootTab.words.symbol, value: RootTab.words) {
-                    NavigationStack { GlossaryView() }.tracked("words")
+                    NavigationStack { GlossaryView() }.homeBack { tab = .record }.tracked("words")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
             }
             TabSection("More") {
                 Tab(RootTab.about.title, systemImage: RootTab.about.symbol, value: RootTab.about) {
-                    NavigationStack { StatusView() }.tracked("about")
+                    NavigationStack { StatusView() }.homeBack { tab = .record }.tracked("about")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
                 Tab(RootTab.settings.title, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
-                    launched(.settings) { SettingsView(session: session, book: book) }.tracked("settings")
+                    launched(.settings) { SettingsView(session: session, book: book) }.homeBack { tab = .record }.tracked("settings")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
                 // On an iPhone the tab bar is Record, Library, Contacts, Vaults and this list of the rest: the
