@@ -202,7 +202,8 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     /// one point has no width, the likely cause of the freeze on send in v0.1.166 (11 Dec 2026).
     @ViewBuilder private var speedLine: some View {
         if speeds.count >= 2, let last = speeds.last?.date, let first = speeds.first?.date {
-            let start = min(first, last.addingTimeInterval(-120))
+            // The time measured so far, up to the last two minutes, so the line fills the width from the start.
+            let start = max(first, last.addingTimeInterval(-120))
             let top = max(1, speeds.map(\.mbps).max() ?? 0, run.averageMbps) * 1.1
             Chart {
                 ForEach(speeds) { point in
