@@ -69,6 +69,11 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     /// once; with the speed sampled into state on each tick, that was a loop that froze the app on "Encrypt and send"
     /// from v0.1.166 to v0.1.181 (found 12 Dec 2026 by a screen test with a simulated send).
     @State private var clockStart = Date()
+    /// Time left and the clock time it will be done, from a smoothed speed, refreshed every 5 s (the owner asked that
+    /// they do not change every second, 12 Dec 2026).
+    @State private var smoothMbps: Double?
+    @State private var shownLeft: TimeInterval?
+    @State private var shownDoneAt: Date?
 
     var body: some View {
         TimelineView(.periodic(from: clockStart, by: 1)) { context in
@@ -112,6 +117,15 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
         var stretch = speeds.last?.stretch ?? 0
         if let last = speeds.last, date.timeIntervalSince(last.date) > 3 { stretch += 1 }
         speeds.append(LabSpeedPoint(date: date, mbps: run.liveMbps, stretch: stretch))
+        // An exponentially weighted speed (about the last 20 s count most), kept from the live one; the time left is
+        // worked out from it and shown anew only every fifth second.
+        if run.liveMbps > 0.01 {
+            smoothMbps = smoothMbps.map { $0 * 0.9 + run.liveMbps * 0.1 } ?? run.liveMbps
+        }
+        if speeds.count % 5 == 1 || shownLeft == nil {
+            shownLeft = LabTransferEstimate.secondsLeft(total: run.totalBytes, moved: run.movedBytes, mbps: smoothMbps)
+            shownDoneAt = shownLeft.map { date.addingTimeInterval($0) }
+        }
         if speeds.count > 120 { speeds.removeFirst(speeds.count - 120) }
     }
 
@@ -252,10 +266,10 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     }
 
     private var runningTiles: some View {
-        let left = run.secondsLeft
+        let left = shownLeft
         let third: (String, String) = run.finished
             ? (LabFormat.clock(run.elapsed), "took")
-            : (left.map { Date.now.addingTimeInterval($0).formatted(.dateTime.hour().minute()) } ?? "–", "done at")
+            : (shownDoneAt.map { $0.formatted(.dateTime.hour().minute()) } ?? "–", "done at")
         return HStack(spacing: 8) {
             tile(LabFormat.clock(run.elapsed), "elapsed")
             tile(left.map(LabFormat.clock) ?? "–", "left")
@@ -544,5 +558,13 @@ extension LabFormat {
         let whole = max(0, Int(seconds))
         let h = whole / 3600, m = whole % 3600 / 60, s = whole % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+}
+
+enum LabTransferEstimate {
+    /// Seconds left to move what remains at `mbps`, or nil when nothing is moving or all has moved.
+    static func secondsLeft(total: Int, moved: Int, mbps: Double?) -> TimeInterval? {
+        guard let mbps, mbps > 0.01, total > moved else { return nil }
+        return Double(total - moved) * 8 / (mbps * 1_000_000)
     }
 }

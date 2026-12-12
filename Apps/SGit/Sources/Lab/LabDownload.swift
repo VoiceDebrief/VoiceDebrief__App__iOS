@@ -523,7 +523,7 @@ final class LabDownloadRun: LabTransferShowing {
                     made.timeoutInterval = 120
                     return made
                 }()
-                let attemptTask = Task { try await URLSession.shared.data(for: request, delegate: watcher) }
+                let attemptTask = Task { try await LabDownloadSession.shared.data(for: request, delegate: watcher) }
                 let dog = Task {
                     var seen = 0
                     var quietSince = Date()
@@ -784,4 +784,14 @@ struct LabDownloadView: View {
             Text("It is also in the lab now (POC 11), so it can be sent again or cut in POC 5.").font(.caption).foregroundStyle(.secondary)
         }
     }
+}
+
+/// Downloads' own session: room for 16 connections to the storage host (the shared session allows 4 on iPhone, so
+/// ranges asked for in parallel queued behind each other).
+enum LabDownloadSession {
+    static let shared: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.httpMaximumConnectionsPerHost = 16
+        return URLSession(configuration: configuration)
+    }()
 }

@@ -607,12 +607,17 @@ final class LabUploadRun {
     private nonisolated func ms(since start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1000) }
 
     /// The URLSession the parts go through: with "Wi-Fi only", one that never uses mobile data and waits for Wi-Fi.
+    /// The session the parts go through. Not `URLSession.shared`: on iPhone it opens at most 4 connections to one host,
+    /// and S3 takes uploads over HTTP/1.1, one connection per part, so "5 parts in flight" moved 4 and queued one
+    /// (seen on the owner's 3.78 GB send, 12 Dec 2026). Room for 16, the most the stepper allows.
     private nonisolated static func session(for policy: LabNetworkPolicy) -> URLSession {
-        guard policy == .wifiOnly else { return URLSession.shared }
         let configuration = URLSessionConfiguration.default
-        configuration.allowsCellularAccess = false
-        configuration.waitsForConnectivity = true
-        configuration.timeoutIntervalForResource = 3600
+        configuration.httpMaximumConnectionsPerHost = 16
+        if policy == .wifiOnly {
+            configuration.allowsCellularAccess = false
+            configuration.waitsForConnectivity = true
+            configuration.timeoutIntervalForResource = 3600
+        }
         return URLSession(configuration: configuration)
     }
 

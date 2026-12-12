@@ -472,4 +472,10 @@ struct LabTests {
         record.percent = 62
         #expect(LabLinkState.of(record).words == "Sending now · 62%")
     }
+
+    @Test func timeLeftComesFromTheSpeedGiven() {
+        #expect(LabTransferEstimate.secondsLeft(total: 100_000_000, moved: 0, mbps: 8) == 100)
+        #expect(LabTransferEstimate.secondsLeft(total: 100, moved: 100, mbps: 8) == nil)
+        #expect(LabTransferEstimate.secondsLeft(total: 100, moved: 0, mbps: nil) == nil)
+    }
 }
