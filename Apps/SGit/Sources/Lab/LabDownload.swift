@@ -185,6 +185,8 @@ final class LabDownloadRun: LabTransferShowing {
     var totalBytes = 0
     var receivedBytes = 0
     var liveMbps = 0.0
+    /// The speed once a second, from this download's start.
+    let speedLog = LabSpeedLog()
     var retryAt: Date?
     var problem: String?
     var output: URL?
@@ -262,6 +264,10 @@ final class LabDownloadRun: LabTransferShowing {
         retryRequested = false
         transferId = link.transferId
         phase = .preparing
+        speedLog.start { [weak self] in
+            guard let self, self.running else { return nil }
+            return self.liveMbps
+        }
         LabKeychain.save(LabDownloadJournal.keychainName(link.transferId), key: key)
         UIApplication.shared.isIdleTimerDisabled = true
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "lab.download") { [weak self] in
@@ -523,7 +529,7 @@ final class LabDownloadRun: LabTransferShowing {
                     made.timeoutInterval = 120
                     return made
                 }()
-                let attemptTask = Task { try await URLSession.shared.data(for: request, delegate: watcher) }
+                let attemptTask = Task { try await LabDownloadSession.shared.data(for: request, delegate: watcher) }
                 let dog = Task {
                     var seen = 0
                     var quietSince = Date()
@@ -784,4 +790,14 @@ struct LabDownloadView: View {
             Text("It is also in the lab now (POC 11), so it can be sent again or cut in POC 5.").font(.caption).foregroundStyle(.secondary)
         }
     }
+}
+
+/// Downloads' own session: room for 16 connections to the storage host (the shared session allows 4 on iPhone, so
+/// ranges asked for in parallel queued behind each other).
+enum LabDownloadSession {
+    static let shared: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.httpMaximumConnectionsPerHost = 16
+        return URLSession(configuration: configuration)
+    }()
 }

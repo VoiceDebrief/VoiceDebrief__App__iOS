@@ -21,6 +21,8 @@ protocol LabTransferShowing: AnyObject {
     var active: Bool { get }
     /// Tries the waiting parts again now.
     func retryNow()
+    /// The transfer's speed once a second, from its start.
+    var speedLog: LabSpeedLog { get }
 }
 
 extension LabTransferShowing {
@@ -63,12 +65,18 @@ extension LabUploadRun: LabTransferShowing {
 struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     let run: Run
     @State private var selected: LabPart?
-    @State private var speeds: [LabSpeedPoint] = []
     @State private var tick = 0
+    /// The speed line's window: the last two minutes, or the whole transfer.
+    @AppStorage("lab.speed.whole") private var whole = false
     /// The clock's fixed start. `.periodic(from: .now, ...)` made a new schedule on every redraw, so the clock fired at
     /// once; with the speed sampled into state on each tick, that was a loop that froze the app on "Encrypt and send"
     /// from v0.1.166 to v0.1.181 (found 12 Dec 2026 by a screen test with a simulated send).
     @State private var clockStart = Date()
+    /// Time left and the clock time it will be done, from a smoothed speed, refreshed every 5 s (the owner asked that
+    /// they do not change every second, 12 Dec 2026).
+    @State private var smoothMbps: Double?
+    @State private var shownLeft: TimeInterval?
+    @State private var shownDoneAt: Date?
 
     var body: some View {
         TimelineView(.periodic(from: clockStart, by: 1)) { context in
@@ -86,13 +94,16 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
                     LabPartsLegend()
                 }
                 if let last = run.lastLine {
-                    Text(last).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+                    // Room for two lines always, so the card does not move when the line wraps (the owner, 12 Dec 2026).
+                    Text(last).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
                 }
             }
             .padding(.vertical, 4)
         }
         // The speed is sampled by its own once-a-second loop, never from the clock's redraws.
         .task(id: run.active) {
+            // A new transfer starts its estimate from nothing (the last one's speed is not carried over).
+            if run.active { tick = 0; smoothMbps = nil; shownLeft = nil; shownDoneAt = nil }
             while run.active, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 sample(Date())
@@ -106,22 +117,33 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
 
     private func sample(_ date: Date) {
         guard run.active, !run.parts.isEmpty else { return }
-        speeds.append(LabSpeedPoint(date: date, mbps: run.liveMbps))
-        if speeds.count > 120 { speeds.removeFirst(speeds.count - 120) }
+        tick += 1
+        // An exponentially weighted speed (about the last 20 s count most), kept from the live one; the time left is
+        // worked out from it and shown anew only every fifth second.
+        if run.liveMbps > 0.01 {
+            smoothMbps = smoothMbps.map { $0 * 0.9 + run.liveMbps * 0.1 } ?? run.liveMbps
+        }
+        if tick % 5 == 1 || shownLeft == nil {
+            shownLeft = LabTransferEstimate.secondsLeft(total: run.totalBytes, moved: run.movedBytes, mbps: smoothMbps)
+            shownDoneAt = shownLeft.map { date.addingTimeInterval($0) }
+        }
     }
 
     private var headlineRow: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) { headline; Spacer(); percent }
-                VStack(alignment: .leading) { headline; percent }
+            // One layout whatever the name's length: switching between side by side and stacked made the card jump
+            // when sending started and ended. A long name is shortened in the middle instead.
+            HStack(alignment: .firstTextBaseline) {
+                headline
+                Spacer(minLength: 8)
+                percent.layoutPriority(1)
             }
             Text("\(LabFormat.bytes(run.movedBytes)) of \(LabFormat.bytes(run.totalBytes))")
                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
     }
 
-    private var headline: some View { Text(run.headline).font(.headline).lineLimit(1) }
+    private var headline: some View { Text(run.headline).font(.headline).lineLimit(1).truncationMode(.middle) }
 
     @ViewBuilder private var percent: some View {
         if run.finished {
@@ -193,55 +215,58 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     /// The last two minutes of speed. Drawn only from two points, on a fixed two-minute time axis: a time axis of
     /// one point has no width, the likely cause of the freeze on send in v0.1.166 (11 Dec 2026).
     @ViewBuilder private var speedLine: some View {
-        if speeds.count >= 2, let last = speeds.last?.date, let first = speeds.first?.date {
-            let start = min(first, last.addingTimeInterval(-120))
-            let top = max(1, speeds.map(\.mbps).max() ?? 0, run.averageMbps) * 1.1
-            Chart {
-                ForEach(speeds) { point in
-                    AreaMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps))
-                        .foregroundStyle(LabSeries.accent.opacity(0.18))
-                        .interpolationMethod(.monotone)
-                    LineMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps))
-                        .foregroundStyle(LabSeries.accent)
-                        .lineStyle(StrokeStyle(lineWidth: 2))
-                        .interpolationMethod(.monotone)
+        let points = LabSpeedLog.shown(run.speedLog.points, whole: whole)
+        VStack(alignment: .leading, spacing: 4) {
+            if points.count >= 2, let first = points.first?.date, let last = points.last?.date {
+                let start = whole ? first : max(first, last.addingTimeInterval(-120))
+                let top = max(1, points.map(\.mbps).max() ?? 0, run.averageMbps) * 1.1
+                Chart {
+                    ForEach(points) { point in
+                        AreaMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps),
+                                 series: .value("Stretch", point.stretch), stacking: .unstacked)
+                            .foregroundStyle(LabSeries.accent.opacity(0.18))
+                            .interpolationMethod(.monotone)
+                        LineMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps), series: .value("Stretch", point.stretch))
+                            .foregroundStyle(LabSeries.accent)
+                            .lineStyle(StrokeStyle(lineWidth: whole ? 1.5 : 2))
+                            .interpolationMethod(.monotone)
+                    }
+                    if run.averageMbps > 0 {
+                        RuleMark(y: .value("Average", run.averageMbps))
+                            .foregroundStyle(Color.secondary)
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    }
                 }
-                if run.averageMbps > 0 {
-                    RuleMark(y: .value("Average", run.averageMbps))
-                        .foregroundStyle(Color.secondary)
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                }
-            }
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .chartXScale(domain: start...last)
-            .chartYScale(domain: 0...top)
-            .frame(height: 56)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(format: "Speed now %.1f megabits per second, average %.1f", run.liveMbps, run.averageMbps))
-        } else {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color(.tertiarySystemFill))
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
+                .chartXScale(domain: start...max(last, start.addingTimeInterval(1)))
+                .chartYScale(domain: 0...top)
                 .frame(height: 56)
-                .overlay { Text("Speed shows here once parts move").font(.caption2).foregroundStyle(.secondary) }
-                .accessibilityHidden(true)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(format: "Speed now %.1f megabits per second, average %.1f", run.liveMbps, run.averageMbps))
+            } else {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color(.tertiarySystemFill))
+                    .frame(height: 56)
+                    .overlay { Text("Speed shows here once parts move").font(.caption2).foregroundStyle(.secondary) }
+                    .accessibilityHidden(true)
+            }
+            Picker("Speed line", selection: $whole) {
+                Text("Last 2 min").tag(false)
+                Text("Whole transfer").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .controlSize(.mini)
         }
     }
 
     @ViewBuilder private var timeTiles: some View {
         if run.finished {
             let retried = run.parts.filter { $0.attempts > 1 }.count
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    tile(LabFormat.clock(run.elapsed), "took")
-                    tile(LabStats.speed(run.averageMbps), "Mbit/s average")
-                    tile("\(retried)", retried == 1 ? "part retried" : "parts retried")
-                }
-                VStack(spacing: 8) {
-                    tile(LabFormat.clock(run.elapsed), "took")
-                    tile(LabStats.speed(run.averageMbps), "Mbit/s average")
-                    tile("\(retried)", retried == 1 ? "part retried" : "parts retried")
-                }
+            HStack(spacing: 8) {
+                tile(LabFormat.clock(run.elapsed), "took")
+                tile(LabStats.speed(run.averageMbps), "Mbit/s average")
+                tile("\(retried)", retried == 1 ? "part retried" : "parts retried")
             }
         } else {
             runningTiles
@@ -249,27 +274,22 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     }
 
     private var runningTiles: some View {
-        let left = run.secondsLeft
+        let left = shownLeft
         let third: (String, String) = run.finished
             ? (LabFormat.clock(run.elapsed), "took")
-            : (left.map { Date.now.addingTimeInterval($0).formatted(.dateTime.hour().minute()) } ?? "–", "done at")
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                tile(LabFormat.clock(run.elapsed), "elapsed")
-                tile(left.map(LabFormat.clock) ?? "–", "left")
-                tile(third.0, third.1)
-            }
-            VStack(spacing: 8) {
-                tile(LabFormat.clock(run.elapsed), "elapsed")
-                tile(left.map(LabFormat.clock) ?? "–", "left")
-                tile(third.0, third.1)
-            }
+            : (shownDoneAt.map { $0.formatted(.dateTime.hour().minute()) } ?? "–", "done at")
+        return HStack(spacing: 8) {
+            tile(LabFormat.clock(run.elapsed), "elapsed")
+            tile(left.map(LabFormat.clock) ?? "–", "left")
+            tile(third.0, third.1)
         }
     }
 
     private func tile(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.callout.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            // One size and one layout always: shrinking to fit, and switching between a row and a stack, made the
+            // numbers change size and the card move (the owner, 12 Dec 2026).
+            Text(value).font(.callout.weight(.semibold).monospacedDigit()).lineLimit(1)
             Text(label).font(.caption2).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -298,6 +318,8 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
 struct LabSpeedPoint: Identifiable {
     let date: Date
     let mbps: Double
+    /// Points in one stretch are joined; a new stretch starts after a gap (the app was away).
+    var stretch = 0
     var id: Date { date }
 }
 
@@ -544,5 +566,77 @@ extension LabFormat {
         let whole = max(0, Int(seconds))
         let h = whole / 3600, m = whole % 3600 / 60, s = whole % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+}
+
+enum LabTransferEstimate {
+    /// Seconds left to move what remains at `mbps`, or nil when nothing is moving or all has moved.
+    static func secondsLeft(total: Int, moved: Int, mbps: Double?) -> TimeInterval? {
+        guard let mbps, mbps > 0.01, total > moved else { return nil }
+        return Double(total - moved) * 8 / (mbps * 1_000_000)
+    }
+}
+
+/// A transfer's speed, once a second, from its start to its end: owned by the run, not the screen, so it starts empty
+/// with each transfer, goes on when the screen is closed, and is kept with the transfer (the owner, 12 Dec 2026).
+@MainActor
+@Observable
+final class LabSpeedLog {
+    private(set) var points: [LabSpeedPoint] = []
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    /// Starts a new log, reading the speed every second until `read` answers nil.
+    func start(_ read: @escaping @MainActor () -> Double?) {
+        task?.cancel()
+        points = []
+        task = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let value = read() else { return }
+                self?.add(value, at: Date())
+            }
+        }
+    }
+
+    func stop() {
+        task?.cancel()
+        task = nil
+    }
+
+    /// A gap of more than 3 s (the app was away) starts a new stretch, so no line is drawn where nothing was measured.
+    func add(_ mbps: Double, at date: Date) {
+        var stretch = points.last?.stretch ?? 0
+        if let last = points.last, date.timeIntervalSince(last.date) > 3 { stretch += 1 }
+        points.append(LabSpeedPoint(date: date, mbps: mbps, stretch: stretch))
+    }
+
+    /// For the journal: seconds from the first point and Mbit/s, one decimal each.
+    var compact: [[Double]] {
+        guard let first = points.first?.date else { return [] }
+        return points.map { [($0.date.timeIntervalSince(first) * 10).rounded() / 10, ($0.mbps * 10).rounded() / 10] }
+    }
+
+    /// The points to draw: the last two minutes, or the whole transfer in at most `limit` points (averaged in buckets
+    /// that never join two stretches).
+    static func shown(_ points: [LabSpeedPoint], whole: Bool, limit: Int = 240) -> [LabSpeedPoint] {
+        guard let last = points.last?.date else { return [] }
+        if !whole { return points.filter { last.timeIntervalSince($0.date) <= 120 } }
+        guard points.count > limit else { return points }
+        let size = Int((Double(points.count) / Double(limit)).rounded(.up))
+        var out: [LabSpeedPoint] = []
+        var bucket: [LabSpeedPoint] = []
+        func flush() {
+            guard let head = bucket.first else { return }
+            var total = 0.0
+            for point in bucket { total += point.mbps }
+            out.append(LabSpeedPoint(date: head.date, mbps: total / Double(bucket.count), stretch: head.stretch))
+            bucket = []
+        }
+        for point in points {
+            if let head = bucket.first, bucket.count >= size || head.stretch != point.stretch { flush() }
+            bucket.append(point)
+        }
+        flush()
+        return out
     }
 }
