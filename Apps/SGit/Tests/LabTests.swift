@@ -464,4 +464,12 @@ struct LabTests {
         #expect(!old.belongs(to: URL(fileURLWithPath: "/lab/files/b.mov"), sha256: nil))
         #expect(copy.titleOnFilePage.hasPrefix("720p copy · Sent"))
     }
+
+    @Test func aSendInProgressSaysSoNotStopped() {
+        var record = sent(finished: false, ends: nil)
+        #expect(LabLinkState.of(record).kind == .partWay)
+        record.sendingNow = true
+        record.percent = 62
+        #expect(LabLinkState.of(record).words == "Sending now · 62%")
+    }
 }

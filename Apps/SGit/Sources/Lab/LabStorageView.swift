@@ -145,6 +145,8 @@ struct LabTransferRecord: Identifiable {
     let link: String?
     let sha256: String
     var finished = false
+    /// True while this phone is sending it now (the shared upload run is on this transfer).
+    var sendingNow = false
     var linkEnds: Date?
     var maxDownloads: Int?
     var stoppedAt: Date?
@@ -188,7 +190,9 @@ struct LabTransferRecord: Identifiable {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    static func all() -> [LabTransferRecord] {
+    @MainActor static func all() -> [LabTransferRecord] {
+        let run = LabUploadRun.shared
+        let live = run.running ? run.transferId : nil
         let sent = LabJournal.all().map { journal in
             LabTransferRecord(
                 way: .sent, transferId: journal.transferId, file: journal.file, bytes: journal.fileBytes, date: journal.started,
@@ -203,6 +207,12 @@ struct LabTransferRecord: Identifiable {
                 percent: journal.parts.isEmpty ? 0 : journal.sentCount * 100 / journal.parts.count, canResume: journal.canResume,
                 lastDownloadCount: journal.lastDownloadCount, lastServerStatus: journal.lastServerStatus,
                 fileSHA256: journal.fileSHA256, sourceSHA256: journal.sourceSHA256, copyLabel: journal.copyLabel)
+        }.map { record in
+            guard record.transferId == live else { return record }
+            var now = record
+            now.sendingNow = true
+            now.percent = Int(run.fraction * 100)
+            return now
         }
         let received = LabDownloadJournal.all().map { journal in
             LabTransferRecord(
@@ -225,7 +235,7 @@ struct LabTransferRecord: Identifiable {
 /// A sent link's state in words (cl-1.design's link-control spec, section 2), from what the app keeps and, when it
 /// has asked, what the server says. Colour goes on the icon only.
 struct LabLinkState: Equatable {
-    enum Kind { case working, endingSoon, usedUp, ended, stopped, partWay }
+    enum Kind { case sending, working, endingSoon, usedUp, ended, stopped, partWay }
     let kind: Kind
     let words: String
     let symbol: String
@@ -234,7 +244,7 @@ struct LabLinkState: Equatable {
 
     var colour: Color {
         switch kind {
-        case .working: LabSeries.accent
+        case .working, .sending: LabSeries.accent
         case .endingSoon, .partWay: LabPartLook.warning
         default: .secondary
         }
@@ -245,6 +255,9 @@ struct LabLinkState: Equatable {
         if let stopped = record.stoppedAt {
             return LabLinkState(kind: .stopped, words: "Stopped by you, \(stopped.formatted(short)) \(stopped.formatted(date: .omitted, time: .shortened))",
                                 symbol: "xmark.circle")
+        }
+        if record.sendingNow {
+            return LabLinkState(kind: .sending, words: "Sending now · \(record.percent)%", symbol: "arrow.up.circle")
         }
         if !record.finished {
             return LabLinkState(kind: .partWay, words: "Sending stopped at \(record.percent)%\(record.canResume ? ", can resume" : "")",
@@ -384,7 +397,8 @@ struct LabTransfersView: View {
         let sent = shown.filter { $0.way == .sent }
         let working = sent.filter { state($0).working }
         let partWay = sent.filter { state($0).kind == .partWay }
-        let ended = sent.filter { !state($0).working && state($0).kind != .partWay }
+        let sendingNow = sent.filter { state($0).kind == .sending }
+        let ended = sent.filter { !state($0).working && state($0).kind != .partWay && state($0).kind != .sending }
         let received = shown.filter { $0.way == .received }
         List {
             if records.isEmpty { Text("Nothing sent or received yet.").foregroundStyle(.secondary) }
@@ -392,6 +406,7 @@ struct LabTransfersView: View {
                 Label { Text(problem) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(LabPartLook.critical) }
             }
             section("Working links", working)
+            section("Sending now", sendingNow)
             section("Not finished", partWay)
             section("Ended and stopped", ended)
             section("Received", received)

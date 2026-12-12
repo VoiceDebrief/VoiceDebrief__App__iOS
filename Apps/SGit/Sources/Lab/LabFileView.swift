@@ -610,6 +610,7 @@ struct LabFileView: View {
         .task(id: url) { await load() }
         .onAppear { reloadLinks() }
         .onChange(of: run.phase) { _, _ in reloadLinks() }
+        .onChange(of: Int(run.fraction * 20)) { _, _ in reloadLinks() }
         .confirmationDialog("Stop this link?", isPresented: Binding(get: { linkToStop != nil }, set: { if !$0 { linkToStop = nil } }),
                             titleVisibility: .visible) {
             Button("Stop the link", role: .destructive) {

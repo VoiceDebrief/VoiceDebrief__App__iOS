@@ -106,7 +106,11 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
 
     private func sample(_ date: Date) {
         guard run.active, !run.parts.isEmpty else { return }
-        speeds.append(LabSpeedPoint(date: date, mbps: run.liveMbps))
+        // A gap of more than 3 s (the app was in the background) starts a new stretch, so the line is not drawn across
+        // time when nothing was measured.
+        var stretch = speeds.last?.stretch ?? 0
+        if let last = speeds.last, date.timeIntervalSince(last.date) > 3 { stretch += 1 }
+        speeds.append(LabSpeedPoint(date: date, mbps: run.liveMbps, stretch: stretch))
         if speeds.count > 120 { speeds.removeFirst(speeds.count - 120) }
     }
 
@@ -198,10 +202,11 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
             let top = max(1, speeds.map(\.mbps).max() ?? 0, run.averageMbps) * 1.1
             Chart {
                 ForEach(speeds) { point in
-                    AreaMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps))
+                    AreaMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps),
+                             series: .value("Stretch", point.stretch), stacking: .unstacked)
                         .foregroundStyle(LabSeries.accent.opacity(0.18))
                         .interpolationMethod(.monotone)
-                    LineMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps))
+                    LineMark(x: .value("Time", point.date), y: .value("Mbit/s", point.mbps), series: .value("Stretch", point.stretch))
                         .foregroundStyle(LabSeries.accent)
                         .lineStyle(StrokeStyle(lineWidth: 2))
                         .interpolationMethod(.monotone)
@@ -298,6 +303,8 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
 struct LabSpeedPoint: Identifiable {
     let date: Date
     let mbps: Double
+    /// Points in one stretch are joined; a new stretch starts after a gap (the app was away).
+    var stretch = 0
     var id: Date { date }
 }
 
