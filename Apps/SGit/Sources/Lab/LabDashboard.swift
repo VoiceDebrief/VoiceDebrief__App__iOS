@@ -241,17 +241,10 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     @ViewBuilder private var timeTiles: some View {
         if run.finished {
             let retried = run.parts.filter { $0.attempts > 1 }.count
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    tile(LabFormat.clock(run.elapsed), "took")
-                    tile(LabStats.speed(run.averageMbps), "Mbit/s average")
-                    tile("\(retried)", retried == 1 ? "part retried" : "parts retried")
-                }
-                VStack(spacing: 8) {
-                    tile(LabFormat.clock(run.elapsed), "took")
-                    tile(LabStats.speed(run.averageMbps), "Mbit/s average")
-                    tile("\(retried)", retried == 1 ? "part retried" : "parts retried")
-                }
+            HStack(spacing: 8) {
+                tile(LabFormat.clock(run.elapsed), "took")
+                tile(LabStats.speed(run.averageMbps), "Mbit/s average")
+                tile("\(retried)", retried == 1 ? "part retried" : "parts retried")
             }
         } else {
             runningTiles
@@ -263,23 +256,18 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
         let third: (String, String) = run.finished
             ? (LabFormat.clock(run.elapsed), "took")
             : (left.map { Date.now.addingTimeInterval($0).formatted(.dateTime.hour().minute()) } ?? "–", "done at")
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                tile(LabFormat.clock(run.elapsed), "elapsed")
-                tile(left.map(LabFormat.clock) ?? "–", "left")
-                tile(third.0, third.1)
-            }
-            VStack(spacing: 8) {
-                tile(LabFormat.clock(run.elapsed), "elapsed")
-                tile(left.map(LabFormat.clock) ?? "–", "left")
-                tile(third.0, third.1)
-            }
+        return HStack(spacing: 8) {
+            tile(LabFormat.clock(run.elapsed), "elapsed")
+            tile(left.map(LabFormat.clock) ?? "–", "left")
+            tile(third.0, third.1)
         }
     }
 
     private func tile(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.callout.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            // One size and one layout always: shrinking to fit, and switching between a row and a stack, made the
+            // numbers change size and the card move (the owner, 12 Dec 2026).
+            Text(value).font(.callout.weight(.semibold).monospacedDigit()).lineLimit(1)
             Text(label).font(.caption2).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
