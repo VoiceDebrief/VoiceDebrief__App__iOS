@@ -478,4 +478,18 @@ struct LabTests {
         #expect(LabTransferEstimate.secondsLeft(total: 100, moved: 100, mbps: 8) == nil)
         #expect(LabTransferEstimate.secondsLeft(total: 100, moved: 0, mbps: nil) == nil)
     }
+
+    @MainActor @Test func theWholeTransferIsDrawnInFewPointsAndGapsStayGaps() {
+        let log = LabSpeedLog()
+        let start = Date(timeIntervalSince1970: 0)
+        for second in 0..<600 { log.add(Double(second % 30), at: start.addingTimeInterval(Double(second))) }
+        log.add(5, at: start.addingTimeInterval(700))
+        #expect(log.points.last?.stretch == 1)
+        let whole = LabSpeedLog.shown(log.points, whole: true, limit: 100)
+        #expect(whole.count <= 102)
+        #expect(whole.last?.stretch == 1)
+        let recent = LabSpeedLog.shown(log.points, whole: false)
+        #expect(recent.allSatisfy { start.addingTimeInterval(700).timeIntervalSince($0.date) <= 120 })
+        #expect(log.compact.first == [0, 0])
+    }
 }

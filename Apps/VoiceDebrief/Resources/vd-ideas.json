@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 140,
+  "built-untried": 141,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -5231,6 +5231,23 @@
    "summary": "Apps/SGit/Sources/Lab/LabDashboard.swift: the dashboard's TimelineView used .periodic(from: .now, by: 1) and sampled the speed into @State in onChange(of: context.date); each redraw made a new schedule that fired at once, so the dashboard redrew without end once a send had parts (v0.1.166 to v0.1.181). Now the schedule starts at a fixed date and the speed is sampled by a .task loop. Found and...",
    "detail": [
     "Apps/SGit/Sources/Lab/LabDashboard.swift: the dashboard's TimelineView used .periodic(from: .now, by: 1) and sampled the speed into @State in onChange(of: context.date); each redraw made a new schedule that fired at once, so the dashboard redrew without end once a send had parts (v0.1.166 to v0.1.181). Now the schedule starts at a fixed date and the speed is sampled by a .task loop. Found and checked by LabFakeRun.swift (DEBUG): a simulated 23-part send shown as the dashboard, the home row and the parts grid; the screen test test41_lab_dashboard fails if the headline never leaves \"Preparing\". Not yet tried on a device."
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.sgit.vaults.the.dashboard.after.the.owner.s.first.good.sends",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "SGit Vaults, the dashboard after the owner's first good sends (12 December 2026)",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "LabDashboard.swift, LabUploadRun.swift, LabDownload.swift. LabSpeedLog: each run records its live speed once a second from its start (a new log per transfer; a gap over 3 s starts a new stretch; kept in the upload journal as speeds, seconds and Mbit/s); the dashboard draws the last two minutes or the whole transfer (at most 240 points, averaged in buckets within a stretch). Time left and done-at...",
+   "detail": [
+    "LabDashboard.swift, LabUploadRun.swift, LabDownload.swift. LabSpeedLog: each run records its live speed once a second from its start (a new log per transfer; a gap over 3 s starts a new stretch; kept in the upload journal as speeds, seconds and Mbit/s); the dashboard draws the last two minutes or the whole transfer (at most 240 points, averaged in buckets within a stretch). Time left and done-at from an exponentially weighted speed (0.9/0.1 per second), refreshed every 5 s and reset for each transfer. Uploads and downloads use their own URLSession with httpMaximumConnectionsPerHost = 16 (the shared session allows 4 per host on iPhone, so the fifth part in flight waited). Nothing moves: one headline layout, the status line keeps two lines, the time tiles one size in one row. A send in progress reads \"Sending now · N%\" (sendingNow, from the shared run). Not yet tried on a device."
    ],
    "places": [],
    "issues": [],

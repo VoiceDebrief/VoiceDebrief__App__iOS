@@ -185,6 +185,8 @@ final class LabDownloadRun: LabTransferShowing {
     var totalBytes = 0
     var receivedBytes = 0
     var liveMbps = 0.0
+    /// The speed once a second, from this download's start.
+    let speedLog = LabSpeedLog()
     var retryAt: Date?
     var problem: String?
     var output: URL?
@@ -262,6 +264,10 @@ final class LabDownloadRun: LabTransferShowing {
         retryRequested = false
         transferId = link.transferId
         phase = .preparing
+        speedLog.start { [weak self] in
+            guard let self, self.running else { return nil }
+            return self.liveMbps
+        }
         LabKeychain.save(LabDownloadJournal.keychainName(link.transferId), key: key)
         UIApplication.shared.isIdleTimerDisabled = true
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "lab.download") { [weak self] in

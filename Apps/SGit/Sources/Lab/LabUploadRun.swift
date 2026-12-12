@@ -120,6 +120,8 @@ final class LabUploadRun {
     var linkEnds: Date?
     /// Downloads this phone made itself (Verify): the server counts each request for a download address.
     var ownDownloads = 0
+    /// The speed once a second, from this transfer's start; kept in its journal.
+    let speedLog = LabSpeedLog()
     /// Whom or what the send is for, as typed on the send sheet (optional); shown in history instead of the file name.
     var sendLabel = ""
     /// Set by the send sheet before start: the file's SHA-256, its original's when it is a copy, and the copy's words.
@@ -279,6 +281,10 @@ final class LabUploadRun {
         LabLogFile.reset(Self.logName)
         restored = false
         ownDownloads = 0
+        speedLog.start { [weak self] in
+            guard let self, self.running else { return nil }
+            return self.liveMbps
+        }
         keepOnServer = false
         events = []
         parts = []
@@ -437,6 +443,8 @@ final class LabUploadRun {
         if let id = transferId, phase == .done || journal?.dropped == true { LabSpool.drop(id) }
         journal?.finished = phase == .done
         journal?.paused = phase == .stopped && keepOnServer
+        speedLog.stop()
+        journal?.speeds = speedLog.compact
         journal?.save()
     }
 
