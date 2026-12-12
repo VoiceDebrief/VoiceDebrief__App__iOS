@@ -86,7 +86,8 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
                     LabPartsLegend()
                 }
                 if let last = run.lastLine {
-                    Text(last).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+                    // Room for two lines always, so the card does not move when the line wraps (the owner, 12 Dec 2026).
+                    Text(last).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
                 }
             }
             .padding(.vertical, 4)
@@ -116,16 +117,19 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
 
     private var headlineRow: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) { headline; Spacer(); percent }
-                VStack(alignment: .leading) { headline; percent }
+            // One layout whatever the name's length: switching between side by side and stacked made the card jump
+            // when sending started and ended. A long name is shortened in the middle instead.
+            HStack(alignment: .firstTextBaseline) {
+                headline
+                Spacer(minLength: 8)
+                percent.layoutPriority(1)
             }
             Text("\(LabFormat.bytes(run.movedBytes)) of \(LabFormat.bytes(run.totalBytes))")
                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
     }
 
-    private var headline: some View { Text(run.headline).font(.headline).lineLimit(1) }
+    private var headline: some View { Text(run.headline).font(.headline).lineLimit(1).truncationMode(.middle) }
 
     @ViewBuilder private var percent: some View {
         if run.finished {
