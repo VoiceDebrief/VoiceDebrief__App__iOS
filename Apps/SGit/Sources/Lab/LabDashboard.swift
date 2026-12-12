@@ -65,9 +65,13 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
     @State private var selected: LabPart?
     @State private var speeds: [LabSpeedPoint] = []
     @State private var tick = 0
+    /// The clock's fixed start. `.periodic(from: .now, ...)` made a new schedule on every redraw, so the clock fired at
+    /// once; with the speed sampled into state on each tick, that was a loop that froze the app on "Encrypt and send"
+    /// from v0.1.166 to v0.1.181 (found 12 Dec 2026 by a screen test with a simulated send).
+    @State private var clockStart = Date()
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.periodic(from: clockStart, by: 1)) { context in
             VStack(alignment: .leading, spacing: 10) {
                 headlineRow
                 LabCompositionBar(parts: run.parts)
@@ -86,7 +90,13 @@ struct LabTransferDashboard<Run: LabTransferShowing & Observable>: View {
                 }
             }
             .padding(.vertical, 4)
-            .onChange(of: context.date) { _, date in sample(date) }
+        }
+        // The speed is sampled by its own once-a-second loop, never from the clock's redraws.
+        .task(id: run.active) {
+            while run.active, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                sample(Date())
+            }
         }
         .sheet(item: $selected) { part in
             LabPartSheet(number: part.number, parts: { run.parts }) { run.retryNow() }

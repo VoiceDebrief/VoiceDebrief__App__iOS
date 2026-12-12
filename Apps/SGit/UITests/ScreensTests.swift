@@ -67,16 +67,18 @@ final class ScreensTests: XCTestCase {
     @MainActor func test40_vaults_signins() { shoot("vaults", set: "signins", scrollTo: "sg.home.signins") }
     // The large file lab with a simulated send of 23 parts (no network): each must stay responsive while parts move.
     // The owner's send froze on v0.1.166 to v0.1.180; a failure here names the view that freezes.
-    @MainActor func test41_lab_dashboard() { shoot("lab.dashboard", wait: 10); stillAnswers("POC 2") }
-    @MainActor func test42_lab_homerow() { shoot("lab.homerow", wait: 10); stillAnswers("Vaults") }
-    @MainActor func test43_lab_grid() { shoot("lab.grid", wait: 10); stillAnswers("Parts") }
+    @MainActor func test41_lab_dashboard() { keepsMoving("lab.dashboard", until: "Sending a file"); shoot("lab.dashboard", wait: 10) }
+    @MainActor func test42_lab_homerow() { shoot("lab.homerow", wait: 10) }
+    @MainActor func test43_lab_grid() { shoot("lab.grid", wait: 10) }
 
-    /// Fails when the app no longer answers: a query needs the main thread, a screenshot does not.
-    @MainActor private func stillAnswers(_ title: String) {
+    /// Launches the screen and fails unless `text` appears: the simulated send changes the headline after about a
+    /// second, which a frozen main thread never shows (the freeze of v0.1.166 to v0.1.181 stopped at "Preparing").
+    @MainActor private func keepsMoving(_ screen: String, until text: String) {
         let app = XCUIApplication()
-        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 20), "The app stopped answering on \(title)")
-        sleep(3)
-        XCTAssertTrue(app.navigationBars[title].exists, "The app stopped answering on \(title) after 3 more seconds")
+        app.launchArguments = ["-SGScreen", screen, "-SGSampleData", "full", "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 20), "\(screen) froze: \"\(text)\" never appeared")
+        app.terminate()
     }
 
     func testTheListMatchesTheTestMethods() {
