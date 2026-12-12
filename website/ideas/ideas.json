@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 141,
+  "built-untried": 142,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3380,6 +3380,24 @@
    "places": [
     "Library, then a note"
    ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.home.screen.explore.always.first.home.pinned.big.home.and.re",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Home screen: Explore always first, Home pinned, big Home and Record buttons",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/RecordSidePane.swift, UI/QuickSummarySection.swift (HomeBackBar), Design/Sections.swift: the first tab is now called Home (house symbol), so it is always at the left of the tab bar. On an iPad or Mac the right column of Home always opens on Explore (the picture tiles); Live, Updates and Agents are three big cards above the tiles with a count of what is new, and each opens with a big \"Explore\"...",
+   "detail": [
+    "UI/RecordSidePane.swift, UI/QuickSummarySection.swift (HomeBackBar), Design/Sections.swift: the first tab is now called Home (house symbol), so it is always at the left of the tab bar. On an iPad or Mac the right column of Home always opens on Explore (the picture tiles); Live, Updates and Agents are three big cards above the tiles with a count of what is new, and each opens with a big \"Explore\" button back. Every part opened from Home has a large \"Home\" button at the top left and a \"Record\" button at the top right, both going to Home. All existing parts stay linked",
+    "Not run on a device; layout unjudged"
+   ],
+   "places": [],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
