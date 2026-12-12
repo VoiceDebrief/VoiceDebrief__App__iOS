@@ -5188,10 +5188,10 @@
    "versions": []
   },
   {
-   "id": "feature.sgit.vaults.the.send.sheet.11.december.2026",
+   "id": "feature.sgit.vaults.the.send.sheet.11.december.2026.released.in.v0.1",
    "kind": "feature",
    "app": "VoiceDebrief",
-   "title": "SGit Vaults, the send sheet (11 December 2026)",
+   "title": "SGit Vaults, the send sheet (11 December 2026, released in v0.1.180)",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "Apps/SGit/Sources/Lab/LabSendSheet.swift, from cl-1.design's spec (Site__Agent__Design site/factory/dinis-cruz/cl-1/design/jobs/sgit-send-sheet/), itself from the client panel (AgileCell__App__SGit-iOS research/2026-12-11__panel-first-pass-synthesis.md). From a file's page, the list's leading swipe and its menu. What will happen: time on Wi-Fi from this phone's last finished upload of 5 MB or more...",
