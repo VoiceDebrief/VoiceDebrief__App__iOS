@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 140,
+  "built-untried": 141,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3359,6 +3359,26 @@
     "Library tab",
     "Record tab",
     "Settings: Recipients"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.free.quick.summary.and.a.back.arrow.to.home",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A free quick summary and a back arrow to Home",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/QuickSummary.swift, UI/QuickSummarySection.swift, NoteDetailView, RootView: on a finished note that has words and no debrief, on a device that cannot write one now (DebriefReach.current.canDebrief is false), a \"Quick summary\" section sits where the debrief would be: up to three of the note's own sentences chosen by word frequency (one for a short note), then the names (Apple's NLTagger)...",
+   "detail": [
+    "Model/QuickSummary.swift, UI/QuickSummarySection.swift, NoteDetailView, RootView: on a finished note that has words and no debrief, on a device that cannot write one now (DebriefReach.current.canDebrief is false), a \"Quick summary\" section sits where the debrief would be: up to three of the note's own sentences chosen by word frequency (one for a short note), then the names (Apple's NLTagger), dates and numbers it mentions, found by rules in English and Portuguese. No model, no network, not stored, not run on a note under 25 words, and never where a debrief can be written. The transcript below is unchanged. Every part opened from Home (all but Record and the iPhone's More list) has a \"Home\" back arrow at the top left (homeBack) above its content; the tab bar is unchanged",
+    "Unit tests: QuickSummaryTests (short note, sentences taken from the note, order kept, dates and numbers in English and Portuguese, a date not counted as a number). Not run on a device; the quality of the sentences is unjudged"
+   ],
+   "places": [
+    "Library, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
