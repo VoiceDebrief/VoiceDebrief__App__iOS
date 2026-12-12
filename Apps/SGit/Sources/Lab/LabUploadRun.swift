@@ -171,7 +171,11 @@ final class LabUploadRun {
 
     var running: Bool { phase == .preparing || phase == .sending || phase == .completing }
     var elapsed: TimeInterval { (finishedAt ?? Date()).timeIntervalSince(startedAt ?? Date()) }
-    var mbps: Double { elapsed > 0 ? Double(sentBytes) * 8 / elapsed / 1_000_000 : 0 }
+    /// The average since this run started. After a resume, the parts sent before it are not counted: dividing them
+    /// by the time since the resume gave 834 Mbit/s on the owner's 3.78 GB send (12 Dec 2026).
+    var mbps: Double { elapsed > 0 ? Double(max(0, sentBytes - resumedBytes)) * 8 / elapsed / 1_000_000 : 0 }
+    /// Bytes already on the server when this run started (a resume), left out of the average.
+    var resumedBytes = 0
     var sentParts: Int { parts.filter { $0.state == .sent }.count }
     var sendingParts: Int { parts.filter { $0.state == .sending }.count }
     var inFlightBytes: Int { parts.filter { $0.state == .sending }.reduce(0) { $0 + $1.sentBytes } }
@@ -264,6 +268,7 @@ final class LabUploadRun {
             return copy
         }
         sentBytes = parts.filter { $0.state == .sent }.reduce(0) { $0 + $1.bytes }
+        resumedBytes = sentBytes
         if let left = journal.urlSecondsLeft { expiresAt = Date().addingTimeInterval(left) }
         let client = LabSendClient(server: server, token: token)
         let throttle = self.throttle
@@ -293,6 +298,7 @@ final class LabUploadRun {
         transferId = nil
         verifyText = nil
         sentBytes = 0
+        resumedBytes = 0
         encryptedBytes = 0
         clock = Date()
         startedAt = Date()
@@ -379,11 +385,20 @@ final class LabUploadRun {
     }
 
     /// Progress for the system's Live Activity: bytes confirmed plus bytes moving, at most a few times a second.
+    @ObservationIgnored private var continuedLastTenth = -1
+
     private func reportContinued() {
         guard let continued, Date().timeIntervalSince(continuedLastReport) >= 0.5 else { return }
         continuedLastReport = Date()
         continued.progress.totalUnitCount = Int64(max(ciphertextBytes, 1))
         continued.progress.completedUnitCount = Int64(movedBytes)
+        // What iOS is told, in the log at each tenth: on 12 Dec 2026 iOS asked to continue at "17% complete" while
+        // 261 of 387 parts were sent, and this shows what the app had reported.
+        let tenth = Int(continued.progress.fractionCompleted * 10)
+        if tenth != continuedLastTenth {
+            continuedLastTenth = tenth
+            log(2, "app", "Told iOS: \(Int(continued.progress.fractionCompleted * 100))% (\(LabFormat.bytes(movedBytes)) of \(LabFormat.bytes(ciphertextBytes)))")
+        }
         let held = heldParts > 0 ? " · \(heldParts) waiting to try again" : ""
         continued.updateTitle("Sending a file", subtitle: "\(sentParts) of \(parts.count) parts · \(String(format: "%.1f", liveMbps)) Mbit/s\(held)")
     }
