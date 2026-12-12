@@ -162,6 +162,8 @@ struct LabJournal: Codable, Sendable {
     var fileSHA256: String?
     var sourceSHA256: String?
     var copyLabel: String?
+    /// The speed once a second while it ran: seconds from the start and Mbit/s.
+    var speeds: [[Double]]?
 
     /// Seconds the part URLs have left, or nil when unknown.
     var urlSecondsLeft: TimeInterval? {

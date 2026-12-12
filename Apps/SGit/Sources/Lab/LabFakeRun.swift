@@ -19,6 +19,7 @@ final class LabFakeRun: LabTransferShowing {
     var doneWord: String { "sent" }
     var finished = false
     var active = true
+    let speedLog = LabSpeedLog()
     private var tick = 0
     private var timer: Timer?
 
@@ -26,6 +27,7 @@ final class LabFakeRun: LabTransferShowing {
 
     func start() {
         guard timer == nil else { return }
+        speedLog.start { [weak self] in self?.liveMbps }
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.step() }
         }
