@@ -23,6 +23,9 @@ on:
       - 'Apps/**'
       # SGit CRM has its own workflow (crm-app.yml); its pushes do not need the VoiceDebrief Mac job.
       - '!Apps/CRM/**'
+      # SGit Vaults too (sgit-app.yml): a push that changes only Apps/SGit must not build or upload VoiceDebrief
+      # (the owner, 12 Dec 2026). Shared packages under Packages/ still run this job, as VoiceDebrief uses them.
+      - '!Apps/SGit/**'
       # Generated release notes and idea lists bundled as data: no Swift changes, so no Mac.
       - '!Apps/*/Resources/*-versions.json'
       - '!Apps/*/Resources/*-ideas.json'
@@ -34,6 +37,7 @@ on:
     paths:
       - 'Apps/**'
       - '!Apps/CRM/**'
+      - '!Apps/SGit/**'
       - '!Apps/*/Resources/*-versions.json'
       - '!Apps/*/Resources/*-ideas.json'
       - 'Packages/**'
