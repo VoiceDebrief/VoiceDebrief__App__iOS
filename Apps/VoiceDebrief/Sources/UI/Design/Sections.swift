@@ -11,7 +11,7 @@ extension RootTab: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .record: "Record"
+        case .record: "Home"
         case .library: "Library"
         case .contacts: "Contacts"
         case .vaults: "Vaults"
@@ -32,7 +32,7 @@ extension RootTab: CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .record: "mic.fill"
+        case .record: "house.fill"
         case .library: "tray.full"
         case .contacts: "person.2"
         case .vaults: "lock.shield"

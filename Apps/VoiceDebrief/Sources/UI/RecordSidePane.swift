@@ -34,20 +34,15 @@ struct RecordSidePane<Notes: View>: View {
         }
     }
 
-    @AppStorage("vd.pane.tab") private var tabName = Tab.live.rawValue
+    /// Which part the column shows. Always Explore (the tiles) when the screen opens; Live, Updates and Agents
+    /// are cards above the tiles, and each opens with a big button back to Explore.
+    @State private var tab: Tab = .notes
     /// When each tab was last looked at, as seconds since 1970, in one string ("live=…;updates=…").
     @AppStorage("vd.pane.seen") private var seenText = ""
     private var desk: AgentsDesk { AgentsDesk.shared }
-    @AppStorage("vd.live.clearedAt") private var liveClearedAt: Double = 0
-    @AppStorage("vd.live.dismissed") private var liveDismissed = ""
 
-    /// Live is only there while a note sent to Claude has a card; otherwise it would be an empty tab.
-    private var hasLive: Bool { !LivePanel.threads(in: session.store.notes, clearedAt: liveClearedAt, dismissed: liveDismissed).isEmpty }
-    private var tabs: [Tab] { Tab.allCases.filter { $0 != .live || hasLive } }
-    private var tab: Tab {
-        let wanted = Tab(rawValue: tabName) ?? .live
-        return tabs.contains(wanted) ? wanted : .notes
-    }
+    /// The three cards above the tiles. All three always show, so nothing is hidden.
+    private var cards: [Tab] { [.live, .updates, .agents] }
 
     private var seen: [Tab: Date] {
         var out: [Tab: Date] = [:]
@@ -93,7 +88,11 @@ struct RecordSidePane<Notes: View>: View {
                 .padding(10)
                 .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            tabBar
+            if tab == .notes {
+                statusCards
+            } else {
+                backToExplore
+            }
             switch tab {
             case .live: LivePanel(session: session, book: book, showsHeading: false)
             case .updates: UpdatesTab()
@@ -101,7 +100,7 @@ struct RecordSidePane<Notes: View>: View {
             case .notes: notes
             }
         }
-        .onChange(of: tabName) { _, _ in markSeen(tab) }
+        .onChange(of: tab) { old, _ in markSeen(old) }
         .onAppear { markSeen(tab) }
         .onDisappear { markSeen(tab) }
         .task {
@@ -113,38 +112,46 @@ struct RecordSidePane<Notes: View>: View {
         }
     }
 
-    private var tabBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: DS.Space.xs) {
-                ForEach(tabs) { t in
-                    let n = t == tab ? 0 : count(t)
-                    Button {
-                        markSeen(tab)
-                        tabName = t.rawValue
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: t.symbol)
-                            Text(t.title)
+    /// Live, Updates and Agents as three big cards with a count of what is new, above the Explore tiles.
+    private var statusCards: some View {
+        HStack(spacing: DS.Space.s) {
+            ForEach(cards) { t in
+                let n = count(t)
+                Button { tab = t } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Image(systemName: t.symbol).font(.title3)
+                            Spacer()
                             if n > 0 {
                                 Text("\(n)")
-                                    .font(.caption2.weight(.bold).monospacedDigit())
-                                    .padding(.horizontal, 6).padding(.vertical, 1)
+                                    .font(.caption.weight(.bold).monospacedDigit())
+                                    .padding(.horizontal, 8).padding(.vertical, 2)
                                     .background(Color.red, in: Capsule())
                                     .foregroundStyle(.white)
                             }
                         }
-                        .font(.subheadline.weight(t == tab ? .semibold : .regular))
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(t == tab ? Color.accentColor.opacity(0.16) : Color(.secondarySystemGroupedBackground),
-                                    in: Capsule())
-                        .foregroundStyle(t == tab ? Color.accentColor : .primary)
+                        Text(t.title).font(.headline)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(n > 0 ? "\(t.title), \(n) new" : t.title)
-                    .accessibilityAddTraits(t == tab ? .isSelected : [])
+                    .padding(12)
+                    .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .foregroundStyle(Color.accentColor)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(n > 0 ? "\(t.title), \(n) new" : t.title)
             }
         }
+    }
+
+    /// The way back from Live, Updates or Agents to the tiles.
+    private var backToExplore: some View {
+        Button { tab = .notes } label: {
+            Label("Explore", systemImage: "chevron.backward")
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(.borderedProminent)
+        .accessibilityLabel("Back to Explore")
     }
 }
 

@@ -182,7 +182,7 @@ struct RootView: View {
                 }
                 if session.recordingNote != nil { return (false, "Not started: a recording is already running.") }
                 let localeId = UserDefaults.standard.string(forKey: "vd.localeId") ?? ""
-                if localeId.isEmpty { return (false, "Not started: choose a language on the Record screen first.") }
+                if localeId.isEmpty { return (false, "Not started: choose a language on the Home screen first.") }
                 UserDefaults.standard.set(recipient.link, forKey: AddresseeChoice.key)
                 tab = .record
                 await session.startRecording(localeId: localeId, for: recipient)

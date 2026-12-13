@@ -39,8 +39,8 @@ struct QuickSummarySection: View {
     }
 }
 
-/// A bar above a part of the app opened from Home, with a back arrow at the top left that returns to Home.
-/// The tab bar stays where it is.
+/// A bar above a part of the app opened from Home: a large Home button at the top left and a Record button
+/// at the top right. Both return to the Home screen, where the record button is. The tab bar stays where it is.
 struct HomeBackBar: View {
     let goHome: () -> Void
 
@@ -48,15 +48,24 @@ struct HomeBackBar: View {
         HStack {
             Button(action: goHome) {
                 Label("Home", systemImage: "chevron.backward")
-                    .labelStyle(.titleAndIcon)
-                    .font(.body.weight(.medium))
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .font(.headline)
+                    .frame(minHeight: 36)
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
             .accessibilityLabel("Back to Home")
             Spacer()
+            Button(action: goHome) {
+                Label("Record", systemImage: "mic.fill")
+                    .font(.headline)
+                    .frame(minHeight: 36)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .accessibilityLabel("Record a voice note")
         }
         .padding(.horizontal, DS.Space.s)
+        .padding(.vertical, DS.Space.xs)
         .background(.bar)
     }
 }

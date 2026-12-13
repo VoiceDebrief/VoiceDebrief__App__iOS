@@ -35,8 +35,8 @@ struct LibraryView: View {
                     VStack(spacing: DS.Space.s) {
                         DSEmptyState(tab: .library, title: "No notes yet",
                                      message: DebriefReach.current.canDebrief
-                                        ? "Record one on the Record tab: it is kept here the moment you stop, then transcribed and debriefed on this device."
-                                        : "Record one on the Record tab: it is kept here the moment you stop, then transcribed on this device.")
+                                        ? "Record one on the Home tab: it is kept here the moment you stop, then transcribed and debriefed on this device."
+                                        : "Record one on the Home tab: it is kept here the moment you stop, then transcribed on this device.")
                         Button {
                             go(.record)
                         } label: {
