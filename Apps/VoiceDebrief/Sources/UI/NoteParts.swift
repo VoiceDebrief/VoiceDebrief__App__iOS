@@ -13,8 +13,27 @@ struct RunSections: View {
     var fixes: [String: String] = [:]
     /// Called with a line's text when "Fix a word" is chosen for it. Nil where words cannot be fixed.
     var onFix: ((String) -> Void)? = nil
+    /// Names the note, so the tasks ticked off are kept for it. Nil: ticks last only while the screen is open.
+    var checklistKey: String? = nil
+    @State private var ticked: Set<String> = []
     @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
     private var style: TextStyle { TextStyle(rawValue: styleRaw) ?? .work }
+
+    private var tickKey: String? { checklistKey.map { "vd.tasksDone.\($0)" } }
+
+    private func toggle(_ task: String) {
+        if ticked.contains(task) { ticked.remove(task) } else { ticked.insert(task) }
+        if let tickKey { UserDefaults.standard.set(Array(ticked), forKey: tickKey) }
+    }
+
+    /// The debrief's blocks, each with whether it sits under the Actions heading.
+    private func marked(_ debrief: String) -> [(block: DebriefBlock, inActions: Bool)] {
+        var inActions = false
+        return blocks(debrief).map { block in
+            if case .heading(let text) = block { inActions = DebriefMarkdown.isActionsHeading(text) }
+            return (block, inActions)
+        }
+    }
 
     /// The debrief's blocks, without the one sentence when the heading shows it.
     private func blocks(_ debrief: String) -> [DebriefBlock] {
@@ -67,14 +86,35 @@ struct RunSections: View {
 
         if let debrief = run.debrief {
             Section {
-                ForEach(Array(blocks(debrief).enumerated()), id: \.offset) { _, block in
-                    switch block {
+                ForEach(Array(marked(debrief).enumerated()), id: \.offset) { _, item in
+                    switch item.block {
                     case .heading(let text):
                         Text(text).font(.headline).padding(.top, 4)
                     case .bullet(let text):
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("•").foregroundStyle(.secondary)
-                            Text(text)
+                        if item.inActions && !DebriefMarkdown.isNoActions(text) {
+                            Button { toggle(text) } label: {
+                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                    Image(systemName: ticked.contains(text) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(ticked.contains(text) ? DS.Palette.green : Color.secondary)
+                                    Text(text)
+                                        .strikethrough(ticked.contains(text))
+                                        .foregroundStyle(ticked.contains(text) ? Color.secondary : Color.primary)
+                                        .multilineTextAlignment(.leading)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(ticked.contains(text) ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityHint("Ticks this task off")
+                        } else if let decision = DebriefMarkdown.splitDecision(text) {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("•").foregroundStyle(.secondary)
+                                Text(decision.label).bold() + Text(" " + decision.rest)
+                            }
+                        } else {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("•").foregroundStyle(.secondary)
+                                Text(text)
+                            }
                         }
                     case .paragraph(let text):
                         Text(text)
@@ -82,8 +122,11 @@ struct RunSections: View {
                 }
                 .listRowSeparator(.hidden)
                 .textSelection(.enabled)
+                .onAppear {
+                    if let tickKey { ticked = Set(UserDefaults.standard.stringArray(forKey: tickKey) ?? []) }
+                }
             } header: {
-                Text("Topics and debrief")
+                Text("Debrief")
             } footer: {
                 Text("Written by a model, not a stenographer. It can mishear, and it can add things nobody said. Check anything that matters against the audio.")
             }

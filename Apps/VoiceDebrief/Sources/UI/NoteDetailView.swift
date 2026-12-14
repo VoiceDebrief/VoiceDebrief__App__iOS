@@ -33,7 +33,7 @@ struct NoteDetailView: View {
                 }
 
                 if let why = noDebriefReason(note) {
-                    Section("Debrief") {
+                    Section(DebriefReach.current == .notOnThisDevice ? "Debrief needs Apple Intelligence" : "Debrief") {
                         Label(why, systemImage: "text.bubble")
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -48,7 +48,8 @@ struct NoteDetailView: View {
                             onLine: session.store.audioURL(for: noteId) == nil ? nil : { player.play(fromMs: $0) },
                             showsDetails: false,
                             fixes: note.fixes ?? [:],
-                            onFix: note.processing ? nil : { fixingLine = $0 })
+                            onFix: note.processing ? nil : { fixingLine = $0 },
+                            checklistKey: noteId)
 
                 if session.workingText(for: noteId) == nil { actionRow(note) }
 
@@ -161,7 +162,12 @@ struct NoteDetailView: View {
             if let working = session.workingText(for: noteId) {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text(working)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(WaitText.working(working))
+                        if let more = WaitText.workingDetail(working) {
+                            Text(more).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
                 }
             } else if note.processing {
                 Label(session.store.audioURL(for: noteId) != nil
@@ -211,6 +217,7 @@ struct NoteDetailView: View {
             } label: {
                 Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
             }
+            .buttonStyle(.borderedProminent)
             .disabled(!hasWords)
             Menu {
                 ForEach(TranslationTarget.allCases) { target in
