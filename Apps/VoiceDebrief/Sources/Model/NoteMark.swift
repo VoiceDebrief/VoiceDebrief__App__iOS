@@ -13,6 +13,9 @@ enum NoteMark: Equatable, Sendable {
     case inVault(String)
     case none
 
+    /// What "Saved to" means, said once wherever it is explained.
+    static let savedExplanation = "An encrypted copy is in this vault. Nothing was sent to anyone."
+
     /// In order: what is happening now, then what went wrong, then what is unfinished, then where it is kept.
     static func of(_ note: Note, working: String?) -> NoteMark {
         if let working, !working.isEmpty { return .working(working) }
