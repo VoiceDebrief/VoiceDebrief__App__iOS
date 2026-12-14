@@ -4,6 +4,17 @@ import Foundation
 /// encrypted note, so the card says when it was sent and that nobody has read it yet, with no running
 /// count (the old "Waiting 16772m 16s" grew for days). Once an answer exists it says how long it took.
 enum WaitText {
+    /// The line shown while a note is worked on. The engine's own phrase stays as it is (other code
+    /// compares it); the person reads a calmer one.
+    static func working(_ engineText: String) -> String {
+        engineText == "Writing the debrief" ? "Writing your debrief..." : engineText
+    }
+
+    /// A second line, only while the debrief is written: what to expect.
+    static func workingDetail(_ engineText: String) -> String? {
+        engineText == "Writing the debrief" ? "A summary, decisions and tasks. It stays on this device, and you can leave this screen." : nil
+    }
+
     static func line(sent: Date, answeredAt: Date?, connected: Bool = true, timeZone: TimeZone = .current) -> String {
         if let answeredAt { return "Answered in \(duration(answeredAt.timeIntervalSince(sent)))" }
         // Nothing can reply when no vault has been given to Claude: say so plainly.

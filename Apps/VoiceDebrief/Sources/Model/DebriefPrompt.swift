@@ -10,6 +10,16 @@ enum DebriefPrompt {
         let tone: String
     }
 
+    /// The word that starts a decision bullet, in the debrief's language. The screen shows it in bold.
+    static func decisionWord(for voice: Voice) -> String {
+        voice.language.contains("Portuguese") ? "Decisão:" : "Decision:"
+    }
+
+    /// The one bullet under Actions when there is nothing to do, in the debrief's language.
+    static func noActionsWord(for voice: Voice) -> String {
+        voice.language.contains("Portuguese") ? "nenhuma ação mencionada" : "none mentioned"
+    }
+
     static func voice(forLocale id: String) -> Voice {
         let lower = id.lowercased().replacingOccurrences(of: "_", with: "-")
         if lower.hasPrefix("pt-br") {
@@ -39,16 +49,51 @@ enum DebriefPrompt {
     }
 
     /// The shape the model fills in. No quotation marks anywhere: a small model copies them into its answer.
-    private static let shape = """
+    private static func shape(_ voice: Voice) -> String {
+        """
         ## Key points
-        - one bullet for each thing said that matters: facts, decisions, numbers, names
+        - one bullet for each thing said that matters: facts, numbers, names. A decision that was made starts with \(decisionWord(for: voice))
 
         ## Actions
-        - one bullet for each task or follow-up, starting with who does it in square brackets
+        - one bullet for each task or follow-up: who does it in square brackets, the task, and when if a day or time was said
 
         ## In one sentence
-        One plain sentence a busy person could read instead of listening to the note.
+        One plain sentence of at most 25 words that says the main point or outcome, so a busy person could read it instead of listening to the note.
         """
+    }
+
+    /// A tiny worked example in the note's own language, so a small model sees the shape filled in. It is
+    /// about an invented, unrelated note, and the rules say not to reuse it. No quotation marks.
+    private static func example(_ voice: Voice) -> String {
+        if voice.language.contains("Portuguese") {
+            return """
+            Example of the shape only, about a different note. Never reuse its content:
+            ## Key points
+            - Decisão: adiar o lançamento para sexta-feira.
+            - O orçamento da obra passou dos 4000 euros.
+
+            ## Actions
+            - [me] Ligar ao canalizador amanhã de manhã
+            - [Maria] Enviar o orçamento até quinta-feira
+
+            ## In one sentence
+            O lançamento foi adiado para sexta-feira e o orçamento da obra subiu.
+            """
+        }
+        return """
+        Example of the shape only, about a different note. Never reuse its content:
+        ## Key points
+        - Decision: move the launch to Friday.
+        - The building quote went over 4000 euros.
+
+        ## Actions
+        - [me] Call the plumber tomorrow morning
+        - [Maria] Send the quote by Thursday
+
+        ## In one sentence
+        The launch moves to Friday and the building quote went up.
+        """
+    }
 
     private static func rules(_ voice: Voice, source: String) -> String {
         """
@@ -57,11 +102,15 @@ enum DebriefPrompt {
         - Use only what is in the \(source). Do not invent or embellish. Do not copy a whole line as a bullet: say what it means.
         - Write between 1 and 6 key points. A short note has few.
         - This is my own voice note: I recorded it and I am the one reading the summary. Write the points as plain statements with no subject, for example: Testing the new workflow. Never write the word Speaker.
-        - Under Actions, my own tasks start with [me]. Use a name in the brackets only when I name someone else.
-        - An action is something somebody has to do later. A passing remark or a hope is not an action. If there are no actions, the only bullet under Actions is: - none mentioned
+        - Under Actions, my own tasks start with [me]. When a person is named as doing a task, put that name in the brackets exactly as spoken, for example [Maria]. Add the day or time after the task only when one was said.
+        - A decision is something that was settled, not discussed. Write it as a key point that starts with \(decisionWord(for: voice)). If nothing was decided, write no such point.
+        - The last line, In one sentence, is the most important: it becomes the title of the note. Start it with the outcome, not with the words This note.
+        - An action is something somebody has to do later. A passing remark or a hope is not an action. If there are no actions, the only bullet under Actions is: - \(noActionsWord(for: voice))
         - Do not put quotation marks around bullets. Ignore filler words such as um and uh.
         - Keep names, numbers and technical terms exactly as spoken.
         - Write everything under the headings in \(voice.language). Tone: \(voice.tone)
+
+        \(example(voice))
         """
     }
 
@@ -70,7 +119,7 @@ enum DebriefPrompt {
         """
         Summarise my voice note, whose transcript is at the end, in markdown, in exactly this shape:
 
-        \(shape)
+        \(shape(voice))
 
         \(rules(voice, source: "transcript"))
 
@@ -82,7 +131,7 @@ enum DebriefPrompt {
     /// Notes on one section of a long transcript, to be merged later.
     static func notes(section: Int, of total: Int, transcript: String, voice: Voice) -> String {
         """
-        This is part \(section) of \(total) of the transcript of my own voice note. List what is said in this part, as plain statements with no subject. Never write the word Speaker.
+        This is part \(section) of \(total) of the transcript of my own voice note. List what is said in this part, as plain statements with no subject. Never write the word Speaker. A decision that was made starts with \(decisionWord(for: voice))
 
         Write up to 6 bullets, each starting with a hyphen: facts, decisions, numbers and names.
         Then one bullet for each task or follow-up, each starting with a hyphen and the word ACTION, then who does it in square brackets. My own tasks are [me].
@@ -99,7 +148,7 @@ enum DebriefPrompt {
         """
         Below are notes on each part of my own voice note, in order. Write one summary of the whole note, in markdown, in exactly this shape:
 
-        \(shape)
+        \(shape(voice))
 
         \(rules(voice, source: "notes"))
         - Every line marked ACTION in the notes is an action.

@@ -29,4 +29,39 @@ enum DebriefMarkdown {
     static func clean(_ text: String) -> String {
         text.replacingOccurrences(of: "**", with: "").trimmingCharacters(in: .whitespaces)
     }
+
+    /// Whether a heading opens the tasks, in English or Portuguese.
+    static func isActionsHeading(_ heading: String) -> Bool {
+        let h = heading.lowercased().trimmingCharacters(in: .whitespaces)
+        return h == "actions" || h == "ações" || h == "acoes" || h == "tasks"
+    }
+
+    /// The bullet that says there is nothing to do: it is not a task to tick.
+    static func isNoActions(_ text: String) -> Bool {
+        let t = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .-"))
+        return t == "none mentioned" || t == "none" || t == "nenhuma" || t.hasPrefix("nenhuma ação") || t.hasPrefix("nenhuma acao")
+    }
+
+    /// A key point that starts with the decision word, split so the word can be drawn in bold.
+    static func splitDecision(_ text: String) -> (label: String, rest: String)? {
+        for label in ["Decision:", "Decisão:", "Decisao:"] where text.hasPrefix(label) {
+            let rest = text.dropFirst(label.count).trimmingCharacters(in: .whitespaces)
+            return (label, rest)
+        }
+        return nil
+    }
+
+    /// The tasks of a debrief, in order: the bullets under its Actions heading, without the "none" line.
+    static func tasks(in markdown: String) -> [String] {
+        var inActions = false
+        var out: [String] = []
+        for block in blocks(markdown) {
+            switch block {
+            case .heading(let text): inActions = isActionsHeading(text)
+            case .bullet(let text) where inActions && !isNoActions(text): out.append(text)
+            default: break
+            }
+        }
+        return out
+    }
 }
