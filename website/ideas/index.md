@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 146 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 147 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 7 |
@@ -91,9 +91,10 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Memo details and agents by topic | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The record screen's side tabs and divider | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | Record, Note and Inbox tidy | Feature | VoiceDebrief | Library, then a note; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
+| Calm note page | Feature | VoiceDebrief | Library, then a note; Library tab |   | [reality file](../built/index.md) |
 | Contacts, Add person and My invite | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
 | Home layout | Feature | VoiceDebrief | Library tab; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
-| A free quick summary and a back arrow to Home | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
+| A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Home screen: Explore always first, Home pinned, big Home and Record buttons | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Delete note, empty recordings, plainer Lab | Feature | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [reality file](../built/index.md) |
 | A sharper debrief prompt and a result screen with tasks | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
