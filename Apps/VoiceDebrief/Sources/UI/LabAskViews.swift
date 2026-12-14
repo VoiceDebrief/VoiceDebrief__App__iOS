@@ -140,11 +140,11 @@ struct LabDiscoveryView: View {
                         Button(preset) { question = preset }
                     }
                 } label: {
-                    Label("A question kept ready", systemImage: "list.bullet")
+                    Label("Pick an example question", systemImage: "list.bullet")
                 }
-                TextField("Ask about your notes, tasks, what you sent", text: $question, axis: .vertical)
+                TextField("For example: what are my tasks?", text: $question, axis: .vertical)
                     .lineLimit(1...4)
-                Toggle("Ask the model what kind of thing it is", isOn: $desk.askModel)
+                Toggle("Let Apple's model help read the question", isOn: $desk.askModel)
                 if desk.busy {
                     HStack(spacing: 12) {
                         ProgressView()
@@ -192,7 +192,7 @@ struct LabDiscoveryView: View {
             }
         }
         .readableWidth()
-        .navigationTitle("Task discovery")
+        .navigationTitle("Ask about your notes")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { desk.world = { [store] in LabAskDesk.world(store: store) } }
     }
@@ -235,7 +235,7 @@ struct LabTalkView: View {
                         .disabled(typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || talk.state == .thinking || talk.state == .speaking)
                 }
                 Toggle("Say the answers aloud", isOn: $talk.speakAnswers)
-                Toggle("Ask the model what kind of thing it is", isOn: $desk.askModel)
+                Toggle("Let Apple's model help read the question", isOn: $desk.askModel)
             } header: {
                 Text("Conversation")
             } footer: {
@@ -273,7 +273,7 @@ struct LabTalkView: View {
             }
         }
         .readableWidth()
-        .navigationTitle("Talk back")
+        .navigationTitle("Ask by voice")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { desk.world = { [store] in LabAskDesk.world(store: store) } }
         .onDisappear {

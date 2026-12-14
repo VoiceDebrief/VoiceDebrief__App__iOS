@@ -132,7 +132,7 @@ struct LabLabelsView: View {
             }
         }
         .readableWidth()
-        .navigationTitle("Live labels")
+        .navigationTitle("Labels while you speak")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { field in
             LabLabelEditSheet(field: field, value: desk.board.values[field.id]?.text ?? "", pinned: desk.board.isPinned(field.id),

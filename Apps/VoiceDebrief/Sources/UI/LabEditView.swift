@@ -98,7 +98,7 @@ struct LabEditView: View {
             }
         }
         .readableWidth()
-        .navigationTitle("Edit")
+        .navigationTitle("Edit a text")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { desk.names = RecipientStore.shared.all.map(\.name) }
     }

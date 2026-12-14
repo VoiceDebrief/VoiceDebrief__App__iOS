@@ -156,7 +156,7 @@ struct LabControlView: View {
             }
         }
         .readableWidth()
-        .navigationTitle("Control centre")
+        .navigationTitle("Voice control")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { entry in
             LabControlEditSheet(entry: entry) { action, argument in
