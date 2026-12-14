@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 146,
+  "built-untried": 148,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3126,7 +3126,7 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from one pinned Hugging Face commit, each file checked...",
    "detail": [
-    "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from one pinned Hugging Face commit, each file checked against a hash, only on pressing Download); otherwise the transcript stands as before. Diagnostics shows which model a debrief would use, RAM, free memory, and the last local run's load time, tokens per second and peak memory, with two tests on invented notes (issue 054). Diagnostics is still the only place to download it: the no-Apple-Intelligence card and note point there, a test screen, until the model gets a place of its own",
+    "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from one pinned Hugging Face commit, each file checked against a hash, only on pressing Download); otherwise the transcript stands as before. Diagnostics shows which model a debrief would use, RAM, free memory, and the last local run's load time, tokens per second and peak memory, with two tests on invented notes (issue 054). Diagnostics is the only place to download it; the no-Apple-Intelligence card and note no longer point there (they say \"Debrief needs Apple Intelligence. An online option is coming.\"; the online option they mention is proposed, not...",
     "Unit tests: which model is chosen (Apple first, the local model only when downloaded and memory allows), the numbers of a long note added up, the markdown saying who wrote it. MLX cannot run in the simulator. Never run on a device: whether it runs on an A16 iPad, how fast, and how good its Portuguese is are unknown"
    ],
    "places": [
@@ -3336,6 +3336,50 @@
    "places": [
     "Library, then a note",
     "Record tab",
+    "Settings: Recipients"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.record.note.and.inbox.tidy",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Record, Note and Inbox tidy",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one Send to chip row (tap to choose, tap again to clear, nothing chosen is Just me) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming...",
+   "detail": [
+    "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one Send to chip row (tap to choose, tap again to clear, nothing chosen is Just me) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming the length (no Discard at the top); a note is one column (title and one status line, player, transcript, topics and debrief, an action row of Share, a disabled Translate placeholder, Save to vault, and a ⋯ menu with the rarer actions, then collapsed Details); the Inbox opens a note on tap, deletes on swipe after a question, and shows one status per row. Translate and the infographic are not built",
+    "Unit tests: the Inbox status, including that \"Waiting for Claude's reply\" is said only for a note sent to Claude (developer) with no reply, and the note's one status line. Not run on a device. The ScreensTests that tap Discard, developer and Delete now follow the new places (Pause then Discard; the ⋯ menu), unconfirmed until the screens workflow runs"
+   ],
+   "places": [
+    "Library, then a note",
+    "Record tab",
+    "Settings: Recipients"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.contacts.add.person.and.my.invite",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Contacts, Add person and My invite",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/RecipientsView.swift (RecipientsView, AddPersonSheet, MyInviteView), UI/RecordView.swift: Contacts opens with one sentence on what a contact is, an Add person button, the people you added (avatar, name, swipe to delete) and Claude (developer) labelled as a test recipient built into the build. Add person is a sheet with three big choices (scan their QR code, choose a QR picture, paste their...",
+   "detail": [
+    "UI/RecipientsView.swift (RecipientsView, AddPersonSheet, MyInviteView), UI/RecordView.swift: Contacts opens with one sentence on what a contact is, an Add person button, the people you added (avatar, name, swipe to delete) and Claude (developer) labelled as a test recipient built into the build. Add person is a sheet with three big choices (scan their QR code, choose a QR picture, paste their invite link) and an optional name; the Add chip on Record opens the same sheet over Record. Keys and encryption are unchanged; the address book is not read. My invite shows the public half of the identity from the Identity screen as a QR code and a pki.sgit.ai link: it is not a lane, so the app cannot receive notes from other people, and the invite works for sgit users only. With no identity it says so",
+    "Not run on a device; scanning needs a second device. The existing recipient tests cover the link parsing"
+   ],
+   "places": [
+    "Record tab",
+    "Settings: Identity",
     "Settings: Recipients"
    ],
    "issues": [],

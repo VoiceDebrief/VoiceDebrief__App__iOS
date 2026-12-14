@@ -6,6 +6,18 @@
  "nextArt": [],
  "versions": [
   {
+   "version": "v0.1.188",
+   "date": "14 December 2026",
+   "notes": [
+    "Contacts made clear: a one-sentence intro, an \"Add person\" button, a list with avatar and name (swipe to delete), Claude (developer) kept and labelled as a test recipient. Add person offers three big choices: scan their QR code, choose a QR picture, paste their invite link; the Add chip on Record opens the same sheet over Record. A \"My invite\" page shows your public key as a QR code and link (the sgit one; this app does not receive notes yet). Without Apple Intelligence a note now says \"Debrief needs Apple Intelligence. An online option is coming.\" and no longer points to the local model. Not yet tried on a device; scanning needs a second device."
+   ],
+   "hasPage": true,
+   "url": "https://ios.app.voicedebrief.ai/versions/v0.1.188/index.html",
+   "pictures": 0,
+   "art": [],
+   "issues": []
+  },
+  {
    "version": "v0.1.187",
    "date": "14 December 2026",
    "notes": [
