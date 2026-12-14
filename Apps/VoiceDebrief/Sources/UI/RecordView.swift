@@ -11,6 +11,7 @@ struct RecordView: View {
     var go: (RootTab) -> Void = { _ in }
     @AppStorage("vd.localeId") private var localeId = ""
     @State private var importing = false
+    @State private var addingPerson = false
     @State private var showingMessages = false
     @State private var tuning = false
     // The record screen's look, tuned by the owner on the screen itself (15 November 2026: "a settings button
@@ -629,6 +630,7 @@ struct RecordView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .sheet(isPresented: $addingPerson) { AddPersonSheet() }
     }
 
     /// One line under the chips that follows the choice.
@@ -651,8 +653,8 @@ struct RecordView: View {
                         addressee = addressee == recipient.link ? "" : recipient.link
                     }
                 }
-                NavigationLink {
-                    RecipientsView()
+                Button {
+                    addingPerson = true
                 } label: {
                     Label("Add", systemImage: "plus")
                         .accessibilityLabel("Add another person to send to")
