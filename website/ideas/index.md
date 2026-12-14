@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 144 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 145 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 7 |
@@ -95,6 +95,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | A free quick summary and a back arrow to Home | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Home screen: Explore always first, Home pinned, big Home and Record buttons | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Delete note, empty recordings, plainer Lab | Feature | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [reality file](../built/index.md) |
+| Translate a note on the device | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Text styles and fixed words | Feature | VoiceDebrief | A note: Clean text; Library, then a note; Settings: Experiments, Your words |   | [reality file](../built/index.md) |
 | Rescue of silent recordings | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The speech language from the preferred languages | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
