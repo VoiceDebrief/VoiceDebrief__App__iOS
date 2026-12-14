@@ -54,6 +54,15 @@ struct NoteDetailView: View {
                 }
 
                 RunDetailsSection(run: note.run)
+
+                Section {
+                    Button(role: .destructive) { confirmingDelete = true } label: {
+                        Label("Delete note", systemImage: "trash").frame(maxWidth: .infinity)
+                    }
+                    .disabled(!session.canDelete(noteId))
+                } footer: {
+                    if !session.canDelete(noteId) { Text("This note is still being recorded or written up. It can be deleted when that is done.") }
+                }
             }
             .readableWidth()
             .navigationTitle("Note")

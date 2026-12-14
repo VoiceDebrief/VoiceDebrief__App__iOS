@@ -7,80 +7,42 @@ struct LabView: View {
     var body: some View {
         List {
             SectionBannerRow(tab: .lab)
+            if !modelReady {
+                Section {
+                    Label(OnDeviceModel.status.text, systemImage: "info.circle")
+                    Text("Experiments that need Apple's model are greyed out on this device. The others still work with fixed phrases and word lists only.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Apple Intelligence")
+                }
+            }
             Section {
-                NavigationLink {
+                experiment("Try a prompt", "One request to Apple's on-device model, with the tools you choose, and the full record of it.", symbol: "text.bubble", needsModel: true) {
                     LabOnePromptView(store: store)
-                } label: {
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("L01: One prompt, tools on and off")
-                            Text("One request to Apple's on-device model with the tools you choose, and the full record of it.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        DSIconBadge(symbol: "text.bubble", tint: RootTab.lab.tint)
-                    }
                 }
-                NavigationLink {
+                experiment("Voice control", "Say or type an instruction. Fixed phrases and the model each propose an action, and you confirm, refuse or correct it.", symbol: "slider.horizontal.3", needsModel: false) {
                     LabControlView(store: store)
-                } label: {
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("L02: Control centre")
-                            Text("Say or type an instruction. The fixed phrases and the model each propose an action, and you confirm, refuse or correct it.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        DSIconBadge(symbol: "slider.horizontal.3", tint: RootTab.lab.tint)
-                    }
                 }
-                NavigationLink { GamePlayView() } label: { VStack(alignment: .leading, spacing: 2) { Text("L03: Play"); Text("A small game played by voice. Each command is timed from the end of your words to the move, by the phrases or by the model.").font(.footnote).foregroundStyle(.secondary) } }
-                NavigationLink {
+                experiment("Voice game", "A small game played by voice. Each command is timed from the end of your words to the move.", symbol: "gamecontroller", needsModel: false) {
+                    GamePlayView()
+                }
+                experiment("Labels while you speak", "The model fills in who the note is for, its topic, title and urgency as you speak. What you say a label is, stands.", symbol: "tag", needsModel: true) {
                     LabLabelsView()
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("L04: Live labels")
-                        Text("While you speak, the model fills in who the note is for, its topic, title and urgency. What you say a label is, stands.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
-                NavigationLink {
+                experiment("Ask by voice", "Ask about your own notes, tasks and messages by voice, and hear the answer.", symbol: "waveform", needsModel: false) {
                     LabTalkView(store: store)
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("L05: Talk back")
-                        Text("Ask about your own notes, tasks and messages by voice, and hear the answer.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
-                NavigationLink {
+                experiment("Ask about your notes", "Type a question about your notes, tasks or messages. The answer is built only from what the app finds.", symbol: "magnifyingglass", needsModel: false) {
                     LabDiscoveryView(store: store)
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("L06: Task discovery")
-                        Text("A question is read for its kind, the app's data is walked, and the answer is built only from what the walk found.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
-                NavigationLink {
+                experiment("Edit a text", "Give a text and a request. The model proposes the edit, and you accept or reject it.", symbol: "pencil.line", needsModel: true) {
                     LabEditView(store: store)
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("L07: Edit with Apple Intelligence")
-                        Text("Give a text and a request. The model proposes the edit, shown as what goes and what comes in, and you accept or reject it.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
             } header: {
                 Text("Experiments")
             } footer: {
-                Text("An experiment changes nothing that is kept: its tools only read or take note. In L02, three confirmed actions are carried out: opening a section, searching the notes, and starting a recording for someone.")
+                Text("An experiment changes nothing that is kept: its tools only read or take note. In Voice control, three confirmed actions are carried out: opening a section, searching the notes, and starting a recording for someone.")
             }
             Section("Apple's on-device model") {
                 LabeledContent("Status", value: OnDeviceModel.status.text)
@@ -90,9 +52,31 @@ struct LabView: View {
         .readableWidth()
         .navigationTitle("Lab")
     }
+
+    private var modelReady: Bool { OnDeviceModel.status.isAvailable }
+
+    /// One row. Where the experiment needs Apple's model and this device has none, it is greyed out.
+    private func experiment<Destination: View>(_ title: String, _ detail: String, symbol: String, needsModel: Bool,
+                                               @ViewBuilder destination: @escaping () -> Destination) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(needsModel && !modelReady ? "Needs Apple Intelligence, which is not available on this device." : detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                DSIconBadge(symbol: symbol, tint: RootTab.lab.tint)
+            }
+        }
+        .disabled(needsModel && !modelReady)
+    }
 }
 
-/// Experiment L01: type or pick a prompt, switch tools on and off, run one request, see all of it.
+/// The "Try a prompt" experiment: type or pick a prompt, switch tools on and off, run one request, see all of it.
 struct LabOnePromptView: View {
     let store: NoteStore
     private let lab = LabSession.shared
@@ -204,7 +188,7 @@ struct LabOnePromptView: View {
             }
         }
         .readableWidth()
-        .navigationTitle("One prompt")
+        .navigationTitle("Try a prompt")
         .navigationBarTitleDisplayMode(.inline)
     }
 

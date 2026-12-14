@@ -124,6 +124,10 @@ struct RecordView: View {
                             RecordSidePane(session: session, book: book) {
                                 explore
                             }
+                            // While recording the column steps back so the words are what the eye finds.
+                            .opacity(isRecording ? 0.3 : 1)
+                            .allowsHitTesting(!isRecording)
+                            .animation(.easeOut(duration: 0.2), value: isRecording)
                         }
                     } else {
                         ScrollView {
@@ -556,7 +560,9 @@ struct RecordView: View {
 
     @ViewBuilder
     private var recent: some View {
-        let notes = Array(session.store.notes.prefix(5))
+        // A finished recording with no words in it (silence, a tap by mistake) stays in the library, with its
+        // audio, but does not crowd Recent. Anything still being made, and anything with words, shows.
+        let notes = Array(session.store.notes.filter { !Self.isEmptyRecording($0, session: session) }.prefix(5))
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Recent")
@@ -589,6 +595,13 @@ struct RecordView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    static func isEmptyRecording(_ note: Note, session: DebriefSession) -> Bool {
+        !note.processing
+            && note.run.transcript?.isEmpty != false
+            && session.workingText(for: note.id) == nil
+            && session.canDelete(note.id)
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
