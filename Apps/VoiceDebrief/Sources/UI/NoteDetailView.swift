@@ -1,4 +1,5 @@
 import SwiftUI
+import Translation
 
 /// One note. It opens the moment a recording stops and fills in as the transcript and the debrief
 /// arrive; later it is how a note in the library is read.
@@ -16,6 +17,9 @@ struct NoteDetailView: View {
     @State private var player = NotePlayer()
     @State private var fixingLine: String?
     @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
+    @State var translation: TranslationState = .idle
+    @State var translationTarget: TranslationTarget?
+    @State var translationConfig: TranslationSession.Configuration?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -46,6 +50,11 @@ struct NoteDetailView: View {
 
                 if session.workingText(for: noteId) == nil { actionRow(note) }
 
+                TranslationSection(state: translation) {
+                    translation = .idle
+                    translationConfig = nil
+                }
+
                 // Only once there is a clean text (or one is being written); the button to write it is in the ⋯ menu.
                 if note.clean != nil || Cleaner.shared.isWorking(on: noteId), session.workingText(for: noteId) == nil {
                     CleanTextSection(note: note, store: session.store)
@@ -63,6 +72,12 @@ struct NoteDetailView: View {
                 }
             }
             .readableWidth()
+            .translationTask(translationConfig) { translator in
+                guard let target = translationTarget else { return }
+                let fixes = note.fixes ?? [:]
+                let lines = (note.run.transcript?.lines ?? []).map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) }
+                await runTranslation(translator, lines: lines, target: target)
+            }
             .navigationTitle("Note")
             .confirmationDialog(rerunTitle(note) + "?", isPresented: $confirmingRerun, titleVisibility: .visible) {
                 Button(rerunTitle(note)) { session.reprocess(noteId, localeId: localeId) }
@@ -191,7 +206,7 @@ struct NoteDetailView: View {
         return parts.joined(separator: " · ")
     }
 
-    /// Share, Translate (not built yet), Save to a vault, and the ⋯ menu with the rarer actions.
+    /// Share, Translate, Save to a vault, and the ⋯ menu with the rarer actions.
     private func actionRow(_ note: Note) -> some View {
         let hasWords = note.run.transcript?.isEmpty == false
         return HStack(spacing: 8) {
@@ -205,11 +220,18 @@ struct NoteDetailView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(!hasWords)
-            Button {} label: {
+            Menu {
+                ForEach(TranslationTarget.allCases) { target in
+                    Button(target.menuName) {
+                        Task { await startTranslation(target, note: note) }
+                    }
+                    .disabled(target.isSameLanguage(asNoteLocale: note.run.localeId))
+                }
+            } label: {
                 Label("Translate", systemImage: "globe").frame(maxWidth: .infinity)
             }
-            .disabled(true)
-            .accessibilityHint("Not built yet")
+            .disabled(!hasWords || note.processing)
+            .accessibilityHint("Translate the transcript on this device. The original is not changed")
             Button { savingToVault = true } label: {
                 Label("Save to vault", systemImage: "lock.doc").frame(maxWidth: .infinity)
             }
