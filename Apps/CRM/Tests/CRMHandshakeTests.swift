@@ -97,7 +97,7 @@ struct CRMHandshakeTests {
         let bundle = try #require(CRMTeamKeys.bundles(now: Self.beforeTheEnd).first)
         #expect(CRMTeamKeys.fingerprint(pem: bundle.sign) == bundle.signingFingerprint)
         #expect(CRMTeamKeys.fingerprint(pem: bundle.encrypt) == bundle.fingerprint)
-        let later = try #require(ISO8601DateFormatter().date(from: "2027-01-01T00:00:00Z"))
+        let later = try #require(ISO8601DateFormatter().date(from: "2027-02-01T00:00:00Z"))
         #expect(CRMTeamKeys.bundles(now: later).isEmpty)
         let stranger = try PKI.generate(label: "stranger (made up)")
         #expect(CRMTeamKeys.fingerprint(pem: stranger.bundle.sign) != bundle.signingFingerprint)
@@ -123,8 +123,8 @@ struct CRMHandshakeTests {
 
     @Test func aVaultOutsideAPinsScopeIsRefused() {
         #expect(!CRMTeamKeys.allows("sha256:0000000000000000", "abcd1234"))
-        #expect(CRMTeamKeys.allows("sha256:c312eee882a608ff", "lw6wfak9"))
-        #expect(!CRMTeamKeys.allows("sha256:c312eee882a608ff", "abcd1234"))
+        #expect(CRMTeamKeys.allows("sha256:90fe930d969da135", "lw6wfak9"))
+        #expect(!CRMTeamKeys.allows("sha256:90fe930d969da135", "abcd1234"))
     }
 
     // MARK: Added in review by cl-1.ios.crm@dinis (9 Dec 2026): a fresh pair of eyes on patches 0001-0004.
