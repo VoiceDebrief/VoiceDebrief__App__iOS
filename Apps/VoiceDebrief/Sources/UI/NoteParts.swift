@@ -49,41 +49,6 @@ struct RunSections: View {
     }
 
     var body: some View {
-        if let transcript = run.transcript, !transcript.isEmpty {
-            Section {
-                ForEach(transcript.lines) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(Timecode.format(ms: line.startMs))
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(onLine == nil ? Color.secondary : Color.accentColor)
-                        Text(style.apply(Corrections.apply(Note.withoutHesitations(line.text), fixes: fixes)))
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture { onLine?(line.startMs) }
-                    .contextMenu {
-                        if let onFix { Button { onFix(line.text) } label: { Label("Fix a word", systemImage: "pencil") } }
-                    }
-                    .accessibilityAddTraits(onLine == nil ? [] : .isButton)
-                    .accessibilityHint(onLine == nil ? "" : "Plays the recording from here")
-                }
-            } header: {
-                HStack {
-                    Text("Transcript")
-                    Spacer()
-                    Picker("Style", selection: $styleRaw) {
-                        ForEach(TextStyle.allCases) { Text($0.title).tag($0.rawValue) }
-                    }
-                    .pickerStyle(.menu)
-                    .textCase(nil)
-                    .accessibilityHint(style.blurb)
-                }
-            } footer: {
-                let hold = onFix == nil ? "" : " Press and hold a line to fix a word."
-                let fixed = fixes.isEmpty ? "" : " \(fixes.count) fixed by you."
-                Text("\(style.title): \(style.blurb.lowercased()). The recording's own words are kept.\(hold)\(fixed)")
-            }
-        }
-
         if let debrief = run.debrief {
             Section {
                 ForEach(Array(marked(debrief).enumerated()), id: \.offset) { _, item in
@@ -132,40 +97,100 @@ struct RunSections: View {
             }
         }
 
+        if let transcript = run.transcript, !transcript.isEmpty {
+            Section {
+                ForEach(transcript.lines) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(Timecode.format(ms: line.startMs))
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(onLine == nil ? Color.secondary : Color.accentColor)
+                        Text(style.apply(Corrections.apply(Note.withoutHesitations(line.text), fixes: fixes)))
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { onLine?(line.startMs) }
+                    .contextMenu {
+                        if let onFix { Button { onFix(line.text) } label: { Label("Fix a word", systemImage: "pencil") } }
+                    }
+                    .accessibilityAddTraits(onLine == nil ? [] : .isButton)
+                    .accessibilityHint(onLine == nil ? "" : "Plays the recording from here")
+                }
+            } header: {
+                HStack {
+                    Text("Transcript")
+                    Spacer()
+                    Picker("Style", selection: $styleRaw) {
+                        ForEach(TextStyle.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.menu)
+                    .textCase(nil)
+                    .accessibilityHint(style.blurb)
+                }
+            } footer: {
+                let hold = onFix == nil ? "" : " Press and hold a line to fix a word."
+                let fixed = fixes.isEmpty ? "" : " \(fixes.count) fixed by you."
+                Text("\(style.title): \(style.blurb.lowercased()). The recording's own words are kept.\(hold)\(fixed)")
+            }
+        }
+
         if showsDetails { RunDetailsSection(run: run) }
     }
 }
 
-/// Source, audio and how each step went, folded away until asked for.
+/// Source, audio and how each step went: one small grey line that opens in place.
 struct RunDetailsSection: View {
     let run: DebriefRun
+    /// The vaults the note was saved to, said in a row of their own.
+    var saves: [NoteSave] = []
+    @State private var open = false
 
     var body: some View {
         Section {
-            DisclosureGroup("Details") {
-                LabeledContent("Source", value: run.source)
-                if let seconds = run.audioSeconds {
-                    LabeledContent("Audio", value: Timecode.format(ms: Int((seconds * 1000).rounded())))
+            VStack(alignment: .leading, spacing: 8) {
+                Button { withAnimation { open.toggle() } } label: {
+                    HStack(spacing: 4) {
+                        Text("Details")
+                        Image(systemName: open ? "chevron.down" : "chevron.right").imageScale(.small)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
-                ForEach(run.steps) { step in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text(step.name)
-                            Spacer()
-                            Text(step.outcome == .running ? "Working" : Timecode.duration(seconds: step.seconds))
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                        }
-                        if !step.note.isEmpty {
-                            Text(step.note)
-                                .font(.footnote)
-                                .foregroundStyle(step.outcome == .done ? Color.secondary : DS.Palette.amber)
-                        }
+                .buttonStyle(.plain)
+                .accessibilityHint(open ? "Hides the details" : "Shows the details")
+                if open { content }
+            }
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            detail("Source", run.source)
+            if let seconds = run.audioSeconds {
+                detail("Audio", Timecode.format(ms: Int((seconds * 1000).rounded())))
+            }
+            ForEach(saves.indices, id: \.self) { index in
+                detail("Saved to", saves[index].vaultName + " vault (an encrypted copy, not shared with anyone else)")
+            }
+            ForEach(run.steps) { step in
+                VStack(alignment: .leading, spacing: 2) {
+                    detail(step.name, step.outcome == .running ? "Working" : Timecode.duration(seconds: step.seconds))
+                    if !step.note.isEmpty {
+                        Text(step.note)
+                            .foregroundStyle(step.outcome == .done ? Color.secondary : DS.Palette.amber)
                     }
                 }
             }
-            .font(.footnote)
         }
+        .font(.caption)
+    }
+
+    private func detail(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label)
+            Spacer()
+            Text(value).multilineTextAlignment(.trailing).monospacedDigit()
+        }
+        .foregroundStyle(.secondary)
     }
 }
 

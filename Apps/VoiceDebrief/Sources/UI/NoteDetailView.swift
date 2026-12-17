@@ -12,12 +12,11 @@ struct NoteDetailView: View {
     @State private var confirmingRerun = false
     @State private var savingToVault = false
     @State private var confirmingBuiltIn = false
+    @State private var explainingSave = false
     @State private var sendingAgain: Recipient?
     @State private var player = NotePlayer()
     @State private var fixingLine: String?
     @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
-    /// The quick summary, worked out once when the note's words change, not on every redraw.
-    @State private var quick: QuickSummary?
     @State var translation: TranslationState = .idle
     @State var translationTarget: TranslationTarget?
     @State var translationConfig: TranslationSession.Configuration?
@@ -32,16 +31,14 @@ struct NoteDetailView: View {
                     PlayerSection(url: url, player: player, compact: true)
                 }
 
+                // One calm grey line, not a boxed message. No "Quick summary": it only repeated the transcript.
                 if let why = noDebriefReason(note) {
-                    Section(DebriefReach.current == .notOnThisDevice ? "Debrief needs Apple Intelligence" : "Debrief") {
-                        Label(why, systemImage: "text.bubble")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                if let summary = quick, quickSummaryApplies(note) {
-                    QuickSummarySection(summary: summary, style: TextStyle(rawValue: styleRaw) ?? .work)
+                    Text(why)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 12)
+                        .overlay(alignment: .leading) { Rectangle().fill(Color(uiColor: .separator)).frame(width: 2) }
+                        .listRowBackground(Color.clear)
                 }
 
                 RunSections(run: note.run, oneSentenceShown: oneSentence(note) != nil,
@@ -63,7 +60,7 @@ struct NoteDetailView: View {
                     CleanTextSection(note: note, store: session.store)
                 }
 
-                RunDetailsSection(run: note.run)
+                RunDetailsSection(run: note.run, saves: note.saves ?? [])
 
                 Section {
                     Button(role: .destructive) { confirmingDelete = true } label: {
@@ -119,11 +116,13 @@ struct NoteDetailView: View {
                     CreditLedger.shared.chargeOnce(.readNote, noteId: noteId)
                 }
             }
-            .task(id: "\(noteId)-\(note.run.transcript?.characterCount ?? 0)-\(note.fixes?.count ?? 0)-\(note.run.debrief == nil)-\(note.processing)-\(DebriefReach.current.canDebrief)") {
-                quick = computeQuickSummary(note)
-            }
             .navigationBarTitleDisplayMode(.inline)
             .onDisappear { player.stop() }
+            .alert("Saved to \(note.saves?.last?.vaultName ?? "a vault")", isPresented: $explainingSave) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(NoteMark.savedExplanation)
+            }
             .alert("Delete this note from this device?", isPresented: $confirmingDelete) {
                 Button("Delete the note and its recording", role: .destructive) {
                     session.store.delete(noteId)
@@ -181,6 +180,8 @@ struct NoteDetailView: View {
                       systemImage: sent == nil ? Icon.onDevice : Icon.sent)
                     .font(.footnote)
                     .foregroundStyle(sent == nil ? Color.secondary : DS.Palette.green)
+                    .onTapGesture { if note.saves?.last != nil { explainingSave = true } }
+                    .accessibilityHint(note.saves?.last == nil ? "" : "Says what saved to a vault means")
                 if let why = note.saveProblem {
                     Label("Not saved to a vault: \(why)", systemImage: Icon.failed)
                         .font(.footnote)
@@ -295,20 +296,6 @@ struct NoteDetailView: View {
               let recorded = DebriefReach.recorded(step.note) else { return nil }
         let now = DebriefReach.current
         return (now.canDebrief ? now : recorded).noteMessage(device: deviceWord)
-    }
-
-    /// Whether a finished note with words and no debrief is on a device that cannot write one now (Apple
-    /// Intelligence off or missing, and no local model). Never where a debrief can be written.
-    private func quickSummaryApplies(_ note: Note) -> Bool {
-        note.run.debrief == nil && !note.processing && session.workingText(for: noteId) == nil
-            && note.run.transcript?.isEmpty == false && !DebriefReach.current.canDebrief
-    }
-
-    private func computeQuickSummary(_ note: Note) -> QuickSummary? {
-        guard quickSummaryApplies(note), let transcript = note.run.transcript else { return nil }
-        let fixes = note.fixes ?? [:]
-        let text = transcript.lines.map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) }.joined(separator: " ")
-        return QuickSummary.make(from: text, localeId: note.run.localeId)
     }
 
     /// What running it does: it replaces only what the note already has (issue 036: no "replaces this
