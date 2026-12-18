@@ -34,6 +34,38 @@ final class WriteTests: XCTestCase {
         XCTAssertEqual(value.dumps(), #"{"a": "Ol\u00e1\n", "b": [null, true, 3], "c": {"d": ""}}"#)
     }
 
+    /// A commit lands between the base-head read and the ref read for compare-and-swap. Both ref answers are
+    /// real: the fixture's own ref, and the ref sgit-format commit written by `commit` itself.
+    func testCommitLandingBetweenTheTwoRefReadsIsAConflict() async throws {
+        let fixture = Fixture.plain
+        let server = try fixture.copyOfServer()
+        let writeKey = writeKey(fixture)
+        let first = openVault(fixture, server: server)
+        _ = try await first.commit(["a.txt": Data("a".utf8)], message: "lands first", branch: "current",
+                                   signer: SoftwareCommitSigner(), writeKey: writeKey, accessToken: nil,
+                                   writer: FolderVaultTransport(root: server))
+        let refs = server.appending(path: "bare/refs")
+        let newRefs = try FileManager.default.contentsOfDirectory(atPath: refs.path)
+        let staleRefs = try Dictionary(uniqueKeysWithValues: newRefs.compactMap { name -> (String, Data)? in
+            guard let old = try? Data(contentsOf: fixture.server.appending(path: "bare/refs/\(name)")) else { return nil }
+            return ("bare/refs/\(name)", old)
+        })
+        XCTAssertFalse(staleRefs.isEmpty)
+        let lagging = StaleFirstRefRead(inner: FolderVaultTransport(root: server), stale: staleRefs)
+        let vault = SGitVault(address: fixture.address, readKey: fixture.readKey, cache: temporaryCache(),
+                              log: VaultTrafficLog(), transport: lagging, branch: "current")
+        let before = try Data(contentsOf: refs.appending(path: newRefs[0]))
+        do {
+            _ = try await vault.commit(["b.txt": Data("b".utf8)], message: "built on a stale head", branch: "current",
+                                       signer: SoftwareCommitSigner(), writeKey: writeKey, accessToken: nil,
+                                       writer: FolderVaultTransport(root: server))
+            XCTFail("expected a push conflict")
+        } catch VaultError.pushConflict(let branch) {
+            XCTAssertEqual(branch, "current")
+        }
+        XCTAssertEqual(try Data(contentsOf: refs.appending(path: newRefs[0])), before, "the ref must not move")
+    }
+
     func testCommitToANewDeviceBranchAndReadItBack() async throws {
         let fixture = Fixture.plain
         let server = try fixture.copyOfServer()
@@ -173,5 +205,22 @@ struct RacingWriter: VaultWriteTransport {
             try Self.otherBytes.write(to: root.appending(path: op.fileId))
         }
         return try await inner.batch(vaultId: vaultId, writeKey: writeKey, accessToken: accessToken, operations: operations)
+    }
+}
+
+/// Answers the first read of each named ref with an older recorded answer, then the current one.
+final class StaleFirstRefRead: VaultTransport, @unchecked Sendable {
+    let inner: FolderVaultTransport
+    private var stale: [String: Data]
+    private let lock = NSLock()
+    var label: String { "stale first ref" }
+    init(inner: FolderVaultTransport, stale: [String: Data]) { self.inner = inner; self.stale = stale }
+
+    func get(vaultId: String, path: String) async throws -> VaultResponse {
+        lock.lock()
+        let old = stale.removeValue(forKey: path)
+        lock.unlock()
+        if let old { return VaultResponse(data: old, status: 200) }
+        return try await inner.get(vaultId: vaultId, path: path)
     }
 }
