@@ -43,7 +43,7 @@ jobs:
           for wf in ios screens; do
           for b in $branches; do
             run=$(gh api -X GET "repos/$REPO/actions/workflows/$wf.yml/runs" -f branch="$b" -f event=push -f per_page=1 \
-              --jq '.workflow_runs[0] // empty | [.id, .status, .conclusion, .run_attempt] | @tsv')
+              --jq '.workflow_runs[0] // empty | [.id, .status, (.conclusion // "none"), .run_attempt] | @tsv')
             [ -n "$run" ] || continue
             IFS=$'\t' read -r id status conclusion attempt <<< "$run"
             echo "$wf $b: run $id status=$status conclusion=$conclusion attempt=$attempt"
