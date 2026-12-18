@@ -30,6 +30,10 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     func wasSent(to name: String) -> Bool { sends?.contains { $0.to == name } ?? false }
     /// Why the last automatic save did not happen, in plain words.
     var saveProblem: String? = nil
+    /// The run, clean text and fixes from before the note was run again, kept on disk until the new run
+    /// has a transcript: a run that fails (no speech model offline, a language with no words found) then
+    /// gives the earlier work back instead of losing it. Optional, so older notes still read.
+    var earlier: EarlierRun? = nil
 
     /// What a list shows: the debrief's one sentence, else the first words spoken, else when it was made.
     var title: String {
@@ -114,6 +118,27 @@ enum InterruptedNotes {
         notes.filter { $0.processing && ($0.resumeAttempts ?? 0) < 1 && hasAudio($0.id) }
             .sorted { $0.createdAt < $1.createdAt }
             .map(\.id)
+    }
+}
+
+/// What a note held before it was run again.
+struct EarlierRun: Codable, Equatable, Sendable {
+    var run: DebriefRun
+    var clean: CleanText?
+    var fixes: [String: String]?
+
+    /// What a note holds after a new run: the new run if it found words; otherwise the earlier work, with a
+    /// step that says the new try did not find any, and why, so the failure is not hidden.
+    static func settle(new: DebriefRun, earlier: EarlierRun) -> EarlierRun? {
+        if let transcript = new.transcript, !transcript.isEmpty { return nil }
+        var kept = earlier
+        let why = new.steps.last { $0.outcome == .failed || $0.outcome == .degraded }
+        let reason = why.map { $0.note.isEmpty ? $0.name : "\($0.name): \($0.note)" } ?? "no words were found"
+        // One such step at most: a step's name is its identity on screen.
+        kept.run.steps.removeAll { $0.name == "Run again" }
+        kept.run.steps.append(StepRecord(name: "Run again", outcome: .failed, seconds: why?.seconds ?? 0,
+                                         note: "Running it again (\(new.localeId)) gave no transcript (\(reason)). The earlier one is kept."))
+        return kept
     }
 }
 

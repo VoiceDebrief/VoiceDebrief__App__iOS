@@ -28,9 +28,6 @@ final class VoiceRecorder {
     func start(writingTo file: URL) async throws {
         guard await AVAudioApplication.requestRecordPermission() else { throw RecorderError.denied }
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .default)
-        try session.setActive(true)
-        Self.noteRecording = true
         let settings: [String: Any] = [
             AVFormatIDKey: Int(kAudioFormatLinearPCM),
             AVSampleRateKey: 16_000,
@@ -39,10 +36,21 @@ final class VoiceRecorder {
             AVLinearPCMIsFloatKey: false,
             AVLinearPCMIsBigEndianKey: false,
         ]
-        let made = try AVAudioRecorder(url: file, settings: settings)
-        made.isMeteringEnabled = true
-        guard made.record() else { throw RecorderError.failed }
-        recorder = made
+        do {
+            try session.setCategory(.record, mode: .default)
+            try session.setActive(true)
+            Self.noteRecording = true
+            let made = try AVAudioRecorder(url: file, settings: settings)
+            made.isMeteringEnabled = true
+            guard made.record() else { throw RecorderError.failed }
+            recorder = made
+        } catch {
+            // Nothing is recording: let go of the flag and the audio session, or playback, dictation and the
+            // Lab would go on refusing ("Finish the recording first") until the next recording that worked.
+            Self.noteRecording = false
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            throw error
+        }
     }
 
     /// How loud the microphone is now, from 0 (silence) to 1. Zero when not recording.

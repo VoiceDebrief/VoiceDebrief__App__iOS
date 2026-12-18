@@ -353,9 +353,23 @@ final class GameController {
     private let micTurn = UUID()
     private var playerHoldsTurn = false
 
-    /// The voice player speaks for the game, so it takes the game's turn; false if something else holds it.
+    /// How the game lets go of the microphone when a voice note starts recording: the voice player stops
+    /// speaking (its voice would be recorded into the note) and listening stops.
+    private var stopForRecording: @MainActor () async -> Void {
+        { [weak self] in
+            GameVoicePlayer.shared.stop()
+            await self?.stopListening()
+        }
+    }
+
+    /// The voice player speaks for the game, so it takes the game's turn; false if something else holds it,
+    /// or a voice note is being recorded.
     func claimTurnForPlayer() -> Bool {
-        guard MicrophoneTurn.shared.take(micTurn) else {
+        if Self.noteRecording {
+            problem = "A voice note is being recorded. Finish it first: the player's voice would be recorded into it."
+            return false
+        }
+        guard MicrophoneTurn.shared.take(micTurn, stop: stopForRecording) else {
             problem = MicrophoneTurn.busy
             return false
         }
@@ -398,7 +412,7 @@ final class GameController {
         // Stopped while asking, or a recording began meanwhile: give up.
         guard mine == listenGeneration, !Self.noteRecording else { return }
         // One listener for the whole app: a voice field, the Lab or this game, never two at once.
-        guard MicrophoneTurn.shared.take(micTurn) else {
+        guard MicrophoneTurn.shared.take(micTurn, stop: stopForRecording) else {
             problem = MicrophoneTurn.busy
             return
         }

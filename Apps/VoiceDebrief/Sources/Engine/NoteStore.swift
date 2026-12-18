@@ -33,9 +33,12 @@ final class NoteStore {
         decoder.dateDecodingStrategy = .iso8601
         var found: [Note] = []
         for folder in folders {
-            guard let data = try? Data(contentsOf: folder.appending(path: "note.json")),
-                  let note = try? decoder.decode(Note.self, from: data) else { continue }
-            found.append(note)
+            let json = folder.appending(path: "note.json")
+            if let data = try? Data(contentsOf: json), let note = try? decoder.decode(Note.self, from: data) {
+                found.append(note)
+            } else if let note = recover(folder, unreadable: manager.fileExists(atPath: json.path)) {
+                found.append(note)
+            }
         }
         notes = found.sorted { $0.createdAt > $1.createdAt }
         // A note still marked as in progress was cut off: the app closed or died while it was being
@@ -55,54 +58,111 @@ final class NoteStore {
         }
     }
 
-    private func write(_ note: Note) {
+    /// Writes a note's `note.json`, or throws why it could not.
+    private func save(_ note: Note) throws {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try FileManager.default.createDirectory(at: folder(note.id), withIntermediateDirectories: true)
+        try encoder.encode(note).write(to: file(note.id), options: .atomic)
+    }
+
+    /// Writes a note, and says in `problem` if that failed. False if it was not written.
+    @discardableResult
+    private func write(_ note: Note) -> Bool {
         do {
-            try FileManager.default.createDirectory(at: folder(note.id), withIntermediateDirectories: true)
-            try encoder.encode(note).write(to: file(note.id), options: .atomic)
+            try save(note)
             problem = nil
+            return true
         } catch {
             problem = "This note could not be written to the device: \(error.localizedDescription)"
+            return false
         }
     }
 
+    /// Audio found in a note's folder with no `note.json` that can be read (a write that failed, a disk
+    /// that was full, a file cut off) becomes a note again, so a recording on the device is never out of
+    /// sight. An unreadable `note.json` is moved aside, not deleted. Nil if the folder holds no audio.
+    private func recover(_ folder: URL, unreadable: Bool) -> Note? {
+        let manager = FileManager.default
+        guard (try? folder.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true,
+              let names = try? manager.contentsOfDirectory(atPath: folder.path),
+              let audioName = Self.recoverableAudio(in: names) else { return nil }
+        if unreadable {
+            let aside = folder.appending(path: "note-unreadable-\(UUID().uuidString.lowercased().prefix(6)).json")
+            try? manager.moveItem(at: folder.appending(path: "note.json"), to: aside)
+        }
+        let made = (try? manager.attributesOfItem(atPath: folder.appending(path: audioName).path))?[.creationDate] as? Date
+        let note = Self.recovered(id: folder.lastPathComponent, audioName: audioName, createdAt: made ?? Date(),
+                                  localeId: UserDefaults.standard.string(forKey: "vd.localeId") ?? "")
+        write(note)
+        return note
+    }
+
+    /// The note made for recovered audio: in progress, so the library says it was interrupted and the
+    /// launch picks it up once, like any note cut off while it was being written up.
+    nonisolated static func recovered(id: String, audioName: String, createdAt: Date, localeId: String) -> Note {
+        Note(id: id, createdAt: createdAt,
+             run: DebriefRun(source: "Recovered: its details could not be read", localeId: localeId),
+             audioName: audioName, processing: true)
+    }
+
+    /// Which file in a note's folder to recover as its audio: the note's own (`audio.*`) first, then any
+    /// other audio kept there. Nil if there is none.
+    nonisolated static func recoverableAudio(in names: [String]) -> String? {
+        let kinds: Set<String> = ["wav", "m4a", "mp3", "aac", "caf", "opus", "ogg", "oga", "flac", "aif", "aiff",
+                                  "mp4", "mov", "m4v", "3gp", "amr", "webm"]
+        let audio = names.filter { name in
+            let ext = name.split(separator: ".").dropFirst().last.map { $0.lowercased() } ?? ""
+            return kinds.contains(ext)
+        }.sorted()
+        return audio.first { $0.hasPrefix("audio.") } ?? audio.first { $0.hasPrefix("audio") } ?? audio.first
+    }
+
     /// A new note from an audio file, which is moved into the note's folder. Returns nil, and says
-    /// why in `problem`, if the audio could not be kept.
+    /// why in `problem`, if the note or its audio could not be kept; the audio is then left where it was.
     func create(audioAt url: URL, source: String, localeId: String, now: Date = Date()) -> Note? {
         let id = Note.newId(at: now)
         let ext = url.pathExtension.isEmpty ? "m4a" : url.pathExtension.lowercased()
         let audioName = "audio.\(ext)"
+        let note = Note(id: id, createdAt: now, run: DebriefRun(source: source, localeId: localeId),
+                        audioName: audioName, processing: true)
+        let manager = FileManager.default
         do {
-            try FileManager.default.createDirectory(at: folder(id), withIntermediateDirectories: true)
-            try FileManager.default.moveItem(at: url, to: folder(id).appending(path: audioName))
+            try manager.createDirectory(at: folder(id), withIntermediateDirectories: true)
+            // The note first, then the audio: a note that cannot be written (a full disk) leaves the audio
+            // where it was, so the caller keeps it and can try again, instead of a recording nobody can see.
+            try save(note)
+            try manager.moveItem(at: url, to: folder(id).appending(path: audioName))
         } catch {
+            if !manager.fileExists(atPath: folder(id).appending(path: audioName).path) {
+                try? manager.removeItem(at: folder(id))
+            }
             problem = "The recording could not be kept: \(error.localizedDescription)"
             return nil
         }
-        let note = Note(id: id, createdAt: now, run: DebriefRun(source: source, localeId: localeId),
-                        audioName: audioName, processing: true)
-        write(note)
+        problem = nil
         notes.insert(note, at: 0)
         return note
     }
 
     /// A new note for a recording that is about to start, and the file to record into. The note is
     /// in the library before a single sample exists, so nothing that happens next can leave a
-    /// recording without a note.
+    /// recording without a note. If the note cannot be written, the recording does not start.
     func begin(source: String, localeId: String, now: Date = Date()) -> (note: Note, audio: URL)? {
         let id = Note.newId(at: now)
         let audioName = "audio.wav"
+        let note = Note(id: id, createdAt: now, run: DebriefRun(source: source, localeId: localeId),
+                        audioName: audioName, processing: true)
         do {
             try FileManager.default.createDirectory(at: folder(id), withIntermediateDirectories: true)
+            try save(note)
         } catch {
+            try? FileManager.default.removeItem(at: folder(id))
             problem = "A place for the recording could not be made: \(error.localizedDescription)"
             return nil
         }
-        let note = Note(id: id, createdAt: now, run: DebriefRun(source: source, localeId: localeId),
-                        audioName: audioName, processing: true)
-        write(note)
+        problem = nil
         notes.insert(note, at: 0)
         return (note, folder(id).appending(path: audioName))
     }
@@ -138,6 +198,29 @@ final class NoteStore {
         notes[index].run = run
         notes[index].processing = processing
         if !processing { notes[index].resumeAttempts = nil }
+        write(notes[index])
+    }
+
+    /// Keeps a note's run, clean text and fixes aside before it is run again, if it has any to keep. Only
+    /// once: a run cut off and picked up again keeps the copy from before the first try.
+    func keepEarlierRun(_ id: String) {
+        guard let index = notes.firstIndex(where: { $0.id == id }), notes[index].earlier == nil else { return }
+        let note = notes[index]
+        guard note.run.transcript?.isEmpty == false || note.run.debrief != nil || note.clean != nil || note.fixes != nil else { return }
+        notes[index].earlier = EarlierRun(run: note.run, clean: note.clean, fixes: note.fixes)
+        write(notes[index])
+    }
+
+    /// The pipeline has finished with a note that was run again: the earlier work goes if the new run found
+    /// words, and comes back (with a step saying why) if it did not.
+    func settleEarlierRun(_ id: String) {
+        guard let index = notes.firstIndex(where: { $0.id == id }), let earlier = notes[index].earlier else { return }
+        if let kept = EarlierRun.settle(new: notes[index].run, earlier: earlier) {
+            notes[index].run = kept.run
+            notes[index].clean = kept.clean
+            notes[index].fixes = kept.fixes
+        }
+        notes[index].earlier = nil
         write(notes[index])
     }
 

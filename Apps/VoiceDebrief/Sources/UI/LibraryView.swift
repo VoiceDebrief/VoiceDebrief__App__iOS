@@ -6,6 +6,9 @@ struct LibraryView: View {
     let book: VaultBook
     /// Opens another tab: the empty Library's button opens Record.
     var go: (RootTab) -> Void = { _ in }
+    /// The note a swipe asked to delete, waiting for the answer: a swipe asks first, as the note page does,
+    /// because the recording goes with it.
+    @State private var deleting: String?
 
     var body: some View {
         NavigationStack {
@@ -20,9 +23,8 @@ struct LibraryView: View {
                             .deleteDisabled(!session.canDelete(note.id))
                         }
                         .onDelete { offsets in
-                            for index in offsets where session.canDelete(group.notes[index].id) {
-                                session.store.delete(group.notes[index].id)
-                                CreditLedger.shared.charge(.deleteNote, noteId: group.notes[index].id)
+                            if let index = offsets.first, session.canDelete(group.notes[index].id) {
+                                deleting = group.notes[index].id
                             }
                         }
                     }
@@ -45,6 +47,21 @@ struct LibraryView: View {
                         .buttonStyle(.borderedProminent)
                     }
                 }
+            }
+            .alert("Delete this note from this device?", isPresented: Binding(
+                get: { deleting != nil },
+                set: { if !$0 { deleting = nil } }
+            )) {
+                Button("Delete the note and its recording", role: .destructive) {
+                    if let id = deleting, session.canDelete(id) {
+                        session.store.delete(id)
+                        CreditLedger.shared.charge(.deleteNote, noteId: id)
+                    }
+                    deleting = nil
+                }
+                Button("Cancel", role: .cancel) { deleting = nil }
+            } message: {
+                Text("A copy saved to a vault stays in the vault.")
             }
             .navigationTitle("Library")
             .toolbar {

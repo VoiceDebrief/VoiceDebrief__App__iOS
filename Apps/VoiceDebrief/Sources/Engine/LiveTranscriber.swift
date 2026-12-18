@@ -209,7 +209,44 @@ final class TapBackup: @unchecked Sendable {
         backupSeconds <= recordingSeconds + 1
     }
 
-    /// Writes the backup as the note's audio file (16-bit PCM at the backup's own rate, its channels).
+    /// What becomes of the backup when a take stops.
+    enum Keep: Equatable {
+        /// It adds nothing: the recorder has the sound, or the backup has none. Deleted.
+        case discard
+        /// The recorder wrote only silence: the backup becomes the note's audio.
+        case replace
+        /// The recorder lost the microphone for part of the take and the backup covers the take: the backup
+        /// becomes the note's audio, and the recorder's own file is kept beside it.
+        case replaceKeepingRecording
+        /// The recorder lost the microphone for part of the take and the backup is shorter (it started late,
+        /// or stopped): the recorder's file stays the note's audio and the backup is kept beside it.
+        case keepBeside
+    }
+
+    /// Decides what the backup is for once a take has stopped. A dropout part-way through used to be missed,
+    /// because only the loudest reading of the whole take was looked at, and the backup was deleted.
+    static func keep(recorderLoudest: Double, recorderDroppedOut: Bool, backupPeak: Float,
+                     recordingSeconds: Double?, backupSeconds: Double?) -> Keep {
+        guard backupPeak > 0.001 else { return .discard }
+        if recorderLoudest < -100 { return .replace }
+        guard recorderDroppedOut else { return .discard }
+        if let recording = recordingSeconds, let backup = backupSeconds, backup >= recording - 2 { return .replaceKeepingRecording }
+        return .keepBeside
+    }
+
+    /// The backup's name when it is kept beside a note's audio: not `engine-backup.caf`, which the pipeline
+    /// treats as left over from a crash and may delete.
+    static let keptName = "live-audio.caf"
+    /// The recorder's own file, kept when the note's audio was made from the backup after a dropout.
+    static let recorderCopyName = "recorder-audio.wav"
+
+    enum ReplaceError: LocalizedError {
+        case noBuffer
+        var errorDescription: String? { "the live audio could not be read" }
+    }
+
+    /// Writes the backup as the note's audio file (16-bit PCM at the backup's own rate, its channels). Throws
+    /// if it could not; a target that does not exist yet is made.
     static func replace(_ target: URL, with backup: URL) throws {
         let source = try AVAudioFile(forReading: backup)
         let processing = source.processingFormat
@@ -226,14 +263,18 @@ final class TapBackup: @unchecked Sendable {
         do {
             let out = try AVAudioFile(forWriting: temporary, settings: settings,
                                       commonFormat: processing.commonFormat, interleaved: processing.isInterleaved)
-            guard let buffer = AVAudioPCMBuffer(pcmFormat: processing, frameCapacity: 16_384) else { return }
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: processing, frameCapacity: 16_384) else { throw ReplaceError.noBuffer }
             while source.framePosition < source.length {
                 try source.read(into: buffer)
                 if buffer.frameLength == 0 { break }
                 try out.write(from: buffer)
             }
         }
-        _ = try FileManager.default.replaceItemAt(target, withItemAt: temporary)
+        if FileManager.default.fileExists(atPath: target.path) {
+            _ = try FileManager.default.replaceItemAt(target, withItemAt: temporary)
+        } else {
+            try FileManager.default.moveItem(at: temporary, to: target)
+        }
     }
 }
 

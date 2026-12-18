@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 148,
+  "built-untried": 149,
   "in-progress": 44,
   "proposed": 63,
   "parked": 7
@@ -3539,10 +3539,32 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "TapBackup in Engine/LiveTranscriber.swift: while a note records with live words, the engine's buffers go to engine-backup.caf in the note's folder (16-bit, the engine's rate, kept across a pause); DebriefSession.stopRecording replaces audio.wav with it when the recorder's meter never rose above -100 dB and the backup's peak is above 0.001, then deletes the backup (record.rescued-from-engine in the...",
    "detail": [
-    "TapBackup in Engine/LiveTranscriber.swift: while a note records with live words, the engine's buffers go to engine-backup.caf in the note's folder (16-bit, the engine's rate, kept across a pause); DebriefSession.stopRecording replaces audio.wav with it when the recorder's meter never rose above -100 dB and the backup's peak is above 0.001, then deletes the backup (record.rescued-from-engine in the usage log)",
-    "Not run on a device; the cause is not proven, only that the recorder wrote zeros"
+    "TapBackup in Engine/LiveTranscriber.swift: while a note records with live words, the engine's buffers go to engine-backup.caf in the note's folder (16-bit, the engine's rate, kept across a pause); DebriefSession.stopRecording replaces audio.wav with it when the recorder's meter never rose above -100 dB and the backup's peak is above 0.001, then deletes the backup (record.rescued-from-engine in the usage log). Since 18 December 2026 a recorder that wrote silence for more than a second while the engine heard sound counts as a dropout even if it was loud earlier: TapBackup.keep then makes the note's audio from the backup and keeps the recorder's file as recorder-audio.wav (the backup covers the take), or keeps the backup beside it as live-audio.caf (it is shorter); the backup is deleted only when it adds nothing, and a replace that fails throws instead of passing silently",
+    "Not run on a device; the cause is not proven, only that the recorder wrote zeros. Unit tests (KeepEveryNoteTests): the keep decision, and a 1 s tone written as the note's audio when the recorder left no file"
    ],
    "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.keeping.every.note.review.of.18.december.2026",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Keeping every note (review of 18 December 2026)",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Engine/NoteStore.swift, Model/Note.swift (EarlierRun), Engine/DebriefSession.swift, Engine/VoiceRecorder.swift, Engine/MicrophoneTurn.swift, UI/LibraryView.swift: a note folder with audio and no readable note.json is shown in the library again as a recovered note (an unreadable note.json is moved aside as note-unreadable-*.json, never deleted); a note's note.json is written before its audio is...",
+   "detail": [
+    "Engine/NoteStore.swift, Model/Note.swift (EarlierRun), Engine/DebriefSession.swift, Engine/VoiceRecorder.swift, Engine/MicrophoneTurn.swift, UI/LibraryView.swift: a note folder with audio and no readable note.json is shown in the library again as a recovered note (an unreadable note.json is moved aside as note-unreadable-*.json, never deleted); a note's note.json is written before its audio is moved in, and a recording does not start if its note cannot be written; running a note again keeps its transcript, debrief, clean text and fixes aside until the new run has words, and gives them back with a \"Run again\" step saying why if it has none; a second Start or Finish while one is under way does nothing (no second note, no \"Nothing was recorded.\" after a kept recording); a recorder that fails to start lets go of the audio session; a voice note stops whatever else holds the microphone (a...",
+    "Unit tests (KeepEveryNoteTests): recovery, the unreadable file kept, the earlier run given back and replaced, one \"Run again\" step, a finish with nothing recording, the microphone handed to a recording. Not run on a device"
+   ],
+   "places": [
+    "A note: Clean text",
+    "Library tab",
+    "Settings: Experiments, the Lab"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",

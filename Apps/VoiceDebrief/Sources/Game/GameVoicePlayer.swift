@@ -117,7 +117,8 @@ final class GameVoicePlayer {
             try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
             try? AVAudioSession.sharedInstance().setActive(true)
         }
-        while playing && !Task.isCancelled {
+        // A voice note that starts recording ends the play: the voice would be recorded into it.
+        while playing && !Task.isCancelled && !GameController.noteRecording {
             guard let line = GamePlayerScript.line(for: game.state, turn: turns, mistakes: mistakes) else { break }
             turns += 1
             saying = line

@@ -109,7 +109,8 @@ final class LabListener {
         guard !listening, !wanted else { return nil }
         if host.isRecording?() == true { return "A note is being recorded. The Lab does not listen at the same time." }
         guard !localeId.isEmpty else { return "Choose the language spoken in Settings first." }
-        guard MicrophoneTurn.shared.take(turnId) else { return MicrophoneTurn.busy }
+        // A voice note that starts recording stops this listener first (MicrophoneTurn.takeBackForRecording).
+        guard MicrophoneTurn.shared.take(turnId, stop: { [weak self] in await self?.stop() }) else { return MicrophoneTurn.busy }
         wanted = true
         guard await AVAudioApplication.requestRecordPermission() else {
             wanted = false

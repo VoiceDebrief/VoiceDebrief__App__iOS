@@ -401,7 +401,8 @@ final class LabControlCentre {
             problem = "Choose the language spoken in Settings first."
             return
         }
-        guard MicrophoneTurn.shared.take(turnId) else {
+        // A voice note that starts recording stops this listener first (MicrophoneTurn.takeBackForRecording).
+        guard MicrophoneTurn.shared.take(turnId, stop: { [weak self] in await self?.stopListening() }) else {
             problem = MicrophoneTurn.busy
             return
         }

@@ -149,13 +149,40 @@ final class DebriefSession {
 
     // MARK: Recording
 
+    /// True from a start until the recorder runs, and from a stop until the note is handed on: a second start
+    /// or stop in between (a double tap, a call ending as Stop is pressed, two presses of a headphone button)
+    /// does nothing, instead of making a second note or saying "Nothing was recorded." about one that was kept.
+    private var recordingStarting = false
+    private var recordingStopping = false
+    /// A finish asked for while the recording was still starting: it stops the moment it has started.
+    private var stopWhenStarted = false
+
     func startRecording(localeId: String, for recipient: Recipient? = nil) async {
+        guard !recordingStarting, !recordingStopping, recordingNoteId == nil else {
+            UsageLog.shared.action("record.start.skipped-busy")
+            return
+        }
+        recordingStarting = true
+        let started = await beginRecording(localeId: localeId, for: recipient)
+        recordingStarting = false
+        if stopWhenStarted {
+            stopWhenStarted = false
+            if started { _ = await stopRecording() }
+        }
+    }
+
+    /// Starts the recorder for a new note; false if it did not start.
+    private func beginRecording(localeId: String, for recipient: Recipient?) async -> Bool {
         notice = nil
+        // A voice note always gets the microphone: whatever else is listening (a field's dictation, the Lab,
+        // the game) is stopped first, and waited for, so that two clients never share the input. That is the
+        // pattern behind the silent notes.
+        await MicrophoneTurn.shared.takeBackForRecording()
         // The note and its file exist before recording starts: see NoteStore.begin.
         guard let (note, audio) = store.begin(source: "Recorded here", localeId: localeId) else {
             failure = store.problem ?? "A place for the recording could not be made."
             UsageLog.shared.action("record.no-place-for-note")
-            return
+            return false
         }
         do {
             try await recorder.start(writingTo: audio)
@@ -171,6 +198,7 @@ final class DebriefSession {
             silentSince = nil
             microphoneSilent = false
             liveStoppedForSilence = false
+            recorderDroppedOut = false
             loudestDecibels = -160
             failure = nil
             recordingSince = Date()
@@ -180,7 +208,7 @@ final class DebriefSession {
             store.delete(note.id)
             failure = error.localizedDescription
             UsageLog.shared.action("record.start-failed", detail: UsageLog.facts(of: error))
-            return
+            return false
         }
         meter = Task { [weak self] in
             while !Task.isCancelled {
@@ -192,6 +220,7 @@ final class DebriefSession {
         paused = false
         pausedAt = nil
         await startLive(localeId: localeId)
+        return true
     }
 
     /// The live text is a preview. If it cannot start, the recording goes on without it. After a pause the
@@ -272,6 +301,9 @@ final class DebriefSession {
     /// FaceTime, Siri, a car) may hold it. Three notes of pure silence came from build 0.1.72, unnoticed.
     private(set) var microphoneSilent = false
     private var liveStoppedForSilence = false
+    /// The recorder wrote pure silence for more than a second while the live engine had heard sound: it lost
+    /// the microphone for part of the take, so the engine's backup may hold the only copy of some of it.
+    private var recorderDroppedOut = false
     /// The loudest the recorder's meter read during this take: below -100 dB it wrote nothing but zeros.
     private var loudestDecibels: Double = -160
     /// The microphone the recording started on, as the audio session named it.
@@ -289,6 +321,7 @@ final class DebriefSession {
         else if engineHearsSound {
             // The recorder is silent but the live engine hears: its backup is the recording now, so the
             // engine keeps running and the note is made from the backup when it stops.
+            if let since = silentSince, Date().timeIntervalSince(since) > 1 { recorderDroppedOut = true }
             if !liveStoppedForSilence && liveNote.isEmpty {
                 liveNote = "The recording is being kept from the live audio."
                 UsageLog.shared.action("record.recorder-silent-engine-hears")
@@ -327,6 +360,20 @@ final class DebriefSession {
     /// Stops the recording and starts the transcript and debrief. The note has been in the library
     /// since the recording began. Returns its id at once, so the screen can show it while it fills in.
     func stopRecording(sending: Bool = true) async -> String? {
+        // A second finish while the first is still closing the microphone has nothing more to do.
+        guard !recordingStopping else { return nil }
+        // A finish while the recording is still starting: it stops as soon as it has started.
+        if recordingStarting {
+            stopWhenStarted = true
+            return nil
+        }
+        // Nothing is being recorded (a repeat finish after the note was handed on): nothing to say.
+        guard recordingNoteId != nil else {
+            UsageLog.shared.action("record.stop-nothing-recorded")
+            return nil
+        }
+        recordingStopping = true
+        defer { recordingStopping = false }
         meter?.cancel()
         meter = nil
         await live.stop()
@@ -344,24 +391,10 @@ final class DebriefSession {
         }
         UsageLog.shared.action("record.stopped", detail: "loudest \(String(format: "%.0f", loudestDecibels)) dB, sending \(sending)")
         recordingNoteId = nil
-        // The recorder wrote only zeros but the live engine heard sound: make the note from what it heard.
         var check = String(format: "recorder loudest %.0f dB", loudestDecibels)
-        var rescueFailed = false
         if let backup {
             check += String(format: "; live engine peak %.4f", backup.peak)
-            if let audio = store.audioURL(for: id), loudestDecibels < -100, backup.peak > 0.001 {
-                do {
-                    try TapBackup.replace(audio, with: backup.url)
-                    check += "; rescued from the live audio"
-                    UsageLog.shared.action("record.rescued-from-engine")
-                } catch {
-                    check += "; rescue failed: \(error.localizedDescription); live audio kept"
-                    UsageLog.shared.action("record.rescue-failed")
-                    rescueFailed = true
-                }
-            }
-            // Kept when the rescue failed: it may be the only copy of the sound, and the pipeline tries again.
-            if !rescueFailed { try? FileManager.default.removeItem(at: backup.url) }
+            check += keepFromBackup(backup, noteId: id)
         } else {
             check += "; no live engine audio" + (liveNote.isEmpty ? "" : " (\(liveNote))")
         }
@@ -380,6 +413,67 @@ final class DebriefSession {
         // Sent the moment it is written up, however the recording ended (audit M3).
         if let recipient, sending { send(noteId: id, to: recipient) }
         return id
+    }
+
+    /// Decides what the live engine's backup is for once a take has stopped (`TapBackup.keep`), does it, and
+    /// says what was done, for the note's microphone check. The backup is deleted only when it adds nothing.
+    private func keepFromBackup(_ backup: (url: URL, peak: Float), noteId id: String) -> String {
+        let manager = FileManager.default
+        let folder = store.folderURL(for: id)
+        let audio = folder.appending(path: store.note(id)?.audioName ?? "audio.wav")
+        let hasAudio = manager.fileExists(atPath: audio.path)
+        let recordingSeconds = hasAudio ? (try? TapBackup.seconds(in: audio)) : nil
+        let decision = TapBackup.keep(recorderLoudest: hasAudio ? loudestDecibels : -160, recorderDroppedOut: recorderDroppedOut,
+                                      backupPeak: backup.peak, recordingSeconds: recordingSeconds,
+                                      backupSeconds: try? TapBackup.seconds(in: backup.url))
+        switch decision {
+        case .discard:
+            try? manager.removeItem(at: backup.url)
+            return ""
+        case .replace:
+            // The recorder wrote only zeros but the live engine heard sound: make the note from what it heard.
+            do {
+                try TapBackup.replace(audio, with: backup.url)
+                try? manager.removeItem(at: backup.url)
+                UsageLog.shared.action("record.rescued-from-engine")
+                return "; rescued from the live audio"
+            } catch {
+                // Kept: it may be the only copy of the sound, and the pipeline tries again when it finds it.
+                UsageLog.shared.action("record.rescue-failed")
+                return "; rescue failed: \(error.localizedDescription); live audio kept"
+            }
+        case .replaceKeepingRecording:
+            let recorderCopy = folder.appending(path: TapBackup.recorderCopyName)
+            do {
+                if manager.fileExists(atPath: recorderCopy.path) { try manager.removeItem(at: recorderCopy) }
+                try manager.copyItem(at: audio, to: recorderCopy)
+                try TapBackup.replace(audio, with: backup.url)
+                try? manager.removeItem(at: backup.url)
+                UsageLog.shared.action("record.rescued-dropout")
+                return "; the recorder lost the microphone for part of the take: made from the live audio, the recorder's own file kept as \(TapBackup.recorderCopyName)"
+            } catch {
+                // The note's audio is still the recorder's: the copy is not needed, the live audio is.
+                if manager.fileExists(atPath: audio.path) { try? manager.removeItem(at: recorderCopy) }
+                return keepBeside(backup.url, in: folder,
+                                  why: "the recorder lost the microphone for part of the take and the live audio could not replace it (\(error.localizedDescription))")
+            }
+        case .keepBeside:
+            return keepBeside(backup.url, in: folder, why: "the recorder lost the microphone for part of the take; the live audio is shorter")
+        }
+    }
+
+    /// Keeps the backup in the note's folder under a name the pipeline leaves alone, and says so.
+    private func keepBeside(_ backup: URL, in folder: URL, why: String) -> String {
+        let kept = folder.appending(path: TapBackup.keptName)
+        do {
+            if FileManager.default.fileExists(atPath: kept.path) { try FileManager.default.removeItem(at: kept) }
+            try FileManager.default.moveItem(at: backup, to: kept)
+            UsageLog.shared.action("record.dropout-kept")
+            return "; \(why), kept as \(TapBackup.keptName)"
+        } catch {
+            UsageLog.shared.action("record.dropout-keep-failed")
+            return "; \(why), left as \(backup.lastPathComponent)"
+        }
     }
 
     /// Throws the recording in progress away: the audio and its note. The one way a recording is
@@ -414,7 +508,12 @@ final class DebriefSession {
         }
         let source = AudioSniffer.sourceLine(name: picked.lastPathComponent, container: AudioSniffer.sniff(fileAt: copy))
         let id = begin(audioAt: copy, source: source, localeId: localeId)
-        if id != nil { CreditLedger.shared.charge(.importFile, noteId: id) }
+        if id != nil {
+            CreditLedger.shared.charge(.importFile, noteId: id)
+        } else {
+            // Not kept: the picked file is still where it was, so the copy is not needed.
+            try? FileManager.default.removeItem(at: copy)
+        }
         return id
     }
 
@@ -471,6 +570,8 @@ final class DebriefSession {
     /// or after changing the language or switching Apple Intelligence on.
     func reprocess(_ noteId: String, localeId: String) {
         guard noteId != recordingNoteId, !isBusyWith(noteId), var run = store.note(noteId)?.run else { return }
+        // What the note holds now is kept until the new run has words (NoteStore.keepEarlierRun).
+        store.keepEarlierRun(noteId)
         run = DebriefRun(source: run.source, localeId: localeId)
         run.microphoneCheck = store.note(noteId)?.run.microphoneCheck
         store.update(noteId, run: run, processing: true)
@@ -512,6 +613,8 @@ final class DebriefSession {
 
     /// The pipeline has finished with the current note: take the next one waiting.
     private func doneProcessing() {
+        // A note that was run again keeps its earlier work if the new run found no words.
+        if let id = currentNoteId { store.settleEarlierRun(id) }
         working = nil
         startNext()
     }
@@ -624,6 +727,8 @@ final class DebriefSession {
         func publish(finished: Bool = false) {
             store.update(noteId, run: current, processing: !finished)
             if finished {
+                // Settled before the note is handed on (saved to a vault, sent), so what goes is what stays.
+                store.settleEarlierRun(noteId)
                 compressAudio(of: noteId)
                 doneProcessing()
             }
