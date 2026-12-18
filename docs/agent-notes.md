@@ -32,3 +32,9 @@ Longer material that agents need only sometimes. `.claude/CLAUDE.md` links here.
 - Site pages are `website/<path>/index.md`. A page added, moved or removed updates `website/llms.txt`
   in the same commit.
 - Work tracking is `issues/open/NNN-slug.md` and `issues/done/`, one file each.
+
+## Cost
+
+- `docs/hand-over.md` says where the work stands and what is next, so a batch can start in a fresh
+  session. Update it when a batch ends.
+- Reviews go to `vd-reviewer` (the smaller model). Fixed checks do not need the top model.
