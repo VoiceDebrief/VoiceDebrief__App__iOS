@@ -29,10 +29,10 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 149,
+  "built-untried": 150,
   "in-progress": 44,
   "proposed": 63,
-  "parked": 7
+  "parked": 8
  },
  "ideas": [
   {
@@ -1363,6 +1363,35 @@
    "features": [],
    "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/059-pause-clock-and-who-it-is-for.md",
    "source": "The project"
+  },
+  {
+   "id": "issue-060",
+   "kind": "issue",
+   "number": "060",
+   "app": "VoiceDebrief",
+   "title": "A debrief written online, for devices without Apple Intelligence",
+   "status": "parked",
+   "why": "The issue's status: \"Status: proposed. Asked for by the owner on 18 December 2026, in a voice note recorded on an iPad (8th generation, no Apple Intelligence): \"can we get the...\"",
+   "summary": "What a device without Apple Intelligence has today",
+   "detail": [
+    "What a device without Apple Intelligence has today",
+    "- Every recording, kept on the device, and its transcript from Apple's speech model (which does not need Apple Intelligence). - No debrief. Until v0.1.192 the note said \"An online option is coming\"; since 18 December 2026 it says only that a debrief needs Apple Intelligence, because the online option is not built. - The optional local model (issue 054, Settings, Diagnostics). It asks for 1.5 GB of free memory before it loads. An iPad 8 has 3 GB in all, so it will probably refuse there; never tried on a device.",
+    "Three ways, and what each costs",
+    "1. Claude writes it, through the Agents vault (recommended to try first). A finished note is already saved to the Agents vault (\"Saved to Agents\"), and the Inbox already reads Claude's answers back from that vault. An agent session that watches the vault reads the transcript, writes debrief.md next to it as a signed commit, and the app shows it on the note marked \"Written by Claude, not on this device\". No server of ours (the vault server stores ciphertext only), no API key in the app, opt-in per vault. It breaks rule 1, \"Apple's models only\": the debrief comes from a model that is not Apple's, though outside the app and through a door the person chose. The owner decides; the wording could become \"Apple's models in the app; an agent the person chose, through a vault\". 2. Apple's larger model on Private Cloud Compute (issue 015). Apple's own model, so rule 1 holds. Blocked on the...",
+    "What a first step for way 1 would be",
+    "- On the note: \"Ask Claude for a debrief\" where Apple Intelligence is missing, which writes a small request file into the Agents vault beside the note (the note itself is already there). - An agent session's instructions: read requests, write debrief.md in the app's debrief format, commit. - The app: when it pulls the vault, a debrief.md for a note it holds becomes that note's debrief, marked as written by Claude, never silently in place of an Apple one. - Tests that replay a real vault commit made by an agent, not an invented one."
+   ],
+   "statusLine": "Status: proposed. Asked for by the owner on 18 December 2026, in a voice note recorded on an iPad (8th generation, no Apple Intelligence): \"can we get the debrief option online ... for devices that do not have intelligence models like this one?\" Nothing of it is built. It needs the owner's decision on rule 1 before any code.",
+   "places": [
+    "Settings: Diagnostics",
+    "The repository: CI"
+   ],
+   "versions": [],
+   "features": [
+    "A debrief without Apple Intelligence, local model spike"
+   ],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/060-a-debrief-written-online.md",
+   "source": "The owner's voice note"
   },
   {
    "id": "issue-100",
@@ -3126,14 +3155,15 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from one pinned Hugging Face commit, each file checked...",
    "detail": [
-    "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from one pinned Hugging Face commit, each file checked against a hash, only on pressing Download); otherwise the transcript stands as before. Diagnostics shows which model a debrief would use, RAM, free memory, and the last local run's load time, tokens per second and peak memory, with two tests on invented notes (issue 054). Diagnostics is the only place to download it; the no-Apple-Intelligence card and note no longer point there (they say \"Debrief needs Apple Intelligence. An online option is coming.\"; the online option they mention is proposed, not...",
+    "Packages/LocalLLM (MLX: ml-explore/mlx-swift-lm 3.33.0, swift-transformers 1.1.9), Engine/LocalModelHub.swift, Model/DebriefTier.swift, the Local model section of UI/DiagnosticsView.swift: where Apple's model is not available, a debrief is written by Qwen3 1.7B in 4 bits on the device's GPU, once the person has downloaded it (about 1 GB, from one pinned Hugging Face commit, each file checked against a hash, only on pressing Download); otherwise the transcript stands as before. Diagnostics shows which model a debrief would use, RAM, free memory, and the last local run's load time, tokens per second and peak memory, with two tests on invented notes (issue 054). Diagnostics is the only place to download it; the no-Apple-Intelligence card and note no longer point there (since 18 December 2026 they say \"No debrief: it needs Apple Intelligence, which this iPad does not have.\"; they no longer...",
     "Unit tests: which model is chosen (Apple first, the local model only when downloaded and memory allows), the numbers of a long note added up, the markdown saying who wrote it. MLX cannot run in the simulator. Never run on a device: whether it runs on an A16 iPad, how fast, and how good its Portuguese is are unknown"
    ],
    "places": [
     "Settings: Diagnostics"
    ],
    "issues": [
-    "054"
+    "054",
+    "060"
    ],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
@@ -3564,6 +3594,26 @@
     "A note: Clean text",
     "Library tab",
     "Settings: Experiments, the Lab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.from.the.owner.s.ipad.test.of.18.december.2026",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "From the owner's iPad test of 18 December 2026",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "LiveText in Engine/LiveTranscriber.swift, Model/DebriefReach.swift, UITests/ScreensTests.swift: the live words while recording no longer show the tags Apple's live model puts in for fillers (\"#um\", \"#HM\"), only the preview changes; without Apple Intelligence a note and the Record card say so without promising an online option; the screens run measures that the titles of Library, Vaults, Settings...",
+   "detail": [
+    "LiveText in Engine/LiveTranscriber.swift, Model/DebriefReach.swift, UITests/ScreensTests.swift: the live words while recording no longer show the tags Apple's live model puts in for fillers (\"#um\", \"#HM\"), only the preview changes; without Apple Intelligence a note and the Record card say so without promising an online option; the screens run measures that the titles of Library, Vaults, Settings and About start below the Home bar, and its two note menu pictures scroll to the menu first",
+    "Unit tests (LiveTextTests): tags removed with their space, # before a number kept. The title check runs in the screens workflow"
+   ],
+   "places": [
+    "The repository: pictures of every screen"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

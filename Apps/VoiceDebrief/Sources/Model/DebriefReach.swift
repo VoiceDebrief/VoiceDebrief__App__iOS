@@ -80,7 +80,7 @@ enum DebriefReach: Equatable, Sendable {
         case .ready:
             return ""
         case .notOnThisDevice:
-            return "Every recording is still kept and transcribed here. Debrief needs Apple Intelligence. An online option is coming."
+            return "Every recording is still kept and transcribed here. A debrief needs Apple Intelligence, which this \(device) does not have."
         case .switchedOff:
             return "Notes are recorded and transcribed, with no debrief. To get debriefs, switch on Apple Intelligence in Settings, then run a note again."
         case .downloading:
@@ -98,7 +98,7 @@ enum DebriefReach: Equatable, Sendable {
         case .ready:
             return "Apple Intelligence is available now: run this note again to add a debrief."
         case .notOnThisDevice:
-            return "Debrief needs Apple Intelligence. An online option is coming."
+            return "No debrief: it needs Apple Intelligence, which this \(device) does not have."
         case .switchedOff:
             return "Apple Intelligence was switched off when this note was made. Switch it on in Settings, then run the note again to add a debrief."
         case .downloading:

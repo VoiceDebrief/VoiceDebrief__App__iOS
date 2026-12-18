@@ -59,8 +59,9 @@ final class ScreensTests: XCTestCase {
     @MainActor func test29_identity() { shoot("identity") }
     @MainActor func test30_note_queued() { shoot("note.queued") }
     // What the app asks before it sends, deletes or discards: tap the control, then the picture.
-    @MainActor func test31_send_asks() { shoot("note.finished", wait: 6, tap: "More actions>developer", as: "note.finished-send") }
-    @MainActor func test32_delete_asks() { shoot("note.finished", wait: 6, tap: "More actions>Delete from this", as: "note.finished-delete") }
+    // The action row is under the transcript since v0.1.191: off the screen at first, so not yet made by the list.
+    @MainActor func test31_send_asks() { shoot("note.finished", wait: 6, toTheEnd: true, tap: "More actions>developer", as: "note.finished-send") }
+    @MainActor func test32_delete_asks() { shoot("note.finished", wait: 6, toTheEnd: true, tap: "More actions>Delete from this", as: "note.finished-delete") }
     @MainActor func test34_record_sending() { shoot("record.sending") }
     // Opened again six hours after the last time, on a newer version: what the app says is new.
     @MainActor func test35_record_briefing() {
@@ -77,6 +78,34 @@ final class ScreensTests: XCTestCase {
     @MainActor func test38_guide_card() { shoot("guide.card", wait: 5) }
     @MainActor func test39_play() { shoot("play", wait: 5) }
     @MainActor func test40_play_game() { shoot("play.game", wait: 5) }
+
+    /// A part opened from Home has the Home and Record bar above it. Its page title must start below that bar:
+    /// on an iPad (18 December 2026) the large titles of Library, Vaults, Settings and About were half under it.
+    /// Measured, not pictured, so the run says pass or fail.
+    @MainActor func testTitlesStartBelowTheHomeBar() {
+        let pages = [("library", "Library"), ("vaults", "Vaults"), ("settings", "Settings"), ("about", "About")]
+        for (screen, title) in pages {
+            if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+            let app = XCUIApplication()
+            app.launchArguments = ["-VDSampleData", "full", "-VDScreen", screen, "-vd.localeId", "en-GB",
+                                   "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB", "-vd.lastOpened", "0"]
+            app.launch()
+            let home = app.buttons["Back to Home"].firstMatch
+            let heading = app.navigationBars.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
+            guard home.waitForExistence(timeout: 10) else {
+                XCTFail("\(screen): no Home bar")
+                app.terminate()
+                continue
+            }
+            if heading.waitForExistence(timeout: 5) {
+                XCTAssertGreaterThanOrEqual(heading.frame.minY, home.frame.maxY - 1,
+                                            "\(screen): the title \(heading.frame) starts under the Home bar \(home.frame)")
+            } else {
+                XCTFail("\(screen): no title \(title) in a navigation bar")
+            }
+            app.terminate()
+        }
+    }
 
     func testTheListMatchesTheTestMethods() {
         XCTAssertEqual(Self.shots.count, 40)

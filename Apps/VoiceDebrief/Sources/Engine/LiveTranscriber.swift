@@ -57,11 +57,12 @@ final class LiveTranscriber: @unchecked Sendable {
             do {
                 for try await result in transcriber.results {
                     let text = String(result.text.characters)
+                    // Apple's live model marks some sounds with tags ("#um", "#HM"): shown as words, they are noise.
                     if result.isFinal {
                         settled += text
-                        onText(settled, "")
+                        onText(LiveText.cleaned(settled), "")
                     } else {
-                        onText(settled, text)
+                        onText(LiveText.cleaned(settled), LiveText.cleaned(text))
                     }
                 }
             } catch {
@@ -305,5 +306,34 @@ final class BufferConverter: @unchecked Sendable {
         }
         guard status != .error, error == nil, output.frameLength > 0 else { return nil }
         return output
+    }
+}
+
+/// The live words as they are shown while recording. Apple's live speech model can put a tag where it heard
+/// a filler or a sound ("Can you read? #HM me, Claude #um. So"), seen on an iPad on 18 December 2026; the
+/// transcript made from the file afterwards has none. A tag is `#` followed by letters: it goes, with the
+/// space before it. Only the preview changes; nothing here is saved.
+enum LiveText {
+    static func cleaned(_ text: String) -> String {
+        guard text.contains("#") else { return text }
+        var out = ""
+        var i = text.startIndex
+        while i < text.endIndex {
+            let next = text.index(after: i)
+            if text[i] == "#", next < text.endIndex, text[next].isLetter {
+                var end = next
+                while end < text.endIndex, text[end].isLetter { end = text.index(after: end) }
+                while out.last == " " { out.removeLast() }
+                i = end
+                continue
+            }
+            out.append(text[i])
+            i = next
+        }
+        // A tag at the very start leaves the space that followed it.
+        if let first = text.first, first != " " {
+            while out.first == " " { out.removeFirst() }
+        }
+        return out
     }
 }

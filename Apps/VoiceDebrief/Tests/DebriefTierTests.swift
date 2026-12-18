@@ -87,6 +87,6 @@ struct DebriefTierTests {
         #expect(!reach.message(device: "iPad").contains("local model"))
         #expect(!reach.noteMessage(device: "iPad").contains("local model"))
         #expect(!reach.noteMessage(device: "iPad").contains("Diagnostics"))
-        #expect(reach.noteMessage(device: "iPad") == "Debrief needs Apple Intelligence. An online option is coming.")
+        #expect(reach.noteMessage(device: "iPad") == "No debrief: it needs Apple Intelligence, which this iPad does not have.")
     }
 }
