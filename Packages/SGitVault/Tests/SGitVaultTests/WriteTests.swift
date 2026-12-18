@@ -39,10 +39,10 @@ final class WriteTests: XCTestCase {
     func testCommitLandingBetweenTheTwoRefReadsIsAConflict() async throws {
         let fixture = Fixture.plain
         let server = try fixture.copyOfServer()
-        let writeKey = writeKey(fixture)
+        let key = writeKey(fixture)
         let first = openVault(fixture, server: server)
         _ = try await first.commit(["a.txt": Data("a".utf8)], message: "lands first", branch: "current",
-                                   signer: SoftwareCommitSigner(), writeKey: writeKey, accessToken: nil,
+                                   signer: SoftwareCommitSigner(), writeKey: key, accessToken: nil,
                                    writer: FolderVaultTransport(root: server))
         let refs = server.appending(path: "bare/refs")
         let newRefs = try FileManager.default.contentsOfDirectory(atPath: refs.path)
@@ -54,16 +54,18 @@ final class WriteTests: XCTestCase {
         let lagging = StaleFirstRefRead(inner: FolderVaultTransport(root: server), stale: staleRefs)
         let vault = SGitVault(address: fixture.address, readKey: fixture.readKey, cache: temporaryCache(),
                               log: VaultTrafficLog(), transport: lagging, branch: "current")
-        let before = try Data(contentsOf: refs.appending(path: newRefs[0]))
+        let before = try Dictionary(uniqueKeysWithValues: newRefs.map { ($0, try Data(contentsOf: refs.appending(path: $0))) })
         do {
             _ = try await vault.commit(["b.txt": Data("b".utf8)], message: "built on a stale head", branch: "current",
-                                       signer: SoftwareCommitSigner(), writeKey: writeKey, accessToken: nil,
+                                       signer: SoftwareCommitSigner(), writeKey: key, accessToken: nil,
                                        writer: FolderVaultTransport(root: server))
             XCTFail("expected a push conflict")
         } catch VaultError.pushConflict(let branch) {
             XCTAssertEqual(branch, "current")
         }
-        XCTAssertEqual(try Data(contentsOf: refs.appending(path: newRefs[0])), before, "the ref must not move")
+        for (name, bytes) in before {
+            XCTAssertEqual(try Data(contentsOf: refs.appending(path: name)), bytes, "ref \(name) must not move")
+        }
     }
 
     func testCommitToANewDeviceBranchAndReadItBack() async throws {
