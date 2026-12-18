@@ -124,6 +124,32 @@ final class WriteTests: XCTestCase {
         XCTAssertTrue(try refs.contains { try Data(contentsOf: server.appending(path: "bare/refs/\($0)")) == RacingWriter.otherBytes })
     }
 
+    /// A commit lands between the base-head read (`pull`) and the ref read for compare-and-swap. The second
+    /// read must not be trusted as the base: the push is refused and nothing is written.
+    func testCommitLandingBetweenTheTwoRefReadsIsAConflict() async throws {
+        let fixture = Fixture.plain
+        let server = try fixture.copyOfServer()
+        let probe = openVault(fixture, server: server)
+        let history = try await probe.history(limit: 5)
+        XCTAssertGreaterThan(history.count, 1)
+        let otherHead = history[1].commitId
+        let moved = try VaultCommitBuilder(readKey: fixture.readKey).refValue(commitId: otherHead)
+        let refPath = "bare/refs/\(fixture.expected.ref_file_id)"
+        let replay = RefMovesAfterFirstRead(inner: FolderVaultTransport(root: server), refPath: refPath, later: moved)
+        let vault = SGitVault(address: fixture.address, readKey: fixture.readKey, cache: temporaryCache(),
+                              log: VaultTrafficLog(), transport: replay, branch: "current")
+        let before = try Data(contentsOf: server.appending(path: refPath))
+        do {
+            _ = try await vault.commit(["x.txt": Data("x".utf8)], message: "built on a stale head", branch: "current",
+                                       signer: SoftwareCommitSigner(), writeKey: writeKey(fixture),
+                                       accessToken: nil, writer: FolderVaultTransport(root: server))
+            XCTFail("expected a push conflict")
+        } catch VaultError.pushConflict(let branch) {
+            XCTAssertEqual(branch, "current")
+        }
+        XCTAssertEqual(try Data(contentsOf: server.appending(path: refPath)), before)
+    }
+
     func testCommitMessageLimitAndBadPaths() throws {
         let builder = VaultCommitBuilder(readKey: SymmetricKey(size: .bits256))
         XCTAssertThrowsError(try builder.build(base: [], changes: [:], parents: [], message: String(repeating: "x", count: 741),
@@ -173,5 +199,32 @@ struct RacingWriter: VaultWriteTransport {
             try Self.otherBytes.write(to: root.appending(path: op.fileId))
         }
         return try await inner.batch(vaultId: vaultId, writeKey: writeKey, accessToken: accessToken, operations: operations)
+    }
+}
+
+/// A reader whose answer for one ref changes after the first read: the first is the recorded server's, the
+/// later ones are another commit's ref, as if a writer had landed in between.
+final class RefMovesAfterFirstRead: VaultTransport, @unchecked Sendable {
+    let inner: FolderVaultTransport
+    let refPath: String
+    let later: Data
+    private let lock = NSLock()
+    private var reads = 0
+    var label: String { "replay" }
+
+    init(inner: FolderVaultTransport, refPath: String, later: Data) {
+        self.inner = inner; self.refPath = refPath; self.later = later
+    }
+
+    private func nextRead() -> Int {
+        lock.lock(); defer { lock.unlock() }
+        reads += 1
+        return reads
+    }
+
+    func get(vaultId: String, path: String) async throws -> VaultResponse {
+        guard path == refPath else { return try await inner.get(vaultId: vaultId, path: path) }
+        let n = nextRead()
+        return n == 1 ? try await inner.get(vaultId: vaultId, path: path) : VaultResponse(data: later, status: 200)
     }
 }

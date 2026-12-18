@@ -166,7 +166,13 @@ extension SGitVault {
         let baseFiles = try await files()
         let refPath = "bare/refs/\(baseBranch.head_ref_id)"
         var refRaw: Data?
-        if existing != nil { refRaw = try await fetch(refPath, cacheable: false) }
+        if existing != nil {
+            refRaw = try await fetch(refPath, cacheable: false)
+            // `pull()` read this ref a moment ago. If a commit landed since, the files above are not the
+            // files the new commit would sit on, so refuse rather than build on a stale reading.
+            let ref: WireRef = try await decode(refRaw!, path: refPath, what: "ref")
+            if ref.commit_id != baseHead.commitId { throw VaultError.pushConflict(branch: branch) }
+        }
 
         // 3. Build the commit.
         let branchId = existing?.branch_id ?? VaultCommitBuilder.newBranchId()
