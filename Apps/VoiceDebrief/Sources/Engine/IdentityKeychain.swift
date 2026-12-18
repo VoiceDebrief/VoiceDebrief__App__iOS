@@ -44,15 +44,23 @@ struct IdentityKeychain: IdentityKeyStore {
         return out as? Data
     }
 
+    /// A value is changed in place, and an item is added only when there is none: the old key stays
+    /// until the new one is written, instead of being deleted first and lost if the write is refused.
     @discardableResult
     func set(_ name: String, _ value: Data?, _ home: IdentityKeyHome) -> OSStatus {
-        let removed = SecItemDelete(query(name, home) as CFDictionary)
-        guard let value else { return removed == errSecItemNotFound ? errSecSuccess : removed }
-        var q = query(name, home)
-        q[kSecValueData as String] = value
+        guard let value else {
+            let removed = SecItemDelete(query(name, home) as CFDictionary)
+            return removed == errSecItemNotFound ? errSecSuccess : removed
+        }
         // After first unlock, so a commit can be signed while the screen is locked. Only the device-only
         // class keeps the item out of iCloud Keychain and out of backups that leave the device.
-        q[kSecAttrAccessible as String] = home == .synchronised ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let accessible = home == .synchronised ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let change: [String: Any] = [kSecValueData as String: value, kSecAttrAccessible as String: accessible]
+        let updated = SecItemUpdate(query(name, home) as CFDictionary, change as CFDictionary)
+        guard updated == errSecItemNotFound else { return updated }
+        var q = query(name, home)
+        q[kSecValueData as String] = value
+        q[kSecAttrAccessible as String] = accessible
         return SecItemAdd(q as CFDictionary, nil)
     }
 }

@@ -112,7 +112,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Servers as remotes | Feature | VoiceDebrief | Vaults tab |   | [reality file](../built/index.md) |
 | Push and pull | Feature | VoiceDebrief | Vaults tab |   | [reality file](../built/index.md) |
 | Vaults from earlier builds | Feature | VoiceDebrief | Vaults tab |   | [reality file](../built/index.md) |
-| Vault keys and server tokens in iCloud Keychain | Feature | VoiceDebrief | Vaults tab; The repository: CI |   | [reality file](../built/index.md) |
+| Vault keys and server tokens in iCloud Keychain | Feature | VoiceDebrief | Vaults tab; Settings: Identity; The repository: CI |   | [reality file](../built/index.md) |
 | Record while a note is written up | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | Play a recording | Feature | VoiceDebrief | A note: the player |   | [reality file](../built/index.md) |
 | A briefing on opening | Feature | VoiceDebrief | Record tab; Record tab: the briefing card |   | [reality file](../built/index.md) |

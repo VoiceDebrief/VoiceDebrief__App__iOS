@@ -179,49 +179,123 @@ final class VaultBook {
     ///   exist only on that server) stays attached to it.
     /// - Builds up to the first with servers kept every vault in one item and every server in another.
     ///   Each vault and each server becomes an item of its own, and the two lists go.
+    ///
+    /// The old items are removed only once every new one reads back: until then they stay, and this runs
+    /// again at the next launch. A list that cannot be read is kept under another name, never deleted,
+    /// because it may hold the only copy of a vault's key.
     private func adoptEarlierBuilds() {
         let vaultList = store.get("vaults")
         let serverList = store.get("remotes")
         let earlierToken = store.get("access-token")
         guard vaultList != nil || serverList != nil || earlierToken != nil else { return }
-        if let vaultList, let saved = try? JSONDecoder().decode([SavedVault].self, from: vaultList) { vaults = saved }
-        if let serverList, let saved = try? JSONDecoder().decode([VaultRemote].self, from: serverList) { remotes = saved }
+        let oldVaults = vaultList.flatMap { try? JSONDecoder().decode([SavedVault].self, from: $0) }
+        let oldRemotes = serverList.flatMap { try? JSONDecoder().decode([VaultRemote].self, from: $0) }
+        let vaultListDone = vaultList.map { oldVaults != nil || keepAside("vaults", $0) } ?? false
+        let serverListDone = serverList.map { oldRemotes != nil || keepAside("remotes", $0) } ?? false
+        vaults = oldVaults ?? []
+        remotes = oldRemotes ?? []
 
+        var tokenRemoteId: String?
         let orphans = vaults.contains { !$0.onDevice && $0.remoteId == nil }
         if earlierToken != nil || orphans {
             let server = VaultAddress.defaultServer
             let remote: VaultRemote
             if let known = remotes.first(where: { $0.url == server }) {
                 remote = known
+            } else if let kept = keptRemotes().first(where: { $0.url == server }) {
+                // Made by an earlier run of this that could not finish: the same server, not a second one.
+                remote = kept
             } else {
                 remote = VaultRemote(id: Self.newRemoteId(), name: server.host() ?? "Server", url: server)
                 remotes.append(remote)
             }
+            tokenRemoteId = remote.id
             if let earlierToken, shelf.get(Self.tokenName(remote.id)) == nil { shelf.set(Self.tokenName(remote.id), earlierToken) }
             for i in vaults.indices where !vaults[i].onDevice && vaults[i].remoteId == nil { vaults[i].remoteId = remote.id }
         }
-        persistRemotes()
-        persist()
-        store.set("vaults", nil)
-        store.set("remotes", nil)
-        store.set("access-token", nil)
+        adoptItems()
+
+        let tokenKept = earlierToken == nil || tokenRemoteId.map { shelf.get(Self.tokenName($0)) != nil } == true
+        guard adoptedItemsReadBack(), tokenKept else {
+            UsageLog.shared.action("vaults.adopt-incomplete", detail: "the earlier lists are kept and tried again at the next launch")
+            return
+        }
+        if vaultList != nil, vaultListDone { store.set("vaults", nil) }
+        if serverList != nil, serverListDone { store.set("remotes", nil) }
+        if earlierToken != nil { store.set("access-token", nil) }
+    }
+
+    /// Writes each vault, its state on this device and each server from the old lists to an item of its
+    /// own, where there is none yet: when this runs again, what was kept since is not put back to how the
+    /// old lists had it.
+    private func adoptItems() {
+        for vault in vaults where shelf.get(Self.vaultPrefix + vault.id) == nil {
+            if let data = Self.encoded(vault.shared) { shelf.set(Self.vaultPrefix + vault.id, data) }
+        }
+        for remote in remotes where shelf.get(Self.serverPrefix + remote.id) == nil {
+            if let data = Self.encoded(remote) { shelf.set(Self.serverPrefix + remote.id, data) }
+        }
+        var states = savedStates()
+        for vault in vaults where states[vault.id] == nil { states[vault.id] = vault.local }
+        store.set(Self.stateName, Self.encoded(states))
+    }
+
+    /// True if every vault (its key and its state on this device) and every server from the old lists
+    /// reads back from an item of its own.
+    private func adoptedItemsReadBack() -> Bool {
+        let states = savedStates()
+        let vaultsKept = vaults.allSatisfy { vault in
+            guard let data = shelf.get(Self.vaultPrefix + vault.id),
+                  let record = try? JSONDecoder().decode(SharedVaultRecord.self, from: data) else { return false }
+            return record.id == vault.id && record.keyText == vault.keyText && states[vault.id] != nil
+        }
+        let serversKept = remotes.allSatisfy { remote in
+            guard let data = shelf.get(Self.serverPrefix + remote.id),
+                  let kept = try? JSONDecoder().decode(VaultRemote.self, from: data) else { return false }
+            return kept.id == remote.id && kept.url == remote.url
+        }
+        return vaultsKept && serversKept
+    }
+
+    /// Keeps an item that could not be read under a name nothing else uses (`vaults-unreadable`, then
+    /// `vaults-unreadable-2`, and so on); true once it reads back.
+    private func keepAside(_ name: String, _ data: Data) -> Bool {
+        var aside = "\(name)-unreadable"
+        var n = 1
+        while let there = store.get(aside) {
+            if there == data { return true }
+            n += 1
+            aside = "\(name)-unreadable-\(n)"
+        }
+        store.set(aside, data)
+        let kept = store.get(aside) == data
+        UsageLog.shared.action(kept ? "vaults.unreadable-kept" : "vaults.unreadable-keep-failed", detail: aside)
+        return kept
+    }
+
+    /// This device's state of each vault, by vault id.
+    private func savedStates() -> [String: LocalVaultState] {
+        guard let data = store.get(Self.stateName),
+              let saved = try? JSONDecoder().decode([String: LocalVaultState].self, from: data) else { return [:] }
+        return saved
+    }
+
+    /// The servers kept as items of their own.
+    private func keptRemotes() -> [VaultRemote] {
+        shelf.names(Self.serverPrefix)
+            .compactMap { shelf.get($0) }
+            .compactMap { try? JSONDecoder().decode(VaultRemote.self, from: $0) }
     }
 
     /// Reads the vaults, the servers and which servers have a token from this device's Keychain items.
     private func load() {
-        var states: [String: LocalVaultState] = [:]
-        if let data = store.get(Self.stateName), let saved = try? JSONDecoder().decode([String: LocalVaultState].self, from: data) {
-            states = saved
-        }
+        let states = savedStates()
         vaults = shelf.names(Self.vaultPrefix)
             .compactMap { shelf.get($0) }
             .compactMap { try? JSONDecoder().decode(SharedVaultRecord.self, from: $0) }
             .map { SavedVault(shared: $0, local: states[$0.id] ?? LocalVaultState()) }
             .sorted { ($0.addedAt, $0.id) < ($1.addedAt, $1.id) }
-        remotes = shelf.names(Self.serverPrefix)
-            .compactMap { shelf.get($0) }
-            .compactMap { try? JSONDecoder().decode(VaultRemote.self, from: $0) }
-            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        remotes = keptRemotes().sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         remotesWithToken = Set(remotes.map(\.id).filter { token(for: $0) != nil })
         keysInICloud = shelf.isOn
     }
