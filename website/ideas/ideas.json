@@ -3607,9 +3607,9 @@
    "title": "From the owner's iPad test of 18 December 2026",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "LiveText in Engine/LiveTranscriber.swift, Model/DebriefReach.swift, UITests/ScreensTests.swift: the live words while recording no longer show the tags Apple's live model puts in for fillers (\"#um\", \"#HM\"), only the preview changes; without Apple Intelligence a note and the Record card say so without promising an online option; the screens run measures that the titles of Library, Vaults, Settings...",
+   "summary": "LiveText in Engine/LiveTranscriber.swift, Model/DebriefReach.swift, UITests/ScreensTests.swift: the live words while recording no longer show the tags Apple's live model puts in for fillers (\"#um\", \"#HM\"), only the preview changes; without Apple Intelligence a note and the Record card say so without promising an online option; the Home and Record bar is stacked above a part opened from Home...",
    "detail": [
-    "LiveText in Engine/LiveTranscriber.swift, Model/DebriefReach.swift, UITests/ScreensTests.swift: the live words while recording no longer show the tags Apple's live model puts in for fillers (\"#um\", \"#HM\"), only the preview changes; without Apple Intelligence a note and the Record card say so without promising an online option; the screens run measures that the titles of Library, Vaults, Settings and About start below the Home bar, and its two note menu pictures scroll to the menu first",
+    "LiveText in Engine/LiveTranscriber.swift, Model/DebriefReach.swift, UITests/ScreensTests.swift: the live words while recording no longer show the tags Apple's live model puts in for fillers (\"#um\", \"#HM\"), only the preview changes; without Apple Intelligence a note and the Record card say so without promising an online option; the Home and Record bar is stacked above a part opened from Home instead of being a safe-area inset, which the navigation bar ignored, so the titles of Library, Vaults, Settings and About were under it; the screens run measures that they start below it, and its two note menu pictures scroll to the menu first",
     "Unit tests (LiveTextTests): tags removed with their space, # before a number kept. The title check runs in the screens workflow"
    ],
    "places": [

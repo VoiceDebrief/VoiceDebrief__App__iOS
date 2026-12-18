@@ -72,7 +72,13 @@ struct HomeBackBar: View {
 
 extension View {
     /// A back arrow to Home above this part of the app, at the top left, below the tab bar if there is one.
+    /// Stacked above the page, not a safe-area inset: the system navigation bar inside ignored the inset, so
+    /// the large titles of Library, Vaults, Settings and About started under the bar (measured by
+    /// `ScreensTests.testTitlesStartBelowTheHomeBar`, 18 December 2026).
     func homeBack(_ goHome: @escaping () -> Void) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) { HomeBackBar(goHome: goHome) }
+        VStack(spacing: 0) {
+            HomeBackBar(goHome: goHome)
+            self
+        }
     }
 }
