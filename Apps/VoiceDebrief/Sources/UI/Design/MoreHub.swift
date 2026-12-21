@@ -6,6 +6,7 @@ import SwiftUI
 /// second navigation bar above each part's own: seen in the screens session's pictures).
 struct MoreHubView: View {
     let go: (RootTab) -> Void
+    @AppStorage(AdvancedMode.key) private var advanced = true
 
     struct Group: Identifiable {
         let title: String?
@@ -21,13 +22,21 @@ struct MoreHubView: View {
         Group(title: "More", tabs: [.about, .settings]),
     ]
 
+    /// The groups with the parts the switch hides taken out, and any group left empty.
+    static func groups(advanced: Bool) -> [Group] {
+        groups.compactMap { group in
+            let shown = group.tabs.filter { !AdvancedMode.hides($0, advanced: advanced) }
+            return shown.isEmpty ? nil : Group(title: group.title, tabs: shown)
+        }
+    }
+
     /// Every tab the hub opens: these are hidden from the iPhone tab bar.
     static var tabs: [RootTab] { groups.flatMap(\.tabs) }
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(Self.groups) { group in
+                ForEach(Self.groups(advanced: advanced)) { group in
                     Section {
                         ForEach(group.tabs) { tab in
                             Button {
@@ -52,6 +61,11 @@ struct MoreHubView: View {
                     } header: {
                         if let title = group.title { Text(title) }
                     }
+                }
+                Section {
+                    Toggle("Show advanced parts", isOn: $advanced)
+                } footer: {
+                    Text("Vaults, agents, Claude (developer), games, the Lab and other parts for developers. Nothing is deleted when they are hidden.")
                 }
             }
             .navigationTitle("More")

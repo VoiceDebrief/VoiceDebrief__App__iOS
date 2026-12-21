@@ -139,6 +139,7 @@ struct GuideHome: View {
     var wide: Bool = false
     @Binding var selection: GuideItem?
     var go: (RootTab) -> Void = { _ in }
+    @AppStorage(AdvancedMode.key) private var advanced = true
 
     private let columns = [GridItem(.adaptive(minimum: 150), spacing: DS.Space.s)]
 
@@ -182,20 +183,22 @@ struct GuideHome: View {
                     }
                 }
 
-                if let ideas {
+                if advanced, let ideas {
                     InProgressNow(book: ideas, selection: $selection, wide: wide)
                 }
 
-                if let articles, !articles.articles.isEmpty {
+                if advanced, let articles, !articles.articles.isEmpty {
                     choice(.articles, symbol: "doc.richtext", title: "Articles (\(articles.articles.count))",
                            line: "Where the project is going: positions, briefs and journeys", badge: false)
                 }
 
-                HStack(spacing: DS.Space.m) {
-                    Link(destination: AppInfo.site.appendingPathComponent("ideas/index.html")) { Label("Ideas on the web", systemImage: "globe") }
-                    Link(destination: AppInfo.site.appendingPathComponent("built/index.html")) { Label("What is built", systemImage: "checklist") }
+                if advanced {
+                    HStack(spacing: DS.Space.m) {
+                        Link(destination: AppInfo.site.appendingPathComponent("ideas/index.html")) { Label("Ideas on the web", systemImage: "globe") }
+                        Link(destination: AppInfo.site.appendingPathComponent("built/index.html")) { Label("What is built", systemImage: "checklist") }
+                    }
+                    .font(.footnote)
                 }
-                .font(.footnote)
             }
             .padding(DS.Space.m)
             .frame(maxWidth: wide ? .infinity : 720)

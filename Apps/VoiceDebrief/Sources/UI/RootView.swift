@@ -9,6 +9,10 @@ struct RootView: View {
     /// for it and whether it was kept (audit L8).
     @State private var recordingFor: (noteId: String, link: String?)?
     @Environment(\.scenePhase) private var scenePhase
+    /// "Show advanced parts" (Settings, or the bottom of More). Off hides the parts in `AdvancedMode.hiddenParts`.
+    @AppStorage(AdvancedMode.key) private var advanced = true
+    /// A hidden part that something asked to open (a tile, a line of the spoken help): offered the switch first.
+    @State private var askedFor: RootTab?
 
     init() {
         #if DEBUG
@@ -19,13 +23,20 @@ struct RootView: View {
             _session = State(initialValue: sample.session)
             _book = State(initialValue: sample.book)
             _tab = State(initialValue: sample.screen.tab)
+            UserDefaults.standard.set(true, forKey: AdvancedMode.key)
             return
         }
         #endif
         let store = NoteStore()
+        let book = VaultBook()
+        // A first launch of this version: anyone who already has something here keeps every part; a fresh
+        // install starts with the smaller app.
+        let existing = !store.notes.isEmpty || !book.vaults.isEmpty || !RecipientStore.shared.added.isEmpty
+            || !(UserDefaults.standard.string(forKey: "vd.localeId") ?? "").isEmpty
+        AdvancedMode.seedIfNeeded(existingUser: existing)
         _store = State(initialValue: store)
         _session = State(initialValue: DebriefSession(store: store))
-        _book = State(initialValue: VaultBook())
+        _book = State(initialValue: book)
         _tab = State(initialValue: .record)
     }
 
@@ -35,10 +46,10 @@ struct RootView: View {
         // tabs and the rest are listed by our own More tab (MoreHubView), each keeping its own navigation.
         TabView(selection: $tab) {
             Tab(RootTab.record.title, systemImage: RootTab.record.symbol, value: RootTab.record) {
-                launched(.record) { RecordView(session: session, book: book, go: { tab = $0 }) }.tracked("record")
+                launched(.record) { RecordView(session: session, book: book, go: open) }.tracked("record")
             }
             Tab(RootTab.library.title, systemImage: RootTab.library.symbol, value: RootTab.library) {
-                launched(.library) { LibraryView(session: session, book: book, go: { tab = $0 }) }.homeBack { tab = .record }.tracked("library")
+                launched(.library) { LibraryView(session: session, book: book, go: open) }.homeBack { tab = .record }.tracked("library")
             }
             Tab(RootTab.contacts.title, systemImage: RootTab.contacts.symbol, value: RootTab.contacts) {
                 NavigationStack { RecipientsView() }.homeBack { tab = .record }.tracked("contacts")
@@ -46,17 +57,20 @@ struct RootView: View {
             Tab(RootTab.vaults.title, systemImage: RootTab.vaults.symbol, value: RootTab.vaults) {
                 launched(.vaults) { VaultsView(book: book) }.homeBack { tab = .record }.tracked("vaults")
             }
+            .hidden(!advanced)
             Tab(RootTab.agents.title, systemImage: RootTab.agents.symbol, value: RootTab.agents) {
                 AgentsView(book: book).homeBack { tab = .record }.tracked("agents")
             }
             .defaultVisibility(.hidden, for: .tabBar)
+            .hidden(!advanced)
             // The games, out of the Lab and onto the sidebar (the owner: "brilliant; make them a top-level item").
             Tab(RootTab.play.title, systemImage: RootTab.play.symbol, value: RootTab.play) {
                 NavigationStack { GamePlayView() }.homeBack { tab = .record }.tracked("play")
             }
             .defaultVisibility(.hidden, for: .tabBar)
+            .hidden(!advanced)
             Tab(RootTab.guide.title, systemImage: RootTab.guide.symbol, value: RootTab.guide) {
-                GuideView(go: { tab = $0 }, opening: guideOpening)
+                GuideView(go: open, opening: guideOpening)
                     // Room at the bottom so the floating Talk button does not cover the last lines.
                     .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 76) }
                     .homeBack { tab = .record }.tracked("guide")
@@ -66,38 +80,45 @@ struct RootView: View {
                 // Your memos, Claude's answers, decisions waiting for you (the owner, 15 November 2026:
                 // "how do I follow up this memo? I need an inbox workflow").
                 Tab(RootTab.inbox.title, systemImage: RootTab.inbox.symbol, value: RootTab.inbox) {
-                    NavigationStack { InboxView(session: session, book: book, go: { tab = $0 }) }.homeBack { tab = .record }.tracked("inbox")
+                    NavigationStack { InboxView(session: session, book: book, go: open) }.homeBack { tab = .record }.tracked("inbox")
                 }
                 .badge(AgentsDesk.shared.report?.decisions?.count ?? 0)
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(!advanced)
                 Tab(RootTab.identity.title, systemImage: RootTab.identity.symbol, value: RootTab.identity) {
                     NavigationStack { IdentityView(vaults: book) }.homeBack { tab = .record }.tracked("identity")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(!advanced)
                 Tab(RootTab.credit.title, systemImage: RootTab.credit.symbol, value: RootTab.credit) {
                     NavigationStack { CreditView() }.homeBack { tab = .record }.tracked("credit")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(!advanced)
                 Tab(RootTab.activity.title, systemImage: RootTab.activity.symbol, value: RootTab.activity) {
                     NavigationStack { ActivityView() }.homeBack { tab = .record }.tracked("activity")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(!advanced)
             }
             TabSection("Experiments") {
                 Tab(RootTab.lab.title, systemImage: RootTab.lab.symbol, value: RootTab.lab) {
                     NavigationStack { LabView(store: session.store) }.homeBack { tab = .record }.tracked("lab")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(!advanced)
                 Tab(RootTab.words.title, systemImage: RootTab.words.symbol, value: RootTab.words) {
                     NavigationStack { GlossaryView() }.homeBack { tab = .record }.tracked("words")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(!advanced)
             }
             TabSection("More") {
                 Tab(RootTab.about.title, systemImage: RootTab.about.symbol, value: RootTab.about) {
                     NavigationStack { StatusView() }.homeBack { tab = .record }.tracked("about")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(!advanced)
                 Tab(RootTab.settings.title, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
                     launched(.settings) { SettingsView(session: session, book: book) }.homeBack { tab = .record }.tracked("settings")
                 }
@@ -107,18 +128,28 @@ struct RootView: View {
                 // Inside this section only because a TabView takes at most ten items; it is hidden from the
                 // sidebar, so the section looks as before.
                 Tab(RootTab.more.title, systemImage: RootTab.more.symbol, value: RootTab.more) {
-                    MoreHubView(go: { tab = $0 }).tracked("more")
+                    MoreHubView(go: open).tracked("more")
                 }
                 .defaultVisibility(.hidden, for: .sidebar)
             }
         }
         .tabViewStyle(.sidebarAdaptable)
         .welcomeOnFirstLaunch()
+        .alert("Advanced part", isPresented: Binding(get: { askedFor != nil }, set: { if !$0 { askedFor = nil } })) {
+            Button("Show advanced parts") {
+                advanced = true
+                if let part = askedFor { tab = part }
+                askedFor = nil
+            }
+            Button("Not now", role: .cancel) { askedFor = nil }
+        } message: {
+            Text(askedFor.map(AdvancedMode.hiddenMessage(for:)) ?? "")
+        }
         // Talk to Claude from every screen but Record, which has its own control.
         .overlay(alignment: .bottomTrailing) {
             // Not where the screen has its own microphone button (Play, the Lab) that the floating button
             // would cover (seen in the screens session's pictures, 14 November 2026).
-            if ![.record, .play, .lab].contains(tab) { TalkButton(session: session, book: book) }
+            if advanced, ![.record, .play, .lab].contains(tab) { TalkButton(session: session, book: book) }
         }
         #if DEBUG
         .overlay(alignment: .topLeading) { LaunchMarker() }
@@ -168,7 +199,8 @@ struct RootView: View {
             LabActionHost.shared.sectionNames = RootTab.allCases.map(\.rawValue)
             LabActionHost.shared.openSection = { name in
                 // Only the parts the Lab is told of: More is the iPhone's list, not a part of its own.
-                guard let found = RootTab(rawValue: name), found != .more else { return false }
+                guard let found = RootTab(rawValue: name), found != .more,
+                      !AdvancedMode.hides(found, advanced: AdvancedMode.isOn()) else { return false }
                 tab = found
                 return true
             }
@@ -198,6 +230,11 @@ struct RootView: View {
                 return (true, "Recording, for \(recipient.name) (sent when you finish).")
             }
         }
+    }
+
+    /// Opens a part. A part the switch hides is not opened: the person is asked whether to show the advanced parts.
+    private func open(_ part: RootTab) {
+        if AdvancedMode.hides(part, advanced: advanced) { askedFor = part } else { tab = part }
     }
 
     /// Whether this is a screenshots launch with invented notes (issue 016), which must not take real ones in.

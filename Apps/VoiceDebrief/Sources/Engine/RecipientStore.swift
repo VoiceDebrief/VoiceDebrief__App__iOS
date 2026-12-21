@@ -26,7 +26,7 @@ final class RecipientStore {
     }
 
     var builtIn: Recipient? {
-        DeveloperLane.builtIn == nil ? nil : Recipient(name: Self.builtInName, link: DeveloperLane.builtInLink)
+        DeveloperLane.builtIn == nil || !AdvancedMode.isOn() ? nil : Recipient(name: Self.builtInName, link: DeveloperLane.builtInLink)
     }
 
     var all: [Recipient] { (builtIn.map { [$0] } ?? []) + added }

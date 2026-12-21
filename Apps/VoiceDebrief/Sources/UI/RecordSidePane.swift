@@ -41,8 +41,11 @@ struct RecordSidePane<Notes: View>: View {
     @AppStorage("vd.pane.seen") private var seenText = ""
     private var desk: AgentsDesk { AgentsDesk.shared }
 
-    /// The three cards above the tiles. All three always show, so nothing is hidden.
-    private var cards: [Tab] { [.live, .updates, .agents] }
+    @AppStorage(AdvancedMode.key) private var advanced = true
+
+    /// The three cards above the tiles. Live, Updates and Agents only read what the Claude lane brings, so with
+    /// the advanced parts hidden there are no cards. Nothing is deleted: the switch brings them back.
+    private var cards: [Tab] { advanced ? [.live, .updates, .agents] : [] }
 
     private var seen: [Tab: Date] {
         var out: [Tab: Date] = [:]

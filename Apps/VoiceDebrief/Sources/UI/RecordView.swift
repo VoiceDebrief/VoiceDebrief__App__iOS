@@ -9,6 +9,8 @@ struct RecordView: View {
     let book: VaultBook
     /// Opens another part of the app, for the tiles below the recording.
     var go: (RootTab) -> Void = { _ in }
+    /// "Show advanced parts": off, the Explore tiles and the Claude (developer) chip are left out.
+    @AppStorage(AdvancedMode.key) private var advanced = true
     @AppStorage("vd.localeId") private var localeId = ""
     @State private var importing = false
     @State private var addingPerson = false
@@ -466,7 +468,7 @@ struct RecordView: View {
             DSSectionHeader(title: "Explore", symbol: "square.grid.2x2.fill",
                             subtitle: wide ? nil : "Everything else the app can do. Each tile opens it.")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 130 : 150), spacing: DS.Space.s)], spacing: DS.Space.s) {
-                ForEach(RootTab.allCases.filter { $0 != .record }) { tab in
+                ForEach(RootTab.allCases.filter { $0 != .record && !AdvancedMode.hides($0, advanced: advanced) }) { tab in
                     Button {
                         UsageLog.shared.action("home.tile.\(tab.rawValue)")
                         go(tab)
