@@ -8,7 +8,7 @@ private final class CountingTransport: OnlineTransport, @unchecked Sendable {
     private var bodies: [Data] = []
     let status: Int
     let reply: Data
-    init(status: Int = 200, reply: String = #"{"text":"## Key points\n- x"}"#) {
+    init(status: Int = 200, reply: String = ##"{"text":"## Key points\n- x"}"##) {
         self.status = status
         self.reply = Data(reply.utf8)
     }
@@ -121,7 +121,7 @@ struct OnlineDebriefTests {
 
     /// A real answer from the deployed service, recorded on 21 December 2026 from an invented note about leaflets.
     @Test func aRecordedRealServiceAnswerDecodesAndKeepsTheThreeHeadings() throws {
-        let recorded = #"{"text":"## Key points\n- The printer can produce 2,000 leaflets for £180 if the file is sent by Wednesday.\n- Sam still has to fix the map on the back of the leaflet.\n\n## Actions\n- [me] Email the printer tomorrow morning to confirm the price\n- [Sam] Fix the map on the back of the leaflet\n\n## In one sentence\nThe printer can produce 2,000 leaflets for £180 if the file arrives by Wednesday, pending a corrected map and price confirmation.","model":"anthropic/claude-haiku-5.5","provider":"Amazon Bedrock","inTokens":874,"outTokens":165,"used":1,"of":30}"#
+        let recorded = ##"{"text":"## Key points\n- The printer can produce 2,000 leaflets for £180 if the file is sent by Wednesday.\n- Sam still has to fix the map on the back of the leaflet.\n\n## Actions\n- [me] Email the printer tomorrow morning to confirm the price\n- [Sam] Fix the map on the back of the leaflet\n\n## In one sentence\nThe printer can produce 2,000 leaflets for £180 if the file arrives by Wednesday, pending a corrected map and price confirmation.","model":"anthropic/claude-haiku-5.5","provider":"Amazon Bedrock","inTokens":874,"outTokens":165,"used":1,"of":30}"##
         let reply = try OnlineDebrief.decode(status: 200, data: Data(recorded.utf8))
         #expect(DebriefPrompt.hasAllSections(reply.text))
         #expect(reply.model == "anthropic/claude-haiku-5.5")
