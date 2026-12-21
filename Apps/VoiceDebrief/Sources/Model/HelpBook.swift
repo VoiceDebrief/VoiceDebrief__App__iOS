@@ -198,7 +198,7 @@ enum HelpBook {
                    "Recording, the transcript and the debrief on this device are free. The Credit screen shows what is planned for any online extras. Nothing online has been switched on in this build.",
                    words: ["price", "pay", "free", "credit", "money", "subscription"], opens: .credit, label: "Open Credit"),
         HelpAnswer("home", "How do I get back to Home?",
-                   "Every other part has a large Home button at its top left. The first tab at the bottom or in the sidebar is Home too.",
+                   "Most parts have a large Home button at the top left. The first tab at the bottom or in the sidebar is Home too.",
                    words: ["back", "return", "leave", "main", "start", "lost", "stuck"], opens: .record, label: "Go to Home"),
         HelpAnswer("headphones", "Can I finish a recording without touching the iPad?",
                    "Yes. Say send this now, or stop recording, at the end of what you say, or press your headphone button. It only counts at the very end of a sentence, so the words inside a sentence do not stop anything.",
