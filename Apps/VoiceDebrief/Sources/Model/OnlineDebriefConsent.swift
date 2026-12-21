@@ -31,19 +31,20 @@ enum OnlineDebriefConsent {
         return id
     }
 
-    /// One short line for the places that say "Nothing is sent": true of the recording always, of the transcript only when this is on.
-    static func sentLine(device: String, defaults: UserDefaults = .standard) -> String {
-        isCurrent(defaults)
+    /// One short line for the places that say "Nothing is sent": true of the recording always, of the transcript only
+    /// when the online debrief is what writes this device's debriefs (`DebriefReach.current == .online`).
+    static func sentLine(device: String, sendsTranscript: Bool) -> String {
+        sendsTranscript
             ? "Kept on this \(device). Only the transcript text is sent, to write the debrief online."
             : "Kept on this \(device). Nothing is sent."
     }
 
-    /// The consent sheet's wording, from the build's facts.
+    /// The consent sheet's wording, from the build's facts. The receivers are named in the order the text travels.
     static var sheetTitle: String { "Write debriefs online?" }
     static var sheetMessage: String {
         "This device can make transcripts but cannot write debriefs on its own.\n\n"
-        + "If you switch this on, the text of the transcript is sent to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName), through \(OnlineDebriefFacts.providerName), to write the debrief. Your recording never leaves this device.\n\n"
-        + "The text is sent only for notes you debrief, and only while this is on. The service is set to use providers that do not keep or train on it, and does not store it. The debrief comes back and is kept with the note.\n\n"
+        + "If you switch this on, the text of every transcript on this device is sent automatically, for each note that has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. Your recording never leaves this device.\n\n"
+        + "The service keeps no copy of the text and is set to use providers that do not keep or train on it. The debrief comes back and is kept with the note. A note you send to a person is not debriefed.\n\n"
         + "You can switch this off at any time in Settings."
     }
 }

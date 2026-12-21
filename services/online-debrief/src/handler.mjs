@@ -41,13 +41,17 @@ export async function debriefHandler(req, res, { store = defaultStore(), now = n
 
   const month = now.toISOString().slice(0, 7), day = now.toISOString().slice(0, 10);
   const mKey = `m:${month}:${hashId(installId)}`, dKey = `d:${day}`;
-  let used, today;
+  let used, today, countedMonth = false;
   try {
     used = await store.incr(mKey, 35 * 86400);
+    countedMonth = true;
     if (used > L.perInstallPerMonth) { await store.decr(mKey); return done(429, { reason: 'allowance', limit: L.perInstallPerMonth }); }
     today = await store.incr(dKey, 2 * 86400);
     if (today > L.perDay) { await store.decr(mKey); await store.decr(dKey); return done(429, { reason: 'busy' }); }
-  } catch { return done(503, { reason: 'not_configured' }); }
+  } catch {
+    if (countedMonth) { try { await store.decr(mKey); } catch { /* best effort */ } }
+    return done(503, { reason: 'not_configured' });
+  }
 
   const refund = async () => { try { await store.decr(mKey); await store.decr(dKey); } catch { /* best effort */ } };
   let up;

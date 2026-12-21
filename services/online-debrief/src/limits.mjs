@@ -5,7 +5,7 @@ const int = (name, fallback) => {
 };
 export const limits = () => ({
   enabled: process.env.DEBRIEF_ENABLED !== '0',          // kill switch: set DEBRIEF_ENABLED=0
-  perInstallPerMonth: int('LIMIT_PER_INSTALL_MONTH', 30), // debriefs per device per calendar month
+  perInstallPerMonth: int('LIMIT_PER_INSTALL_MONTH', 30), // requests per device per calendar month; a long note is read in parts and uses one per part
   perDay: int('LIMIT_PER_DAY', 500),                      // debriefs per day, all devices
   maxBodyBytes: int('LIMIT_BODY_BYTES', 64 * 1024),
   maxPromptChars: int('LIMIT_PROMPT_CHARS', 40_000),

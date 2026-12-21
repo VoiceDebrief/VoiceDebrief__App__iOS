@@ -22,11 +22,13 @@ enum DebriefTier: String, Codable, Sendable {
 enum OnlineDebriefFacts {
     /// A Vercel function that holds the key, limits use and calls the model. Not a secret.
     static let endpoint = URL(string: "https://voicedebrief-online-debrief.vercel.app/api/debrief")!
+    /// The first receiver: our own service, which holds the key and keeps nothing.
+    static let serviceName = "the VoiceDebrief debrief service"
     static let modelName = "Claude Haiku 5.5"
     static let modelMaker = "Anthropic"
     static let providerName = "OpenRouter"
     /// Raised when the receivers or the words of the consent sheet change: everyone is asked again.
-    static let consentVersion = 1
+    static let consentVersion = 2
     /// What the chunker plans for. Haiku has far more; this keeps almost every note to one request and a long one bounded.
     static let contextSize = 16_000
     static let timeoutSeconds: TimeInterval = 45

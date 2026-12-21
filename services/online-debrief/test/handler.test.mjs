@@ -154,3 +154,17 @@ test('no source file logs the body, the prompt or the install id', () => {
     }
   }
 });
+
+test('if the daily counter fails, the monthly count is given back', async () => {
+  const inner = memoryStore();
+  const flaky = { incr: async (k, t) => { if (k.startsWith('d:')) throw new Error('down'); return inner.incr(k, t); }, decr: (k) => inner.decr(k) };
+  const u = await upstream();
+  Object.assign(process.env, { OPENROUTER_API_KEY: 'test-key-not-real', OPENROUTER_URL: u.url, LIMIT_PER_INSTALL_MONTH: '1' });
+  const a = await app({ store: flaky });
+  try {
+    assert.equal((await post(a.url, { installId: ID, prompt: PROMPT })).status, 503);
+    assert.equal(await inner.incr('m:probe'), 1);
+    flaky.incr = (k, t) => inner.incr(k, t); // the store is back
+    assert.equal((await post(a.url, { installId: ID, prompt: PROMPT })).status, 200); // its one debrief was not lost
+  } finally { a.restore(); a.s.close(); u.s.close(); delete process.env.LIMIT_PER_INSTALL_MONTH; delete process.env.OPENROUTER_URL; delete process.env.OPENROUTER_API_KEY; }
+});
