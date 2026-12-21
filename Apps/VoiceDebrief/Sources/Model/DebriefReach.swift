@@ -20,10 +20,13 @@ enum DebriefReach: Equatable, Sendable {
     case unavailable
     /// Apple's model cannot write it, and the local model (issue 054) is downloaded and will.
     case localModel
+    /// Apple's model cannot write it, and the person switched on the online debrief (transcript text only).
+    case online
 
     /// This device, now.
     static var current: DebriefReach {
         let apple = appleReach
+        if apple != .ready, OnlineDebriefConsent.isCurrent() { return .online }
         if apple != .ready, LocalModelHub.isDownloadedOnDisk { return .localModel }
         return apple
     }
@@ -70,7 +73,7 @@ enum DebriefReach: Equatable, Sendable {
         case .switchedOff: return "Apple Intelligence is switched off"
         case .downloading: return "Apple's model is still downloading"
         case .unavailable: return "Debriefs are not available right now"
-        case .localModel: return ""
+        case .localModel, .online: return ""
         }
     }
 
@@ -87,7 +90,7 @@ enum DebriefReach: Equatable, Sendable {
             return "Notes are recorded and transcribed now. Debriefs start once the download finishes; run a note again to add one."
         case .unavailable:
             return "Notes are recorded and transcribed, with no debrief. Run a note again later to add one."
-        case .localModel:
+        case .localModel, .online:
             return ""
         }
     }
@@ -107,9 +110,11 @@ enum DebriefReach: Equatable, Sendable {
             return "Apple's model was not available when this note was made. Run the note again later to add a debrief."
         case .localModel:
             return "The local model is on this \(device) now: run this note again to add a debrief."
+        case .online:
+            return "The online debrief is on: run this note again to write one. Only the transcript text is sent."
         }
     }
 
     /// True when running a note again could add a debrief on this device.
-    var canDebrief: Bool { self == .ready || self == .localModel }
+    var canDebrief: Bool { self == .ready || self == .localModel || self == .online }
 }

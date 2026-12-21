@@ -1,0 +1,46 @@
+{
+ "id": "gen-1797885371-k06QjZoMgRaaLVKBKqQp",
+ "object": "chat.completion",
+ "created": 1797885371,
+ "model": "anthropic/claude-haiku-5.5",
+ "provider": "Google",
+ "system_fingerprint": null,
+ "service_tier": null,
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "end_turn",
+   "message": {
+    "role": "assistant",
+    "content": "## Key points\n- Reunião com o fornecedor marcada para quinta-feira às 10h30.\n- O fornecedor é a pessoa com quem se tem de rever a proposta até sexta-feira, para fechar o orçamento do trimestre.\n- O fornecedor apontou 45 mil euros, mas acha-se que é possível negociar para cerca de 38 mil euros.\n- Falta decidir se a deslocação será de comboio ou de carro.\n\n## Actions\n- [me] Confirmar com a Marta o autocarro da deslocação\n- [me] Obter a proposta revista do fornecedor até sexta-feira\n\n## In one sentence\nA reunião com o fornecedor fica para quinta-feira, com o objetivo de baixar a proposta para cerca de 38 mil euros antes de sexta-feira.",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 1061,
+  "completion_tokens": 277,
+  "total_tokens": 1338,
+  "cost": 0.0002446,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0002446,
+   "upstream_inference_prompt_cost": 0.0001061,
+   "upstream_inference_completions_cost": 0.0001385
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}
