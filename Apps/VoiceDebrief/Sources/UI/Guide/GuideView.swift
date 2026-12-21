@@ -112,6 +112,8 @@ struct GuideView: View {
             if let ideas { IdeasView(book: ideas, status: status) }
         case .articles:
             if let articles { ArticlesView(book: articles) }
+        case .help:
+            HelpView(go: go)
         }
     }
 }
@@ -123,6 +125,7 @@ enum GuideItem: Hashable {
     case guide(String)
     case ideas(String?)
     case articles
+    case help
 }
 
 /// The Guide's list: the latest card, what is new, the guides as picture tiles, what is in progress.
@@ -144,6 +147,9 @@ struct GuideHome: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.l) {
                 StartHere()
+
+                choice(.help, symbol: "speaker.wave.2", title: "Ask for help",
+                       line: "Type or say a question; the answer is read aloud", badge: false)
 
                 if let latest = history?.all(current: current).first {
                     VStack(alignment: .leading, spacing: DS.Space.xs) {

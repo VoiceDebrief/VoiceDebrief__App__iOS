@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 
 /// The free quick summary on a note that has no debrief because this device cannot write one. It sits
@@ -43,8 +44,15 @@ struct QuickSummarySection: View {
 /// at the top right. Both return to the Home screen, where the record button is. The tab bar stays where it is.
 struct HomeBackBar: View {
     let goHome: () -> Void
+    private var visibility = HomeBarVisibility.shared
+
+    init(goHome: @escaping () -> Void) { self.goHome = goHome }
 
     var body: some View {
+        if !visibility.hidden { bar }
+    }
+
+    private var bar: some View {
         HStack {
             Button(action: goHome) {
                 Label("Home", systemImage: "chevron.backward")
@@ -68,6 +76,19 @@ struct HomeBackBar: View {
         .padding(.vertical, DS.Space.xs)
         .background(.bar)
     }
+}
+
+/// Whether the Home bar is shown. A note page hides it: its own back button already goes up one step, and the
+/// Home bar above it made two "Home" buttons on one page. Keyed by note, so a page going away cannot
+/// bring the bar back while another is still open.
+@MainActor
+@Observable
+final class HomeBarVisibility {
+    static let shared = HomeBarVisibility()
+    private var hiders: Set<String> = []
+    var hidden: Bool { !hiders.isEmpty }
+    func hide(for id: String) { hiders.insert(id) }
+    func show(for id: String) { hiders.remove(id) }
 }
 
 extension View {

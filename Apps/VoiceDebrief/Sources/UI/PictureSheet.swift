@@ -9,6 +9,7 @@ struct PictureSheet: View {
     @State var recipient: Recipient
     @State private var caption = ""
     @State private var sender = PictureSender()
+    @State private var addingPerson = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -32,10 +33,37 @@ struct PictureSheet: View {
                         .lineLimit(1...5)
                         .voiceInput($caption)
                 }
-                Section("For") {
-                    Picker("Send to", selection: $recipient) {
-                        ForEach(RecipientStore.shared.all) { Text($0.name).tag($0) }
+                Section("Send to") {
+                    // The same choosing as on Home: a chip for each person, the chosen one filled. A picture
+                    // always goes to someone, so there is no "Just me" here and the chosen chip stays chosen.
+                    ChipFlow(spacing: 8) {
+                        ForEach(RecipientStore.shared.all) { person in
+                            let selected = person.link == recipient.link
+                            Button { recipient = person } label: {
+                                Label(person.name, systemImage: selected ? "checkmark" : "paperplane")
+                                    .font(.body.weight(selected ? .semibold : .regular))
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 12)
+                                    .frame(minHeight: 44)
+                                    .foregroundStyle(selected ? Color.white : Color.primary)
+                                    .background(selected ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
+                        }
+                        Button { addingPerson = true } label: {
+                            Label("Add", systemImage: "plus")
+                                .font(.body)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .frame(minHeight: 44)
+                                .background(Color(.tertiarySystemFill), in: Capsule())
+                                .accessibilityLabel("Add another person to send to")
+                        }
+                        .buttonStyle(.plain)
                     }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 }
                 Section { status }
             }
@@ -49,6 +77,7 @@ struct PictureSheet: View {
                         .disabled(busy)
                 }
             }
+            .sheet(isPresented: $addingPerson) { AddPersonSheet() }
             .onAppear { UsageLog.shared.action("picture.opened") }
             .onChange(of: sender.state) { _, state in
                 if case .sent = state { Task { try? await Task.sleep(for: .seconds(2.5)); dismiss() } }

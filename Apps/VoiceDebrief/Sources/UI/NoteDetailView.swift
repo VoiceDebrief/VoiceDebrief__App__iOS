@@ -79,6 +79,9 @@ struct NoteDetailView: View {
                 await runTranslation(translator, lines: lines, target: target)
             }
             .navigationTitle("Note")
+            // The note's own back button goes up one step; a second Home button above it said the same twice.
+            .onAppear { HomeBarVisibility.shared.hide(for: noteId) }
+            .onDisappear { HomeBarVisibility.shared.show(for: noteId) }
             .confirmationDialog(rerunTitle(note) + "?", isPresented: $confirmingRerun, titleVisibility: .visible) {
                 Button(rerunTitle(note)) { session.reprocess(noteId, localeId: localeId) }
                 Button("Cancel", role: .cancel) {}
