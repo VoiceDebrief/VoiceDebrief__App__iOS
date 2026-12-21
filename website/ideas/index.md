@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 152 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 153 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -96,6 +96,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Send a picture chooses like Home | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Contacts, Add person and My invite | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
 | Home layout | Feature | VoiceDebrief | Library tab; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
+| Advanced switch | Feature | VoiceDebrief | Record tab; The balance in the top bar; Settings: Identity |   | [reality file](../built/index.md) |
 | A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Home screen: Explore always first, Home pinned, big Home and Record buttons | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Delete note, empty recordings, plainer Lab | Feature | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [reality file](../built/index.md) |

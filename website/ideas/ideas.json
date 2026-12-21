@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 152,
+  "built-untried": 153,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3470,6 +3470,28 @@
     "Library tab",
     "Record tab",
     "Settings: Recipients"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.advanced.switch",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Advanced switch",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/AdvancedMode.swift, RootView, MoreHub, SettingsView, RecordView, RecordSidePane, PictureSheet, Guide/GuideView, RecipientStore.builtIn: \"Show advanced parts\" (vd.advanced, Settings and bottom of More). Off hides the tabs for Vaults, Agents, Play, Inbox, Identity, Credit, Activity, Lab, Your words and What this build does, the Explore tiles for them, the Live/Updates/Agents cards, the Talk...",
+   "detail": [
+    "Model/AdvancedMode.swift, RootView, MoreHub, SettingsView, RecordView, RecordSidePane, PictureSheet, Guide/GuideView, RecipientStore.builtIn: \"Show advanced parts\" (vd.advanced, Settings and bottom of More). Off hides the tabs for Vaults, Agents, Play, Inbox, Identity, Credit, Activity, Lab, Your words and What this build does, the Explore tiles for them, the Live/Updates/Agents cards, the Talk button, the Claude (developer) recipient, picture import, the vault controls in Settings when there is no vault, and the Guide's ideas and articles. Parts opened from a tile or the spoken help while hidden ask to show them. A first launch seeds it off for a fresh install and on for anyone with notes, vaults, contacts or a language set; unset reads as on. Nothing is deleted",
+    "Unit tests (AdvancedModeTests): the default, the seed, which parts hide, the More list. Not compiled or run on a device yet"
+   ],
+   "places": [
+    "Record tab",
+    "The balance in the top bar",
+    "Settings: Identity"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
