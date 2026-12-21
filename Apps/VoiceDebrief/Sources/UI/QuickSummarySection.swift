@@ -89,6 +89,7 @@ final class HomeBarVisibility {
     var hidden: Bool { !hiders.isEmpty }
     func hide(for id: String) { hiders.insert(id) }
     func show(for id: String) { hiders.remove(id) }
+    func reset() { hiders.removeAll() }
 }
 
 extension View {
