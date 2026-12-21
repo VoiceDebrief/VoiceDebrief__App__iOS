@@ -30,7 +30,7 @@ struct DebriefRun: Codable, Equatable, Sendable {
     /// loudest sample, and whether the note was rescued from the live audio. Sent with the note, so a silent
     /// recording can be diagnosed from the receiving end (four silent notes from the owner, 15 to 16 November).
     var microphoneCheck: String? = nil
-    /// Which model wrote the debrief: a `DebriefTier` raw value ("apple", "local", "none"); nil in runs
+    /// Which model wrote the debrief: a `DebriefTier` raw value ("apple", "online", "local", "none"); nil in runs
     /// from before the local model (issue 054).
     var modelTier: String? = nil
     /// How the local model did, when it wrote the debrief.
@@ -52,7 +52,9 @@ struct DebriefRun: Codable, Equatable, Sendable {
         if let transcript, !transcript.isEmpty {
             out += "## Transcript\n\n" + transcript.timedText + "\n\n"
         }
-        if modelTier == DebriefTier.local.rawValue {
+        if modelTier == DebriefTier.online.rawValue {
+            out += "Transcribed on this device by Apple's speech model. The debrief was written online by \(OnlineDebriefFacts.modelName), through \(OnlineDebriefFacts.providerName); only the transcript text was sent. Written by a model, not a stenographer: check anything that matters against the audio.\n"
+        } else if modelTier == DebriefTier.local.rawValue {
             out += "Transcribed on this device by Apple's speech model and summarised on this device by \(LocalModelFacts.displayName), an open model run through MLX. Written by a model, not a stenographer: check anything that matters against the audio.\n"
         } else {
             out += "Transcribed and summarised on this device by Apple's models. Written by a model, not a stenographer: check anything that matters against the audio.\n"

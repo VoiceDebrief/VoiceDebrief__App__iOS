@@ -1,0 +1,46 @@
+{
+ "id": "gen-1797885364-Vav6clnBvP85mFpdy6wJ",
+ "object": "chat.completion",
+ "created": 1797885364,
+ "model": "anthropic/claude-haiku-5.5",
+ "provider": "Amazon Bedrock",
+ "system_fingerprint": null,
+ "service_tier": "default",
+ "choices": [
+  {
+   "index": 0,
+   "logprobs": null,
+   "finish_reason": "stop",
+   "native_finish_reason": "end_turn",
+   "message": {
+    "role": "assistant",
+    "content": "## Key points\n- Priya wants the draft contract by Wednesday.\n- Priya accepts the six month term but not the early exit fee.\n- Possible change under discussion: reducing the early exit fee to one month.\n- Offsite venue needed for about twelve people, probably in the second week of March.\n\n## Actions\n- [me] Check with legal about dropping the early exit fee to one month\n- [me] Book the venue for the offsite, probably the second week of March\n- [me] Send the draft contract to Priya by Wednesday\n\n## In one sentence\nPriya wants the draft contract by Wednesday, with the early exit fee still to be resolved.",
+    "refusal": null,
+    "reasoning": null
+   }
+  }
+ ],
+ "usage": {
+  "prompt_tokens": 902,
+  "completion_tokens": 208,
+  "total_tokens": 1110,
+  "cost": 0.0001942,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0001942,
+   "upstream_inference_prompt_cost": 0.0000902,
+   "upstream_inference_completions_cost": 0.000104
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ }
+}
