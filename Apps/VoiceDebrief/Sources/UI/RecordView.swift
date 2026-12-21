@@ -274,7 +274,7 @@ struct RecordView: View {
             VStack(spacing: 2) {
                 Label("Just me", systemImage: "person.fill")
                     .font(.footnote.weight(.semibold))
-                Text("Kept on this \(deviceWord) only. Nothing is sent.")
+                Text(OnlineDebriefConsent.isCurrent() ? OnlineDebriefConsent.sentLine(device: deviceWord) : "Kept on this \(deviceWord) only. Nothing is sent.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -635,7 +635,7 @@ struct RecordView: View {
 
     /// One line under the chips that follows the choice.
     private var addresseeCaption: String {
-        guard let recipient = addresseeRecipient else { return "Kept on this \(deviceWord). Nothing is sent." }
+        guard let recipient = addresseeRecipient else { return OnlineDebriefConsent.sentLine(device: deviceWord) }
         return recipient.name == RecipientStore.builtInName
             ? "Sent to Claude (developer) when you stop. A copy stays on this \(deviceWord)."
             : "Sent to \(recipient.name) when you stop. A copy stays on this \(deviceWord)."
@@ -919,7 +919,7 @@ struct RecordView: View {
             return "You can record now. The last note is being written up\(more)."
         }
         if let to = addresseeRecipient { return "Saved on this \(deviceWord) as you speak, and sent to \(to.name) when you stop." }
-        return "Saved on this \(deviceWord) as you speak. Nothing is sent unless you choose a person."
+        return OnlineDebriefConsent.isCurrent() ? "Saved on this \(deviceWord) as you speak. Only the transcript text is sent, to write the debrief online." : "Saved on this \(deviceWord) as you speak. Nothing is sent unless you choose a person."
     }
 
     private func toggle() async {

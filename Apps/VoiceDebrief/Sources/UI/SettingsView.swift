@@ -20,6 +20,8 @@ struct SettingsView: View {
                     Text("Apple's speech model needs to know the language before it listens. The debrief is written in the same language.")
                 }
 
+                if DebriefReach.appleReach != .ready { OnlineDebriefSection() }
+
                 Section {
                     LabeledContent("Notes on this device", value: "\(session.store.notes.count)")
                     Toggle("Save each finished note to a vault", isOn: $autoSave)
@@ -88,6 +90,38 @@ struct SettingsView: View {
             }
             .readableWidth()
             .navigationTitle("Settings")
+        }
+    }
+}
+
+/// The opt-in online debrief, for a device without Apple Intelligence: off until the person says yes on a
+/// sheet that names who receives the transcript text. The recording never leaves the device.
+private struct OnlineDebriefSection: View {
+    @AppStorage(OnlineDebriefConsent.enabledKey) private var enabled = false
+    @AppStorage(OnlineDebriefConsent.versionKey) private var version = 0
+    @State private var asking = false
+
+    private var isOn: Bool { enabled && version == OnlineDebriefFacts.consentVersion }
+
+    var body: some View {
+        Section {
+            Toggle("Write debriefs online", isOn: Binding(
+                get: { isOn },
+                set: { on in
+                    if on { asking = true } else { OnlineDebriefConsent.withdraw() }
+                }))
+            .alert(OnlineDebriefConsent.sheetTitle, isPresented: $asking) {
+                Button("Not now", role: .cancel) {}
+                Button("Send transcripts for debriefs") { OnlineDebriefConsent.accept() }
+            } message: {
+                Text(OnlineDebriefConsent.sheetMessage)
+            }
+        } header: {
+            Text("Debriefs")
+        } footer: {
+            Text(isOn
+                 ? "On. The text of each transcript is sent to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings never leave this device."
+                 : "This device has no Apple Intelligence, so notes get a transcript and no debrief. You can choose to have the transcript text sent online to write one. Off by default.")
         }
     }
 }
