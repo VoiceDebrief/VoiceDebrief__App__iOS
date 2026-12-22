@@ -1,5 +1,7 @@
 # Hand-over for the next session
 
+See [start-here.md](start-here.md) for the current state and how to claim work. This page's "Where things are" is out of date (written at v0.1.193); its list of cleanups still stands.
+
 Written on 18 December 2026 so the next batch starts in a fresh, short session. Read this, then
 `website/built/index.md` and the files each item names. Nothing below is built unless it says so.
 
