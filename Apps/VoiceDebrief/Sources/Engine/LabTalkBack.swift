@@ -74,7 +74,8 @@ final class LabSpeaker: NSObject, AVSpeechSynthesizerDelegate {
 
     /// Stops in the middle of a sentence.
     func stop() {
-        if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+        // Always, not only while it is speaking: an utterance handed over a moment ago may not have started.
+        synthesizer.stopSpeaking(at: .immediate)
         finish()
     }
 
