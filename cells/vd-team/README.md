@@ -4,6 +4,8 @@ Same shape as [crm-ios](../crm-ios/README.md): one folder per role, each with a 
 `agent.json` (who, where, what it waits on). The rules every role shares are here, once. Roles: coordinator,
 architect, developer, reviewer, designer, qa-release (folders `vd-<role>/`). Dinis's cells are not touched by these.
 
+Each role can be started by name from Claude Code: `.claude/agents/vd-<role>.md`.
+
 ## Shared policy
 
 - **Model**: the cheapest that does the role well. Sonnet by default, Opus only for hard development. Say which model and why.
