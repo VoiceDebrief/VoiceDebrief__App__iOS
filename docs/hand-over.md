@@ -22,7 +22,8 @@ Written on 18 December 2026 so the next batch starts in a fresh, short session. 
 2. Batch 4, one set of core objects. `Apps/VoiceDebrief/Sources/UI/RootView.swift` builds the engine
    objects in `init()`, so SwiftUI can build them more than once. Create them once in the App and pass
    them in.
-3. Done on 22 December 2026: Keychain writes in place in the SGit and CRM apps, not run on a device.
+3. Done on 22 December 2026: Keychain writes in place in the SGit app, not run on a device.
+   The CRM app still has the old pattern: `Apps/CRM` belongs to another team, so it is left to them.
    As it was: the SGit and CRM apps still had the old `SecretStore` that deletes before writing
    (`Apps/SGit/Sources/Engine/SecretStore.swift`, `Apps/CRM/Sources/Engine/SecretStore.swift`). The
    VoiceDebrief copy was fixed in v0.1.192: copy that pattern (`SecItemUpdate`, then `SecItemAdd`).

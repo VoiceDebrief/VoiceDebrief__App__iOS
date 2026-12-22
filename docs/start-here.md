@@ -78,7 +78,7 @@ Full text is in `.claude/CLAUDE.md`. The ones that cause trouble when missed:
 The role briefs already exist; reuse them, do not write new ones. Shared policy is in
 `cells/vd-team/README.md`. Briefs: `cells/vd-coordinator`, `cells/vd-architect`, `cells/vd-developer`,
 `cells/vd-reviewer`, `cells/vd-designer`, `cells/vd-qa-release` (each has a `brief.md`). A session
-takes one role, says which in its first message, and stays in it. `cells/crm-ios` belongs to a
+takes one role, says which in its first message, and stays in it. `cells/crm-ios` and the app `Apps/CRM` belong to a
 different team: leave it alone.
 
 ## Claiming a task, so two accounts never collide

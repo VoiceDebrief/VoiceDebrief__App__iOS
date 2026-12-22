@@ -150,7 +150,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The people layer, SGitPeople | Feature | VoiceDebrief |   | [v0.1.54](../versions/v0.1.54/index.md) | [reality file](../built/index.md) |
 | The user's key pair | Feature | VoiceDebrief | Settings: Identity |   | [reality file](../built/index.md) |
 | The device's key pair | Feature | VoiceDebrief | Vaults tab; Settings: Identity |   | [reality file](../built/index.md) |
-| Keychain writes in place, SGit Vaults and SGit CRM | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
+| Keychain writes in place, SGit Vaults | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Vouching for a device | Feature | VoiceDebrief | Settings: Identity |   | [reality file](../built/index.md) |
 | A person in the register, optionally | Feature | VoiceDebrief | Settings: Identity |   | [reality file](../built/index.md) |
 | Diagnostics | Feature | VoiceDebrief | Settings: Diagnostics |   | [reality file](../built/index.md) |

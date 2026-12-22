@@ -4660,15 +4660,15 @@
    "versions": []
   },
   {
-   "id": "feature.keychain.writes.in.place.sgit.vaults.and.sgit.crm",
+   "id": "feature.keychain.writes.in.place.sgit.vaults",
    "kind": "feature",
    "app": "VoiceDebrief",
-   "title": "Keychain writes in place, SGit Vaults and SGit CRM",
+   "title": "Keychain writes in place, SGit Vaults",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Apps/SGit/Sources/Engine/SecretStore.swift, Apps/CRM/Sources/Engine/SecretStore.swift (KeychainStore.set): a secret that is changed is updated in place (SecItemUpdate, with the same accessibility a new item gets), and SecItemAdd runs only when there is no item, so a write the Keychain refuses leaves the old value. Service names, accessibility and the synchronisable setting are unchanged. The large...",
+   "summary": "Apps/SGit/Sources/Engine/SecretStore.swift (KeychainStore.set): a secret that is changed is updated in place (SecItemUpdate, with the same accessibility a new item gets), and SecItemAdd runs only when there is no item, so a write the Keychain refuses leaves the old value. Service names, accessibility and the synchronisable setting are unchanged. The large file lab's LabKeychain.save still removes...",
    "detail": [
-    "Apps/SGit/Sources/Engine/SecretStore.swift, Apps/CRM/Sources/Engine/SecretStore.swift (KeychainStore.set): a secret that is changed is updated in place (SecItemUpdate, with the same accessibility a new item gets), and SecItemAdd runs only when there is no item, so a write the Keychain refuses leaves the old value. Service names, accessibility and the synchronisable setting are unchanged. The large file lab's LabKeychain.save still removes before it adds",
+    "Apps/SGit/Sources/Engine/SecretStore.swift (KeychainStore.set): a secret that is changed is updated in place (SecItemUpdate, with the same accessibility a new item gets), and SecItemAdd runs only when there is no item, so a write the Keychain refuses leaves the old value. Service names, accessibility and the synchronisable setting are unchanged. The large file lab's LabKeychain.save still removes before it adds",
     "No test of the write itself: the CI build is unsigned, so the simulator's Keychain refuses it. SGit's KeychainHomeTests check the accessibility value chosen for each SGit store, not the write itself. Not run on a device"
    ],
    "places": [
