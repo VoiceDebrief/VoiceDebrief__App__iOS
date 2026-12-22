@@ -58,14 +58,23 @@ struct KeychainStore: SecretStore {
         return out as? Data
     }
 
+    /// A value is changed in place, and an item is added only when there is none: the old value stays
+    /// until the new one is written. It used to be deleted first, so a write the Keychain refused (a
+    /// device locked since it started, a full Keychain) lost a vault's key or a token.
     @discardableResult
     func set(_ name: String, _ value: Data?, _ home: SecretHome) -> Bool {
-        let removed = SecItemDelete(query(name, home) as CFDictionary)
-        guard let value else { return removed == errSecSuccess || removed == errSecItemNotFound }
+        guard let value else {
+            let removed = SecItemDelete(query(name, home) as CFDictionary)
+            return removed == errSecSuccess || removed == errSecItemNotFound
+        }
+        let accessible = home == .synchronised ? kSecAttrAccessibleAfterFirstUnlock
+                                               : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let change: [String: Any] = [kSecValueData as String: value, kSecAttrAccessible as String: accessible]
+        let updated = SecItemUpdate(query(name, home) as CFDictionary, change as CFDictionary)
+        guard updated == errSecItemNotFound else { return updated == errSecSuccess }
         var q = query(name, home)
         q[kSecValueData as String] = value
-        q[kSecAttrAccessible as String] = home == .synchronised ? kSecAttrAccessibleAfterFirstUnlock
-                                                                : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        q[kSecAttrAccessible as String] = accessible
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 

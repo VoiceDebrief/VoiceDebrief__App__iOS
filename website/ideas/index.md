@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 151 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 152 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -150,6 +150,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The people layer, SGitPeople | Feature | VoiceDebrief |   | [v0.1.54](../versions/v0.1.54/index.md) | [reality file](../built/index.md) |
 | The user's key pair | Feature | VoiceDebrief | Settings: Identity |   | [reality file](../built/index.md) |
 | The device's key pair | Feature | VoiceDebrief | Vaults tab; Settings: Identity |   | [reality file](../built/index.md) |
+| Keychain writes in place, SGit Vaults and SGit CRM | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Vouching for a device | Feature | VoiceDebrief | Settings: Identity |   | [reality file](../built/index.md) |
 | A person in the register, optionally | Feature | VoiceDebrief | Settings: Identity |   | [reality file](../built/index.md) |
 | Diagnostics | Feature | VoiceDebrief | Settings: Diagnostics |   | [reality file](../built/index.md) |

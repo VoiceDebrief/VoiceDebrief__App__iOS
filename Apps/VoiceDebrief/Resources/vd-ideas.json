@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 151,
+  "built-untried": 152,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -4655,6 +4655,26 @@
    "issues": [
     "028"
    ],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.keychain.writes.in.place.sgit.vaults.and.sgit.crm",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Keychain writes in place, SGit Vaults and SGit CRM",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Apps/SGit/Sources/Engine/SecretStore.swift, Apps/CRM/Sources/Engine/SecretStore.swift (KeychainStore.set): a secret that is changed is updated in place (SecItemUpdate, with the same accessibility a new item gets), and SecItemAdd runs only when there is no item, so a write the Keychain refuses leaves the old value. Service names, accessibility and the synchronisable setting are unchanged. The large...",
+   "detail": [
+    "Apps/SGit/Sources/Engine/SecretStore.swift, Apps/CRM/Sources/Engine/SecretStore.swift (KeychainStore.set): a secret that is changed is updated in place (SecItemUpdate, with the same accessibility a new item gets), and SecItemAdd runs only when there is no item, so a write the Keychain refuses leaves the old value. Service names, accessibility and the synchronisable setting are unchanged. The large file lab's LabKeychain.save still removes before it adds",
+    "No test of the write itself: the CI build is unsigned, so the simulator's Keychain refuses it. SGit's KeychainHomeTests check the accessibility each store writes. Not run on a device"
+   ],
+   "places": [
+    "The repository: CI"
+   ],
+   "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
    "versions": []
