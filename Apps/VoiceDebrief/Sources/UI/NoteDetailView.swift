@@ -21,6 +21,7 @@ struct NoteDetailView: View {
     @State var translationTarget: TranslationTarget?
     @State var translationConfig: TranslationSession.Configuration?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.homeBarScope) private var homeBarScope
 
     var body: some View {
         if let note = session.store.note(noteId) {
@@ -79,6 +80,9 @@ struct NoteDetailView: View {
                 await runTranslation(translator, lines: lines, target: target)
             }
             .navigationTitle("Note")
+            // The note's own back button goes up one step; a second Home button above it said the same twice.
+            .onAppear { HomeBarVisibility.shared.hide(for: noteId, in: homeBarScope) }
+            .onDisappear { HomeBarVisibility.shared.show(for: noteId, in: homeBarScope) }
             .confirmationDialog(rerunTitle(note) + "?", isPresented: $confirmingRerun, titleVisibility: .visible) {
                 Button(rerunTitle(note)) { session.reprocess(noteId, localeId: localeId) }
                 Button("Cancel", role: .cancel) {}

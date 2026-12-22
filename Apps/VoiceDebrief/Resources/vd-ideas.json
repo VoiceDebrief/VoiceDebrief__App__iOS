@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 151,
+  "built-untried": 153,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3415,6 +3415,44 @@
    "versions": []
   },
   {
+   "id": "feature.spoken.help",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Spoken help",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/HelpBook.swift, UI/Guide/HelpView.swift, a card at the top of the Guide: 42 answers written by hand (record, pause, discard, who a note is for, share, picture, translate, vaults, privacy, why a note has no debrief and so on), each with an Open button to the part it is about. A typed or dictated question is matched to them by the words they share (endings ignored, three offered at most, none...",
+   "detail": [
+    "Model/HelpBook.swift, UI/Guide/HelpView.swift, a card at the top of the Guide: 42 answers written by hand (record, pause, discard, who a note is for, share, picture, translate, vaults, privacy, why a note has no debrief and so on), each with an Open button to the part it is about. A typed or dictated question is matched to them by the words they share (endings ignored, three offered at most, none when nothing matches, then the whole list shows); an answer is read aloud with the system voice (LabSpeaker, never while a note is being recorded; a recording that starts cuts the voice off, and it stops when you leave Help or the app goes to the background). Not a chatbot: no model, no network, nothing stored or sent. English only; the answers are not yet in Portuguese or Spanish",
+    "Unit tests (HelpBookTests): at least 40 answers, short enough to read aloud, each question finds its own answer first, word endings, nonsense finds nothing; (LabSpeakerTests) a recording takes the turn from the voice, and late news of a stopped utterance does not end the next one. Not run on a device; how the voice sounds and whether the answers match what people ask is unjudged"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.send.a.picture.chooses.like.home",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Send a picture chooses like Home",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/PictureSheet.swift, UI/QuickSummarySection.swift (HomeBarVisibility), UI/NoteDetailView.swift: the picture sheet lists who it is for as the same big chips as Home (the chosen one filled) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me. A note page hides the Home and Record bar above it, because its own back button already goes up one step and the...",
+   "detail": [
+    "UI/PictureSheet.swift, UI/QuickSummarySection.swift (HomeBarVisibility), UI/NoteDetailView.swift: the picture sheet lists who it is for as the same big chips as Home (the chosen one filled) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me. A note page hides the Home and Record bar above it, because its own back button already goes up one step and the two said Home twice",
+    "Not run on a device"
+   ],
+   "places": [
+    "Library, then a note"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
    "id": "feature.contacts.add.person.and.my.invite",
    "kind": "feature",
    "app": "VoiceDebrief",
@@ -4423,8 +4461,8 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "LabTalkView in UI/LabAskViews.swift, Engine/LabTalkBack.swift: a conversation by voice about the same data, answered the same way as L06. Four states the code owns: not listening, listening for a question, working out the answer, saying the answer. It takes one settled sentence as a question, stops listening, answers, says a short form of the answer with the system's voice (AVSpeechSynthesizer)...",
    "detail": [
-    "LabTalkView in UI/LabAskViews.swift, Engine/LabTalkBack.swift: a conversation by voice about the same data, answered the same way as L06. Four states the code owns: not listening, listening for a question, working out the answer, saying the answer. It takes one settled sentence as a question, stops listening, answers, says a short form of the answer with the system's voice (AVSpeechSynthesizer), and listens again; it does not listen while it speaks. A question can also be typed, and speaking can be switched off. Nothing is said aloud while a note is being recorded, because speaking changes the audio session. Speaking takes the app's one turn to listen or speak (MicrophoneTurn) and gives it back however the speech ends; if something else holds the turn the answer is shown and not said, and the screen says why",
-    "Unit tests: a typed question answered and the conversation left idle, a conversation that does not start while a note is being recorded, the time an answer took to say noted on its turn. Never run on a device: whether the voice is heard, whether listening resumes cleanly after speaking, and how long a turn takes are unknown"
+    "LabTalkView in UI/LabAskViews.swift, Engine/LabTalkBack.swift: a conversation by voice about the same data, answered the same way as L06. Four states the code owns: not listening, listening for a question, working out the answer, saying the answer. It takes one settled sentence as a question, stops listening, answers, says a short form of the answer with the system's voice (AVSpeechSynthesizer), and listens again; it does not listen while it speaks. A question can also be typed, and speaking can be switched off. Nothing is said aloud while a note is being recorded, because speaking changes the audio session; a voice note that starts recording while an answer is being said cuts the voice off and ends the conversation. Speaking takes the app's one turn to listen or speak (MicrophoneTurn) and gives it back however the speech ends; if something else holds the turn the answer is shown and not...",
+    "Unit tests: a typed question answered and the conversation left idle, a conversation that does not start while a note is being recorded, the time an answer took to say noted on its turn, a recording taking the turn from the voice. Never run on a device: whether the voice is heard, whether listening resumes cleanly after speaking, and how long a turn takes are unknown"
    ],
    "places": [],
    "issues": [],

@@ -4,19 +4,26 @@ import Observation
 import UIKit
 
 /// Says an answer aloud with the system's own voice, and reports how long it took. It does not
-/// speak while a note is being recorded: speaking changes the audio session, which is the recording's.
+/// speak while a note is being recorded: speaking changes the audio session, which is the recording's,
+/// and a recording that starts while it is speaking cuts it off.
 @MainActor
 final class LabSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private let host: LabActionHost
     private let synthesizer = AVSpeechSynthesizer()
     private var done: CheckedContinuation<Void, Never>?
+    /// What is being said now. A callback about any other utterance is late news of one already stopped.
+    private var current: AVSpeechUtterance?
+    private let turn: MicrophoneTurn
+    /// Told when a voice note is about to record and takes the turn, before the voice is stopped.
+    var onTakenBack: (@MainActor () async -> Void)?
     /// This speaker's claim on the app's one turn to listen or speak (MicrophoneTurn).
     private let turnId = UUID()
     /// Why the last answer was not said aloud, if it was not.
     private(set) var problem: String?
 
-    init(host: LabActionHost? = nil) {
+    init(host: LabActionHost? = nil, turn: MicrophoneTurn? = nil) {
         self.host = host ?? LabActionHost.shared
+        self.turn = turn ?? MicrophoneTurn.shared
         super.init()
         synthesizer.delegate = self
     }
@@ -30,14 +37,14 @@ final class LabSpeaker: NSObject, AVSpeechSynthesizerDelegate {
             problem = "Not said aloud: a note is being recorded."
             return nil
         }
-        guard MicrophoneTurn.shared.take(turnId) else {
+        let utterance = AVSpeechUtterance(string: words)
+        guard begin(utterance) else {
             problem = MicrophoneTurn.busy
             return nil
         }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .spokenAudio)
         try? session.setActive(true)
-        let utterance = AVSpeechUtterance(string: words)
         if !localeId.isEmpty, let voice = AVSpeechSynthesisVoice(language: localeId) { utterance.voice = voice }
         let clock = ContinuousClock()
         let start = clock.now
@@ -49,25 +56,51 @@ final class LabSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         return Double(elapsed.components.seconds) * 1000 + Double(elapsed.components.attoseconds) / 1e15
     }
 
+    /// Takes the turn to say this utterance; false if something else holds it.
+    func begin(_ utterance: AVSpeechUtterance) -> Bool {
+        guard turn.take(turnId, stop: { [weak self] in await self?.stopForRecording() }) else { return false }
+        current = utterance
+        return true
+    }
+
+    private func stopForRecording() async {
+        await onTakenBack?()
+        stop()
+        // The recording must not hear the voice: wait, a second at most, until the synthesiser is quiet.
+        for _ in 0..<50 where synthesizer.isSpeaking {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
     /// Stops in the middle of a sentence.
     func stop() {
-        if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+        // Always, not only while it is speaking: an utterance handed over a moment ago may not have started.
+        synthesizer.stopSpeaking(at: .immediate)
         finish()
     }
 
     /// However speech ends, the turn goes back.
     private func finish() {
-        MicrophoneTurn.shared.giveBack(turnId)
+        current = nil
+        turn.giveBack(turnId)
         done?.resume()
         done = nil
     }
 
+    /// The synthesiser finished or cancelled an utterance.
+    func ended(_ utterance: ObjectIdentifier) {
+        guard let current, ObjectIdentifier(current) == utterance else { return }
+        finish()
+    }
+
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor [weak self] in self?.finish() }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor [weak self] in self?.ended(id) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor [weak self] in self?.finish() }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor [weak self] in self?.ended(id) }
     }
 }
 
@@ -116,6 +149,8 @@ final class LabTalkBack {
         listener = LabListener(host: host)
         speaker = LabSpeaker(host: host)
         listener.onWords = { [weak self] settled, volatile in self?.heard(settled: settled, volatile: volatile) }
+        // A voice note that cuts the answer off ends the conversation: it does not go back to listening.
+        speaker.onTakenBack = { [weak self] in await self?.stop() }
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in await self?.stop() }
         }
