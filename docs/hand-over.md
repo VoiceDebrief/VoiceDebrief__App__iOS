@@ -13,7 +13,8 @@ Written on 18 December 2026 so the next batch starts in a fresh, short session. 
 
 ## Next work, in order
 
-1. Batch 3, the vault commit race. `Packages/SGitVault/Sources/SGitVault/VaultWrite.swift` reads the
+1. Done on 22 December 2026: batch 3, the vault commit race. The second read is checked against the
+   base head. As it was: `Packages/SGitVault/Sources/SGitVault/VaultWrite.swift` reads the
    base head with `pull()` and then fetches the branch ref again (`refRaw`, about lines 163 to 169).
    A commit landing between the two reads is not noticed. Fix: read the ref once and build on that
    reading, or check the second read against `baseHead` and throw `pushConflict`. Record the change in
