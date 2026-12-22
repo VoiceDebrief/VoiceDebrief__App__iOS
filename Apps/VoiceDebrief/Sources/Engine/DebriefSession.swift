@@ -793,8 +793,14 @@ final class DebriefSession {
         }
         current.modelContextSize = contextSize
         var localRuns: [LocalRunStats] = []
+        var onlineModel: String?
         if choice.tier == .local { await hub.begin() }  // waits while a test or another note holds the model
         func ask(_ prompt: String) async throws -> String {
+            if choice.tier == .online {
+                let reply = try await OnlineDebrief.respond(to: prompt)
+                onlineModel = reply.model
+                return reply.text
+            }
             guard choice.tier == .local else { return try await OnDeviceModel.respond(to: prompt) }
             let reply = try await hub.respond(to: prompt)
             localRuns.append(reply.stats)
@@ -824,6 +830,7 @@ final class DebriefSession {
             CreditLedger.shared.charge(.debrief, noteId: noteId)
             current.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief)
             var note = chunks.count > 1 ? "Read in \(chunks.count) parts" : "One request"
+            if choice.tier == .online { note += "; written online by \(onlineModel ?? OnlineDebriefFacts.modelName), only the transcript was sent" }
             if choice.tier == .local, let stats = LocalRunStats.combine(localRuns) {
                 current.localStats = stats
                 note += String(format: "; local model, loaded in %.1f s, ", stats.loadSeconds) + stats.speedText
