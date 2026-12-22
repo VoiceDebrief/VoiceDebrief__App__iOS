@@ -44,12 +44,16 @@ struct QuickSummarySection: View {
 /// at the top right. Both return to the Home screen, where the record button is. The tab bar stays where it is.
 struct HomeBackBar: View {
     let goHome: () -> Void
+    let scope: UUID
     private var visibility = HomeBarVisibility.shared
 
-    init(goHome: @escaping () -> Void) { self.goHome = goHome }
+    init(scope: UUID, goHome: @escaping () -> Void) {
+        self.scope = scope
+        self.goHome = goHome
+    }
 
     var body: some View {
-        if !visibility.hidden { bar }
+        if !visibility.hidden(in: scope) { bar }
     }
 
     private var bar: some View {
@@ -78,18 +82,42 @@ struct HomeBackBar: View {
     }
 }
 
-/// Whether the Home bar is shown. A note page hides it: its own back button already goes up one step, and the
-/// Home bar above it made two "Home" buttons on one page. Keyed by note, so a page going away cannot
-/// bring the bar back while another is still open.
+/// Whether a Home bar is shown. A note page hides it: its own back button already goes up one step, and the
+/// Home bar above it made two "Home" buttons on one page. Kept for each bar (one per tab), so a note left open in
+/// one tab neither hides another tab's bar nor depends on the order in which a change of tab is reported. Keyed
+/// by note, so a page going away cannot bring the bar back while another is still open.
 @MainActor
 @Observable
 final class HomeBarVisibility {
     static let shared = HomeBarVisibility()
-    private var hiders: Set<String> = []
-    var hidden: Bool { !hiders.isEmpty }
-    func hide(for id: String) { hiders.insert(id) }
-    func show(for id: String) { hiders.remove(id) }
-    func reset() { hiders.removeAll() }
+    private var hiders: [UUID: Set<String>] = [:]
+    func hidden(in scope: UUID) -> Bool { !(hiders[scope] ?? []).isEmpty }
+    func hide(for id: String, in scope: UUID?) {
+        guard let scope else { return }
+        hiders[scope, default: []].insert(id)
+    }
+    func show(for id: String, in scope: UUID?) {
+        guard let scope else { return }
+        hiders[scope]?.remove(id)
+    }
+}
+
+extension EnvironmentValues {
+    /// Which Home bar is above this page; nil where there is none.
+    @Entry var homeBarScope: UUID?
+}
+
+/// The bar stacked above a part of the app, and the name its pages hide it by.
+private struct HomeBack: ViewModifier {
+    let goHome: () -> Void
+    @State private var scope = UUID()
+
+    func body(content: Content) -> some View {
+        VStack(spacing: 0) {
+            HomeBackBar(scope: scope, goHome: goHome)
+            content.environment(\.homeBarScope, scope)
+        }
+    }
 }
 
 extension View {
@@ -98,9 +126,6 @@ extension View {
     /// the large titles of Library, Vaults, Settings and About started under the bar (measured by
     /// `ScreensTests.testTitlesStartBelowTheHomeBar`, 18 December 2026).
     func homeBack(_ goHome: @escaping () -> Void) -> some View {
-        VStack(spacing: 0) {
-            HomeBackBar(goHome: goHome)
-            self
-        }
+        modifier(HomeBack(goHome: goHome))
     }
 }

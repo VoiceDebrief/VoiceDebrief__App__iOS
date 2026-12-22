@@ -11,6 +11,7 @@ struct HelpView: View {
     @State private var speakingId: String?
     @State private var problem: String?
     @State private var openId: String?
+    @Environment(\.scenePhase) private var scenePhase
 
     private var matches: [HelpAnswer] { HelpBook.best(for: question) }
     private var asking: Bool { !question.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -18,7 +19,7 @@ struct HelpView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.m) {
-                Text("Ask a question about the app, in a few words. You can type it or press the microphone and say it. The answers were written by hand and are read aloud with your iPad's voice.")
+                Text("Ask a question about the app, in a few words. You can type it or press the microphone and say it. The answers were written by hand and are read aloud with your device's voice.")
                     .font(.callout).foregroundStyle(.secondary)
 
                 TextField("For example: how do I send a picture?", text: $question, axis: .vertical)
@@ -54,6 +55,9 @@ struct HelpView: View {
         .background(DS.Palette.ground)
         .navigationTitle("Help")
         .onDisappear { stopSpeaking() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { stopSpeaking() }
+        }
     }
 
     private func card(_ item: HelpAnswer, expanded: Bool) -> some View {

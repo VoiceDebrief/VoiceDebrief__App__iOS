@@ -64,6 +64,8 @@ struct PictureSheet: View {
                     }
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
+                    // Who it goes to cannot change while it is on its way.
+                    .disabled(busy)
                 }
                 Section { status }
             }

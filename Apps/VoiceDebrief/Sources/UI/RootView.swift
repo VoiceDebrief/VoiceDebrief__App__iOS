@@ -141,11 +141,6 @@ struct RootView: View {
                 recordingFor = nil
             }
         }
-        .onChange(of: tab) { _, _ in
-            // A note page hides the Home bar only while it is the page shown. Changing tab always brings the
-            // bar back, whatever a page that went away did or did not report.
-            HomeBarVisibility.shared.reset()
-        }
         .onChange(of: scenePhase) { _, phase in
             // Voice notes shared from another app (WhatsApp) while VoiceDebrief was in the background.
             if phase == .active, !isSampleLaunch { ShareIntake.shared.takeWaiting() }
