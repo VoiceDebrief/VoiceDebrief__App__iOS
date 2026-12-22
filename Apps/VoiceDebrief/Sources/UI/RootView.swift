@@ -136,10 +136,13 @@ struct RootView: View {
         .task {
             // Voice notes left in the share inbox by the share extension become notes (never in a sample launch).
             if !isSampleLaunch { ShareIntake.shared.start(session: session) }
-            // A Talk to Claude recording cannot survive a relaunch; do not let its flag outlive it.
-            UserDefaults.standard.set(false, forKey: "vd.talking")
-            // Each launch starts with "Just me" (audit L8).
-            UserDefaults.standard.set("", forKey: AddresseeChoice.key)
+            // Not when a second iPad window opens during a recording: the choice belongs to that recording.
+            if session.recordingNote == nil {
+                // A Talk to Claude recording cannot survive a relaunch; do not let its flag outlive it.
+                UserDefaults.standard.set(false, forKey: "vd.talking")
+                // Each launch starts with "Just me" (audit L8).
+                UserDefaults.standard.set("", forKey: AddresseeChoice.key)
+            }
             // Finishing a note saves it to the chosen vault, unless that is switched off (issue 022).
             session.onNoteReady = { [store, book] id in
                 Task { await AutoSave.run(noteId: id, store: store, book: book) }
