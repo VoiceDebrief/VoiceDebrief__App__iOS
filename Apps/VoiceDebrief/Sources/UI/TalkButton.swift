@@ -56,7 +56,9 @@ struct TalkButton: View {
             Text("Take a screenshot, tap its preview, then Copy, and paste here.")
         }
         .onChange(of: session.finishRequests) { _, _ in
-            if recordingHere { Task { await tap() } }
+            // Asked again inside the task: windows share one session, and another may have finished it
+            // already, when `tap` would start a new recording.
+            if recordingHere { Task { if recordingHere { await tap() } } }
         }
         .sheet(isPresented: $showingMessages) {
             NavigationStack { MessagesToClaudeView(session: session, book: book) }
