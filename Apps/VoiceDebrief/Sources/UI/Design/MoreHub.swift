@@ -6,6 +6,7 @@ import SwiftUI
 /// second navigation bar above each part's own: seen in the screens session's pictures).
 struct MoreHubView: View {
     let go: (RootTab) -> Void
+    @Environment(\.features) private var features
 
     struct Group: Identifiable {
         let title: String?
@@ -21,13 +22,21 @@ struct MoreHubView: View {
         Group(title: "More", tabs: [.about, .settings]),
     ]
 
+    /// The groups with the hidden parts left out, and no empty group.
+    static func shownGroups(_ features: Features) -> [Group] {
+        groups.compactMap { group in
+            let tabs = group.tabs.filter { features.showsTab($0) }
+            return tabs.isEmpty ? nil : Group(title: group.title, tabs: tabs)
+        }
+    }
+
     /// Every tab the hub opens: these are hidden from the iPhone tab bar.
     static var tabs: [RootTab] { groups.flatMap(\.tabs) }
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(Self.groups) { group in
+                ForEach(Self.shownGroups(features)) { group in
                     Section {
                         ForEach(group.tabs) { tab in
                             Button {

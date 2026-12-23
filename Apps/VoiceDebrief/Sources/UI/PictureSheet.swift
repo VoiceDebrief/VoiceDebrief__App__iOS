@@ -6,18 +6,27 @@ import UIKit
 /// screenshot" or "Choose picture" in the record screen's Import menu.
 struct PictureSheet: View {
     let image: UIImage
-    @State var recipient: Recipient
+    /// Nil until somebody is chosen: see `RecipientStore.pictureRecipient`.
+    @State var recipient: Recipient?
     @State private var caption = ""
     @State private var sender = PictureSender()
     @State private var addingPerson = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.features) private var features
+
+    /// Who it would go to now. Nobody, too, if Claude (developer) was chosen and then hidden from another window.
+    private var chosen: Recipient? {
+        recipient.flatMap { RecipientStore.shared.isBuiltIn($0) && !features.shows(.claude) ? nil : $0 }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    SendRoute(from: MyLook.shared.subject(id: "me"), to: [AvatarSubject(recipient: recipient)], size: 44)
-                        .padding(.vertical, DS.Space.xxs)
+                if let to = chosen {
+                    Section {
+                        SendRoute(from: MyLook.shared.subject(id: "me"), to: [AvatarSubject(recipient: to)], size: 44)
+                            .padding(.vertical, DS.Space.xxs)
+                    }
                 }
                 Section {
                     Image(uiImage: image)
@@ -37,8 +46,8 @@ struct PictureSheet: View {
                     // The same choosing as on Home: a chip for each person, the chosen one filled. A picture
                     // always goes to someone, so there is no "Just me" here and the chosen chip stays chosen.
                     ChipFlow(spacing: 8) {
-                        ForEach(RecipientStore.shared.all) { person in
-                            let selected = person.link == recipient.link
+                        ForEach(RecipientStore.shared.offered(features)) { person in
+                            let selected = person.link == chosen?.link
                             Button { recipient = person } label: {
                                 Label(person.name, systemImage: selected ? "checkmark" : "paperplane")
                                     .font(.body.weight(selected ? .semibold : .regular))
@@ -74,9 +83,9 @@ struct PictureSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Send") { Task { await sender.send(image, caption: caption, to: recipient) } }
+                    Button("Send") { send() }
                         .keyboardShortcut(.return, modifiers: .command)   // Cmd+Return sends (the owner)
-                        .disabled(busy)
+                        .disabled(busy || chosen == nil)
                 }
             }
             .sheet(isPresented: $addingPerson) { AddPersonSheet() }
@@ -94,10 +103,16 @@ struct PictureSheet: View {
         }
     }
 
+    private func send() {
+        guard let to = chosen else { return }
+        Task { await sender.send(image, caption: caption, to: to) }
+    }
+
     @ViewBuilder private var status: some View {
         switch sender.state {
         case .idle:
-            Text("Encrypted to \(recipient.name)'s key and sent over their lane, like a voice note.")
+            Text(chosen.map { "Encrypted to \($0.name)'s key and sent over their lane, like a voice note." }
+                 ?? "Who is it for? Choose a person above, or press Add.")
                 .font(.footnote).foregroundStyle(.secondary)
         case .sending(let done, let total):
             HStack { ProgressView(); Text("Sending, part \(done) of \(total)").font(.footnote) }
@@ -109,12 +124,13 @@ struct PictureSheet: View {
                 Button("Try now") { sender.tryNow() }.font(.footnote)
             }
         case .sent(let at):
-            Label("Sent to \(recipient.name) at \(at.formatted(date: .omitted, time: .shortened))", systemImage: Icon.done)
+            Label("Sent to \(recipient?.name ?? "them") at \(at.formatted(date: .omitted, time: .shortened))", systemImage: Icon.done)
                 .font(.headline).foregroundStyle(DS.Palette.green)
         case .failed(let why):
             VStack(alignment: .leading, spacing: 8) {
                 Label("Not sent: \(why)", systemImage: Icon.failed).font(.footnote).foregroundStyle(DS.Palette.red)
-                Button("Send again") { Task { await sender.send(image, caption: caption, to: recipient) } }
+                Button("Send again") { send() }
+                    .disabled(chosen == nil)
             }
         }
     }
@@ -132,6 +148,7 @@ struct ImportMenu: View {
     @State private var nothingToPaste = false
     @State private var choosingPhoto = false
     @State private var photo: PhotosPickerItem?
+    @Environment(\.features) private var features
 
     struct PickedImage: Identifiable { let id = UUID(); let image: UIImage }
 
@@ -168,11 +185,7 @@ struct ImportMenu: View {
             Text("Take a screenshot, tap its preview, then Copy (or Share, Copy), and paste here.")
         }
         .sheet(item: $picked) { item in
-            if let to = recipient ?? RecipientStore.shared.builtIn ?? RecipientStore.shared.all.first {
-                PictureSheet(image: item.image, recipient: to)
-            } else {
-                Text("Add a contact first: a picture goes to someone.").padding()
-            }
+            PictureSheet(image: item.image, recipient: RecipientStore.shared.pictureRecipient(chosen: recipient, features))
         }
     }
 }

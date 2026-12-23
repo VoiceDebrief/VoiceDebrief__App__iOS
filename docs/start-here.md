@@ -31,10 +31,9 @@ not the path; its code stays behind a flag.
   session or move on, read the result later. The `macos-26-intel` option (hand-started run) checks that
   the code compiles, but it never uploads to TestFlight.
 - Planned next, in this order. None of it is built until `website/built/index.md` says so.
-  1. Finish PR 32 (batch 1 of the app update), once its build is green.
-  2. The simpler app: an "Advanced" switch that hides the developer-facing parts from ordinary users
-     (hide, do not delete). Branch it from the merged batch 1. If a `work/` branch for it exists
-     on GitHub, continue it; if not, nobody has pushed it yet.
+  1. Done: PR 32 (batch 1 of the app update).
+  2. Built, not yet tried on a device: the simpler app, an "Advanced" switch that hides the
+     developer-facing parts (`issues/done/061-the-simpler-app-an-advanced-switch.md`).
   3. Portuguese (Portugal) and Spanish wording, last, so it is done once on the final text.
   4. Before any external TestFlight release of the online debrief: App Attest on the service, a tighter
      prompt check, and a low spend limit on the service's key. These are owner decisions to schedule.

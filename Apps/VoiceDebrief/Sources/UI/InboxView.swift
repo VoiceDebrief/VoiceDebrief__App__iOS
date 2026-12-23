@@ -8,6 +8,7 @@ struct InboxView: View {
     let session: DebriefSession
     let book: VaultBook
     var go: (RootTab) -> Void = { _ in }
+    @Environment(\.features) private var features
     private var desk: AgentsDesk { AgentsDesk.shared }
     /// The decision whose answer is being changed.
     @State private var changing: String?
@@ -65,7 +66,7 @@ struct InboxView: View {
             }
             Section("Your memos, and what came of them") {
                 if sentNotes.isEmpty {
-                    Text("Nothing sent yet. Record a note for Claude, or press the green button on any screen.")
+                    Text(features.shows(.claude) ? "Nothing sent yet. Record a note for Claude, or press the green button on any screen." : "Nothing sent yet.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(sentNotes) { note in memoRow(note) }

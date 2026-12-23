@@ -73,6 +73,9 @@ final class LocalModelHub {
 
     var isDownloaded: Bool { state == .downloaded }
 
+    /// True when the model's folder is there, whole or not: a failed or cancelled download can leave files.
+    var hasFiles: Bool { FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) }
+
     var statusText: String {
         switch state {
         case .absent: return "Not downloaded"

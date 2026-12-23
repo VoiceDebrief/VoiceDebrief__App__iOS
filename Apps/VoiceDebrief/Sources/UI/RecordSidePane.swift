@@ -37,11 +37,14 @@ struct RecordSidePane<Notes: View>: View {
     /// Which part the column shows. Always Explore (the tiles) when the screen opens; Live, Updates and Agents
     /// are cards above the tiles, and each opens with a big button back to Explore.
     @State private var tab: Tab = .notes
+    @Environment(\.features) private var features
+    /// Claude's cards and tabs are hidden unless in use (issue 061).
+    private var shownTab: Tab { features.shows(.agents) ? tab : .notes }
     /// When each tab was last looked at, as seconds since 1970, in one string ("live=…;updates=…").
     @AppStorage("vd.pane.seen") private var seenText = ""
     private var desk: AgentsDesk { AgentsDesk.shared }
 
-    /// The three cards above the tiles. All three always show, so nothing is hidden.
+    /// The three cards above the tiles.
     private var cards: [Tab] { [.live, .updates, .agents] }
 
     private var seen: [Tab: Date] {
@@ -88,12 +91,12 @@ struct RecordSidePane<Notes: View>: View {
                 .padding(10)
                 .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            if tab == .notes {
-                statusCards
-            } else {
+            if shownTab != .notes {
                 backToExplore
+            } else if features.shows(.agents) {
+                statusCards
             }
-            switch tab {
+            switch shownTab {
             case .live: LivePanel(session: session, book: book, showsHeading: false)
             case .updates: UpdatesTab()
             case .agents: AgentsTab()

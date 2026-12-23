@@ -3,6 +3,7 @@ import SwiftUI
 /// What you have done in the app, kept on this device, and a button to send it to the developer.
 struct ActivityView: View {
     private let log = UsageLog.shared
+    @Environment(\.features) private var features
     @State private var sending = false
     @State private var said: String?
     /// The log as a text file, made when the screen opens and whenever the log grows, for the share sheet.
@@ -37,16 +38,20 @@ struct ActivityView: View {
                 Text("A text file of what the app did, with the time of each step, the app version and the device. Send it to whoever is checking the app, in Messages, Mail or anywhere the share sheet reaches. It holds no transcript, note text, audio, name or key.")
             }
             Section {
-                Button {
-                    Task { await send() }
-                } label: {
-                    Label(sending ? "Sending" : "Send this to Claude (developer)", systemImage: "paperplane")
+                if features.shows(.claude) {
+                    Button {
+                        Task { await send() }
+                    } label: {
+                        Label(sending ? "Sending" : "Send this to Claude (developer)", systemImage: "paperplane")
+                    }
+                    .disabled(sending || log.events.isEmpty || DeveloperLane.builtIn == nil)
                 }
-                .disabled(sending || log.events.isEmpty || DeveloperLane.builtIn == nil)
                 if let said { Text(said).font(.footnote).foregroundStyle(.secondary) }
                 Button("Clear", role: .destructive) { log.clear() }
             } footer: {
-                Text("Encrypted on this device to the developer's key, like a note.")
+                if features.shows(.claude) {
+                    Text("Encrypted on this device to the developer's key, like a note.")
+                }
             }
         }
         .readableWidth()

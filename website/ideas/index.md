@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 154 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 156 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -70,6 +70,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Play a recording, and show how long an interrupted one is | Issue | VoiceDebrief | A note: the player; Library, then a note |   | [029](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/029-play-a-recording.md) |
 | Record again while the last note is being written up | Issue | VoiceDebrief | Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [030](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/030-record-while-the-last-note-is-written-up.md) |
 | The gist first on a note | Issue | VoiceDebrief | A note: Clean text; A note: the send bar; Library, then a note |   | [034](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/034-the-gist-first-on-a-note.md) |
+| the simpler app, an Advanced switch | Issue | VoiceDebrief | The balance in the top bar; Settings: Identity; Settings: Recipients |   | [061](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/061-the-simpler-app-an-advanced-switch.md) |
 | The trust map | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | The same vaults on every device | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Secrets as files in vaults | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
@@ -128,9 +129,10 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | A welcome on the first launch | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Where the work happens | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
 | Finish by voice or by a button off the screen | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Talk to Claude | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| Talk to Claude | Feature | VoiceDebrief | Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
 | Agents | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Every section in plain sight | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
+| A "Show advanced features" switch in Settings (issue 061). Off, the developer-facing parts are hidden and nothing is deleted: Play, Credit, the Lab, Your activity as a tab, What this build does, Claude (developer), engine steps and counters, Tune this screen, and Diagnostics unless the local model's files are on the device. Inbox, Agents and Claude's cards stay while in use. Off on a new install, on for one already in use, decided at the first launch that has it. : not tried on a device | Feature | VoiceDebrief | The balance in the top bar; Settings: Experiments, the Lab; Settings: Diagnostics |   | [reality file](../built/index.md) |
 | Your activity | Feature | VoiceDebrief | The repository: tools/conductor |   | [reality file](../built/index.md) |
 | A note's journey after Finish | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Record a note for someone | Feature | VoiceDebrief | Record tab; Settings: Recipients |   | [reality file](../built/index.md) |

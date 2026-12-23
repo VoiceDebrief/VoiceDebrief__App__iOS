@@ -7,6 +7,7 @@ import UIKit
 /// Built to show how a vault works, not to hide it.
 struct VaultsView: View {
     let book: VaultBook
+    @Environment(\.features) private var features
     @State private var newName = ""
     @State private var pastedKey = ""
     @State private var pastedName = ""
@@ -139,14 +140,16 @@ struct VaultsView: View {
                     Text("Paste the key sgit printed when the vault was created, or a read key someone gave you. The vault is read from its server; a copy can then be kept on this device.")
                 }
 
-                Section("What the vault engine has done") {
-                    LabeledContent("Requests", value: "\(book.log.totals.requests)")
-                    LabeledContent("Downloaded", value: book.log.totals.bytesDownloaded.vaultByteString)
-                    LabeledContent("From the cache", value: "\(book.log.totals.cacheHits) objects")
-                    LabeledContent("Decryptions", value: "\(book.log.totals.decrypts)")
-                    LabeledContent("Signature checks", value: "\(book.log.totals.verifications)")
-                    LabeledContent("Key derivations", value: "\(book.log.totals.keyDerivations)")
-                    NavigationLink("Every step") { TrafficView(log: book.log) }
+                if features.shows(.tools) {
+                    Section("What the vault engine has done") {
+                        LabeledContent("Requests", value: "\(book.log.totals.requests)")
+                        LabeledContent("Downloaded", value: book.log.totals.bytesDownloaded.vaultByteString)
+                        LabeledContent("From the cache", value: "\(book.log.totals.cacheHits) objects")
+                        LabeledContent("Decryptions", value: "\(book.log.totals.decrypts)")
+                        LabeledContent("Signature checks", value: "\(book.log.totals.verifications)")
+                        LabeledContent("Key derivations", value: "\(book.log.totals.keyDerivations)")
+                        NavigationLink("Every step") { TrafficView(log: book.log) }
+                    }
                 }
             }
             .readableWidth()

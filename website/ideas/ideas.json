@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 154,
+  "built-untried": 156,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -2364,6 +2364,38 @@
    "source": "A review by synthetic users"
   },
   {
+   "id": "issue-061",
+   "kind": "issue",
+   "number": "061",
+   "app": "VoiceDebrief",
+   "title": "the simpler app, an Advanced switch",
+   "status": "built-untried",
+   "why": "The issue's Idea status line: \"Not tried on a device.\"",
+   "summary": "Built, not tried on a device; see website/built/index.md. A switch in Settings, \"Show advanced features\", hides the developer-facing parts of VoiceDebrief. It hides and never deletes. It replaces the earlier choice to show every feature.",
+   "detail": [
+    "Built, not tried on a device; see website/built/index.md. A switch in Settings, \"Show advanced features\", hides the developer-facing parts of VoiceDebrief. It hides and never deletes. It replaces the earlier choice to show every feature.",
+    "Decided",
+    "- Claude (developer) is hidden when the switch is off: the Talk to Claude button, the contact, the note menu item. - Play and Credit are hidden when it is off. - New installs start with it off. Existing installs (the welcome sheet was dismissed, or there are notes) start with it on, so an update takes nothing away. A saved contact or a vault folder on the device counts too. Decided once, at the first launch of the new version.",
+    "Always visible",
+    "Home, Library, Contacts, Vaults, Guide, Identity, Your words, Settings, More. In Settings: language, debriefs online, library and vault saving, Identity, Recipients, Your words, Activity log and Share logs, Version.",
+    "Hidden when off",
+    "- Tabs: Play, Credit, Your activity (its Settings row stays), Lab, What this build does. - Inbox, Agents, messages to and from Claude, and Claude's cards on iPad, unless in use. In use means an agents vault has been chosen, or a note has been sent or is waiting to go to Claude. - Settings: Credit, Lab, What this build does, every step the vault engine took. Diagnostics too, unless files of the local model are on the device, because that is where it is deleted. - The test credit counter, Tune this screen, the vault engine's counters. - Home's tiles and iPhone's More list follow the same rule.",
+    "Must hold"
+   ],
+   "statusLine": "",
+   "places": [
+    "The balance in the top bar",
+    "Settings: Identity",
+    "Settings: Recipients"
+   ],
+   "versions": [],
+   "features": [
+    "A \"Show advanced features\" switch in Settings (issue 061). Off, the developer-facing parts are hidden and nothing is deleted: Play, Credit, the Lab, Your activity as a tab, What this build does, Claude (developer), engine steps and counters, Tune this screen, and Diagnostics unless the local model's files are on the device. Inbox, Agents and Claude's cards stay while in use. Off on a new install, on for one already in use, decided at the first launch that has it. : not tried on a device"
+   ],
+   "url": "https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/061-the-simpler-app-an-advanced-switch.md",
+   "source": "The project"
+  },
+  {
    "id": "issue-101",
    "kind": "issue",
    "number": "101",
@@ -4157,12 +4189,14 @@
    "title": "Talk to Claude",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/TalkButton.swift: a button on every screen but Record; tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
+   "summary": "UI/TalkButton.swift: a button on every screen but Home, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
    "detail": [
-    "UI/TalkButton.swift: a button on every screen but Record; tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
+    "UI/TalkButton.swift: a button on every screen but Home, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
     "No test; not run on a device"
    ],
-   "places": [],
+   "places": [
+    "Settings: Experiments, the Lab"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
@@ -4193,15 +4227,39 @@
    "title": "Every section in plain sight",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "RootView: sections grouped (You, Experiments, More) in a sidebar on iPad and Mac, tabs and More on iPhone; the record screen's Explore tiles open each",
+   "summary": "RootView: sections grouped (You, Experiments, More) in a sidebar on iPad and Mac, tabs and More on iPhone; the record screen's Explore tiles open each. With \"Show advanced features\" off, some are hidden (next row)",
    "detail": [
-    "RootView: sections grouped (You, Experiments, More) in a sidebar on iPad and Mac, tabs and More on iPhone; the record screen's Explore tiles open each",
+    "RootView: sections grouped (You, Experiments, More) in a sidebar on iPad and Mac, tabs and More on iPhone; the record screen's Explore tiles open each. With \"Show advanced features\" off, some are hidden (next row)",
     "No test; not run on a device"
    ],
    "places": [
     "Record tab"
    ],
    "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.show.advanced.features.switch.in.settings.issue.061.off.th",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A \"Show advanced features\" switch in Settings (issue 061). Off, the developer-facing parts are hidden and nothing is deleted: Play, Credit, the Lab, Your activity as a tab, What this build does, Claude (developer), engine steps and counters, Tune this screen, and Diagnostics unless the local model's files are on the device. Inbox, Agents and Claude's cards stay while in use. Off on a new install, on for one already in use, decided at the first launch that has it. : not tried on a device",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Apps/VoiceDebrief/Sources/UI/Design/Sections.swift",
+   "detail": [
+    "Apps/VoiceDebrief/Sources/UI/Design/Sections.swift",
+    "AdvancedSwitchTests (Swift Testing). No screenshot of the app with the switch off"
+   ],
+   "places": [
+    "The balance in the top bar",
+    "Settings: Experiments, the Lab",
+    "Settings: Diagnostics"
+   ],
+   "issues": [
+    "061"
+   ],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
    "versions": []
