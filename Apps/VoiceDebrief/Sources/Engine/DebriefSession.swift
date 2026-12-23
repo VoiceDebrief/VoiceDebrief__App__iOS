@@ -378,7 +378,7 @@ final class DebriefSession {
                     try await starter(downloading, words)
                 } else {
                     try await live.start(localeId: localeId, backupTo: backupURL, generation: token,
-                                         onDownload: downloading, onText: words)
+                                         onText: words, onDownload: downloading)
                 }
                 guard let self, run == self.liveRun else { return }
                 if self.liveNote == Self.downloadingWords { self.liveNote = "" }

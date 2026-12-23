@@ -46,7 +46,7 @@ struct OnlineDebriefLimitTests {
         }
     }
 
-    @Test(arguments: scripts.indices)
+    @Test(arguments: OnlineDebriefLimitTests.scripts.indices)
     func everyRequestForALongNoteFits(_ index: Int) async throws {
         let defaults = Self.consented("vd.test.onlineLimits\(index)")
         let transport = LimitedTransport()

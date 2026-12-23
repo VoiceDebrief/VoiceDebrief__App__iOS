@@ -53,8 +53,8 @@ final class LiveTranscriber: @unchecked Sendable {
     /// `onDownload` is called before Apple's speech model is downloaded, which can take minutes. After a
     /// stop, a start that was still waiting returns without opening the microphone or the backup file.
     func start(localeId: String, backupTo backupURL: URL? = nil, generation asked: Int? = nil,
-               onDownload: @Sendable () async -> Void = {},
-               onText: @escaping @Sendable (String, String) -> Void) async throws {
+               onText: @escaping @Sendable (String, String) -> Void,
+               onDownload: @Sendable () async -> Void = {}) async throws {
         let mine = asked ?? token
         guard mine == token else { return }
         guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: localeId)) else {
