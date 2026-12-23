@@ -216,6 +216,22 @@ struct NoteAttachmentTests {
         #expect(session.store.note(id)?.sendProblem == DebriefSession.missingAttachment)
     }
 
+    @Test func aHoldIsKnownFromTheMarkerOrFromTheProblemOnTheNote() throws {
+        let session = Self.session()
+        let id = try Self.finishedNote(session)
+        let maria = try Self.contact("Maria")
+        #expect(!session.isHeld(id))
+        session.store.expectAttachment(id)
+        #expect(session.isHeld(id))
+        session.store.stopExpectingAttachment(id)
+        // A full disk can refuse the marker: the written problem holds it alone.
+        session.store.setPendingSend(id, maria, problem: DebriefSession.missingAttachment)
+        #expect(session.isHeld(id))
+        // An ordinary failed send is not a hold: it goes again by itself.
+        session.store.setPendingSend(id, maria, problem: "no connection")
+        #expect(!session.isHeld(id))
+    }
+
     @Test func theSendQuestionNamesWhatTheNoteHolds() throws {
         let session = Self.session()
         let id = try Self.finishedNote(session)
