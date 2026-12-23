@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 153 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 154 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -78,6 +78,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Capture without loss | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
 | Library on the device | Feature | VoiceDebrief | Library, then a note; Library tab |   | [reality file](../built/index.md) |
 | The shell | Feature | VoiceDebrief | Record tab; Settings: Diagnostics; Settings tab |   | [reality file](../built/index.md) |
+| One set of engine objects (batch 4 of the review) | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
 | Record or open a voice note | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Debrief on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |

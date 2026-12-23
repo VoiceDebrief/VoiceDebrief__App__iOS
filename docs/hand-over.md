@@ -19,9 +19,9 @@ Written on 18 December 2026 so the next batch starts in a fresh, short session. 
    A commit landing between the two reads is not noticed. Fix: read the ref once and build on that
    reading, or check the second read against `baseHead` and throw `pushConflict`. Record the change in
    `Packages/SGitVault/SOURCE.md` and add an XCTest that replays a recorded server answer.
-2. Batch 4, one set of core objects. `Apps/VoiceDebrief/Sources/UI/RootView.swift` builds the engine
-   objects in `init()`, so SwiftUI can build them more than once. Create them once in the App and pass
-   them in.
+2. Done on 22 December 2026: batch 4, one set of core objects (`Sources/App/CoreObjects.swift`). As it
+   was: `Apps/VoiceDebrief/Sources/UI/RootView.swift` builds the engine objects in `init()`, so SwiftUI
+   can build them more than once. Create them once in the App and pass them in.
 3. The SGit and CRM apps still have the old `SecretStore` that deletes before writing
    (`Apps/SGit/Sources/Engine/SecretStore.swift`, `Apps/CRM/Sources/Engine/SecretStore.swift`). The
    VoiceDebrief copy was fixed in v0.1.192: copy that pattern (`SecItemUpdate`, then `SecItemAdd`).

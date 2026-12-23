@@ -56,7 +56,9 @@ struct TalkButton: View {
             Text("Take a screenshot, tap its preview, then Copy, and paste here.")
         }
         .onChange(of: session.finishRequests) { _, _ in
-            if recordingHere { Task { await tap() } }
+            // Asked again inside the task: windows share one session, and another may have finished it
+            // already, when `tap` would start a new recording.
+            if recordingHere { Task { if recordingHere { await tap() } } }
         }
         .sheet(isPresented: $showingMessages) {
             NavigationStack { MessagesToClaudeView(session: session, book: book) }
@@ -133,9 +135,10 @@ struct TalkButton: View {
             talking = false
             UsageLog.shared.action("talk.send")
             let image = picture, line = extra
-            picture = nil; extra = ""
             // The session sends it to Claude, however the recording ends (audit M3).
             if let id = await session.stopRecording() {
+                // Cleared only once there is a note to send them with: another window may have ended it first.
+                picture = nil; extra = ""
                 if image != nil || !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     if let image, let jpeg = PictureSender.jpeg(image) { session.store.keepPicture(jpeg, for: id) }
                     Task { await pictureSender.send(image: image, caption: line, to: claude, about: id) }

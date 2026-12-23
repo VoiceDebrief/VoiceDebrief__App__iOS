@@ -209,7 +209,9 @@ struct RecordView: View {
             .onChange(of: session.finishRequests) { _, _ in
                 // A spoken "send this now", or a headphone or car button, finishes like the tick.
                 // A Talk recording on this tab finishes here too: the floating button is not shown here (audit M2).
-                if isRecording, !talking || onScreen { Task { await toggle() } }
+                // Asked again inside the task: windows share one session, and another may have finished it
+                // already, when `toggle` would start a new recording.
+                if isRecording, !talking || onScreen { Task { if isRecording { await toggle() } } }
             }
             .task {
                 // Once per launch: what changed since the last time, then remember this time.

@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 153,
+  "built-untried": 154,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3086,6 +3086,26 @@
     "Record tab",
     "Settings: Diagnostics",
     "Settings tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.one.set.of.engine.objects.batch.4.of.the.review",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "One set of engine objects (batch 4 of the review)",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "App/CoreObjects.swift, VoiceDebriefApp, RootView: the note store, the recording session and the vault book are made once by the app (CoreObjects.launched, from the invented data in a sample launch) and handed to RootView, which no longer builds them, so evaluating the app's scene again cannot read the library and repair recordings a second time, or add a second set of observers. Every window uses...",
+   "detail": [
+    "App/CoreObjects.swift, VoiceDebriefApp, RootView: the note store, the recording session and the vault book are made once by the app (CoreObjects.launched, from the invented data in a sample launch) and handed to RootView, which no longer builds them, so evaluating the app's scene again cannot read the library and repair recordings a second time, or add a second set of observers. Every window uses the same set; each keeps its own tab. So a spoken or headphone finish with two windows open reaches both, and each asks again before acting",
+    "Unit test: CoreObjectsTests (views built from one set work on that set). That the system now builds nothing twice is not tested. Not run on a device; two windows side by side are untried"
+   ],
+   "places": [
+    "Library tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

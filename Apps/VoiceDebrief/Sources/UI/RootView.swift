@@ -1,32 +1,20 @@
 import SwiftUI
 
 struct RootView: View {
-    @State private var store: NoteStore
-    @State private var session: DebriefSession
-    @State private var book: VaultBook
+    /// Made by the app, once, and shared by every window: see `CoreObjects`.
+    let core: CoreObjects
+    private var store: NoteStore { core.store }
+    private var session: DebriefSession { core.session }
+    private var book: VaultBook { core.book }
     @State private var tab: RootTab
     /// The recording under way and the link of the contact it is for, to know whether the choice on Record was
     /// for it and whether it was kept (audit L8).
     @State private var recordingFor: (noteId: String, link: String?)?
     @Environment(\.scenePhase) private var scenePhase
 
-    init() {
-        #if DEBUG
-        // Screenshots only (issue 016): launched with -VDSampleData, the app is given invented notes
-        // in a temporary folder and a vault book in memory, never the real library or Keychain.
-        if let sample = SampleWorld.launched {
-            _store = State(initialValue: sample.store)
-            _session = State(initialValue: sample.session)
-            _book = State(initialValue: sample.book)
-            _tab = State(initialValue: sample.screen.tab)
-            return
-        }
-        #endif
-        let store = NoteStore()
-        _store = State(initialValue: store)
-        _session = State(initialValue: DebriefSession(store: store))
-        _book = State(initialValue: VaultBook())
-        _tab = State(initialValue: .record)
+    init(core: CoreObjects) {
+        self.core = core
+        _tab = State(initialValue: core.firstTab)
     }
 
     var body: some View {
@@ -148,10 +136,13 @@ struct RootView: View {
         .task {
             // Voice notes left in the share inbox by the share extension become notes (never in a sample launch).
             if !isSampleLaunch { ShareIntake.shared.start(session: session) }
-            // A Talk to Claude recording cannot survive a relaunch; do not let its flag outlive it.
-            UserDefaults.standard.set(false, forKey: "vd.talking")
-            // Each launch starts with "Just me" (audit L8).
-            UserDefaults.standard.set("", forKey: AddresseeChoice.key)
+            // Not when a second iPad window opens during a recording: the choice belongs to that recording.
+            if session.recordingNote == nil {
+                // A Talk to Claude recording cannot survive a relaunch; do not let its flag outlive it.
+                UserDefaults.standard.set(false, forKey: "vd.talking")
+                // Each launch starts with "Just me" (audit L8).
+                UserDefaults.standard.set("", forKey: AddresseeChoice.key)
+            }
             // Finishing a note saves it to the chosen vault, unless that is switched off (issue 022).
             session.onNoteReady = { [store, book] id in
                 Task { await AutoSave.run(noteId: id, store: store, book: book) }
