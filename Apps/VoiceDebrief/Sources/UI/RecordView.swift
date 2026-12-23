@@ -61,12 +61,8 @@ struct RecordView: View {
 
     /// iPad and Mac at full width: the two-column record screen.
     private var wide: Bool { sizeClass == .regular }
-    /// A picture added while recording (pasted or chosen) and a line, sent with the note when it goes.
-    @State private var attached: UIImage?
     /// The attached picture shown full size (the owner: "click on the little screenshot and see a preview").
     @State private var previewingPicture = false
-    @State private var attachedLine = ""
-    @State private var attachSender = PictureSender()
     @State private var clipboardHasPicture = false
     @State private var path: [String] = []
 
@@ -168,7 +164,7 @@ struct RecordView: View {
                     }
                     ToolbarItem(placement: .topBarLeading) { VersionBadge() }
                 }
-                ToolbarItem(placement: .topBarTrailing) { WorkStatusIcons(session: session) }
+                ToolbarItem(placement: .topBarTrailing) { WorkStatusIcons(session: session, book: book) }
                 if !isRecording {
                     if features.shows(.agents) {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -270,7 +266,7 @@ struct RecordView: View {
 
     /// Who this recording is for, said once: just me, or a recipient (with the copy kept here).
     @ViewBuilder private var destinationLine: some View {
-        if let to = addresseeRecipient {
+        if let to = session.recordingRecipient {
             VStack(spacing: 2) {
                 Label("For \(to.name)", systemImage: "paperplane.fill")
                     .font(.footnote.weight(.semibold))
@@ -284,7 +280,7 @@ struct RecordView: View {
             VStack(spacing: 2) {
                 Label("Just me", systemImage: "person.fill")
                     .font(.footnote.weight(.semibold))
-                Text(reach == .online ? OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: true) : "Kept on this \(deviceWord) only. Nothing is sent.")
+                Text(OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: reach == .online))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -311,9 +307,7 @@ struct RecordView: View {
             if session.store.notes.isEmpty {
                 // The first visit: below the control, what happens, in a picture and one line.
                 SectionHero(tab: .record, title: "Your first voice note",
-                            line: reach.canDebrief
-                                ? "Saved as you speak, then transcribed and debriefed on this device."
-                                : "Saved as you speak, then transcribed on this device.",
+                            line: WorkPlaceText.afterStop(reach),
                             height: 210, image: "VDArt-hero")
             }
 
@@ -421,6 +415,7 @@ struct RecordView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// The reach last dismissed with "Got it", so the card comes back if the reason changes.
     @AppStorage("vd.reachSeen") private var reachSeen = ""
+    @AppStorage(OnlineDebriefConsent.versionKey) private var onlineConsent = 0
 
     private var deviceWord: String {
         switch UIDevice.current.userInterfaceIdiom {
@@ -455,6 +450,8 @@ struct RecordView: View {
     /// Keeps `reach` current, whether or not its card is the one showing.
     private var reachWatch: some View {
         Color.clear.frame(height: 0)
+            // The online debrief agreed to (or refused) on the question asked at launch.
+            .onChange(of: onlineConsent) { _, _ in self.reach = DebriefReach.current }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { self.reach = DebriefReach.current }
             }
@@ -504,7 +501,10 @@ struct RecordView: View {
     private var attachCard: some View {
         card {
             VStack(alignment: .leading, spacing: 10) {
-                if let attached {
+                if let notice = session.notice {
+                    Text(notice).font(.footnote).foregroundStyle(.orange)
+                }
+                if let attached = session.attachment.picture {
                     HStack(spacing: 10) {
                         Button { previewingPicture = true } label: {
                             Image(uiImage: attached).resizable().scaledToFill()
@@ -513,14 +513,14 @@ struct RecordView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Show the picture full size")
                         .fullScreenCover(isPresented: $previewingPicture) { PicturePreview(image: attached) }
-                        Text(addresseeRecipient.map { "Goes with the note to \($0.name)" } ?? "Kept with nothing: choose who the note is for to send it")
+                        Text(session.recordingRecipient.map { "Goes with the note to \($0.name)" } ?? "Kept with this note. Not sent unless you send the note.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Remove", role: .destructive) { self.attached = nil }.font(.footnote)
+                        Button("Remove", role: .destructive) { session.attach(picture: nil) }.font(.footnote)
                     }
                 } else if clipboardHasPicture {
                     Button {
-                        if let image = UIPasteboard.general.image { attached = image }
+                        if let image = UIPasteboard.general.image { session.attach(picture: image) }
                         clipboardHasPicture = false
                     } label: {
                         Label("A picture is on the clipboard: add it to this note", systemImage: "doc.on.clipboard.fill")
@@ -528,14 +528,15 @@ struct RecordView: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
-                TextField("Add a line (optional)", text: $attachedLine, axis: .vertical)
+                TextField("Add a line (optional)", text: Binding(get: { session.attachment.line }, set: { session.attach(line: $0) }), axis: .vertical)
                     .lineLimit(1...3)
                     .textFieldStyle(.roundedBorder)
                 HStack(spacing: 10) {
                     Button {
-                        if let image = UIPasteboard.general.image { attached = image }
+                        if let image = UIPasteboard.general.image { session.attach(picture: image) }
                     } label: { Label("Paste picture", systemImage: "doc.on.clipboard") }
-                    PhotoChooser { attached = $0 }
+                    // The closure holds the recording it was drawn for: a slow photo cannot go to another.
+                    PhotoChooser { [id = session.recordingNote] in session.attach(picked: $0, to: id) }
                 }
                 .buttonStyle(.bordered)
                 .font(.footnote)
@@ -617,6 +618,7 @@ struct RecordView: View {
             && note.run.transcript?.isEmpty != false
             && session.workingText(for: note.id) == nil
             && session.canDelete(note.id)
+            && session.store.pictureURL(for: note.id) == nil && session.store.line(for: note.id) == nil
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -784,7 +786,7 @@ struct RecordView: View {
             }
             Button("Keep recording", role: .cancel) {}
         } message: {
-            Text("The \(Self.spoken(session.recordedSeconds)) you have recorded will be deleted from this \(deviceWord). It cannot be brought back.")
+            Text("The \(Self.spoken(session.recordedSeconds)) you have recorded\(session.attachment.isEmpty ? "" : ", and the picture or line added to it,") will be deleted from this \(deviceWord). It cannot be brought back.")
         }
     }
 
@@ -823,7 +825,7 @@ struct RecordView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(addresseeRecipient.map { "Start recording for \($0.name)" } ?? "Start recording")
         .accessibilityHint(addresseeRecipient.map { "Kept on this \(deviceWord) and sent to \($0.name) when you stop" }
-                           ?? "Recordings stay on this \(deviceWord)")
+                           ?? "Kept on this \(deviceWord) and not sent to a person")
         .accessibilityAddTraits(.isButton)
     }
 
@@ -863,7 +865,7 @@ struct RecordView: View {
 
     /// What finishing does, said on the button: kept, then written up, and sent if a person was chosen.
     private var stopTitle: String {
-        if let to = session.recordingRecipient ?? addresseeRecipient { return "Stop and send to \(to.name)" }
+        if let to = session.recordingRecipient { return "Stop and send to \(to.name)" }
         return reach.canDebrief ? "Stop and debrief" : "Stop and transcribe"
     }
 
@@ -935,7 +937,7 @@ struct RecordView: View {
             return "You can record now. The last note is being written up\(more)."
         }
         if let to = addresseeRecipient { return "Saved on this \(deviceWord) as you speak, and sent to \(to.name) when you stop." }
-        return reach == .online ? "Saved on this \(deviceWord) as you speak. Only the transcript text is sent, to write the debrief online." : "Saved on this \(deviceWord) as you speak. Nothing is sent unless you choose a person."
+        return reach == .online ? "Saved on this \(deviceWord) as you speak. To write the debrief online, the transcript text, not the recording, is sent." : "Saved on this \(deviceWord) as you speak. Not sent to a person unless you choose one."
     }
 
     private func toggle() async {
@@ -951,16 +953,9 @@ struct RecordView: View {
             if let id = stopped {
                 if let to = recipient {
                     // Chosen before recording, so finishing is the send: no second question.
-                    let image = attached, line = attachedLine
-                    if image != nil || !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        if let image, let jpeg = PictureSender.jpeg(image) { session.store.keepPicture(jpeg, for: id) }
-                        Task { await attachSender.send(image: image, caption: line, to: to, about: id) }
-                    }
-                    attached = nil; attachedLine = ""
                     queuedFor = to.name
                     queuedNoteId = id
                 } else {
-                    attached = nil; attachedLine = ""
                     path.append(id)
                 }
             }

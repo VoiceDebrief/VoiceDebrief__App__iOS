@@ -177,16 +177,54 @@ final class NoteStore {
 
     func folderURL(for id: String) -> URL { folder(id) }
 
-    /// The picture that went with a note (a screenshot sent with it), kept beside the audio so the note's
-    /// details can show it again.
-    func keepPicture(_ jpeg: Data, for id: String) {
-        try? jpeg.write(to: folder(id).appending(path: "picture.jpg"), options: .atomic)
+    /// Goes up when a note's picture or line is written or removed, so that screens showing them redraw.
+    private var attachmentChanges = 0
+
+    /// The picture added to a note (a screenshot), kept beside the audio: shown on the note and sent with it.
+    @discardableResult
+    func keepPicture(_ jpeg: Data, for id: String) -> Bool {
+        attachmentChanges += 1
+        return (try? jpeg.write(to: folder(id).appending(path: "picture.jpg"), options: .atomic)) != nil
+    }
+
+    /// The line typed for a note while it was recorded, kept the same way.
+    @discardableResult
+    func keepLine(_ line: String, for id: String) -> Bool {
+        attachmentChanges += 1
+        return (try? Data(line.utf8).write(to: folder(id).appending(path: "line.txt"), options: .atomic)) != nil
     }
 
     /// The kept picture's file, if this note has one.
     func pictureURL(for id: String) -> URL? {
+        _ = attachmentChanges
         let url = folder(id).appending(path: "picture.jpg")
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// The kept line, if this note has one.
+    func line(for id: String) -> String? {
+        _ = attachmentChanges
+        return (try? Data(contentsOf: folder(id).appending(path: "line.txt"))).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    /// Marks a note as owed a picture or line that is not on disk yet. It outlives a killed app.
+    func expectAttachment(_ id: String) {
+        try? Data().write(to: folder(id).appending(path: "attachment.pending"), options: .atomic)
+    }
+
+    func stopExpectingAttachment(_ id: String) {
+        try? FileManager.default.removeItem(at: folder(id).appending(path: "attachment.pending"))
+    }
+
+    func isMissingAttachment(_ id: String) -> Bool {
+        FileManager.default.fileExists(atPath: folder(id).appending(path: "attachment.pending").path)
+    }
+
+    /// Takes the picture and the line off a note, so that they are not sent with it.
+    func removeAttachment(_ id: String) {
+        try? FileManager.default.removeItem(at: folder(id).appending(path: "picture.jpg"))
+        try? FileManager.default.removeItem(at: folder(id).appending(path: "line.txt"))
+        attachmentChanges += 1
     }
 
     func note(_ id: String) -> Note? { notes.first { $0.id == id } }

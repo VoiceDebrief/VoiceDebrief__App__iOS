@@ -13,6 +13,11 @@ enum OnlineDebriefConsent {
         defaults.bool(forKey: enabledKey) && defaults.integer(forKey: versionKey) == OnlineDebriefFacts.consentVersion
     }
 
+    /// Switched on, but the yes was to earlier wording: ask again. Nothing is sent until then.
+    static func needsAskingAgain(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: enabledKey) && !isCurrent(defaults)
+    }
+
     static func accept(_ defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: enabledKey)
         defaults.set(OnlineDebriefFacts.consentVersion, forKey: versionKey)
@@ -31,19 +36,20 @@ enum OnlineDebriefConsent {
         return id
     }
 
-    /// One short line for the places that say "Nothing is sent": true of the recording always, of the transcript only
-    /// when the online debrief is what writes this device's debriefs (`DebriefReach.current == .online`).
+    /// One short line under a note that is for nobody else. The transcript is sent only when the online debrief is
+    /// what writes this device's debriefs (`DebriefReach.current == .online`). It does not say "nothing is sent":
+    /// a vault kept on a server takes an encrypted copy of a saved note.
     static func sentLine(device: String, sendsTranscript: Bool) -> String {
         sendsTranscript
-            ? "Kept on this \(device). Only the transcript text is sent, to write the debrief online."
-            : "Kept on this \(device). Nothing is sent."
+            ? "Kept on this \(device) and not sent to a person. To write the debrief online, the transcript text, not the recording, is sent."
+            : "Kept on this \(device). Not sent to a person."
     }
 
     /// The consent sheet's wording, from the build's facts. The receivers are named in the order the text travels.
     static var sheetTitle: String { "Write debriefs online?" }
     static var sheetMessage: String {
         "This device can make transcripts but cannot write debriefs on its own.\n\n"
-        + "If you switch this on, the text of every transcript on this device is sent automatically, for each note that has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. Your recording never leaves this device.\n\n"
+        + "If you switch this on, the text of every transcript on this device is sent automatically, for each note that has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. Your recording is not sent to write the debrief.\n\n"
         + "The service keeps no copy of the text and is set to use providers that do not keep or train on it. The debrief comes back and is kept with the note. A note you send to a person is not debriefed.\n\n"
         + "You can switch this off at any time in Settings."
     }

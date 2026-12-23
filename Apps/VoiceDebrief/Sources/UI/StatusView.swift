@@ -8,7 +8,7 @@ struct StatusView: View {
                 SectionBannerRow(tab: .about)
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Voice note in, transcript and debrief out, on this device.")
+                        Text("Voice note in, transcript and debrief out.")
                             .font(.title3.weight(.semibold))
                         Text("This is an early build. It can record or open a voice note, transcribe it and write a debrief, so that Apple's models can be judged on real notes. Every note is kept on this device and can be saved to a vault you create. There is no account yet.")
                             .font(.subheadline)

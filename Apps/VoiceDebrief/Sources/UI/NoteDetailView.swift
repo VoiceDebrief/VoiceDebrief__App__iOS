@@ -49,6 +49,9 @@ struct NoteDetailView: View {
                             onFix: note.processing ? nil : { fixingLine = $0 },
                             checklistKey: noteId)
 
+                // Shown before the send actions: it goes with the note when the note is sent.
+                NoteAttachmentSection(noteId: noteId, store: session.store)
+
                 if session.workingText(for: noteId) == nil { actionRow(note) }
 
                 TranslationSection(state: translation) {
@@ -167,7 +170,7 @@ struct NoteDetailView: View {
                     ProgressView()
                     VStack(alignment: .leading, spacing: 2) {
                         Text(WaitText.working(working))
-                        if let more = WaitText.workingDetail(working) {
+                        if let more = WaitText.workingDetail(working, tier: session.debriefTier(for: noteId)) {
                             Text(more).font(.footnote).foregroundStyle(.secondary)
                         }
                     }

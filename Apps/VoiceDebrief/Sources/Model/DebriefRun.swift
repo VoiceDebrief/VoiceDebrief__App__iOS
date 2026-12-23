@@ -52,7 +52,9 @@ struct DebriefRun: Codable, Equatable, Sendable {
         if let transcript, !transcript.isEmpty {
             out += "## Transcript\n\n" + transcript.timedText + "\n\n"
         }
-        if modelTier == DebriefTier.online.rawValue {
+        if debrief == nil {
+            out += "Transcribed on this device by Apple's speech model. Written by a model, not a stenographer: check anything that matters against the audio.\n"
+        } else if modelTier == DebriefTier.online.rawValue {
             out += "Transcribed on this device by Apple's speech model. The debrief was written online by \(OnlineDebriefFacts.modelName), through \(OnlineDebriefFacts.providerName); only the transcript text was sent. Written by a model, not a stenographer: check anything that matters against the audio.\n"
         } else if modelTier == DebriefTier.local.rawValue {
             out += "Transcribed on this device by Apple's speech model and summarised on this device by \(LocalModelFacts.displayName), an open model run through MLX. Written by a model, not a stenographer: check anything that matters against the audio.\n"

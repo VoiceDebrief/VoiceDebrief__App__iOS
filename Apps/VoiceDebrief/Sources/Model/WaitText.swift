@@ -10,9 +10,16 @@ enum WaitText {
         engineText == "Writing the debrief" ? "Writing your debrief..." : engineText
     }
 
-    /// A second line, only while the debrief is written: what to expect.
-    static func workingDetail(_ engineText: String) -> String? {
-        engineText == "Writing the debrief" ? "A summary, decisions and tasks. It stays on this device, and you can leave this screen." : nil
+    /// A second line, only while the debrief is written: what to expect, and where it is written.
+    /// `tier` nil means that is not known, so nothing is said about it.
+    static func workingDetail(_ engineText: String, tier: DebriefTier? = nil) -> String? {
+        guard engineText == "Writing the debrief" else { return nil }
+        let what = "A summary, decisions and tasks. "
+        switch tier {
+        case .online?: return what + "\(WorkPlaceText.transcriptSent) You can leave this screen."
+        case .apple?, .local?: return what + "It is written on this device, and you can leave this screen."
+        default: return what + "You can leave this screen."
+        }
     }
 
     static func line(sent: Date, answeredAt: Date?, connected: Bool = true, timeZone: TimeZone = .current) -> String {

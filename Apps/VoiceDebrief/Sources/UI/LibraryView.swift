@@ -37,9 +37,7 @@ struct LibraryView: View {
                     // What this place is for, then the one thing to do (issue 046).
                     VStack(spacing: DS.Space.s) {
                         DSEmptyState(tab: .library, title: "No notes yet",
-                                     message: DebriefReach.current.canDebrief
-                                        ? "Record one on the Home tab: it is kept here the moment you stop, then transcribed and debriefed on this device."
-                                        : "Record one on the Home tab: it is kept here the moment you stop, then transcribed on this device.")
+                                     message: "Record one on the Home tab. " + WorkPlaceText.afterStop(DebriefReach.current))
                         Button {
                             go(.record)
                         } label: {
