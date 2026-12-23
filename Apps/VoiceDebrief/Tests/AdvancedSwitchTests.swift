@@ -120,7 +120,7 @@ struct AdvancedSwitchTests {
         var note = Note(id: "invented", createdAt: Date(), run: DebriefRun(source: "Recorded here", localeId: "en-GB"),
                         audioName: nil, processing: false)
         #expect(!Features.wentToClaude([note]))
-        for name in [RecipientStore.builtInName, "Claude (your lane)"] {
+        for name in [RecipientStore.builtInName, "Claude", "Claude (your lane)"] {
             note.pendingSend = Recipient(name: name, link: DeveloperLane.builtInLink)
             #expect(Features.wentToClaude([note]))
         }

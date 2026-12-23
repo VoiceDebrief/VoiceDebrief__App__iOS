@@ -2379,7 +2379,7 @@
     "Always visible",
     "Home, Library, Contacts, Vaults, Guide, Identity, Your words, Settings, More. In Settings: language, debriefs online, library and vault saving, Identity, Recipients, Your words, Activity log and Share logs, Version.",
     "Hidden when off",
-    "- Tabs: Play, Credit, Your activity (its Settings row stays), Lab, What this build does. - Inbox, Agents, messages to and from Claude, and Claude's cards on iPad, unless in use. In use means an agents vault has been chosen, or a note has been sent or is waiting to go to Claude. - Settings: Credit, Lab, What this build does, every step the vault engine took. Diagnostics too, unless the downloaded local model is on the device, because that is where it is deleted. - The test credit counter, Tune this screen, the vault engine's counters. - Home's tiles and iPhone's More list follow the same rule.",
+    "- Tabs: Play, Credit, Your activity (its Settings row stays), Lab, What this build does. - Inbox, Agents, messages to and from Claude, and Claude's cards on iPad, unless in use. In use means an agents vault has been chosen, or a note has been sent or is waiting to go to Claude. - Settings: Credit, Lab, What this build does, every step the vault engine took. Diagnostics too, unless files of the local model are on the device, because that is where it is deleted. - The test credit counter, Tune this screen, the vault engine's counters. - Home's tiles and iPhone's More list follow the same rule.",
     "Must hold"
    ],
    "statusLine": "",

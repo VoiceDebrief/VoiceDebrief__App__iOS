@@ -174,10 +174,10 @@ extension Features {
         }
     }
 
-    /// The built-in contact, or the person's own Claude lane, by their exact names.
+    /// The built-in contact, or a lane the person named "Claude" or "Claude (...)". Not a contact called Claudette.
     @MainActor
     static func isToClaude(_ name: String) -> Bool {
-        name == RecipientStore.builtInName || name == "Claude (your lane)"
+        name == RecipientStore.builtInName || name == "Claude" || name.hasPrefix("Claude (")
     }
 
     /// Decides the switch once, at the first launch of a version that has it: on for an install that was
