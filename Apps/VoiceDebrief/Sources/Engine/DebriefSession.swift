@@ -81,17 +81,31 @@ final class DebriefSession {
         }
     }
 
-    private func recordingWasInterrupted() async {
+    func recordingWasInterrupted() async {
         UsageLog.shared.action("record.interrupted")
-        guard recordingSince != nil else { return }
+        // One already being finished keeps the choice made by whoever finished it.
+        guard recordingSince != nil, !recordingStopping else { return }
         let recipient = recordingRecipient
         // A cut-off note goes on its own only to Claude (developer). A contact gets a partial note only
         // when the owner says so: it is kept, and sent from the note with one tap.
         let sendsItself = recipient.map { Self.sendsWhenInterrupted($0) } ?? false
+        if recordingStarting {
+            // It stops as soon as it has started, with this choice, and the notice is written then.
+            interruptedWhileStarting = true
+            _ = await stopRecording(sending: sendsItself)
+            return
+        }
         notice = nil
         let stopped = await stopRecording(sending: sendsItself)
+        sayInterrupted(stopped, for: recipient, sending: sendsItself)
+    }
+
+    /// Says what became of a recording that was cut off. With nothing kept there is nothing to add: `failure`
+    /// says that nothing was recorded.
+    private func sayInterrupted(_ stopped: String?, for recipient: Recipient?, sending: Bool) {
+        guard let stopped else { return }
         // Held back when its picture or line could not be saved.
-        let goes = sendsItself && !(stopped.map { isHeld($0) } ?? false)
+        let goes = sending && !isHeld(stopped)
         // A picture or line that could not be kept, said after the rest.
         let unsaved = notice.map { " " + $0 } ?? ""
         let end: String
@@ -217,7 +231,10 @@ final class DebriefSession {
     private var recordingStarting = false
     private var recordingStopping = false
     /// A finish asked for while the recording was still starting: it stops the moment it has started.
-    private var stopWhenStarted = false
+    /// It holds whether the note may then be sent by itself; nil when no finish was asked for.
+    private var stopWhenStarted: Bool?
+    /// That finish came from a call, or another app taking the microphone.
+    private var interruptedWhileStarting = false
 
     func startRecording(localeId: String, for recipient: Recipient? = nil) async {
         guard !recordingStarting, !recordingStopping, recordingNoteId == nil else {
@@ -227,10 +244,20 @@ final class DebriefSession {
         recordingStarting = true
         let started = await beginRecording(localeId: localeId, for: recipient)
         recordingStarting = false
-        if stopWhenStarted {
-            stopWhenStarted = false
-            if started { _ = await stopRecording() }
-        }
+        await stopIfAsked(started: started)
+    }
+
+    /// Carries out a finish that was asked for while the recording was still starting.
+    private func stopIfAsked(started: Bool) async {
+        guard let sending = stopWhenStarted else { return }
+        let interrupted = interruptedWhileStarting
+        stopWhenStarted = nil
+        interruptedWhileStarting = false
+        guard started else { return }
+        let recipient = recordingRecipient
+        if interrupted { notice = nil }
+        let stopped = await stopRecording(sending: sending)
+        if interrupted { sayInterrupted(stopped, for: recipient, sending: sending) }
     }
 
     /// Starts the recorder for a new note; false if it did not start.
@@ -427,7 +454,8 @@ final class DebriefSession {
         guard !recordingStopping else { return nil }
         // A finish while the recording is still starting: it stops as soon as it has started.
         if recordingStarting {
-            stopWhenStarted = true
+            // Asked twice, by a person and by a call: a cut-off note is not sent if either says not to.
+            stopWhenStarted = (stopWhenStarted ?? true) && sending
             return nil
         }
         // Nothing is being recorded (a repeat finish after the note was handed on): nothing to say.
@@ -1162,6 +1190,13 @@ final class DebriefSession {
 // private(set), so sample values have to be set from this file. Called only by `SampleWorld`, which
 // exists only when the app is launched with -VDSampleData; not compiled into a release build.
 extension DebriefSession {
+    /// Tests only: the moment between asking for a recording and the recorder and live text being ready.
+    func holdSampleStart() { recordingStarting = true }
+    func endSampleStart() async {
+        recordingStarting = false
+        await stopIfAsked(started: true)
+    }
+
     func showSample(phase: Phase, noteId: String? = nil, waiting: [String] = [], recordingNote: String? = nil,
                     sendingTo: String? = nil,
                     liveSettled: String = "", liveVolatile: String = "", levels: [Double] = []) {
