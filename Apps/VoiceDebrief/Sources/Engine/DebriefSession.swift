@@ -89,13 +89,15 @@ final class DebriefSession {
         // when the owner says so: it is kept, and sent from the note with one tap.
         let sendsItself = recipient.map { Self.sendsWhenInterrupted($0) } ?? false
         notice = nil
-        _ = await stopRecording(sending: sendsItself)
+        let stopped = await stopRecording(sending: sendsItself)
+        // Held back when its picture or line could not be saved.
+        let goes = sendsItself && !(stopped.map { isHeld($0) } ?? false)
         // A picture or line that could not be kept, said after the rest.
         let unsaved = notice.map { " " + $0 } ?? ""
         let end: String
         if let recipient {
-            end = sendsItself ? ", and will be sent to \(recipient.name) once it is written up."
-                              : ". It has not been sent to \(recipient.name): open the note to send it."
+            end = goes ? ", and will be sent to \(recipient.name) once it is written up."
+                       : ". It has not been sent to \(recipient.name): open the note to send it."
         } else {
             end = "."
         }
@@ -989,7 +991,7 @@ final class DebriefSession {
 
     /// Not to go by itself: something added to it was not saved. The problem written on the note counts as well
     /// as the marker, because a full disk can refuse the marker.
-    private func isHeld(_ noteId: String) -> Bool {
+    func isHeld(_ noteId: String) -> Bool {
         store.isMissingAttachment(noteId) || store.note(noteId)?.sendProblem == Self.missingAttachment
     }
 

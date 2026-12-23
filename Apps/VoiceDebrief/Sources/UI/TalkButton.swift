@@ -144,7 +144,7 @@ struct TalkButton: View {
             // The session sends it to Claude, with any picture and line, however the recording ends (audit M3).
             if let id = await session.stopRecording() {
                 // The button cannot be held while it is disabled, so the messages are not offered then.
-                let held = session.store.isMissingAttachment(id)
+                let held = session.isHeld(id)
                 show(held ? "Not sent: \(session.notice ?? "the picture or line could not be saved.") Open the note to send it."
                      : features.shows(.claude) ? "Sent to Claude when it is written up. Hold the button to see your messages."
                      : "Sent to Claude when it is written up.") { confirming.wrappedValue = false }
