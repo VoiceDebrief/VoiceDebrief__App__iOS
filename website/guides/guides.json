@@ -15,7 +15,7 @@
    "steps": [
     {
      "screen": "record",
-     "caption": "The Record tab, before you start.",
+     "caption": "Record, before you start.",
      "callouts": [
       {
        "n": 1,
@@ -63,7 +63,7 @@
         0.06,
         0.6
        ],
-       "text": "Or choose an audio file you already have (.m4a, .mp3 or .wav)."
+       "text": "Import: choose an audio file you already have (.m4a, .mp3 or .wav)."
       },
       {
        "n": 5,
@@ -87,10 +87,10 @@
         0.55,
         0.17
        ],
-       "text": "The version: tap it to see what changed. Beside it, the test credit; no money is taken."
+       "text": "The version and the test credit are now at the top of Notes."
       }
      ],
-     "lead": "This is where every note starts. First say who the note is for, because that decides what finishing does: a note for Just me stays on the device, a note for someone is sent to them, encrypted, as soon as it is written up."
+     "lead": "This picture shows the earlier layout: who it is for is now under For, below the button, and Import is at the top. This is where every note starts. First say who the note is for, because that decides what finishing does: a note for Just me stays on the device, a note for someone is sent to them, encrypted, as soon as it is written up."
     },
     {
      "screen": "record.recording",
@@ -326,7 +326,7 @@
   },
   {
    "id": "library",
-   "title": "The library: every note, and what each one is doing",
+   "title": "Notes: every note, and what each one is doing",
    "app": "VoiceDebrief",
    "ideas": [
     "issue-036",
@@ -336,7 +336,7 @@
    "steps": [
     {
      "screen": "library",
-     "caption": "The Library tab.",
+     "caption": "Notes. The picture shows the earlier layout.",
      "callouts": [
       {
        "n": 1,
@@ -396,7 +396,7 @@
         0.33,
         0.85
        ],
-       "text": "The Library tab, from anywhere."
+       "text": "Notes, from anywhere."
       },
       {
        "n": 6,
@@ -429,7 +429,7 @@
    "steps": [
     {
      "screen": "vaults",
-     "caption": "The Vaults tab.",
+     "caption": "Vaults, in Settings.",
      "callouts": [
       {
        "n": 1,
@@ -553,7 +553,7 @@
    "steps": [
     {
      "screen": "recipients",
-     "caption": "Contacts, Recipients.",
+     "caption": "Contacts, in Settings.",
      "callouts": [
       {
        "n": 1,
@@ -616,11 +616,11 @@
    "ideas": [
     "issue-025"
    ],
-   "intro": "When you open the app, a card on the Record tab says what is new: an update, with a link to what changed, and what happened to your notes since you last opened it. The app works it out from the library; it is not written by a model. The Guide's What is new lists every version, with those you skipped marked.",
+   "intro": "When you open the app, a card on Record says what is new: an update, with a link to what changed, and what happened to your notes since you last opened it. The app works it out from the library; it is not written by a model. The Guide's What is new lists every version, with those you skipped marked.",
    "steps": [
     {
      "screen": "record-briefing",
-     "caption": "The briefing card on the Record tab.",
+     "caption": "The briefing card on Record.",
      "callouts": [
       {
        "n": 1,
@@ -673,11 +673,11 @@
     "issue-012",
     "issue-024"
    ],
-   "intro": "Settings is under More, with the few things to set once, and the places for the rest: who you send to, the experiments and what the app has done.",
+   "intro": "Settings is one of the three main places. It has your contacts, vaults, identity and words, the language, saving, help, and the experiments behind Show advanced features.",
    "steps": [
     {
      "screen": "settings",
-     "caption": "More, Settings.",
+     "caption": "Settings. The picture shows the earlier layout.",
      "callouts": [
       {
        "n": 1,
@@ -725,10 +725,10 @@
         0.6,
         0.88
        ],
-       "text": "More holds Settings, Identity, Credit and the other sections."
+       "text": "Settings also holds Contacts, Vaults, Identity and the other parts."
       }
      ],
-     "lead": "Settings is under More. The first things are the ones to set once: the language you speak in, and whether each finished note is saved to a vault."
+     "lead": "The things to set once are here: the language you speak in, and whether each finished note is saved to a vault."
     },
     {
      "screen": "settings-end",
@@ -744,7 +744,7 @@
         0.94,
         0.17
        ],
-       "text": "Recipients: who a note can be sent to."
+       "text": "Contacts: who a note can be sent to."
       },
       {
        "n": 2,

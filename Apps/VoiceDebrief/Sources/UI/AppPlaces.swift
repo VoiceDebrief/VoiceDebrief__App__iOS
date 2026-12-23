@@ -1,0 +1,41 @@
+import Foundation
+
+/// The three main places are Record, Notes and Settings (a tab bar on iPhone, a sidebar on iPad and Mac).
+/// Every other part of the app is a page inside Settings. This says where each part is, so that anything
+/// that asks for a part (`go`, a Guide button, the Lab, a sample launch) lands on it.
+extension RootTab {
+    static let mainPlaces: [RootTab] = [.record, .library, .settings]
+
+    /// The main place this part is in: itself, or Settings.
+    var place: RootTab { Self.mainPlaces.contains(self) ? self : .settings }
+
+    /// The page to open on top of Settings; nil for a main place.
+    var settingsPage: RootTab? { Self.mainPlaces.contains(self) ? nil : self }
+
+    /// The floating Talk to Claude button: not on Record, which has its own control, nor where the screen has
+    /// its own microphone button (Play, the Lab) that it would cover.
+    var allowsTalkButton: Bool { ![.record, .play, .lab].contains(self) }
+}
+
+/// The parts listed in Settings, in their groups. Each part is listed once; a hidden part is not listed.
+enum SettingsLayout {
+    static let yourThings: [RootTab] = [.contacts, .vaults, .identity, .words]
+
+    static func help(_ features: Features) -> [RootTab] {
+        // With the advanced features off the activity log is still here, to share the logs from.
+        features.showsTab(.activity) ? [.guide] : [.guide, .activity]
+    }
+
+    /// Under "Show advanced features". The Features rule says which show: a part in use stays.
+    static func advanced(_ features: Features) -> [RootTab] {
+        [RootTab.inbox, .agents, .play, .credit, .activity, .lab, .about].filter { features.showsTab($0) }
+    }
+
+    static func all(_ features: Features) -> [RootTab] {
+        yourThings + help(features) + advanced(features)
+    }
+
+    static func title(_ part: RootTab, _ features: Features) -> String {
+        part == .activity && !features.showsTab(.activity) ? "Activity log and Share logs" : part.title
+    }
+}

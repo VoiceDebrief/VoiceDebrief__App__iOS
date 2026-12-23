@@ -10,7 +10,9 @@ struct GamePlayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.l) {
-                SectionHero(tab: .play, title: "Play", line: "Small games you play by voice. Each move is timed from the end of your words to the screen.")
+                Text("Small games you play by voice. Each move is timed from the end of your words to the screen.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: DS.Space.m)], spacing: DS.Space.m) {
                     ForEach(GameKind.allCases) { kind in
                         NavigationLink {
@@ -42,7 +44,6 @@ struct GamePlayView: View {
         }
         .background(DS.Palette.ground)
         .navigationTitle("Play")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

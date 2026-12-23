@@ -6,7 +6,6 @@ struct LabView: View {
 
     var body: some View {
         List {
-            SectionBannerRow(tab: .lab)
             if !modelReady {
                 Section {
                     Label(OnDeviceModel.status.text, systemImage: "info.circle")

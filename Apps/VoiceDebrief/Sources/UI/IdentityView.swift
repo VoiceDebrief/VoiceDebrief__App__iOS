@@ -19,7 +19,6 @@ struct IdentityView: View {
         List {
             userSection
             MyLookSection(id: "me")
-            SectionBannerRow(tab: .identity)
             deviceSection
             vouchingSection
             registerSection

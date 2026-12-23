@@ -192,31 +192,10 @@ struct LaunchedScreen: View {
         screen == .vaultDetail || screen == .traffic
     }
 
-    private var parentTitle: String {
-        switch sample.screen.tab {
-        case .record: return "VoiceDebrief"
-        case .library: return "Library"
-        case .vaults: return "Vaults"
-        case .settings: return "Settings"
-        case .contacts: return "Contacts"
-        case .identity: return "Identity"
-        case .credit: return "Credit"
-        case .lab: return "Lab"
-        case .words: return "Your words"
-        case .activity: return "Your activity"
-        case .about: return "What this build does"
-        case .guide: return "Guide"
-        case .agents: return "Agents"
-        case .play: return "Play"
-        case .more: return "More"
-        case .inbox: return "Inbox"
-        }
-    }
-
     var body: some View {
         NavigationStack(path: $path) {
             List {}
-                .navigationTitle(parentTitle)
+                .navigationTitle(sample.screen.tab.title)
                 .navigationDestination(for: String.self) { _ in destination }
         }
         .task {

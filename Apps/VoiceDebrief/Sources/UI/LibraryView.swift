@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Every note kept on this device, newest first, by day.
+/// Notes: every note kept on this device, newest first, by day.
 struct LibraryView: View {
     let session: DebriefSession
     @Environment(\.features) private var features
     let book: VaultBook
-    /// Opens another tab: the empty Library's button opens Record.
+    /// Opens another part: the empty list's button opens Record.
     var go: (RootTab) -> Void = { _ in }
     /// The note a swipe asked to delete, waiting for the answer: a swipe asks first, as the note page does,
     /// because the recording goes with it.
@@ -36,12 +36,15 @@ struct LibraryView: View {
                 if session.store.notes.isEmpty {
                     // What this place is for, then the one thing to do (issue 046).
                     VStack(spacing: DS.Space.s) {
-                        DSEmptyState(tab: .library, title: "No notes yet",
-                                     message: "Record one on the Home tab. " + WorkPlaceText.afterStop(DebriefReach.current))
+                        ContentUnavailableView("No notes yet", systemImage: "waveform",
+                                               description: Text("Record one on Record. " + WorkPlaceText.afterStop(DebriefReach.current)))
+                            .fixedSize(horizontal: false, vertical: true)
                         Button {
                             go(.record)
                         } label: {
                             Label("Record a note", systemImage: "mic.fill")
+                                .foregroundStyle(DS.Palette.navy)
+                                .frame(minHeight: 32)
                         }
                         .buttonStyle(.borderedProminent)
                     }
@@ -62,7 +65,7 @@ struct LibraryView: View {
             } message: {
                 Text("A copy saved to a vault stays in the vault.")
             }
-            .navigationTitle("Library")
+            .navigationTitle("Notes")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { VersionBadge() }
                 if features.shows(.credit) {

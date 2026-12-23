@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 157 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 158 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -78,7 +78,8 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Choosing the Mac for a hand-started build | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Capture without loss | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
 | Library on the device | Feature | VoiceDebrief | Library, then a note; Library tab |   | [reality file](../built/index.md) |
-| The shell | Feature | VoiceDebrief | Record tab; Settings: Diagnostics; Settings tab |   | [reality file](../built/index.md) |
+| Three main places: Record, Notes, Settings | Feature | VoiceDebrief | Record tab; The balance in the top bar; Settings: Identity |   | [reality file](../built/index.md) |
+| The shell | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | One set of engine objects (batch 4 of the review) | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
 | Record or open a voice note | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -90,7 +91,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Live text and a level display while recording | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | A send tries again, and says it went | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Send a picture | Feature | VoiceDebrief | Library tab; Record tab |   | [reality file](../built/index.md) |
-| Claude's replies in the app | Feature | VoiceDebrief | Record tab; The repository: tools/conductor |   | [reality file](../built/index.md) |
+| Claude's replies in the app | Feature | VoiceDebrief | The repository: tools/conductor |   | [reality file](../built/index.md) |
 | Memo details and agents by topic | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The record screen's side tabs and divider | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | Record, Note and Inbox tidy | Feature | VoiceDebrief | Library, then a note; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
@@ -98,8 +99,8 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Spoken help | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Send a picture chooses like Home | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Contacts, Add person and My invite | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
-| Home layout | Feature | VoiceDebrief | Library tab; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
-| A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
+| Home layout | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
+| A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home (the arrow was removed on 23 December 2026) | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Home screen: Explore always first, Home pinned, big Home and Record buttons | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Delete note, empty recordings, plainer Lab | Feature | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [reality file](../built/index.md) |
 | Translate a note on the device | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
@@ -111,7 +112,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The speech language from the preferred languages | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | An interrupted note picked up again | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The session owns who a recording is for | Feature | VoiceDebrief | Settings: Recipients; Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
-| Live with Claude | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
+| Live with Claude | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The Inbox | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The workbench in the app | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Vaults on the device | Feature | VoiceDebrief | Vaults tab; The repository: CI |   | [reality file](../built/index.md) |
@@ -131,7 +132,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Finish by voice or by a button off the screen | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Talk to Claude | Feature | VoiceDebrief | Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
 | Agents | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Every section in plain sight | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
+| Every section in plain sight | Feature | VoiceDebrief | Settings tab |   | [reality file](../built/index.md) |
 | A "Show advanced features" switch in Settings (issue 061). Off, the developer-facing parts are hidden and nothing is deleted: Play, Credit, the Lab, Your activity as a tab, What this build does, Claude (developer), engine steps and counters, Tune this screen, and Diagnostics unless the local model's files are on the device. Inbox, Agents and Claude's cards stay while in use. Off on a new install, on for one already in use, decided at the first launch that has it. : not tried on a device | Feature | VoiceDebrief | The balance in the top bar; Settings: Experiments, the Lab; Settings: Diagnostics | [v0.1.201](../versions/v0.1.201/index.md) | [reality file](../built/index.md) |
 | Your activity | Feature | VoiceDebrief | The repository: tools/conductor |   | [reality file](../built/index.md) |
 | A note's journey after Finish | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |

@@ -12,7 +12,6 @@ struct RecipientsView: View {
 
     var body: some View {
         List {
-            SectionBannerRow(tab: .contacts)
             Section {
                 Text("A contact is someone who gets your notes, encrypted so only they can read them.")
                     .font(.callout)
@@ -71,7 +70,6 @@ struct RecipientsView: View {
         }
         .readableWidth()
         .navigationTitle("Contacts")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $adding) { AddPersonSheet() }
     }
 

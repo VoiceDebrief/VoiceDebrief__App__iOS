@@ -4,18 +4,18 @@ Choose who the note is for, then one button records. The recording is saved into
 
 [Every guide](../index.md) · [Ideas and where they stand](../../ideas/index.md)
 
-## 1. The Record tab, before you start.
+## 1. Record, before you start.
 
-This is where every note starts. First say who the note is for, because that decides what finishing does: a note for Just me stays on the device, a note for someone is sent to them, encrypted, as soon as it is written up.
+This picture shows the earlier layout: who it is for is now under For, below the button, and Import is at the top. This is where every note starts. First say who the note is for, because that decides what finishing does: a note for Just me stays on the device, a note for someone is sent to them, encrypted, as soon as it is written up.
 
-![The Record tab, before you start. Numbered arrows mark the parts described below.](../img/record-1.jpg)
+![Record, before you start. Numbered arrows mark the parts described below.](../img/record-1.jpg)
 
 1. Tap to record. It is saved as you speak.
 2. Just me: the note stays with you.
 3. Or choose who it is for: finishing then sends it, encrypted, when it is written up.
-4. Or choose an audio file you already have (.m4a, .mp3 or .wav).
+4. Import: choose an audio file you already have (.m4a, .mp3 or .wav).
 5. Your most recent notes. Tap one to open it.
-6. The version: tap it to see what changed. Beside it, the test credit; no money is taken.
+6. The version and the test credit are now at the top of Notes.
 
 ## 2. While recording.
 

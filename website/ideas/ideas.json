@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 157,
+  "built-untried": 158,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3105,22 +3105,40 @@
    "versions": []
   },
   {
+   "id": "feature.three.main.places.record.notes.settings",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Three main places: Record, Notes, Settings",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/RootView.swift, UI/AppPlaces.swift, UI/RecordView.swift, UI/SettingsView.swift: a tab bar on iPhone and a sidebar on iPad and Mac, both the system's own. Notes is what was called Library. Every other part is a row in Settings: Contacts, Vaults, Identity, Your words and the Guide, and, under Show advanced features by the same rule as before, Inbox, Agents, Live and updates, Play, Credit, Your...",
+   "detail": [
+    "UI/RootView.swift, UI/AppPlaces.swift, UI/RecordView.swift, UI/SettingsView.swift: a tab bar on iPhone and a sidebar on iPad and Mac, both the system's own. Notes is what was called Library. Every other part is a row in Settings: Contacts, Vaults, Identity, Your words and the Guide, and, under Show advanced features by the same rule as before, Inbox, Agents, Live and updates, Play, Credit, Your activity, Lab, What this build does, Diagnostics and the vault engine's steps (with the switch off the activity log stays, as \"Activity log and Share logs\"). The Settings tab and the Inbox row carry the number of decisions waiting while the agents part is in use. Record is one column on every device: the microphone, who it is for (a \"For\" menu with Add a person), the language, one line saying where the note goes, then recent notes and All notes; Import is at the top. The green Home bar, the...",
+    "Unit tests: each part is listed once with the switch off, with a part in use and on, hidden parts are not listed, the place and page each part and each sample screen opens on, the older names on release cards. Not compiled and not tried on a device; the Guide's pictures still show the earlier layout"
+   ],
+   "places": [
+    "Record tab",
+    "The balance in the top bar",
+    "Settings: Identity"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
    "id": "feature.the.shell",
    "kind": "feature",
    "app": "VoiceDebrief",
    "title": "The shell",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/RootView.swift, RecordView.swift, SettingsView.swift: four tabs that become a sidebar on wide screens; one large record control pinned at the bottom; stopping opens the note, which fills in; diagnostics, the lane and the engine's log under Settings",
+   "summary": "UI/RootView.swift",
    "detail": [
-    "UI/RootView.swift, RecordView.swift, SettingsView.swift: four tabs that become a sidebar on wide screens; one large record control pinned at the bottom; stopping opens the note, which fills in; diagnostics, the lane and the engine's log under Settings",
-    "Used by the owner on two devices in build 0.1.7, who liked the flow and found one fault: the record screen did not follow the live words once they passed the bottom. It now scrolls with them (not yet confirmed)"
+    "UI/RootView.swift",
+    "Replaced on 23 December 2026 by the three main places (row above). Stopping a recording still opens the note, which fills in"
    ],
-   "places": [
-    "Record tab",
-    "Settings: Diagnostics",
-    "Settings tab"
-   ],
+   "places": [],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
@@ -3373,13 +3391,12 @@
    "title": "Claude's replies in the app",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "MessagesToClaudeView in UI/TalkButton.swift, a bubbles button on the record screen's bar (a dot when there are replies): under each note sent to Claude, the replies that name it (replyTo = the note's id), and a \"From Claude\" section for the rest; read from agents/agents.json in the vault given to Claude on the Agents screen (AgentsDesk), pulled on open and on pull-down. The conductor writes them...",
+   "summary": "MessagesToClaudeView in UI/TalkButton.swift, a bubbles button at the top of Record (a dot when there are replies): under each note sent to Claude, the replies that name it (replyTo = the note's id), and a \"From Claude\" section for the rest; read from agents/agents.json in the vault given to Claude on the Agents screen (AgentsDesk), pulled on open and on pull-down. The conductor writes them with...",
    "detail": [
-    "MessagesToClaudeView in UI/TalkButton.swift, a bubbles button on the record screen's bar (a dot when there are replies): under each note sent to Claude, the replies that name it (replyTo = the note's id), and a \"From Claude\" section for the rest; read from agents/agents.json in the vault given to Claude on the Agents screen (AgentsDesk), pulled on open and on pull-down. The conductor writes them with tools/conductor and sgit; nothing is shown without that vault",
+    "MessagesToClaudeView in UI/TalkButton.swift, a bubbles button at the top of Record (a dot when there are replies): under each note sent to Claude, the replies that name it (replyTo = the note's id), and a \"From Claude\" section for the rest; read from agents/agents.json in the vault given to Claude on the Agents screen (AgentsDesk), pulled on open and on pull-down. The conductor writes them with tools/conductor and sgit; nothing is shown without that vault",
     "Not tested; not run on a device"
    ],
    "places": [
-    "Record tab",
     "The repository: tools/conductor"
    ],
    "issues": [],
@@ -3412,10 +3429,10 @@
    "title": "The record screen's side tabs and divider",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/RecordSidePane.swift: on iPad and Mac the right column is tabs (Live, Updates, Agents, Notes) with a count of what is new per tab since it was last opened (vd.pane.seen), the tab remembered (vd.pane.tab); Updates are messages from Claude with no replyTo, filtered by their channel; Agents groups the report's agents by group. RecordWideLayout in UI/Design/WideLayout.swift: a draggable divider...",
+   "summary": "UI/ClaudePanesView.swift",
    "detail": [
-    "UI/RecordSidePane.swift: on iPad and Mac the right column is tabs (Live, Updates, Agents, Notes) with a count of what is new per tab since it was last opened (vd.pane.seen), the tab remembered (vd.pane.tab); Updates are messages from Claude with no replyTo, filtered by their channel; Agents groups the report's agents by group. RecordWideLayout in UI/Design/WideLayout.swift: a draggable divider, the split kept in vd.record.leftShare, double tap resets, adjustable with VoiceOver",
-    "Not run on a device"
+    "UI/ClaudePanesView.swift",
+    "Changed on 23 December 2026: the divider, the right column and the Explore tab are gone. Live, Updates and Agents, with their counts of what is new (vd.pane.seen), are one page, Settings, Live and updates, shown while the agents part is in use"
    ],
    "places": [
     "Record tab"
@@ -3493,9 +3510,9 @@
    "title": "Send a picture chooses like Home",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/PictureSheet.swift, UI/QuickSummarySection.swift (HomeBarVisibility), UI/NoteDetailView.swift: the picture sheet lists who it is for as the same big chips as Home (the chosen one filled) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me. A note page hides the Home and Record bar above it, because its own back button already goes up one step and the...",
+   "summary": "UI/PictureSheet.swift, UI/NoteDetailView.swift: the picture sheet lists who it is for as the same big chips as Home (the chosen one filled) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me",
    "detail": [
-    "UI/PictureSheet.swift, UI/QuickSummarySection.swift (HomeBarVisibility), UI/NoteDetailView.swift: the picture sheet lists who it is for as the same big chips as Home (the chosen one filled) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me. A note page hides the Home and Record bar above it, because its own back button already goes up one step and the two said Home twice",
+    "UI/PictureSheet.swift, UI/NoteDetailView.swift: the picture sheet lists who it is for as the same big chips as Home (the chosen one filled) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me",
     "Not run on a device"
    ],
    "places": [
@@ -3535,15 +3552,13 @@
    "title": "Home layout",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/RecordView.swift, UI/RecordSidePane.swift, UI/Design/Components.swift: on iPad and Mac the left column holds the record control, Import, the news cards and the latest five notes (recent, with All notes opening the Library); the right column is the tabs with Explore as the last tab, its tiles compact (SectionTile(compact:)); on a phone one column in the order record, recent, Explore. The...",
+   "summary": "UI/RecordView.swift",
    "detail": [
-    "UI/RecordView.swift, UI/RecordSidePane.swift, UI/Design/Components.swift: on iPad and Mac the left column holds the record control, Import, the news cards and the latest five notes (recent, with All notes opening the Library); the right column is the tabs with Explore as the last tab, its tiles compact (SectionTile(compact:)); on a phone one column in the order record, recent, Explore. The recipient chips are 44 points high with body text, and a sentence above them says who the note is for (addresseeSentence). Note.withoutHesitations hides \"#um\" style marks in the transcript on screen only",
-    "Unit test: the marks are left out of a line and the stored text is unchanged. Not run on a device; whether the tiles fit one iPad screen is unchecked"
+    "UI/RecordView.swift",
+    "Replaced on 23 December 2026 by the three main places: one column, no tiles"
    ],
    "places": [
-    "Library tab",
-    "Record tab",
-    "Settings: Recipients"
+    "Record tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3554,12 +3569,12 @@
    "id": "feature.a.free.quick.summary.no.longer.shown.on.the.note.page.the.co",
    "kind": "feature",
    "app": "VoiceDebrief",
-   "title": "A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home",
+   "title": "A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home (the arrow was removed on 23 December 2026)",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "Model/QuickSummary.swift, UI/QuickSummarySection.swift, NoteDetailView, RootView: on a finished note that has words and no debrief, on a device that cannot write one now (DebriefReach.current.canDebrief is false), a \"Quick summary\" section sat where the debrief would be: up to three of the note's own sentences chosen by word frequency (one for a short note), then the names (Apple's NLTagger)...",
    "detail": [
-    "Model/QuickSummary.swift, UI/QuickSummarySection.swift, NoteDetailView, RootView: on a finished note that has words and no debrief, on a device that cannot write one now (DebriefReach.current.canDebrief is false), a \"Quick summary\" section sat where the debrief would be: up to three of the note's own sentences chosen by word frequency (one for a short note), then the names (Apple's NLTagger), dates and numbers it mentions, found by rules in English and Portuguese. No model, no network, not stored, not run on a note under 25 words, and never where a debrief can be written. The transcript below is unchanged. Every part opened from Home (all but Record and the iPhone's More list) has a \"Home\" back arrow at the top left (homeBack) above its content; the tab bar is unchanged",
+    "Model/QuickSummary.swift, UI/QuickSummarySection.swift, NoteDetailView, RootView: on a finished note that has words and no debrief, on a device that cannot write one now (DebriefReach.current.canDebrief is false), a \"Quick summary\" section sat where the debrief would be: up to three of the note's own sentences chosen by word frequency (one for a short note), then the names (Apple's NLTagger), dates and numbers it mentions, found by rules in English and Portuguese. No model, no network, not stored, not run on a note under 25 words, and never where a debrief can be written. The transcript below is unchanged.",
     "Unit tests: QuickSummaryTests (short note, sentences taken from the note, order kept, dates and numbers in English and Portuguese, a date not counted as a number). Not run on a device; the quality of the sentences is unjudged"
    ],
    "places": [
@@ -3577,10 +3592,10 @@
    "title": "Home screen: Explore always first, Home pinned, big Home and Record buttons",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/RecordSidePane.swift, UI/QuickSummarySection.swift (HomeBackBar), Design/Sections.swift: the first tab is now called Home (house symbol), so it is always at the left of the tab bar. On an iPad or Mac the right column of Home always opens on Explore (the picture tiles); Live, Updates and Agents are three big cards above the tiles with a count of what is new, and each opens with a big \"Explore\"...",
+   "summary": "Design/Sections.swift",
    "detail": [
-    "UI/RecordSidePane.swift, UI/QuickSummarySection.swift (HomeBackBar), Design/Sections.swift: the first tab is now called Home (house symbol), so it is always at the left of the tab bar. On an iPad or Mac the right column of Home always opens on Explore (the picture tiles); Live, Updates and Agents are three big cards above the tiles with a count of what is new, and each opens with a big \"Explore\" button back. Every part opened from Home has a large \"Home\" button at the top left and a \"Record\" button at the top right, both going to Home. All existing parts stay linked",
-    "Not run on a device; layout unjudged"
+    "Design/Sections.swift",
+    "Replaced on 23 December 2026 by the three main places: no Home bar or Explore tiles, and the first place is called Record"
    ],
    "places": [],
    "issues": [],
@@ -3798,14 +3813,12 @@
    "title": "Live with Claude",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/LivePanel.swift, top of the record screen's right column on iPad and Mac: notes sent to Claude since the last Clear, each with a status from the note's sends, the conductor's acks (when its drain picked the note up) and replies naming the note; a fixed line (\"Sent at 09:41, not yet read\", or \"No reply yet, connect an agent\" with no vault given; no running counter); each card can be dismissed...",
+   "summary": "UI/LivePanel.swift, on the Live page under Settings, Live and updates: notes sent to Claude since the last Clear, each with a status from the note's sends, the conductor's acks (when its drain picked the note up) and replies naming the note; a fixed line (\"Sent at 09:41, not yet read\", or \"No reply yet, connect an agent\" with no vault given; no running counter); each card can be dismissed and the...",
    "detail": [
-    "UI/LivePanel.swift, top of the record screen's right column on iPad and Mac: notes sent to Claude since the last Clear, each with a status from the note's sends, the conductor's acks (when its drain picked the note up) and replies naming the note; a fixed line (\"Sent at 09:41, not yet read\", or \"No reply yet, connect an agent\" with no vault given; no running counter); each card can be dismissed and the Live tab shows only while a card does; the reply's image (image, a path in the agents vault); a waterfall of the steps with durations (Waterfall). Reads the agents vault every 10 s while on screen (AgentsDesk.refresh, which records when each reply was first seen)",
+    "UI/LivePanel.swift, on the Live page under Settings, Live and updates: notes sent to Claude since the last Clear, each with a status from the note's sends, the conductor's acks (when its drain picked the note up) and replies naming the note; a fixed line (\"Sent at 09:41, not yet read\", or \"No reply yet, connect an agent\" with no vault given; no running counter); each card can be dismissed and the Live tab shows only while a card does; the reply's image (image, a path in the agents vault); a waterfall of the steps with durations (Waterfall). Reads the agents vault every 10 s while on screen (AgentsDesk.refresh, which records when each reply was first seen)",
     "Not run on a device; the conductor does not yet write acks everywhere"
    ],
-   "places": [
-    "Record tab"
-   ],
+   "places": [],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
@@ -3818,9 +3831,9 @@
    "title": "The Inbox",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/InboxView.swift, RootTab.inbox (sidebar under You; More on iPhone): decisions for you (from decisions in the conductor's report, each with its choices; a choice goes to the conductor as a sealed agent message and is shown as chosen), what happens next (nextSteps), every memo you sent, newest first, with Claude's answers under it, and other messages from Claude. Read from the agents vault...",
+   "summary": "UI/InboxView.swift, RootTab.inbox (a row in Settings): decisions for you (from decisions in the conductor's report, each with its choices; a choice goes to the conductor as a sealed agent message and is shown as chosen), what happens next (nextSteps), every memo you sent, newest first, with Claude's answers under it, and other messages from Claude. Read from the agents vault; nothing is made up by...",
    "detail": [
-    "UI/InboxView.swift, RootTab.inbox (sidebar under You; More on iPhone): decisions for you (from decisions in the conductor's report, each with its choices; a choice goes to the conductor as a sealed agent message and is shown as chosen), what happens next (nextSteps), every memo you sent, newest first, with Claude's answers under it, and other messages from Claude. Read from the agents vault; nothing is made up by the app",
+    "UI/InboxView.swift, RootTab.inbox (a row in Settings): decisions for you (from decisions in the conductor's report, each with its choices; a choice goes to the conductor as a sealed agent message and is shown as chosen), what happens next (nextSteps), every memo you sent, newest first, with Claude's answers under it, and other messages from Claude. Read from the agents vault; nothing is made up by the app",
     "Not run on a device"
    ],
    "places": [],
@@ -4191,9 +4204,9 @@
    "title": "Talk to Claude",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/TalkButton.swift: a button on every screen but Home, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
+   "summary": "UI/TalkButton.swift: a button on every screen but Record, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
    "detail": [
-    "UI/TalkButton.swift: a button on every screen but Home, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
+    "UI/TalkButton.swift: a button on every screen but Record, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
     "No test; not run on a device"
    ],
    "places": [
@@ -4229,13 +4242,13 @@
    "title": "Every section in plain sight",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "RootView: sections grouped (You, Experiments, More) in a sidebar on iPad and Mac, tabs and More on iPhone; the record screen's Explore tiles open each. With \"Show advanced features\" off, some are hidden (next row)",
+   "summary": "RootView, SettingsView",
    "detail": [
-    "RootView: sections grouped (You, Experiments, More) in a sidebar on iPad and Mac, tabs and More on iPhone; the record screen's Explore tiles open each. With \"Show advanced features\" off, some are hidden (next row)",
-    "No test; not run on a device"
+    "RootView, SettingsView",
+    "Replaced on 23 December 2026 by the three main places: every part is Record, Notes, Settings or a row in Settings"
    ],
    "places": [
-    "Record tab"
+    "Settings tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -4313,9 +4326,9 @@
    "title": "Record a note for someone",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "RecordView: chips above the record control (Just me, each recipient, Add); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; a Talk recording for Claude leaves it (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is...",
+   "summary": "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; a Talk recording for Claude leaves it (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it...",
    "detail": [
-    "RecordView: chips above the record control (Just me, each recipient, Add); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; a Talk recording for Claude leaves it (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is written up and stays on the record screen",
+    "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; a Talk recording for Claude leaves it (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is written up and stays on the record screen",
     "No test; not run on a device"
    ],
    "places": [

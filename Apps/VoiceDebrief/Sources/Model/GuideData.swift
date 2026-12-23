@@ -103,11 +103,13 @@ enum ReleaseCard {
         var found: [(Int, RootTab)] = []
         let joined = lines.joined(separator: " ")
         for tab in RootTab.allCases {
-            // The first tab is called Home now; cards written before that still say Record.
-            let names = tab == .record ? [tab.title, "Record"] : [tab.title]
+            // Cards written earlier say Home for Record, and Library for Notes.
+            let names = tab == .record ? [tab.title, "Home"] : tab == .library ? [tab.title, "Library"] : [tab.title]
             for name in names {
                 let pattern = "\\b" + NSRegularExpression.escapedPattern(for: name) + "\\b"
-                if let r = joined.range(of: pattern, options: [.regularExpression, .caseInsensitive]) {
+                // "notes" is an ordinary word: only "Notes", with its capital, names the place.
+                let options: String.CompareOptions = name == "Notes" ? [.regularExpression] : [.regularExpression, .caseInsensitive]
+                if let r = joined.range(of: pattern, options: options) {
                     found.append((joined.distance(from: joined.startIndex, to: r.lowerBound), tab))
                     break
                 }

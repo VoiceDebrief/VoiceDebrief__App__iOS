@@ -2,12 +2,12 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Home: one large control to record, the words as they are spoken, and the most recent notes.
+/// Record: one large control to record, the words as they are spoken, and the most recent notes.
 /// Stopping saves the note and opens it at once; the transcript and debrief fill in there.
 struct RecordView: View {
     let session: DebriefSession
     let book: VaultBook
-    /// Opens another part of the app, for the tiles below the recording.
+    /// Opens another part of the app: all the notes.
     var go: (RootTab) -> Void = { _ in }
     @AppStorage("vd.localeId") private var localeId = ""
     @State private var importing = false
@@ -30,6 +30,11 @@ struct RecordView: View {
         case "teal": .teal
         default: DS.Palette.green
         }
+    }
+
+    /// What is written on the tuned colour: navy on the house green, white on the colours tried in Tune.
+    private var onTunedColour: Color {
+        ["blue", "orange", "purple", "teal"].contains(buttonColour) ? .white : DS.Palette.navy
     }
 
     /// The tune panel: changes apply as you move them, also while recording.
@@ -59,7 +64,7 @@ struct RecordView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// iPad and Mac at full width: the two-column record screen.
+    /// iPad and Mac at full width: one readable column, with the time pinned above the control.
     private var wide: Bool { sizeClass == .regular }
     /// The attached picture shown full size (the owner: "click on the little screenshot and see a preview").
     @State private var previewingPicture = false
@@ -96,7 +101,7 @@ struct RecordView: View {
     /// True between the tap and the microphone opening, so a second tap does not start twice.
     @State private var starting = false
     /// The record button grows with the text size, up to a limit.
-    @ScaledMetric(relativeTo: .largeTitle) private var micSize: CGFloat = 120
+    @ScaledMetric(relativeTo: .largeTitle) private var micSize: CGFloat = 132
     /// True while this screen is showing: it then finishes a Talk to Claude recording too.
     @State private var onScreen = false
     /// What is new since the app was last opened, worked out once when the screen first appears (issue 025).
@@ -107,44 +112,18 @@ struct RecordView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollViewReader { proxy in
-                Group {
-                    if wide {
-                        // iPad and Mac: what you do on the left, what came back on the right (the owner:
-                        // "on the iPad or laptop we can do better"). The control stays in the left column.
-                        RecordWideLayout {
-                            // While recording, the time first and then the control ("Recording 1:30" sat
-                            // below the Finish button, seen in the screens session's pictures). Pinned, so
-                            // the growing words scroll under them and the button never leaves the screen.
-                            recordingHeader
-                            controls
-                        } left: {
-                            content
-                            Color.clear.frame(height: 1).id(Self.bottomId)
-                        } right: {
-                            // Tabs: the live conversation, Claude's updates, the agents, and your notes.
-                            RecordSidePane(session: session, book: book) {
-                                explore
-                            }
-                            // While recording the column steps back so the words are what the eye finds.
-                            .opacity(isRecording ? 0.3 : 1)
-                            .allowsHitTesting(!isRecording)
-                            .animation(.easeOut(duration: 0.2), value: isRecording)
-                        }
-                    } else {
-                        ScrollView {
-                            VStack(spacing: 24) {
-                                // At the top when idle; while recording it is pinned above the growing words.
-                                if !isRecording { controls }
-                                content
-                                // The live words grow downwards: this is what the screen follows while recording.
-                                Color.clear.frame(height: 1).id(Self.bottomId)
-                            }
-                            .frame(maxWidth: 560)
-                            .padding(.horizontal, 20)
-                            .padding(.top, 24)
-                            .frame(maxWidth: .infinity)
-                        }
+                ScrollView {
+                    VStack(spacing: 24) {
+                        // At the top when idle; while recording it is pinned above the growing words.
+                        if !isRecording { controls }
+                        content
+                        // The live words grow downwards: this is what the screen follows while recording.
+                        Color.clear.frame(height: 1).id(Self.bottomId)
                     }
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .frame(maxWidth: .infinity)
                 }
                 .onChange(of: session.liveSettled.count + session.liveVolatile.count) { _, _ in
                     guard isRecording else { return }
@@ -152,22 +131,16 @@ struct RecordView: View {
                 }
             }
             .safeAreaInset(edge: .top) {
-                if isRecording && !wide { controls.background(.bar) }
+                if isRecording { pinnedControls }
             }
-            .navigationTitle("VoiceDebrief")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Record")
+            .navigationBarTitleDisplayMode(isRecording ? .inline : .large)
             .toolbar {
-                // While recording nothing sits at the top; Discard is a button beside Pause once paused.
-                if !isRecording {
-                    if features.shows(.credit) {
-                        ToolbarItem(placement: .topBarLeading) { CreditCounter() }
-                    }
-                    ToolbarItem(placement: .topBarLeading) { VersionBadge() }
-                }
-                ToolbarItem(placement: .topBarTrailing) { WorkStatusIcons(session: session, book: book) }
+                ToolbarItem(placement: .topBarLeading) { WorkStatusIcons(session: session, book: book) }
+                // While recording nothing else sits at the top; Discard is a button beside Pause once paused.
                 if !isRecording {
                     if features.shows(.agents) {
-                        ToolbarItem(placement: .topBarTrailing) {
+                        ToolbarItem(placement: .topBarLeading) {
                             // Claude's replies to what you sent (the owner: "see what was acted on").
                             Button { showingMessages = true } label: {
                                 Image(systemName: "bubble.left.and.bubble.right")
@@ -181,8 +154,8 @@ struct RecordView: View {
                         }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        LanguageMenu()
-                            .disabled(session.isBusy)
+                        // An audio file, a screenshot or a picture: one menu, so the microphone stands alone.
+                        ImportMenu(recipient: addresseeRecipient, canImportAudio: !localeId.isEmpty) { importing = true }
                     }
                 }
             }
@@ -305,10 +278,11 @@ struct RecordView: View {
             attachCard
         } else {
             if session.store.notes.isEmpty {
-                // The first visit: below the control, what happens, in a picture and one line.
-                SectionHero(tab: .record, title: "Your first voice note",
-                            line: WorkPlaceText.afterStop(reach),
-                            height: 210, image: "VDArt-hero")
+                // The first visit: below the control, what happens, in one line.
+                Text(WorkPlaceText.afterStop(reach))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
 
             if case .failed(let why) = session.phase {
@@ -328,7 +302,8 @@ struct RecordView: View {
                             Text("You have v\(AppInfo.version()). Open TestFlight to update.").font(.footnote).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Link("Open", destination: AppInfo.testFlight).buttonStyle(.borderedProminent)
+                        Link(destination: AppInfo.testFlight) { Text("Open").foregroundStyle(DS.Palette.navy) }
+                            .buttonStyle(.borderedProminent)
                     }
                 }
             }
@@ -378,10 +353,8 @@ struct RecordView: View {
             }
             if banner == .reach { reachCard }
             reachWatch
-            // Record, then the latest notes under it; the Explore tiles follow on a phone and sit in the
-            // right column on an iPad or Mac.
+            // Record, then the latest notes under it.
             if !isRecording { recent }
-            if !wide { explore }
         }
     }
 
@@ -464,35 +437,6 @@ struct RecordView: View {
                     self.reach = DebriefReach.current
                 }
             }
-    }
-
-    /// Every other part of the app, one illustrated tile each, so that a person can find and try it.
-    /// Titles, symbols, colours and pictures come from `RootTab` (Sources/UI/Design/Sections.swift).
-    private var explore: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            DSSectionHeader(title: "Explore", symbol: "square.grid.2x2.fill",
-                            subtitle: wide ? nil : exploreLine)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 130 : 150), spacing: DS.Space.s)], spacing: DS.Space.s) {
-                ForEach(RootTab.allCases.filter { $0 != .record && features.showsTab($0) }) { tab in
-                    Button {
-                        UsageLog.shared.action("home.tile.\(tab.rawValue)")
-                        go(tab)
-                    } label: {
-                        SectionTile(tab: tab, compact: wide)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            Link(destination: AppInfo.notes()) {
-                Label("What is new in \(AppInfo.shortVersion())", systemImage: Icon.whatsNew)
-                    .font(.callout)
-            }
-        }
-        .padding(.top, DS.Space.xs)
-    }
-
-    private var exploreLine: String {
-        features.advanced ? "Everything else the app can do. Each tile opens it." : "The rest of the app. Each tile opens it."
     }
 
     /// While recording: add a picture and a line that go with the note (the owner: "I just took a screenshot
@@ -582,8 +526,9 @@ struct RecordView: View {
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Recent")
-                    .font(.headline)
+                    .font(.title3.weight(.bold))
                     .padding(.leading, 4)
+                    .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     ForEach(notes) { note in
                         NavigationLink(value: note.id) {
@@ -605,7 +550,7 @@ struct RecordView: View {
                 } label: {
                     Label("All notes", systemImage: "list.bullet")
                         .font(.callout)
-                        .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .padding(.horizontal, 4)
                 }
             }
@@ -632,24 +577,32 @@ struct RecordView: View {
 
     // MARK: The control, pinned where a thumb reaches
 
-    private var addresseeChips: some View {
-        Group {
-            if wide {
-                // In the iPad and Mac column the chips wrap onto more lines rather than run off the edge
-                // ("Maria (in" was cut, seen in the screens session's pictures).
-                ChipFlow(spacing: 8) { chipItems }
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    chipRow
-                    ScrollView(.horizontal, showsIndicators: false) { chipRow.padding(.horizontal, 16) }
+    /// Who the next recording is for, as one pill with a menu. "Just me" unless a person is chosen.
+    private var recipientPill: some View {
+        Menu {
+            Picker("Who it is for", selection: $addressee) {
+                Text("Just me").tag("")
+                ForEach(RecipientStore.shared.offered(features)) { recipient in
+                    Text(recipient.name).tag(recipient.link)
                 }
             }
+            Button("Add a person", systemImage: "plus") { addingPerson = true }
+        } label: {
+            RecordPill(title: "For: \(addresseeRecipient?.name ?? "Just me")", systemImage: "person")
         }
-        .frame(maxWidth: .infinity)
-        .sheet(isPresented: $addingPerson) { AddPersonSheet() }
+        .tint(.primary)
+        .accessibilityLabel("Who it is for: \(addresseeRecipient?.name ?? "just me")")
     }
 
-    /// One line under the chips that follows the choice.
+    /// Who and which language, side by side when they fit, one above the other at the larger text sizes.
+    private var pills: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { recipientPill; LanguageMenu(pill: true).disabled(session.isBusy) }
+            VStack(spacing: 8) { recipientPill; LanguageMenu(pill: true).disabled(session.isBusy) }
+        }
+    }
+
+    /// Where the note goes: one line that follows the choice.
     private var addresseeCaption: String {
         guard let recipient = addresseeRecipient else { return OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: reach == .online) }
         return recipient.name == RecipientStore.builtInName
@@ -657,56 +610,25 @@ struct RecordView: View {
             : "Sent to \(recipient.name) when you stop. A copy stays on this \(deviceWord)."
     }
 
-    private var chipRow: some View {
-        HStack(spacing: 8) { chipItems }
-    }
-
-    @ViewBuilder private var chipItems: some View {
-                chip("Just me", systemImage: "person", selected: addresseeRecipient == nil) { addressee = "" }
-                ForEach(RecipientStore.shared.offered(features)) { recipient in
-                    // Tap again to clear: nothing chosen is Just me.
-                    chip(recipient.name, systemImage: "paperplane", selected: addressee == recipient.link) {
-                        addressee = addressee == recipient.link ? "" : recipient.link
-                    }
-                }
-                Button {
-                    addingPerson = true
-                } label: {
-                    Label("Add", systemImage: "plus")
-                        .accessibilityLabel("Add another person to send to")
-                        .font(.body)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .frame(minHeight: 44)
-                        .background(Color(.tertiarySystemFill), in: Capsule())
-                }
-                .buttonStyle(.plain)
-    }
-
-    private func chip(_ title: String, systemImage: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: selected ? "checkmark" : systemImage)
-                .font(.body.weight(selected ? .semibold : .regular))
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .frame(minHeight: 44)
-                .foregroundStyle(selected ? Color.white : Color.primary)
-                .background(selected ? Color.accentColor : Color(.tertiarySystemFill), in: Capsule())
+    /// The controls while recording, pinned at the top so the button never leaves the screen. On an iPad or a
+    /// Mac the time and who it is for are pinned with them.
+    private var pinnedControls: some View {
+        VStack(spacing: 8) {
+            if wide { recordingHeader }
+            controls
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
     }
 
     private var controls: some View {
         VStack(spacing: 10) {
             if !isRecording {
-                Text("Record a voice note")
-                    .font(.title2.weight(.semibold))
-                // One "Send to" row, tap to choose or to clear, and one line under it that follows the choice.
-                Text("Send to")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                addresseeChips
+                VoiceMark()
+                startButton
+                pills
+                // Where the note goes, by the button.
                 Text(addresseeCaption)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -745,8 +667,6 @@ struct RecordView: View {
                     VStack(spacing: 10) { stopButton; pauseButton; if session.paused { discardButton } }
                 }
                 .padding(.horizontal, 16)
-            } else {
-                startButton
             }
 
             if !isRecording, session.isProcessing {
@@ -772,14 +692,10 @@ struct RecordView: View {
                     ScrollView(.horizontal, showsIndicators: false) { finishAndSendButtons }
                 }
             }
-
-            if !isRecording {
-                // An audio file, a screenshot or a picture: one menu, so the microphone stands alone.
-                ImportMenu(recipient: addresseeRecipient, canImportAudio: !localeId.isEmpty) { importing = true }
-            }
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
+        .sheet(isPresented: $addingPerson) { AddPersonSheet() }
         .alert("Discard this recording?", isPresented: $confirmingDiscard) {
             Button("Discard", role: .destructive) {
                 Task { await session.discardRecording() }
@@ -792,27 +708,24 @@ struct RecordView: View {
 
     /// Before recording: the round button, with what it does written beneath it.
     private var startButton: some View {
-        let size = min(micSize, 180)
+        let size = wide ? min(micSize * 1.4, 220) : min(micSize, 180)
         return Button {
             Task { await toggle() }
         } label: {
             VStack(spacing: 10) {
                 ZStack {
                     Circle()
-                        .fill(localeId.isEmpty ? AnyShapeStyle(Color.gray) : AnyShapeStyle(tunedColour.gradient))
-                        .frame(width: size, height: size)
-                    Circle()
-                        .strokeBorder(.white.opacity(0.35), lineWidth: 2)
+                        .fill(localeId.isEmpty ? Color.gray : tunedColour)
                         .frame(width: size, height: size)
                     Circle()
                         .strokeBorder(tunedColour.opacity(0.18), lineWidth: 8)
                         .frame(width: size + 20, height: size + 20)
                     Image(systemName: "mic.fill")
-                        .font(.system(size: size * 0.38, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: size * 0.42, weight: .semibold))
+                        .foregroundStyle(onTunedColour)
                 }
                 Text(addresseeRecipient.map { "Start recording for \($0.name)" } ?? "Start recording")
-                    .font(.headline)
+                    .font(.title3.weight(.bold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
             }
@@ -875,7 +788,7 @@ struct RecordView: View {
         } label: {
             Label(stopTitle, systemImage: "checkmark")
                 .font(.headline)
-                .foregroundStyle(.white)
+                .foregroundStyle(onTunedColour)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 22)
                 .frame(minHeight: 56)
@@ -923,8 +836,10 @@ struct RecordView: View {
                     }
                 } label: {
                     Label("Finish and send to \(recipient.name)", systemImage: "paperplane.fill")
+                        .frame(minHeight: 32)
                 }
-                .buttonStyle(.borderedProminent)
+                // Not the next step: that is Stop, in green.
+                .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
             }
         }
@@ -982,6 +897,8 @@ struct LanguageMenu: View {
     /// Set once the one-time move away from a region-picked locale has been made.
     @AppStorage("vd.localeFollowsPreferred") private var localeFixed = false
     @State private var locales: [String] = []
+    /// As the capsule under the record button, with the language in full.
+    var pill = false
 
     var body: some View {
         Menu {
@@ -991,10 +908,15 @@ struct LanguageMenu: View {
                 }
             }
         } label: {
-            Label(localeId.isEmpty ? "Language" : LocaleNames.language(localeId), systemImage: "globe")
-                .labelStyle(.titleAndIcon)
-                .font(.footnote.weight(.medium))
+            if pill {
+                RecordPill(title: localeId.isEmpty ? "Language" : LocaleNames.name(localeId), systemImage: "globe")
+            } else {
+                Label(localeId.isEmpty ? "Language" : LocaleNames.language(localeId), systemImage: "globe")
+                    .labelStyle(.titleAndIcon)
+                    .font(.footnote.weight(.medium))
+            }
         }
+        .tint(pill ? Color.primary : Color.accentColor)
         .accessibilityLabel("Language spoken: \(localeId.isEmpty ? "none" : LocaleNames.name(localeId))")
         .task {
             let supported = await SpeechFileTranscriber.supportedLocaleIds()
@@ -1011,6 +933,56 @@ struct LanguageMenu: View {
                 }
             }
             localeFixed = true
+        }
+    }
+}
+
+/// A capsule with a menu behind it, under the record button: who it is for, and the language.
+struct RecordPill: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+            Text(title).multilineTextAlignment(.center)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .font(.body.weight(.medium))
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(minHeight: 44)
+        .background(Color(.tertiarySystemFill), in: Capsule())
+        .contentShape(Capsule())
+    }
+}
+
+/// The app's sound bars becoming lines of text, above the record button. Decoration only.
+struct VoiceMark: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private static let bars: [CGFloat] = [14, 28, 40, 30, 20]
+    private static let lines: [(width: CGFloat, strength: Double)] = [(66, 1), (72, 0.65), (42, 0.35)]
+
+    var body: some View {
+        // The largest text sizes need the room for words.
+        if !typeSize.isAccessibilitySize {
+            HStack(spacing: 16) {
+                HStack(spacing: 4) {
+                    ForEach(Array(Self.bars.enumerated()), id: \.offset) { _, height in
+                        Capsule().frame(width: 5, height: height)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(Self.lines.enumerated()), id: \.offset) { _, line in
+                        Capsule().frame(width: line.width, height: 6).opacity(line.strength)
+                    }
+                }
+            }
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
         }
     }
 }

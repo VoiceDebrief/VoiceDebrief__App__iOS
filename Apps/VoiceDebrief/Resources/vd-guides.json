@@ -17,8 +17,8 @@
    "steps": [
     {
      "screen": "record",
-     "caption": "The Record tab, before you start.",
-     "lead": "This is where every note starts. First say who the note is for, because that decides what finishing does: a note for Just me stays on the device, a note for someone is sent to them, encrypted, as soon as it is written up.",
+     "caption": "Record, before you start.",
+     "lead": "This picture shows the earlier layout: who it is for is now under For, below the button, and Import is at the top. This is where every note starts. First say who the note is for, because that decides what finishing does: a note for Just me stays on the device, a note for someone is sent to them, encrypted, as soon as it is written up.",
      "image": "vd-guide-record-1",
      "callouts": [
       {
@@ -35,7 +35,7 @@
       },
       {
        "n": 4,
-       "text": "Or choose an audio file you already have (.m4a, .mp3 or .wav)."
+       "text": "Import: choose an audio file you already have (.m4a, .mp3 or .wav)."
       },
       {
        "n": 5,
@@ -43,7 +43,7 @@
       },
       {
        "n": 6,
-       "text": "The version: tap it to see what changed. Beside it, the test credit; no money is taken."
+       "text": "The version and the test credit are now at the top of Notes."
       }
      ]
     },
@@ -156,7 +156,7 @@
   },
   {
    "id": "library",
-   "title": "The library: every note, and what each one is doing",
+   "title": "Notes: every note, and what each one is doing",
    "app": "VoiceDebrief",
    "open": "library",
    "pictures": "VoiceDebrief: iPhone, light, from screens.yml run 43606968488 on work/sherpa at 0f2e6f8 (the same tree as dev, v0.1.74, 14 November 2026), after the design session's restyle.",
@@ -168,7 +168,7 @@
    "steps": [
     {
      "screen": "library",
-     "caption": "The Library tab.",
+     "caption": "Notes. The picture shows the earlier layout.",
      "lead": "Every note on this device, newest first, by day. Each row says what the note is doing right now or what you can do with it, so you can see at a glance whether anything needs you.",
      "image": "vd-guide-library-1",
      "callouts": [
@@ -190,7 +190,7 @@
       },
       {
        "n": 5,
-       "text": "The Library tab, from anywhere."
+       "text": "Notes, from anywhere."
       },
       {
        "n": 6,
@@ -215,7 +215,7 @@
    "steps": [
     {
      "screen": "vaults",
-     "caption": "The Vaults tab.",
+     "caption": "Vaults, in Settings.",
      "lead": "A vault is an encrypted, version-controlled folder you own. It is made on this device and needs no server; adding a server later keeps a copy elsewhere.",
      "image": "vd-guide-vaults-1",
      "callouts": [
@@ -278,7 +278,7 @@
    "steps": [
     {
      "screen": "recipients",
-     "caption": "Contacts, Recipients.",
+     "caption": "Contacts, in Settings.",
      "lead": "A contact is anyone who can receive a note: a person, another device or an agent session. You add one by their QR code or link; what you send is sealed to their key before it leaves.",
      "image": "vd-guide-recipients-1",
      "callouts": [
@@ -308,14 +308,14 @@
    "app": "VoiceDebrief",
    "open": "record",
    "pictures": "VoiceDebrief: iPhone, light, from screens.yml run 43606968488 on work/sherpa at 0f2e6f8 (the same tree as dev, v0.1.74, 14 November 2026), after the design session's restyle.",
-   "intro": "When you open the app, a card on the Record tab says what is new: an update, with a link to what changed, and what happened to your notes since you last opened it. The app works it out from the library; it is not written by a model. The Guide's What is new lists every version, with those you skipped marked.",
+   "intro": "When you open the app, a card on Record says what is new: an update, with a link to what changed, and what happened to your notes since you last opened it. The app works it out from the library; it is not written by a model. The Guide's What is new lists every version, with those you skipped marked.",
    "ideas": [
     "issue-025"
    ],
    "steps": [
     {
      "screen": "record-briefing",
-     "caption": "The briefing card on the Record tab.",
+     "caption": "The briefing card on Record.",
      "lead": "When you open the app after an update, or after time away, this card says what changed and what happened to your notes. It is worked out by the app from the library, not written by a model.",
      "image": "vd-guide-briefing-1",
      "callouts": [
@@ -341,7 +341,7 @@
    "app": "VoiceDebrief",
    "open": "settings",
    "pictures": "VoiceDebrief: iPhone, light, from screens.yml run 43606968488 on work/sherpa at 0f2e6f8 (the same tree as dev, v0.1.74, 14 November 2026), after the design session's restyle.",
-   "intro": "Settings is under More, with the few things to set once, and the places for the rest: who you send to, the experiments and what the app has done.",
+   "intro": "Settings is one of the three main places. It has your contacts, vaults, identity and words, the language, saving, help, and the experiments behind Show advanced features.",
    "ideas": [
     "issue-022",
     "issue-012",
@@ -350,8 +350,8 @@
    "steps": [
     {
      "screen": "settings",
-     "caption": "More, Settings.",
-     "lead": "Settings is under More. The first things are the ones to set once: the language you speak in, and whether each finished note is saved to a vault.",
+     "caption": "Settings. The picture shows the earlier layout.",
+     "lead": "The things to set once are here: the language you speak in, and whether each finished note is saved to a vault.",
      "image": "vd-guide-settings-1",
      "callouts": [
       {
@@ -368,7 +368,7 @@
       },
       {
        "n": 4,
-       "text": "More holds Settings, Identity, Credit and the other sections."
+       "text": "Settings also holds Contacts, Vaults, Identity and the other parts."
       }
      ]
     },
@@ -380,7 +380,7 @@
      "callouts": [
       {
        "n": 1,
-       "text": "Recipients: who a note can be sent to."
+       "text": "Contacts: who a note can be sent to."
       },
       {
        "n": 2,

@@ -46,7 +46,7 @@ struct DiagnosticsView: View {
                     } header: {
                         Text("The developer's lane in this test build")
                     } footer: {
-                        Text("Where \"Send to the developer\" goes: an inbox only the developer's key opens. It cannot be changed here. To send to someone else, add them under Settings, Recipients.")
+                        Text("Where \"Send to the developer\" goes: an inbox only the developer's key opens. It cannot be changed here. To send to someone else, add them under Settings, Contacts.")
                     }
                 }
             }

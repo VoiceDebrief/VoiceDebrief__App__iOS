@@ -17,153 +17,150 @@ struct VaultsView: View {
     @State private var serverToken = ""
 
     var body: some View {
-        NavigationStack {
-            List {
-                SectionBannerRow(tab: .vaults)
-                Section {
-                    if book.vaults.isEmpty {
-                        // What a vault is for, then where to make one (issue 046).
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("No vaults yet").font(.headline)
-                            Text("A vault keeps your notes encrypted on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "device"). You can back it up to a server later. Once you have one, every finished note is saved into it. Make one under Create, below.")
-                                .font(.callout)
+        List {
+            Section {
+                if book.vaults.isEmpty {
+                    // What a vault is for, then where to make one (issue 046).
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("No vaults yet").font(.headline)
+                        Text("A vault keeps your notes encrypted on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "device"). You can back it up to a server later. Once you have one, every finished note is saved into it. Make one under Create, below.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+                ForEach(book.vaults) { vault in
+                    NavigationLink(value: vault) {
+                        HStack(alignment: .top, spacing: DS.Space.s) {
+                            DSIconBadge(symbol: vault.canWrite ? "lock.shield.fill" : "eye.fill", tint: DS.Palette.indigo, size: 36)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(vault.name)
+                                Text("\(vault.id) · \(vault.canWrite ? "read and write" : "read only")")
+                                    .font(.footnote.monospaced())
+                                    .foregroundStyle(.secondary)
+                                VaultPlaceLabel(place: VaultPlace.of(book.current(vault)), text: book.status(of: vault))
+                            }
+                        }
+                    }
+                }
+            } header: {
+                Text("Vaults")
+            }
+
+            VaultActivitySection(book: book)
+
+            Section {
+                TextField("Name, for this device only", text: $newName)
+                    .voiceInput($newName)
+                Button("Create a vault") {
+                    let name = newName
+                    newName = ""
+                    Task { await book.create(name: name) }
+                }
+                .disabled(book.busy != nil)
+            } header: {
+                Text("Create")
+            } footer: {
+                Text("A new vault is a random key, an empty folder and one signed commit, made and kept on this device. It needs no server, no token and no network. To have it elsewhere as well, add a server below and push the vault to it.")
+            }
+
+            Section {
+                ForEach(book.remotes) { remote in
+                    NavigationLink(value: remote) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(remote.name)
+                            Text("\(remote.url.absoluteString) · \(book.hasToken(remote) ? "token in the Keychain" : "no token: read only")")
+                                .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(.vertical, 4)
                     }
-                    ForEach(book.vaults) { vault in
-                        NavigationLink(value: vault) {
-                            HStack(alignment: .top, spacing: DS.Space.s) {
-                                DSIconBadge(symbol: vault.canWrite ? "lock.shield.fill" : "eye.fill", tint: DS.Palette.indigo, size: 36)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(vault.name)
-                                    Text("\(vault.id) · \(vault.canWrite ? "read and write" : "read only")")
-                                        .font(.footnote.monospaced())
-                                        .foregroundStyle(.secondary)
-                                    VaultPlaceLabel(place: VaultPlace.of(book.current(vault)), text: book.status(of: vault))
-                                }
-                            }
+                }
+                TextField("Name", text: $serverName)
+                TextField("Address", text: $serverAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                SecureField("Access token (can be added later)", text: $serverToken)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Add this server") {
+                    if book.addRemote(name: serverName, address: serverAddress, token: serverToken) != nil {
+                        serverName = ""
+                        serverToken = ""
+                        serverAddress = VaultRemote.suggestedAddress
+                    }
+                }
+                .disabled(serverAddress.trimmingCharacters(in: .whitespaces).isEmpty)
+            } header: {
+                Text("Servers")
+            } footer: {
+                Text("A server is somewhere a vault can be pushed to and pulled from. It stores only encrypted objects it cannot read. Its access token is needed to write to it, not to read; the token is kept in the Keychain (see Keys, below) and sent only to that server.")
+            }
+
+            Section {
+                Toggle("Keep keys in iCloud Keychain", isOn: Binding(
+                    get: { book.keysInICloud },
+                    set: { book.setKeysInICloud($0) }))
+                LabeledContent("Vault keys and server tokens", value: book.keysInICloud ? "In iCloud Keychain, on your devices" : "On this device only")
+                LabeledContent("This device's signing key", value: "On this device only")
+            } header: {
+                Text("Keys")
+            } footer: {
+                Text(Self.keysFooter(inICloud: book.keysInICloud))
+            }
+
+            Section {
+                SecureField("Vault key or read key", text: $pastedKey)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                TextField("Name, for this device only", text: $pastedName)
+                    .voiceInput($pastedName)
+                if book.remotes.isEmpty {
+                    Text("Add the server that holds the vault first.").font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Picker("From", selection: $pastedFrom) {
+                        ForEach(book.remotes) { remote in
+                            Text(remote.name).tag(remote.id)
                         }
                     }
-                } header: {
-                    Text("Vaults")
                 }
-
-                VaultActivitySection(book: book)
-
-                Section {
-                    TextField("Name, for this device only", text: $newName)
-                        .voiceInput($newName)
-                    Button("Create a vault") {
-                        let name = newName
-                        newName = ""
-                        Task { await book.create(name: name) }
-                    }
-                    .disabled(book.busy != nil)
-                } header: {
-                    Text("Create")
-                } footer: {
-                    Text("A new vault is a random key, an empty folder and one signed commit, made and kept on this device. It needs no server, no token and no network. To have it elsewhere as well, add a server below and push the vault to it.")
+                Button("Add this vault") {
+                    guard let remote = book.remote(pastedFrom) ?? book.remotes.first else { return }
+                    let key = pastedKey, name = pastedName
+                    pastedKey = ""
+                    pastedName = ""
+                    Task { await book.add(keyText: key, name: name, from: remote) }
                 }
+                .disabled(pastedKey.trimmingCharacters(in: .whitespaces).isEmpty || book.remotes.isEmpty || book.busy != nil)
+            } header: {
+                Text("Add a vault made elsewhere")
+            } footer: {
+                Text("Paste the key sgit printed when the vault was created, or a read key someone gave you. The vault is read from its server; a copy can then be kept on this device.")
+            }
 
-                Section {
-                    ForEach(book.remotes) { remote in
-                        NavigationLink(value: remote) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(remote.name)
-                                Text("\(remote.url.absoluteString) · \(book.hasToken(remote) ? "token in the Keychain" : "no token: read only")")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    TextField("Name", text: $serverName)
-                    TextField("Address", text: $serverAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
-                    SecureField("Access token (can be added later)", text: $serverToken)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Button("Add this server") {
-                        if book.addRemote(name: serverName, address: serverAddress, token: serverToken) != nil {
-                            serverName = ""
-                            serverToken = ""
-                            serverAddress = VaultRemote.suggestedAddress
-                        }
-                    }
-                    .disabled(serverAddress.trimmingCharacters(in: .whitespaces).isEmpty)
-                } header: {
-                    Text("Servers")
-                } footer: {
-                    Text("A server is somewhere a vault can be pushed to and pulled from. It stores only encrypted objects it cannot read. Its access token is needed to write to it, not to read; the token is kept in the Keychain (see Keys, below) and sent only to that server.")
-                }
-
-                Section {
-                    Toggle("Keep keys in iCloud Keychain", isOn: Binding(
-                        get: { book.keysInICloud },
-                        set: { book.setKeysInICloud($0) }))
-                    LabeledContent("Vault keys and server tokens", value: book.keysInICloud ? "In iCloud Keychain, on your devices" : "On this device only")
-                    LabeledContent("This device's signing key", value: "On this device only")
-                } header: {
-                    Text("Keys")
-                } footer: {
-                    Text(Self.keysFooter(inICloud: book.keysInICloud))
-                }
-
-                Section {
-                    SecureField("Vault key or read key", text: $pastedKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField("Name, for this device only", text: $pastedName)
-                        .voiceInput($pastedName)
-                    if book.remotes.isEmpty {
-                        Text("Add the server that holds the vault first.").font(.footnote).foregroundStyle(.secondary)
-                    } else {
-                        Picker("From", selection: $pastedFrom) {
-                            ForEach(book.remotes) { remote in
-                                Text(remote.name).tag(remote.id)
-                            }
-                        }
-                    }
-                    Button("Add this vault") {
-                        guard let remote = book.remote(pastedFrom) ?? book.remotes.first else { return }
-                        let key = pastedKey, name = pastedName
-                        pastedKey = ""
-                        pastedName = ""
-                        Task { await book.add(keyText: key, name: name, from: remote) }
-                    }
-                    .disabled(pastedKey.trimmingCharacters(in: .whitespaces).isEmpty || book.remotes.isEmpty || book.busy != nil)
-                } header: {
-                    Text("Add a vault made elsewhere")
-                } footer: {
-                    Text("Paste the key sgit printed when the vault was created, or a read key someone gave you. The vault is read from its server; a copy can then be kept on this device.")
-                }
-
-                if features.shows(.tools) {
-                    Section("What the vault engine has done") {
-                        LabeledContent("Requests", value: "\(book.log.totals.requests)")
-                        LabeledContent("Downloaded", value: book.log.totals.bytesDownloaded.vaultByteString)
-                        LabeledContent("From the cache", value: "\(book.log.totals.cacheHits) objects")
-                        LabeledContent("Decryptions", value: "\(book.log.totals.decrypts)")
-                        LabeledContent("Signature checks", value: "\(book.log.totals.verifications)")
-                        LabeledContent("Key derivations", value: "\(book.log.totals.keyDerivations)")
-                        NavigationLink("Every step") { TrafficView(log: book.log) }
-                    }
+            if features.shows(.tools) {
+                Section("What the vault engine has done") {
+                    LabeledContent("Requests", value: "\(book.log.totals.requests)")
+                    LabeledContent("Downloaded", value: book.log.totals.bytesDownloaded.vaultByteString)
+                    LabeledContent("From the cache", value: "\(book.log.totals.cacheHits) objects")
+                    LabeledContent("Decryptions", value: "\(book.log.totals.decrypts)")
+                    LabeledContent("Signature checks", value: "\(book.log.totals.verifications)")
+                    LabeledContent("Key derivations", value: "\(book.log.totals.keyDerivations)")
+                    NavigationLink("Every step") { TrafficView(log: book.log) }
                 }
             }
-            .readableWidth()
-            .navigationTitle("Vaults")
-            .navigationDestination(for: SavedVault.self) { vault in
-                VaultDetailView(book: book, vault: vault)
-            }
-            .navigationDestination(for: VaultRemote.self) { remote in
-                RemoteDetailView(book: book, remote: remote)
-            }
-            .onAppear {
-                book.refreshKeys()
-                if book.remote(pastedFrom) == nil { pastedFrom = book.remotes.first?.id ?? "" }
-            }
+        }
+        .readableWidth()
+        .navigationTitle("Vaults")
+        .navigationDestination(for: SavedVault.self) { vault in
+            VaultDetailView(book: book, vault: vault)
+        }
+        .navigationDestination(for: VaultRemote.self) { remote in
+            RemoteDetailView(book: book, remote: remote)
+        }
+        .onAppear {
+            book.refreshKeys()
+            if book.remote(pastedFrom) == nil { pastedFrom = book.remotes.first?.id ?? "" }
         }
     }
 }
@@ -544,7 +541,7 @@ struct SaveToVaultSection: View {
     var body: some View {
         Section {
             if writable.isEmpty {
-                Text("No vault to save into. Create one on the Vaults tab.")
+                Text("No vault to save into. Create one in Settings, Vaults.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {

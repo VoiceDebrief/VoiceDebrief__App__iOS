@@ -48,7 +48,6 @@ struct CreditView: View {
     var body: some View {
         List {
             balance
-            SectionBannerRow(tab: .credit)
             topUp
             Section {
                 NavigationLink("Takings by feature") { TakingsView() }
@@ -65,7 +64,6 @@ struct CreditView: View {
         }
         .readableWidth()
         .navigationTitle("Credit")
-        .navigationBarTitleDisplayMode(.inline)
         .task {
             await provider.recover { ledger.topUp($0) }
             packs = await provider.packs()

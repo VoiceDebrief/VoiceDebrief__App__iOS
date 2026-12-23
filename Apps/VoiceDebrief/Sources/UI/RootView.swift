@@ -6,7 +6,11 @@ struct RootView: View {
     private var store: NoteStore { core.store }
     private var session: DebriefSession { core.session }
     private var book: VaultBook { core.book }
-    @State private var tab: RootTab
+    /// The main place shown: Record, Notes or Settings.
+    @State private var place: RootTab
+    /// What is open on top of Settings, and which part its first page is.
+    @State private var settingsPath: NavigationPath
+    @State private var openPart: RootTab?
     /// The recording under way and the link of the contact it is for, to know whether the choice on Record was
     /// for it and whether it was kept (audit L8).
     @State private var recordingFor: (noteId: String, link: String?)?
@@ -22,103 +26,56 @@ struct RootView: View {
 
     init(core: CoreObjects) {
         self.core = core
-        _tab = State(initialValue: core.firstTab)
+        let first = core.firstTab
+        var path = NavigationPath()
+        // A screen reached by a tap, in a sample launch, is pushed by `LaunchedScreen` instead.
+        if let page = first.settingsPage, !Self.opensPushedScreen(in: first.place) { path.append(page) }
+        _place = State(initialValue: first.place)
+        _settingsPath = State(initialValue: path)
+        _openPart = State(initialValue: first.settingsPage)
+    }
+
+    /// What is on screen now: a main place, or a part opened from Settings.
+    private var current: RootTab {
+        guard place == .settings else { return place }
+        return settingsPath.isEmpty ? .settings : openPart ?? .settings
+    }
+
+    /// Opens any part of the app. A part that is not a main place opens on top of Settings.
+    private func go(_ tab: RootTab) {
+        place = tab.place
+        guard tab.place == .settings else { return }
+        openPart = tab.settingsPage
+        var path = NavigationPath()
+        if let page = tab.settingsPage { path.append(page) }
+        settingsPath = path
     }
 
     var body: some View {
         let features = self.features
-        // Never the selected one: a part that stops being in use stays until it is left.
-        let hidden = Set(RootTab.allCases.filter { !features.showsTab($0) && $0 != tab })
-        // With "Show advanced features" on, every part of the app is in plain sight; off, the developer-facing
-        // parts are hidden, never deleted (issue 061, which replaced "every feature visible"). A sidebar on iPad and Mac; on iPhone the first four are
-        // tabs and the rest are listed by our own More tab (MoreHubView), each keeping its own navigation.
-        TabView(selection: $tab) {
+        // Three main places, in the system's own tab bar (iPhone) and sidebar (iPad and Mac). Every other
+        // part is a row in Settings; the developer-facing ones are hidden with "Show advanced features" off,
+        // never deleted (issue 061).
+        TabView(selection: $place) {
             Tab(RootTab.record.title, systemImage: RootTab.record.symbol, value: RootTab.record) {
-                launched(.record) { RecordView(session: session, book: book, go: { tab = $0 }) }.tracked("record")
+                launched(.record) { RecordView(session: session, book: book, go: { go($0) }) }.tracked("record")
             }
             Tab(RootTab.library.title, systemImage: RootTab.library.symbol, value: RootTab.library) {
-                launched(.library) { LibraryView(session: session, book: book, go: { tab = $0 }) }.homeBack { tab = .record }.tracked("library")
+                launched(.library) { LibraryView(session: session, book: book, go: { go($0) }) }.tracked("library")
             }
-            Tab(RootTab.contacts.title, systemImage: RootTab.contacts.symbol, value: RootTab.contacts) {
-                NavigationStack { RecipientsView() }.homeBack { tab = .record }.tracked("contacts")
+            Tab(RootTab.settings.title, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
+                launched(.settings) { settings }
             }
-            Tab(RootTab.vaults.title, systemImage: RootTab.vaults.symbol, value: RootTab.vaults) {
-                launched(.vaults) { VaultsView(book: book) }.homeBack { tab = .record }.tracked("vaults")
-            }
-            Tab(RootTab.agents.title, systemImage: RootTab.agents.symbol, value: RootTab.agents) {
-                AgentsView(book: book).homeBack { tab = .record }.tracked("agents")
-            }
-            .defaultVisibility(.hidden, for: .tabBar)
-            .hidden(hidden.contains(.agents))
-            // The games, out of the Lab and onto the sidebar (the owner: "brilliant; make them a top-level item").
-            Tab(RootTab.play.title, systemImage: RootTab.play.symbol, value: RootTab.play) {
-                NavigationStack { GamePlayView() }.homeBack { tab = .record }.tracked("play")
-            }
-            .defaultVisibility(.hidden, for: .tabBar)
-            .hidden(hidden.contains(.play))
-            Tab(RootTab.guide.title, systemImage: RootTab.guide.symbol, value: RootTab.guide) {
-                GuideView(go: { tab = $0 }, opening: guideOpening)
-                    // Room at the bottom so the floating Talk button does not cover the last lines.
-                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 76) }
-                    .homeBack { tab = .record }.tracked("guide")
-            }
-            .defaultVisibility(.hidden, for: .tabBar)
-            TabSection("You") {
-                // Your memos, Claude's answers, decisions waiting for you (the owner, 15 November 2026:
-                // "how do I follow up this memo? I need an inbox workflow").
-                Tab(RootTab.inbox.title, systemImage: RootTab.inbox.symbol, value: RootTab.inbox) {
-                    NavigationStack { InboxView(session: session, book: book, go: { tab = $0 }) }.homeBack { tab = .record }.tracked("inbox")
-                }
-                .badge(AgentsDesk.shared.report?.decisions?.count ?? 0)
-                .defaultVisibility(.hidden, for: .tabBar)
-                .hidden(hidden.contains(.inbox))
-                Tab(RootTab.identity.title, systemImage: RootTab.identity.symbol, value: RootTab.identity) {
-                    NavigationStack { IdentityView(vaults: book) }.homeBack { tab = .record }.tracked("identity")
-                }
-                .defaultVisibility(.hidden, for: .tabBar)
-                Tab(RootTab.credit.title, systemImage: RootTab.credit.symbol, value: RootTab.credit) {
-                    NavigationStack { CreditView() }.homeBack { tab = .record }.tracked("credit")
-                }
-                .defaultVisibility(.hidden, for: .tabBar)
-                .hidden(hidden.contains(.credit))
-                Tab(RootTab.activity.title, systemImage: RootTab.activity.symbol, value: RootTab.activity) {
-                    NavigationStack { ActivityView() }.homeBack { tab = .record }.tracked("activity")
-                }
-                .defaultVisibility(.hidden, for: .tabBar)
-                .hidden(hidden.contains(.activity))
-            }
-            TabSection("Experiments") {
-                Tab(RootTab.lab.title, systemImage: RootTab.lab.symbol, value: RootTab.lab) {
-                    NavigationStack { LabView(store: session.store) }.homeBack { tab = .record }.tracked("lab")
-                }
-                .defaultVisibility(.hidden, for: .tabBar)
-                .hidden(hidden.contains(.lab))
-                Tab(RootTab.words.title, systemImage: RootTab.words.symbol, value: RootTab.words) {
-                    NavigationStack { GlossaryView() }.homeBack { tab = .record }.tracked("words")
-                }
-                .defaultVisibility(.hidden, for: .tabBar)
-            }
-            TabSection("More") {
-                Tab(RootTab.about.title, systemImage: RootTab.about.symbol, value: RootTab.about) {
-                    NavigationStack { StatusView() }.homeBack { tab = .record }.tracked("about")
-                }
-                .defaultVisibility(.hidden, for: .tabBar)
-                .hidden(hidden.contains(.about))
-                Tab(RootTab.settings.title, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
-                    launched(.settings) { SettingsView(session: session, book: book) }.homeBack { tab = .record }.tracked("settings")
-                }
-                .defaultVisibility(.hidden, for: .tabBar)
-                // On an iPhone the tab bar is Record, Library, Contacts, Vaults and this list of the rest: the
-                // system's own More put a second navigation bar above each part's own (two back buttons).
-                // Inside this section only because a TabView takes at most ten items; it is hidden from the
-                // sidebar, so the section looks as before.
-                Tab(RootTab.more.title, systemImage: RootTab.more.symbol, value: RootTab.more) {
-                    MoreHubView(go: { tab = $0 }).tracked("more")
-                }
-                .defaultVisibility(.hidden, for: .sidebar)
-            }
+            // Decisions waiting for you, while the agents part is in use.
+            .badge(features.shows(.agents) ? AgentsDesk.shared.report?.decisions?.count ?? 0 : 0)
         }
         .tabViewStyle(.sidebarAdaptable)
+        .defaultAdaptableTabBarPlacement(.sidebar)
+        .tabViewSidebarHeader {
+            Text("VoiceDebrief")
+                .font(.title2.weight(.bold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
         .welcomeOnFirstLaunch()
         // Talk to Claude from every screen but Record, which has its own control.
         .overlay(alignment: .bottomTrailing) {
@@ -126,7 +83,7 @@ struct RootView: View {
             // would cover (seen in the screens session's pictures, 14 November 2026).
             // With Claude (developer) hidden it stays only while a recording for Claude is running, and then
             // until it has said that the note went.
-            if ![.record, .play, .lab].contains(tab), features.shows(.claude) || isRecordingForClaude || talkConfirming {
+            if current.allowsTalkButton, features.shows(.claude) || isRecordingForClaude || talkConfirming {
                 TalkButton(session: session, book: book, confirming: $talkConfirming)
             }
         }
@@ -145,7 +102,7 @@ struct RootView: View {
         }
         .onChange(of: advanced) { _, on in
             // Switched off, perhaps from another window, while a part it hides is on screen.
-            if !Features.current(advanced: on, store: session.store).showsTab(tab) { tab = .record }
+            if !Features.current(advanced: on, store: session.store).showsTab(current) { go(.settings) }
             clearHiddenAddressee()
         }
         // Every way a recording ends (the tick on Record, a call, Discard) clears the Talk flag (audit M2).
@@ -196,11 +153,10 @@ struct RootView: View {
             // Lab L02 may open a section by voice (issue 047): the names are the tabs' own.
             LabActionHost.shared.sectionNames = RootTab.allCases.map(\.rawValue)
             LabActionHost.shared.openSection = { name in
-                // Only the parts the Lab is told of: More is the iPhone's list, not a part of its own.
-                guard let found = RootTab(rawValue: name), found != .more,
+                guard let found = RootTab(rawValue: name),
                       Features.current(advanced: UserDefaults.standard.bool(forKey: Features.key), store: session.store).showsTab(found)
                 else { return false }
-                tab = found
+                go(found)
                 return true
             }
             // Lab L02 may start a recording for a named contact, only after Do it (issue 047). The match
@@ -222,9 +178,9 @@ struct RootView: View {
                 }
                 if session.recordingNote != nil { return (false, "Not started: a recording is already running.") }
                 let localeId = UserDefaults.standard.string(forKey: "vd.localeId") ?? ""
-                if localeId.isEmpty { return (false, "Not started: choose a language on the Home screen first.") }
+                if localeId.isEmpty { return (false, "Not started: choose a language on Record first.") }
                 UserDefaults.standard.set(recipient.link, forKey: AddresseeChoice.key)
-                tab = .record
+                go(.record)
                 await session.startRecording(localeId: localeId, for: recipient)
                 guard session.recordingNote != nil else {
                     if case .failed(let why) = session.phase { return (false, "Not started: \(why)") }
@@ -233,6 +189,50 @@ struct RootView: View {
                 return (true, "Recording, for \(recipient.name) (sent when you finish).")
             }
         }
+    }
+
+    /// Settings, and the parts opened from it, in one navigation stack: one bar and one back button.
+    private var settings: some View {
+        NavigationStack(path: $settingsPath) {
+            SettingsView(session: session, book: book)
+                .tracked("settings")
+                .navigationDestination(for: RootTab.self) { part in
+                    page(part)
+                        .tracked(part.rawValue)
+                        .onAppear { openPart = part }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ part: RootTab) -> some View {
+        switch part {
+        case .contacts: RecipientsView()
+        case .vaults: VaultsView(book: book)
+        case .identity: IdentityView(vaults: book)
+        case .words: GlossaryView()
+        case .guide:
+            GuideView(go: { go($0) }, opening: guideOpening)
+                // Room at the bottom so the floating Talk button does not cover the last lines.
+                .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 76) }
+        case .inbox: InboxView(session: session, book: book, go: { go($0) })
+        case .agents: AgentsView(book: book)
+        case .play: GamePlayView()
+        case .credit: CreditView()
+        case .activity: ActivityView()
+        case .lab: LabView(store: session.store)
+        case .about: StatusView()
+        case .record, .library, .settings: EmptyView()
+        }
+    }
+
+    private static func opensPushedScreen(in place: RootTab) -> Bool {
+        #if DEBUG
+        guard let sample = SampleWorld.launched else { return false }
+        return sample.screen.isPushed && sample.screen.tab.place == place
+        #else
+        return false
+        #endif
     }
 
     private var isRecordingForClaude: Bool {
@@ -266,12 +266,12 @@ struct RootView: View {
         #endif
     }
 
-    /// A tab's own first screen, or, in a sample launch that names a screen reached by a tap from
+    /// A main place's own first screen, or, in a sample launch that names a screen reached by a tap from
     /// it, that screen (see `LaunchedScreen`).
     @ViewBuilder
     private func launched<Real: View>(_ tab: RootTab, @ViewBuilder real: () -> Real) -> some View {
         #if DEBUG
-        if let sample = SampleWorld.launched, sample.screen.tab == tab, sample.screen.isPushed {
+        if let sample = SampleWorld.launched, sample.screen.tab.place == tab, sample.screen.isPushed {
             LaunchedScreen(sample: sample)
         } else {
             real()

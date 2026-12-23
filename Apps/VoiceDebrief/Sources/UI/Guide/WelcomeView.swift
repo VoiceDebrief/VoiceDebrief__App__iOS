@@ -7,7 +7,7 @@ struct WelcomeView: View {
     @State private var page = 0
     @Environment(\.features) private var features
 
-    private static let creditLine = "This is a test build: the balance at the top is test credit, and no money is taken."
+    private static let creditLine = "This is a test build: the credit balance it shows is test credit, and no money is taken."
 
     private struct Page: Identifiable {
         let id: Int
@@ -21,12 +21,12 @@ struct WelcomeView: View {
              lines: ["Record a note. It is saved as you speak, so nothing is lost if you are interrupted.",
                      "When you finish, it is transcribed on this device by Apple's speech model. With Apple Intelligence a debrief is written here too. Without it you get the transcript, unless you switch on online debriefs, which send the transcript text, not the recording, or download a local model. A note goes to a person only when you send it."]),
         Page(id: 1, symbol: "mic.circle", title: "Try this first",
-             lines: ["On the Record tab, check the language you will speak in.",
+             lines: ["On Record, check the language you will speak in.",
                      "Tap the green button, speak for ten seconds, and tap it again.",
                      "The note opens and fills in: the transcript, then the debrief where one can be written."]),
         Page(id: 2, symbol: "map", title: "Where things are",
-             lines: ["Record: start a note. Library: every note. Vaults: keep notes encrypted, on this device or a server. Settings: language, recipients, identity.",
-                     "Guide: what is new in each version, every idea and where it stands, and a picture guide to each feature.",
+             lines: ["Record: start a note. Notes: every note. Settings: contacts, vaults for encrypted copies, your identity and everything else.",
+                     "The Guide, in Settings: what is new in each version, every idea and where it stands, and a picture guide to each feature.",
                      WelcomeView.creditLine]),
     ]
 

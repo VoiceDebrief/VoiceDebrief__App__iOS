@@ -106,7 +106,7 @@ enum VaultBookError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .noToken(let server): return "Writing to \(server) needs its access token. Add it to that server on the Vaults tab."
+        case .noToken(let server): return "Writing to \(server) needs its access token. Add it to that server in Settings, Vaults."
         case .noServer: return "This vault has no server. Choose one for it first."
         case .readOnly: return "This is a read key: it can open the vault but not write to it."
         case .alreadyThere: return "That vault is already in the list."
@@ -767,7 +767,7 @@ final class VaultBook {
         let written = "Saved \(files.count) files in one signed commit (\(result.objectsUploaded) objects, \(bytes))"
         if let server { return "\(written) on \(server.name)." + note }
         if let remote = remote(now.remoteId) {
-            return "\(written) on this device. Not yet on \(remote.name): push it from the Vaults tab." + note
+            return "\(written) on this device. Not yet on \(remote.name): push it from Settings, Vaults." + note
         }
         return "\(written) on this device." + note
     }

@@ -1,12 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// The live conversation with Claude, on the right of the record screen on iPad and Mac (the owner,
+/// The live conversation with Claude, on the Live and updates page in Settings (the owner,
 /// 15 November 2026: "when I send you a memo or a decision I should see it there, then your answer; a counter
 /// of how many seconds passed; a regular check on the lane; a sense of movement; a timeline of each step, like
 /// Chrome's"). Each memo sent to Claude is a card: its status, a clock running until the answer comes, the
 /// answer (and a picture if one came with it), and the steps with how long each took. Clear hides what is done.
-/// `RecordSidePane` reads the agents vault every ten seconds while it is on screen.
+/// `ClaudePanesView` reads the agents vault every ten seconds while it is on screen.
 struct LivePanel: View {
     let session: DebriefSession
     let book: VaultBook

@@ -163,7 +163,6 @@ struct GlossaryView: View {
 
     var body: some View {
         Form {
-            SectionBannerRow(tab: .words)
             Section {
                 TextField("A word or name you use", text: $word)
                     .voiceInput($word)
@@ -205,6 +204,5 @@ struct GlossaryView: View {
         }
         .readableWidth()
         .navigationTitle("Your words")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

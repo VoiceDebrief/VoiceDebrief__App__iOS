@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Language, and the tools for looking under the bonnet: diagnostics, the lane, the vault engine's log.
+/// Settings: every part of the app that is not Record or Notes, as ordinary rows, and the settings themselves.
+/// It has no navigation stack of its own: `RootView` holds the one stack that its parts open in.
 struct SettingsView: View {
     let session: DebriefSession
     let book: VaultBook
@@ -11,108 +12,110 @@ struct SettingsView: View {
     @Environment(\.features) private var features
 
     var body: some View {
-        NavigationStack {
-            Form {
-                SectionBannerRow(tab: .settings)
-                Section {
-                    LabeledContent("Language spoken") {
-                        LanguageMenu()
-                    }
-                } footer: {
-                    Text("Apple's speech model needs to know the language before it listens. The debrief is written in the same language.")
+        Form {
+            Section {
+                ForEach(SettingsLayout.yourThings) { part in row(part) }
+            } header: {
+                Text("Your things")
+            } footer: {
+                Text("Contacts: people, devices and agent sessions a note can be sent to. Vaults: encrypted copies that you own. Identity: your keys and devices. Your words: names the clean text should know.")
+            }
+
+            Section {
+                LabeledContent("Language spoken") {
+                    LanguageMenu()
                 }
+            } footer: {
+                Text("Apple's speech model needs to know the language before it listens. The debrief is written in the same language.")
+            }
 
-                if DebriefReach.appleReach != .ready { OnlineDebriefSection() }
+            if DebriefReach.appleReach != .ready { OnlineDebriefSection() }
 
-                Section {
-                    LabeledContent("Notes on this device", value: "\(session.store.notes.count)")
-                    Toggle("Save each finished note to a vault", isOn: $autoSave)
-                    if autoSave {
-                        let writable = book.vaults.filter(\.canWrite)
-                        if writable.isEmpty {
-                            Text("There is no vault to save into yet. Create one on the Vaults tab.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Picker("Vault", selection: $saveVault) {
-                                Text("The first one").tag("")
-                                ForEach(writable) { vault in
-                                    Text(vault.name).tag(vault.id)
-                                }
-                            }
+            savingSection
+
+            Section("Help and logs") {
+                ForEach(SettingsLayout.help(features)) { part in row(part) }
+                LabeledContent("Version", value: AppInfo.versionLine())
+            }
+
+            advancedSection
+        }
+        .readableWidth()
+        .navigationTitle("Settings")
+    }
+
+    private var savingSection: some View {
+        Section {
+            LabeledContent("Notes on this device", value: "\(session.store.notes.count)")
+            Toggle("Save each finished note to a vault", isOn: $autoSave)
+            if autoSave {
+                let writable = book.vaults.filter(\.canWrite)
+                if writable.isEmpty {
+                    Text("There is no vault to save into yet. Create one under Vaults, above.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Picker("Vault", selection: $saveVault) {
+                        Text("The first one").tag("")
+                        ForEach(writable) { vault in
+                            Text(vault.name).tag(vault.id)
                         }
-                    }
-                } header: {
-                    Text("Library")
-                } footer: {
-                    Text("Every recording is kept on this device as you speak, with its transcript and debrief. With the switch on, a finished note is also written, encrypted, into the vault as one signed commit. Sending to a recipient happens only when you ask. An interrupted recording is always kept on this device; it goes to the vault once it has been transcribed.")
-                }
-
-                Section {
-                    NavigationLink("Identity") { IdentityView(vaults: book) }
-                } footer: {
-                    Text("Your key pair, this device's key, and what links them.")
-                }
-
-                if features.shows(.credit) {
-                    Section {
-                        NavigationLink {
-                            CreditView()
-                        } label: {
-                            LabeledContent("Credit", value: Credit.money(CreditLedger.shared.balance))
-                        }
-                    } footer: {
-                        Text("Counts down as the app is used and may go below zero. In this test build a top-up is simulated: no money is taken.")
-                    }
-                }
-
-                Section {
-                    NavigationLink("Recipients") { RecipientsView() }
-                } footer: {
-                    Text("People, devices and agent sessions a note can be sent to. Add one by scanning its QR code.")
-                }
-
-                Section {
-                    if features.shows(.lab) {
-                        NavigationLink("Lab: one prompt, tools on and off") { LabView(store: session.store) }
-                    }
-                    NavigationLink("Your words") { GlossaryView() }
-                } header: {
-                    Text(features.shows(.lab) ? "Experiments" : "Words")
-                } footer: {
-                    if features.shows(.lab) {
-                        Text("The Lab tries Apple's model on one prompt at a time. Your words help the clean text a note can be rewritten into (open a note, then Clean text).")
-                    } else {
-                        Text("Your words help the clean text a note can be rewritten into (open a note, then Clean text).")
-                    }
-                }
-
-                Section {
-                    Toggle("Show advanced features", isOn: $advanced)
-                } footer: {
-                    Text("Play, Credit, the Lab, Claude (developer) and the tools used while building the app. Off hides them and deletes nothing. Notes already waiting to be sent are still sent. A vault you gave to Claude stays given.")
-                }
-
-                Section("Logs and diagnostics") {
-                    if features.shows(.diagnostics) {
-                        NavigationLink("Diagnostics") { DiagnosticsView(session: session) }
-                    }
-                    NavigationLink("Activity log and Share logs") { ActivityView() }
-                    if features.shows(.tools) {
-                        NavigationLink("Every step the vault engine took") { TrafficView(log: book.log) }
-                    }
-                }
-
-                Section("About") {
-                    LabeledContent("Version", value: AppInfo.versionLine())
-                    if features.shows(.about) {
-                        NavigationLink("What this build does") { StatusView() }
                     }
                 }
             }
-            .readableWidth()
-            .navigationTitle("Settings")
+        } header: {
+            Text("Notes")
+        } footer: {
+            Text("Every recording is kept on this device as you speak, with its transcript and debrief. With the switch on, a finished note is also written, encrypted, into the vault as one signed commit. Sending to a recipient happens only when you ask. An interrupted recording is always kept on this device; it goes to the vault once it has been transcribed.")
         }
+    }
+
+    private var advancedSection: some View {
+        Section {
+            Toggle("Show advanced features", isOn: $advanced)
+            ForEach(SettingsLayout.advanced(features)) { part in row(part) }
+            if features.shows(.agents) {
+                NavigationLink {
+                    ClaudePanesView(session: session, book: book)
+                } label: {
+                    Label("Live and updates", systemImage: "dot.radiowaves.left.and.right")
+                }
+            }
+            if features.shows(.diagnostics) {
+                NavigationLink {
+                    DiagnosticsView(session: session)
+                } label: {
+                    Label("Diagnostics", systemImage: "stethoscope")
+                }
+            }
+            if features.shows(.tools) {
+                NavigationLink {
+                    TrafficView(log: book.log)
+                } label: {
+                    Label("Every step the vault engine took", systemImage: "list.bullet.rectangle")
+                }
+            }
+        } header: {
+            Text("Advanced")
+        } footer: {
+            Text("Play, Credit, the Lab, Claude (developer) and the tools used while building the app. Off hides them and deletes nothing. Notes already waiting to be sent are still sent. A vault you gave to Claude stays given.")
+        }
+    }
+
+    /// One part of the app. The credit row says the balance; the Inbox row how many decisions wait.
+    private func row(_ part: RootTab) -> some View {
+        NavigationLink(value: part) {
+            if part == .credit {
+                LabeledContent {
+                    Text(Credit.money(CreditLedger.shared.balance))
+                } label: {
+                    Label(part.title, systemImage: part.symbol)
+                }
+            } else {
+                Label(SettingsLayout.title(part, features), systemImage: part.symbol)
+            }
+        }
+        .badge(part == .inbox ? AgentsDesk.shared.report?.decisions?.count ?? 0 : 0)
     }
 }
 

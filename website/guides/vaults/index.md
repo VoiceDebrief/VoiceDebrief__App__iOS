@@ -4,11 +4,11 @@ A vault is an encrypted, version-controlled folder you own. It is made on this d
 
 [Every guide](../index.md) · [Ideas and where they stand](../../ideas/index.md)
 
-## 1. The Vaults tab.
+## 1. Vaults, in Settings.
 
 A vault is an encrypted, version-controlled folder you own. It is made on this device and needs no server; adding a server later keeps a copy elsewhere.
 
-![The Vaults tab. Numbered arrows mark the parts described below.](../img/vaults-1.jpg)
+![Vaults, in Settings. Numbered arrows mark the parts described below.](../img/vaults-1.jpg)
 
 1. Your vaults, and where each one is: on this device only, or on a server too.
 2. A name for a new vault.

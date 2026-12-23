@@ -16,7 +16,7 @@ enum DS {
     }
 
     enum Radius {
-        /// A section icon's square at 28 points; scaled with `SectionIcon`'s size.
+        /// A symbol's square at 28 points.
         static let icon: CGFloat = 8
         static let control: CGFloat = 12
         static let card: CGFloat = 18

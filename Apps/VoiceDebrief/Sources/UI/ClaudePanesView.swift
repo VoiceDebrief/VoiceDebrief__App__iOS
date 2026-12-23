@@ -1,27 +1,26 @@
 import SwiftUI
 import UIKit
 
-/// The right of the record screen on an iPad or a Mac, as tabs, each with a count of what is new since you
-/// last opened it (the owner, 15 November 2026: "multiple tabs... a counter at the top... you could already
-/// be sending me updates to that vault from all the work that's happening; a visualization of the agents").
+/// Live, Updates and Agents: Claude's three pages, opened from Settings while the agents part is in use, each
+/// with a count of what is new since you last opened it (the owner, 15 November 2026: "multiple tabs... a
+/// counter at the top... you could already be sending me updates to that vault from all the work that's
+/// happening; a visualization of the agents").
 /// Live: memos to Claude and their answers. Updates: what Claude sends unasked, by stream. Agents: who works
-/// for you, grouped by project. Notes: your recent notes and the rest of the app.
+/// for you, grouped by project.
 /// Everything comes from the agents vault you gave Claude, which only your devices and Claude can open:
 /// another person using the app sees none of it. While on screen, it reads that vault every ten seconds.
-struct RecordSidePane<Notes: View>: View {
+struct ClaudePanesView: View {
     let session: DebriefSession
     let book: VaultBook
-    @ViewBuilder var notes: Notes
 
     enum Tab: String, CaseIterable, Identifiable {
-        case live, updates, agents, notes
+        case live, updates, agents
         var id: String { rawValue }
         var title: String {
             switch self {
             case .live: "Live"
             case .updates: "Updates"
             case .agents: "Agents"
-            case .notes: "Explore"
             }
         }
         var symbol: String {
@@ -29,23 +28,14 @@ struct RecordSidePane<Notes: View>: View {
             case .live: "dot.radiowaves.left.and.right"
             case .updates: "bell.badge"
             case .agents: "person.3.sequence"
-            case .notes: "square.grid.2x2"
             }
         }
     }
 
-    /// Which part the column shows. Always Explore (the tiles) when the screen opens; Live, Updates and Agents
-    /// are cards above the tiles, and each opens with a big button back to Explore.
-    @State private var tab: Tab = .notes
-    @Environment(\.features) private var features
-    /// Claude's cards and tabs are hidden unless in use (issue 061).
-    private var shownTab: Tab { features.shows(.agents) ? tab : .notes }
+    @State private var tab: Tab = .live
     /// When each tab was last looked at, as seconds since 1970, in one string ("live=…;updates=…").
     @AppStorage("vd.pane.seen") private var seenText = ""
     private var desk: AgentsDesk { AgentsDesk.shared }
-
-    /// The three cards above the tiles.
-    private var cards: [Tab] { [.live, .updates, .agents] }
 
     private var seen: [Tab: Date] {
         var out: [Tab: Date] = [:]
@@ -73,41 +63,43 @@ struct RecordSidePane<Notes: View>: View {
         case .live: return fromClaude.filter { $0.replyTo != nil && $0.at > since }.count
         case .updates: return fromClaude.filter { $0.replyTo == nil && $0.at > since }.count
         case .agents: return (desk.report?.agents ?? []).filter { ($0.lastActive ?? .distantPast) > since }.count
-        case .notes: return 0
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.m) {
-            // A newer build waiting in TestFlight, said where the eyes are (the owner: "a button here that says
-            // update to the new version").
-            if let latest = desk.report?.latestBuild, AppInfo.isNewer(latest, than: AppInfo.version()) {
-                HStack(spacing: 10) {
-                    Image(systemName: "arrow.down.circle.fill").font(.title3).foregroundStyle(Color.accentColor)
-                    Text("v\(latest) is ready (you have v\(AppInfo.version()))").font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Link("Update", destination: AppInfo.testFlight).buttonStyle(.borderedProminent)
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.Space.m) {
+                // A newer build waiting in TestFlight, said where the eyes are (the owner: "a button here that
+                // says update to the new version").
+                if let latest = desk.report?.latestBuild, AppInfo.isNewer(latest, than: AppInfo.version()) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "arrow.down.circle.fill").font(.title3).foregroundStyle(Color.accentColor)
+                        Text("v\(latest) is ready (you have v\(AppInfo.version()))").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Link(destination: AppInfo.testFlight) { Text("Update").foregroundStyle(DS.Palette.navy) }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .padding(10)
+                    .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-                .padding(10)
-                .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            if shownTab != .notes {
-                backToExplore
-            } else if features.shows(.agents) {
                 statusCards
+                switch tab {
+                case .live: LivePanel(session: session, book: book, showsHeading: false)
+                case .updates: UpdatesTab()
+                case .agents: AgentsTab()
+                }
             }
-            switch shownTab {
-            case .live: LivePanel(session: session, book: book, showsHeading: false)
-            case .updates: UpdatesTab()
-            case .agents: AgentsTab()
-            case .notes: notes
-            }
+            .padding(DS.Space.m)
+            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
+        .background(DS.Palette.ground)
+        .navigationTitle("Live and updates")
         .onChange(of: tab) { old, _ in markSeen(old) }
         .onAppear { markSeen(tab) }
         .onDisappear { markSeen(tab) }
         .task {
-            // A regular check of the vault while this column is on screen (the owner's "regular check on the lane").
+            // A regular check of the vault while this page is on screen (the owner's "regular check on the lane").
             while !Task.isCancelled {
                 if !desk.vaultId.isEmpty { await desk.refresh(book: book) }
                 try? await Task.sleep(for: .seconds(10))
@@ -115,10 +107,10 @@ struct RecordSidePane<Notes: View>: View {
         }
     }
 
-    /// Live, Updates and Agents as three big cards with a count of what is new, above the Explore tiles.
+    /// Live, Updates and Agents as three big cards with a count of what is new; the one shown is filled.
     private var statusCards: some View {
         HStack(spacing: DS.Space.s) {
-            ForEach(cards) { t in
+            ForEach(Tab.allCases) { t in
                 let n = count(t)
                 Button { tab = t } label: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -137,24 +129,15 @@ struct RecordSidePane<Notes: View>: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(tab == t ? Color.accentColor.opacity(0.16) : Color(.secondarySystemGroupedBackground),
+                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(n > 0 ? "\(t.title), \(n) new" : t.title)
+                .accessibilityAddTraits(tab == t ? .isSelected : [])
             }
         }
-    }
-
-    /// The way back from Live, Updates or Agents to the tiles.
-    private var backToExplore: some View {
-        Button { tab = .notes } label: {
-            Label("Explore", systemImage: "chevron.backward")
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 48)
-        }
-        .buttonStyle(.borderedProminent)
-        .accessibilityLabel("Back to Explore")
     }
 }
 

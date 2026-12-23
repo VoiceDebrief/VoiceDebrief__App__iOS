@@ -55,12 +55,10 @@ enum SampleSet: String, Sendable {
     case empty
 }
 
-/// The four tabs of the shell, so a launch can select one.
+/// Every part of the app. Three are main places; the rest are pages in Settings (UI/AppPlaces.swift).
 enum RootTab: String, Hashable, Sendable {
     case record, library, vaults, settings
     case contacts, identity, credit, lab, words, activity, about, guide, agents, play, inbox
-    /// The iPhone's More tab: a list of the parts past the first four (Design/MoreHub.swift).
-    case more
 }
 
 /// Every screen a UI test can open directly. The raw value is the id used in `-VDScreen` and in
@@ -96,7 +94,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
 
     var tab: RootTab {
         switch self {
-        // A note that is still being made is where stopping a recording leaves it: on the Record tab.
+        // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .recordRecording, .recordWorking, .recordSending, .noteWorking, .noteQueued: return .record
         case .library, .noteFinished, .noteTranscript, .noteInterrupted: return .library
         case .vaults, .vaultDetail: return .vaults

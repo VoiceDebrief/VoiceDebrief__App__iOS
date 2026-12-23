@@ -166,9 +166,8 @@ struct ImportMenu: View {
             Button("Choose picture", systemImage: "photo") { choosingPhoto = true }
         } label: {
             Label("Import", systemImage: "square.and.arrow.down")
+                .labelStyle(.titleAndIcon)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
         .photosPicker(isPresented: $choosingPhoto, selection: $photo, matching: .images)
         .onChange(of: photo) { _, chosen in
             guard let chosen else { return }

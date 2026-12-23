@@ -79,11 +79,11 @@ final class ScreensTests: XCTestCase {
     @MainActor func test39_play() { shoot("play", wait: 5) }
     @MainActor func test40_play_game() { shoot("play.game", wait: 5) }
 
-    /// A part opened from Home has the Home and Record bar above it. Its page title must start below that bar:
-    /// on an iPad (18 December 2026) the large titles of Library, Vaults, Settings and About were half under it.
-    /// Measured, not pictured, so the run says pass or fail.
-    @MainActor func testTitlesStartBelowTheHomeBar() {
-        let pages = [("library", "Library"), ("vaults", "Vaults"), ("settings", "Settings"), ("about", "About")]
+    /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
+    /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
+    @MainActor func testEachPageHasItsTitleAndNoHomeBar() {
+        let pages = [("record", "Record"), ("library", "Notes"), ("settings", "Settings"), ("vaults", "Vaults"),
+                     ("about", "About")]
         for (screen, title) in pages {
             if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
             let app = XCUIApplication()
@@ -91,19 +91,9 @@ final class ScreensTests: XCTestCase {
                                    "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB", "-vd.lastOpened", "0",
                                    "-vd.advanced", "YES"]
             app.launch()
-            let home = app.buttons["Back to Home"].firstMatch
             let heading = app.navigationBars.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
-            guard home.waitForExistence(timeout: 10) else {
-                XCTFail("\(screen): no Home bar")
-                app.terminate()
-                continue
-            }
-            if heading.waitForExistence(timeout: 5) {
-                XCTAssertGreaterThanOrEqual(heading.frame.minY, home.frame.maxY - 1,
-                                            "\(screen): the title \(heading.frame) starts under the Home bar \(home.frame)")
-            } else {
-                XCTFail("\(screen): no title \(title) in a navigation bar")
-            }
+            XCTAssertTrue(heading.waitForExistence(timeout: 10), "\(screen): no title \(title) in a navigation bar")
+            XCTAssertFalse(app.buttons["Back to Home"].exists, "\(screen): there is still a Home bar")
             app.terminate()
         }
     }

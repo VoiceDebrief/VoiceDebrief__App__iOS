@@ -35,7 +35,7 @@ enum IdentityVaultAccess {
         let changes: [String: Data?] = Dictionary(uniqueKeysWithValues: files.map { ($0.key, Optional($0.value)) })
         let result = try await handle.commit(changes, message: message, branch: "current", signer: signer, writeKey: writeKey,
                                              accessToken: nil, writer: local)
-        let pushed = book.remote(now.remoteId).map { " Not yet on \($0.name): push it from the Vaults tab." } ?? ""
+        let pushed = book.remote(now.remoteId).map { " Not yet on \($0.name): push it from Settings, Vaults." } ?? ""
         return "Wrote \(files.count) file\(files.count == 1 ? "" : "s") in one commit signed by this device's key (\(result.objectsUploaded) objects), on this device.\(pushed)"
     }
 

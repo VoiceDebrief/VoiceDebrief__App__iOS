@@ -1,20 +1,20 @@
-# The library: every note, and what each one is doing
+# Notes: every note, and what each one is doing
 
 Every note kept on this device, newest first, by day. Each row says what the note is doing or what you can do with it.
 
 [Every guide](../index.md) · [Ideas and where they stand](../../ideas/index.md)
 
-## 1. The Library tab.
+## 1. Notes. The picture shows the earlier layout.
 
 Every note on this device, newest first, by day. Each row says what the note is doing right now or what you can do with it, so you can see at a glance whether anything needs you.
 
-![The Library tab. Numbered arrows mark the parts described below.](../img/library-1.jpg)
+![Notes. The picture shows the earlier layout. Numbered arrows mark the parts described below.](../img/library-1.jpg)
 
 1. Waiting its turn: notes are written up one at a time, and you can keep recording meanwhile.
 2. Being written up now.
 3. Finished, and sent to somebody.
 4. Interrupted: the recording is kept. Open it and run it again.
-5. The Library tab, from anywhere.
+5. Notes, from anywhere.
 6. The talk button, on every screen: speak to the app instead of tapping.
 
 ## Where this stands

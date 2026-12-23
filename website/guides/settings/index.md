@@ -1,19 +1,19 @@
 # Settings: language, saving, experiments
 
-Settings is under More, with the few things to set once, and the places for the rest: who you send to, the experiments and what the app has done.
+Settings is one of the three main places. It has your contacts, vaults, identity and words, the language, saving, help, and the experiments behind Show advanced features.
 
 [Every guide](../index.md) · [Ideas and where they stand](../../ideas/index.md)
 
-## 1. More, Settings.
+## 1. Settings. The picture shows the earlier layout.
 
-Settings is under More. The first things are the ones to set once: the language you speak in, and whether each finished note is saved to a vault.
+The things to set once are here: the language you speak in, and whether each finished note is saved to a vault.
 
-![More, Settings. Numbered arrows mark the parts described below.](../img/settings-1.jpg)
+![Settings. The picture shows the earlier layout. Numbered arrows mark the parts described below.](../img/settings-1.jpg)
 
 1. The language you speak in.
 2. Save each finished note to a vault, on by default.
 3. Which vault: the first one, or one you choose.
-4. More holds Settings, Identity, Credit and the other sections.
+4. Settings also holds Contacts, Vaults, Identity and the other parts.
 
 ## 2. Further down.
 
@@ -21,7 +21,7 @@ Further down are the places for the rest: who you can send to, the experiments, 
 
 ![Further down. Numbered arrows mark the parts described below.](../img/settings-2.jpg)
 
-1. Recipients: who a note can be sent to.
+1. Contacts: who a note can be sent to.
 2. The Lab: one prompt to Apple's model, with tools on and off.
 3. Your words: names and terms the clean text should spell your way.
 4. Diagnostics and every step the vault engine took.

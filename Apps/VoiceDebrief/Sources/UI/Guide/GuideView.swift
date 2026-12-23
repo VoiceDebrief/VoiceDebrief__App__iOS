@@ -16,7 +16,6 @@ struct GuideView: View {
     private let articles = ArticleBook.bundled()
     private let current = AppInfo.shortVersion()
     @AppStorage(WhatsNewMemory.key) private var lastSeen = ""
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: GuideItem?
     /// Browser-like history on a wide screen (the owner: swiping back worked, swiping forward should
     /// return): what was shown before, and what was left by going back.
@@ -31,50 +30,49 @@ struct GuideView: View {
         _selection = State(initialValue: opening)
     }
 
+    /// The Guide is a page inside Settings, so it has no navigation stack or split view of its own (they would
+    /// put a second bar, and a second back button, above the page). Two columns where there is room.
     var body: some View {
-        Group {
-            if sizeClass == .regular {
-                NavigationSplitView {
-                    home(wide: true)
-                        .navigationSplitViewColumnWidth(min: 340, ideal: 420, max: 520)
-                } detail: {
-                    NavigationStack {
-                        detail(selection ?? .latestCard)
-                            .id(selection ?? .latestCard)
-                            .toolbar {
-                                ToolbarItemGroup(placement: .navigation) {
-                                    Button { goBack() } label: { Image(systemName: "chevron.left") }
-                                        .disabled(back.isEmpty)
-                                        .accessibilityLabel("Back")
-                                        .keyboardShortcut("[", modifiers: .command)
-                                    Button { goForward() } label: { Image(systemName: "chevron.right") }
-                                        .disabled(forward.isEmpty)
-                                        .accessibilityLabel("Forward")
-                                        .keyboardShortcut("]", modifiers: .command)
-                                }
-                            }
-                            .simultaneousGesture(
-                                DragGesture(minimumDistance: 40).onEnded { v in
-                                    guard abs(v.translation.width) > 100, abs(v.translation.height) < 60 else { return }
-                                    if v.translation.width > 0 { goBack() } else { goForward() }
-                                }
-                            )
-                    }
-                }
-                .onChange(of: selection) { old, new in
-                    if movingInHistory { movingInHistory = false; return }
-                    guard (old ?? .latestCard) != (new ?? .latestCard) else { return }
-                    back.append(old ?? .latestCard)
-                    forward.removeAll()
-                }
+        GeometryReader { proxy in
+            if proxy.size.width >= 760 {
+                columns
             } else {
-                NavigationStack {
-                    home(wide: false)
-                        .navigationDestination(item: $selection) { detail($0) }
-                }
+                home(wide: false)
+                    .navigationDestination(item: $selection) { detail($0) }
             }
         }
+        .background(DS.Palette.ground)
+        .navigationTitle("Guide")
         .onAppear { WhatsNewMemory.seedIfNeeded(current: current) }
+    }
+
+    private var columns: some View {
+        HStack(spacing: 0) {
+            home(wide: true)
+                .frame(width: 340)
+            Divider()
+            detail(selection ?? .latestCard)
+                .id(selection ?? .latestCard)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { goBack() } label: { Image(systemName: "arrow.uturn.backward") }
+                    .disabled(back.isEmpty)
+                    .accessibilityLabel("Previous page of the Guide")
+                    .keyboardShortcut("[", modifiers: .command)
+                Button { goForward() } label: { Image(systemName: "arrow.uturn.forward") }
+                    .disabled(forward.isEmpty)
+                    .accessibilityLabel("Next page of the Guide")
+                    .keyboardShortcut("]", modifiers: .command)
+            }
+        }
+        .onChange(of: selection) { old, new in
+            if movingInHistory { movingInHistory = false; return }
+            guard (old ?? .latestCard) != (new ?? .latestCard) else { return }
+            back.append(old ?? .latestCard)
+            forward.removeAll()
+        }
     }
 
     private func goBack() {
@@ -255,7 +253,7 @@ struct StartHere: View {
             VStack(alignment: .leading, spacing: DS.Space.xs) {
                 line("1", "Record. Press the big button on the Record screen and talk. It is saved as you speak.")
                 line("2", "Choose who it is for. Under \"Send to\", pick Just me to keep it on this device, or \(whoFor) to send it when you stop.")
-                line("3", "Find it again. Every note is in the Library, newest first. Open one to read the transcript and the debrief.")
+                line("3", "Find it again. Every note is in Notes, newest first. Open one to read the transcript and the debrief.")
             }
             .padding(DS.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -1,20 +1,5 @@
 import SwiftUI
 
-/// A section's symbol on its colour, in a rounded square: the app's icon language.
-struct SectionIcon: View {
-    let tab: RootTab
-    var size: CGFloat = 28
-
-    var body: some View {
-        Image(systemName: tab.symbol)
-            .font(.system(size: size * 0.5, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(tab.tint.gradient, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
 /// A card: the surface colour and a hairline, no shadow.
 struct DSCard<Content: View>: View {
     var padding: CGFloat = DS.Space.m
@@ -61,49 +46,6 @@ struct DSSectionHeader: View {
     }
 }
 
-/// A part of the app as a tile: its drawing, its icon and name, and one line.
-struct SectionTile: View {
-    let tab: RootTab
-    /// Smaller artwork and a one-line caption, so that every tile fits in the iPad's right column.
-    var compact = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Color.clear
-                .aspectRatio(compact ? 3.0 : 4.0 / 3.0, contentMode: .fit)
-                .overlay {
-                    Image(tab.art)
-                        .resizable()
-                        .scaledToFill()
-                        .accessibilityHidden(true)
-                }
-                .clipped()
-            VStack(alignment: .leading, spacing: DS.Space.xxs) {
-                HStack(spacing: DS.Space.xs) {
-                    SectionIcon(tab: tab, size: 22)
-                    Text(tab.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Text(tab.line)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(compact ? 1 : 2, reservesSpace: true)
-            }
-            .padding(compact ? DS.Space.xs : DS.Space.s)
-        }
-        .dsSurface()
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(tab.title). \(tab.line)")
-        .accessibilityAddTraits(.isButton)
-    }
-}
-
 /// A state in a word or two, with its symbol and colour: done, working, degraded, failed.
 struct StatusPill: View {
     enum Kind {
@@ -145,36 +87,6 @@ struct StatusPill: View {
     }
 }
 
-/// The top of a section: its drawing as a banner, with its title and line over a soft fade.
-struct SectionHero: View {
-    let tab: RootTab
-    var title: String?
-    var line: String?
-    var height: CGFloat = 150
-    /// A picture other than the section's own drawing, such as the record screen's first-visit picture.
-    var image: String?
-
-    var body: some View {
-        Image(image ?? tab.art)
-            .resizable()
-            .scaledToFill()
-            .frame(height: height)
-            .frame(maxWidth: .infinity)
-            .clipped()
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title ?? tab.title).font(DS.TypeScale.title).foregroundStyle(.white)
-                    Text(line ?? tab.line).font(.subheadline).foregroundStyle(.white.opacity(0.8))
-                }
-                .padding(DS.Space.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LinearGradient(colors: [.clear, DS.Palette.navy.opacity(0.85)], startPoint: .top, endPoint: .bottom))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous))
-            .accessibilityElement(children: .combine)
-    }
-}
-
 /// Nothing here yet: the section's drawing, what will be here, and how it gets here.
 struct DSEmptyState: View {
     let tab: RootTab
@@ -203,21 +115,6 @@ struct DSEmptyState: View {
     }
 }
 
-/// The first row of a section's list: its banner, edge to edge in the row, with no row background.
-/// Put it first inside the section's `List` or `Form`.
-struct SectionBannerRow: View {
-    let tab: RootTab
-    var line: String?
-
-    var body: some View {
-        Section {
-            SectionHero(tab: tab, line: line, height: 128)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-        }
-    }
-}
-
 /// A note's one mark as a state pill, or nothing.
 struct NoteMarkPill: View {
     let mark: NoteMark
@@ -236,8 +133,7 @@ struct NoteMarkPill: View {
     }
 }
 
-/// Any symbol on a colour in the section icon's rounded square: for rows that are not sections,
-/// such as the Lab's experiments.
+/// Any symbol on a colour in a rounded square, such as for the Lab's experiments.
 struct DSIconBadge: View {
     let symbol: String
     var tint: Color = .accentColor

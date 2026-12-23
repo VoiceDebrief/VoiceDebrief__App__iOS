@@ -18,60 +18,23 @@ struct AgentsView: View {
 
     private var vault: SavedVault? { book.vaults.first { $0.id == desk.vaultId } }
 
+    /// A page inside Settings, so it has no split view of its own (that would put a second bar and back button
+    /// above it). The list and one agent side by side where there is room.
     var body: some View {
-        NavigationSplitView {
-            List(selection: $selected) {
-                Section {
-                    overview
-                    if let v = book.vaults.first(where: { $0.id == desk.vaultId }), desk.report != nil {
-                        Button { workbench = v } label: { Label("Open the workbench", systemImage: "rectangle.and.pencil.and.ellipsis") }
-                    }
-                    if selected != nil, desk.picture != nil {
-                        Button { selected = nil } label: { Label("Show the overview", systemImage: "square.grid.2x2") }
-                    }
+        GeometryReader { proxy in
+            if proxy.size.width >= 760 {
+                HStack(spacing: 0) {
+                    list.frame(width: 340)
+                    Divider()
+                    agentPane.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                if let report = desk.report {
-                    Section("Agents") {
-                        ForEach(report.agents) { agent in
-                            AgentRow(agent: agent).tag(agent.id)
-                        }
-                    }
-                } else if desk.loading || (!desk.vaultId.isEmpty && desk.loadedAt == nil) {
-                    // A vault was given before: read it, rather than show the setup again (the owner saw
-                    // "Give this vault to Claude" again after choosing his vault, 15 November 2026).
-                    Section {
-                        HStack(spacing: 10) {
-                            ProgressView()
-                            Text("Reading the report from \(vault?.name ?? "your vault")").font(.callout)
-                        }
-                    }
-                } else {
-                    Section { setup }
-                }
-            }
-            .navigationTitle("Agents")
-            .refreshable { await desk.refresh(book: book) }
-            .toolbar {
-                ToolbarItem { Button { Task { await desk.refresh(book: book) } } label: { Label("Refresh", systemImage: "arrow.clockwise") } }
-            }
-        } detail: {
-            if let report = desk.report, let id = selected, let agent = report.agents.first(where: { $0.id == id }) {
-                detail(agent, report: report)
-                    .toolbar {
-                        // Back to the overview picture (the owner: "how do I close that and go back?").
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button { selected = nil } label: { Label("Overview", systemImage: "square.grid.2x2") }
-                        }
-                    }
-            } else if let picture = desk.picture, let image = UIImage(data: picture) {
-                ScrollView { Image(uiImage: image).resizable().scaledToFit().padding() }
-                    .navigationTitle("Overview")
             } else {
-                ContentUnavailableView("Your agents show up here", systemImage: "person.3",
-                                       description: Text(desk.report == nil
-                                           ? "Finish the three steps on the left. Then pick an agent to see what it is doing, what it waits for, and to write to it."
-                                           : "Pick an agent on the left to see what it is doing, what it waits for, and to write to it."))
+                list.navigationDestination(item: $selected) { _ in agentPane }
             }
+        }
+        .navigationTitle("Agents")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { Button { Task { await desk.refresh(book: book) } } label: { Label("Refresh", systemImage: "arrow.clockwise") } }
         }
         .task { await desk.refresh(book: book) }
         // The whole screen, not a pop-up (the owner: "use as much of the screen as possible").
@@ -82,6 +45,64 @@ struct AgentsView: View {
                 try? await Task.sleep(for: .seconds(120))
                 await desk.refresh(book: book)
             }
+        }
+    }
+
+    private var list: some View {
+        List {
+            Section {
+                overview
+                if let v = book.vaults.first(where: { $0.id == desk.vaultId }), desk.report != nil {
+                    Button { workbench = v } label: { Label("Open the workbench", systemImage: "rectangle.and.pencil.and.ellipsis") }
+                }
+                if selected != nil, desk.picture != nil {
+                    Button { selected = nil } label: { Label("Show the overview", systemImage: "square.grid.2x2") }
+                }
+            }
+            if let report = desk.report {
+                Section("Agents") {
+                    ForEach(report.agents) { agent in
+                        Button { selected = agent.id } label: {
+                            AgentRow(agent: agent).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(selected == agent.id ? Color.accentColor.opacity(0.16) : nil)
+                    }
+                }
+            } else if desk.loading || (!desk.vaultId.isEmpty && desk.loadedAt == nil) {
+                // A vault was given before: read it, rather than show the setup again (the owner saw
+                // "Give this vault to Claude" again after choosing his vault, 15 November 2026).
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("Reading the report from \(vault?.name ?? "your vault")").font(.callout)
+                    }
+                }
+            } else {
+                Section { setup }
+            }
+        }
+        .refreshable { await desk.refresh(book: book) }
+    }
+
+    /// The chosen agent, or the overview picture, or what to do first.
+    @ViewBuilder
+    private var agentPane: some View {
+        if let report = desk.report, let id = selected, let agent = report.agents.first(where: { $0.id == id }) {
+            detail(agent, report: report)
+                .toolbar {
+                    // Back to the overview picture (the owner: "how do I close that and go back?").
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { selected = nil } label: { Label("Overview", systemImage: "square.grid.2x2") }
+                    }
+                }
+        } else if let picture = desk.picture, let image = UIImage(data: picture) {
+            ScrollView { Image(uiImage: image).resizable().scaledToFit().padding() }
+        } else {
+            ContentUnavailableView("Your agents show up here", systemImage: "person.3",
+                                   description: Text(desk.report == nil
+                                       ? "Finish the three steps in the list. Then pick an agent to see what it is doing, what it waits for, and to write to it."
+                                       : "Pick an agent in the list to see what it is doing, what it waits for, and to write to it."))
         }
     }
 
@@ -139,7 +160,7 @@ struct AgentsView: View {
                 }
             }
             if let vault, vault.remoteId == nil, !handedOver {
-                Label("This vault is only on this device. Back it up to a server on the Vaults tab so Claude can read it.",
+                Label("This vault is only on this device. Back it up to a server in Settings, Vaults, so Claude can read it.",
                       systemImage: "info.circle")
                     .font(.footnote).foregroundStyle(.secondary)
             }
