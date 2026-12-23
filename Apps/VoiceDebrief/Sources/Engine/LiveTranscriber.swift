@@ -312,6 +312,13 @@ final class TapBackup: @unchecked Sendable {
         return .keepBeside
     }
 
+    /// How much of the live audio follows the recorder's file when the two are joined: what that file lacks and
+    /// two seconds more, a moment said twice rather than lost. If the recorder had also written silence for part
+    /// of the take, all of the live audio, because what was said then is nowhere else.
+    static func tailSeconds(take: Double, recording: Double, backup: Double, recorderDroppedOut: Bool) -> Double {
+        recorderDroppedOut ? backup : max(0, take - recording) + 2
+    }
+
     /// The backup's name when it is kept beside a note's audio: not `engine-backup.caf`, which the pipeline
     /// treats as left over from a crash and may delete.
     static let keptName = "live-audio.caf"

@@ -734,9 +734,10 @@ final class DebriefSession {
             do {
                 if manager.fileExists(atPath: recorderCopy.path) { try manager.removeItem(at: recorderCopy) }
                 try manager.copyItem(at: audio, to: recorderCopy)
-                // What the recorder's file lacks, and two seconds more: a moment said twice rather than lost.
-                let missing = (takeSeconds ?? 0) - (recordingSeconds ?? 0)
-                try TapBackup.join(audio, tailOf: backup.url, seconds: max(0, missing) + 2)
+                let tail = TapBackup.tailSeconds(take: takeSeconds ?? 0, recording: recordingSeconds ?? 0,
+                                                 backup: try TapBackup.seconds(in: backup.url),
+                                                 recorderDroppedOut: recorderDroppedOut)
+                try TapBackup.join(audio, tailOf: backup.url, seconds: tail)
                 UsageLog.shared.action("record.joined")
                 return keepBeside(backup.url, in: folder,
                                   why: "the recorder stopped during the take: the note is its file followed by the end of the live audio, the recorder's own file kept as \(TapBackup.recorderCopyName)")

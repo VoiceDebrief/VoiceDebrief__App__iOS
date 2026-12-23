@@ -205,6 +205,14 @@ struct RecorderStoppedRescueTests {
         #expect(abs(try TapBackup.seconds(in: recording) - 10) < 0.05)
     }
 
+    @Test func aRecorderThatAlsoWroteSilenceIsFollowedByAllTheLiveAudio() {
+        // It only stopped: what its file lacks, and two seconds.
+        #expect(TapBackup.tailSeconds(take: 200, recording: 60, backup: 199, recorderDroppedOut: false) == 142)
+        #expect(TapBackup.tailSeconds(take: 60, recording: 61, backup: 60, recorderDroppedOut: false) == 2)
+        // It wrote silence and then stopped: what was said meanwhile is only in the live audio.
+        #expect(TapBackup.tailSeconds(take: 200, recording: 60, backup: 199, recorderDroppedOut: true) == 199)
+    }
+
     @Test func theJoinIsTheRecordingThenTheEndOfTheBackup() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "join-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
