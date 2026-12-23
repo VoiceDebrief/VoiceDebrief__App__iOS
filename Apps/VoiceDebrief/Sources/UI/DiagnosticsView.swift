@@ -121,7 +121,7 @@ private struct LocalModelSection: View {
         } header: {
             Text("Local model (test)")
         } footer: {
-            Text("For devices without Apple Intelligence. The model is downloaded from Hugging Face once, on your request, and then runs on this device: your notes are not sent anywhere. Keep the app open while it downloads. Debriefs use it only when Apple's model is not available.")
+            Text("For devices without Apple Intelligence. The model is downloaded from Hugging Face once, on your request, and then runs on this device: the local model does not send your notes anywhere. Keep the app open while it downloads. Debriefs use it only when Apple's model is not available.")
         }
         .confirmationDialog("Delete the local model?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete (frees about 1 GB)", role: .destructive) { hub.delete() }

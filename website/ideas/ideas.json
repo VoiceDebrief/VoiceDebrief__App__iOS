@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 156,
+  "built-untried": 157,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -4151,15 +4151,15 @@
    "title": "Where the work happens",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "WorkStatusIcons and WorkLog in UI/NoteParts.swift (two icons in the record screen's bar, a sheet with what each means and what happened; computed by WhereWorkHappens): \"On this device\" (listening, transcribing, writing the debrief) and \"Network\" (sending to a recipient, part by part, encrypted), each green while busy",
+   "summary": "WorkStatusIcons and WorkLog in UI/NoteParts.swift (two icons in the record screen's bar, a sheet with what each means and what happened; the words from Model/WorkPlaceText.swift): \"This device\" (listening, transcribing, a debrief written by Apple's or the local model) and \"Network\" (sending a note to a recipient, an online debrief with who receives the transcript text, a speech model download, a...",
    "detail": [
-    "WorkStatusIcons and WorkLog in UI/NoteParts.swift (two icons in the record screen's bar, a sheet with what each means and what happened; computed by WhereWorkHappens): \"On this device\" (listening, transcribing, writing the debrief) and \"Network\" (sending to a recipient, part by part, encrypted), each green while busy",
-    "Not covered yet: a vault pushed to or pulled from a server, the identity's sign-in with pki.sgit.ai, and Apple's own downloads of a speech model. No test; not run on a device"
+    "WorkStatusIcons and WorkLog in UI/NoteParts.swift (two icons in the record screen's bar, a sheet with what each means and what happened; the words from Model/WorkPlaceText.swift): \"This device\" (listening, transcribing, a debrief written by Apple's or the local model) and \"Network\" (sending a note to a recipient, an online debrief with who receives the transcript text, a speech model download, a vault being pushed, pulled or opened), each green while busy. With none of those it says no note send or online debrief is in progress, not that nothing is leaving the device",
+    "Unit tests: the wording on device, online and for a vault push. Not covered: a save to a vault kept only on a server, the agents vault, the pki.sgit.ai sign-in, model downloads under Diagnostics. Not tried on a device"
    ],
    "places": [
     "Record tab",
-    "Settings: Identity",
-    "Settings: Recipients"
+    "Settings: Recipients",
+    "Settings: Diagnostics"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -4344,6 +4344,24 @@
     "Record tab: the briefing card",
     "Settings: Recipients"
    ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.picture.or.typed.line.stays.with.its.note",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A picture or typed line stays with its note",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "DebriefSession.attachment, NoteStore.keepPicture and keepLine, NoteAttachmentSection in UI/NoteParts.swift: what is added while recording (Record or Talk to Claude) is held by the session and kept in that note's folder however the recording ends. It is sent only inside that note's own send, so it waits, retries and is cancelled (\"Do not send\") with the note; a send waiting behind another is now...",
+   "detail": [
+    "DebriefSession.attachment, NoteStore.keepPicture and keepLine, NoteAttachmentSection in UI/NoteParts.swift: what is added while recording (Record or Talk to Claude) is held by the session and kept in that note's folder however the recording ends. It is sent only inside that note's own send, so it waits, retries and is cancelled (\"Do not send\") with the note; a send waiting behind another is now cancelled too. A note for nobody else keeps both, shows them on its page under \"Added while recording\", and they go if the note is sent later unless removed there. They are not in Share or a vault save. A picture or line not yet kept (the app closed during the recording) is lost",
+    "Unit tests with a stand-in recording: finishing to another person, Just me, Do not send, no carry-over, removal. Not tried on a device"
+   ],
+   "places": [],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",

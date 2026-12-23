@@ -13,10 +13,6 @@ struct TalkButton: View {
     @AppStorage("vd.talking") private var talking = false
     @State private var showingMessages = false
     @State private var said: String?
-    /// Added while talking: a picture (pasted or chosen) and a line typed, sent with the note.
-    @State private var picture: UIImage?
-    @State private var extra = ""
-    @State private var pictureSender = PictureSender()
     @State private var nothingToPaste = false
     @Environment(\.features) private var features
 
@@ -103,24 +99,24 @@ struct TalkButton: View {
             LevelBars(levels: session.levels, height: 22, barWidth: 3)
             // Add to it while talking: a picture and a line of your own (the owner: "allow me to paste an
             // image, add some text, and have a Send button").
-            if let picture {
+            if let picture = session.attachment.picture {
                 HStack {
                     Image(uiImage: picture).resizable().scaledToFill()
                         .frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 8))
                     Text("Goes with the note").font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Remove", role: .destructive) { self.picture = nil }.font(.caption)
+                    Button("Remove", role: .destructive) { session.attach(picture: nil) }.font(.caption)
                 }
             }
-            TextField("Add a line (optional)", text: $extra, axis: .vertical)
+            TextField("Add a line (optional)", text: Binding(get: { session.attachment.line }, set: { session.attach(line: $0) }), axis: .vertical)
                 .lineLimit(1...3)
                 .textFieldStyle(.roundedBorder)
             HStack(spacing: 10) {
                 Button {
-                    if let image = UIPasteboard.general.image { picture = image } else { nothingToPaste = true }
+                    if let image = UIPasteboard.general.image { session.attach(picture: image) } else { nothingToPaste = true }
                 } label: { Label("Paste picture", systemImage: "doc.on.clipboard") }
                     .buttonStyle(.bordered)
-                PhotoChooser { picture = $0 }.buttonStyle(.bordered)
+                PhotoChooser { session.attach(picture: $0) }.buttonStyle(.bordered)
                 Spacer()
                 Button { Task { await tap() } } label: { Label("Send", systemImage: "paperplane.fill") }
                     .keyboardShortcut(.return, modifiers: .command)
@@ -142,15 +138,8 @@ struct TalkButton: View {
             confirming.wrappedValue = true
             talking = false
             UsageLog.shared.action("talk.send")
-            let image = picture, line = extra
-            // The session sends it to Claude, however the recording ends (audit M3).
-            if let id = await session.stopRecording() {
-                // Cleared only once there is a note to send them with: another window may have ended it first.
-                picture = nil; extra = ""
-                if image != nil || !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    if let image, let jpeg = PictureSender.jpeg(image) { session.store.keepPicture(jpeg, for: id) }
-                    Task { await pictureSender.send(image: image, caption: line, to: claude, about: id) }
-                }
+            // The session sends it to Claude, with any picture and line, however the recording ends (audit M3).
+            if await session.stopRecording() != nil {
                 // The button cannot be held while it is disabled, so the messages are not offered then.
                 show(features.shows(.claude) ? "Sent to Claude when it is written up. Hold the button to see your messages."
                                              : "Sent to Claude when it is written up.") { confirming.wrappedValue = false }

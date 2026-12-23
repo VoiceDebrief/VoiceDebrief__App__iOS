@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import UIKit
 
 /// One voice note at a time, taken from audio to transcript to debrief. A note is written to the
 /// library the moment its recording stops, and updated after every step, so nothing here is the
@@ -59,6 +60,12 @@ final class DebriefSession {
     /// Who the recording being made is for, if anyone. The session sends it however the recording ends
     /// (the tick, a spoken finish, a call or Siri taking the microphone), not only the screen that started it.
     private(set) var recordingRecipient: Recipient?
+    /// The picture and line added to the recording being made. They live here, not on a screen, so that
+    /// whatever ends the recording (a screen, the Talk button, a call, another window) keeps them with that
+    /// note and no other.
+    private(set) var attachment = RecordingAttachment()
+    /// Who writes the debrief being made now, once that is chosen; nil before that and when idle.
+    private var debriefingOn: DebriefTier?
     /// Something the record screen should say once, such as a recording that was cut short.
     private(set) var notice: String?
 
@@ -81,7 +88,10 @@ final class DebriefSession {
         // A cut-off note goes on its own only to Claude (developer). A contact gets a partial note only
         // when the owner says so: it is kept, and sent from the note with one tap.
         let sendsItself = recipient.map { Self.sendsWhenInterrupted($0) } ?? false
+        notice = nil
         _ = await stopRecording(sending: sendsItself)
+        // A picture or line that could not be kept, said after the rest.
+        let unsaved = notice.map { " " + $0 } ?? ""
         let end: String
         if let recipient {
             end = sendsItself ? ", and will be sent to \(recipient.name) once it is written up."
@@ -89,10 +99,39 @@ final class DebriefSession {
         } else {
             end = "."
         }
-        notice = "The recording was interrupted (a call, or another app took the microphone). What was recorded is kept and is being transcribed" + end
+        notice = "The recording was interrupted (a call, or another app took the microphone). What was recorded is kept and is being transcribed" + end + unsaved
     }
 
     func clearNotice() { notice = nil }
+
+    /// Adds a picture to the recording being made, or takes it off (nil).
+    func attach(picture: UIImage?) {
+        guard recordingNoteId != nil else {
+            // Chosen after the recording had ended: it must not wait for the next one.
+            if picture != nil { notice = "The recording had already ended, so the picture was not added." }
+            return
+        }
+        attachment.picture = picture
+    }
+
+    /// The line typed for the recording being made. A field still writing after the end changes nothing.
+    func attach(line: String) {
+        guard recordingNoteId != nil else { return }
+        attachment.line = line
+    }
+
+    /// Puts what was added while recording into the note's folder, once, and clears it. From there it is
+    /// sent only inside that note's own send, so it waits, retries and is cancelled with the note.
+    private func keepAttachment(with noteId: String) {
+        let added = attachment
+        attachment = RecordingAttachment()
+        var lost: [String] = []
+        if let image = added.picture {
+            if !(PictureSender.jpeg(image).map { store.keepPicture($0, for: noteId) } ?? false) { lost.append("picture") }
+        }
+        if !added.trimmedLine.isEmpty, !store.keepLine(added.trimmedLine, for: noteId) { lost.append("line") }
+        if !lost.isEmpty { notice = "The \(lost.joined(separator: " and ")) added to this recording could not be saved." }
+    }
 
     /// The run of the current note, for the diagnostics report.
     var run: DebriefRun? { currentNoteId.flatMap { store.note($0)?.run } }
@@ -129,6 +168,11 @@ final class DebriefSession {
         if noteId == currentNoteId, let working { return working }
         if waiting.contains(noteId) { return "Waiting its turn" }
         return nil
+    }
+
+    /// Who is writing this note's debrief right now, if it is being written.
+    func debriefTier(for noteId: String) -> DebriefTier? {
+        noteId == currentNoteId && working != nil ? debriefingOn : nil
     }
 
     /// True while the pipeline is writing up a note: the record control stays live all the same.
@@ -174,6 +218,7 @@ final class DebriefSession {
     /// Starts the recorder for a new note; false if it did not start.
     private func beginRecording(localeId: String, for recipient: Recipient?) async -> Bool {
         notice = nil
+        attachment = RecordingAttachment()
         // A voice note always gets the microphone: whatever else is listening (a field's dictation, the Lab,
         // the game) is stopped first, and waited for, so that two clients never share the input. That is the
         // pattern behind the silent notes.
@@ -406,9 +451,13 @@ final class DebriefSession {
         guard store.audioURL(for: id) != nil else {
             // Nothing was recorded, so there is nothing to send: the recipient goes with the empty note.
             store.delete(id)
-            failure = "Nothing was recorded."
+            failure = attachment.isEmpty ? "Nothing was recorded."
+                : "Nothing was recorded, so the picture or line added to it was not kept."
+            attachment = RecordingAttachment()
             return nil
         }
+        // Before the note is put in line or sent: what goes with it is on disk by then.
+        keepAttachment(with: id)
         enqueue(id)
         // Sent the moment it is written up, however the recording ended (audit M3).
         if let recipient, sending { send(noteId: id, to: recipient) }
@@ -489,6 +538,7 @@ final class DebriefSession {
         recordingNoteId = nil
         recordingRecipient = nil
         recordingSince = nil
+        attachment = RecordingAttachment()
         RemoteControl.end()
     }
 
@@ -616,6 +666,7 @@ final class DebriefSession {
         // A note that was run again keeps its earlier work if the new run found no words.
         if let id = currentNoteId { store.settleEarlierRun(id) }
         working = nil
+        debriefingOn = nil
         startNext()
     }
 
@@ -792,6 +843,7 @@ final class DebriefSession {
             return
         }
         current.modelContextSize = contextSize
+        debriefingOn = choice.tier
         var localRuns: [LocalRunStats] = []
         var onlineModel: String?
         if choice.tier == .local { await hub.begin() }  // waits while a test or another note holds the model
@@ -898,6 +950,7 @@ final class DebriefSession {
     /// sent the moment it is finished, so the button can be pressed at once and the phone put away.
     func send(noteId: String, to recipient: Recipient) {
         guard let lane = recipient.lane, let note = store.note(noteId) else { return }
+        cancelled.remove(noteId)
         store.setPendingSend(noteId, recipient)
         if note.processing || isBusyWith(noteId) || compressing.contains(noteId) {
             queuedLanes[noteId] = lane
@@ -907,11 +960,18 @@ final class DebriefSession {
         }
     }
 
+    /// "Do not send": the note, and with it its picture and line, which have no send of their own.
     func cancelQueuedSend(_ noteId: String) {
+        cancelled.insert(noteId)
         store.setPendingSend(noteId, nil)
         queuedLanes[noteId] = nil
         queuedSends[noteId] = nil
+        // A send already waiting behind another one is taken out of the line.
+        outbox.removeAll { $0.noteId == noteId }
     }
+
+    /// Notes whose send was called off since it was last asked for: a try waiting to run again stops.
+    private var cancelled: Set<String> = []
 
     /// A note is finished and its audio is in its final form: send it if that was asked for, then tell
     /// whoever else is waiting (the automatic save to a vault).
@@ -958,7 +1018,7 @@ final class DebriefSession {
     private(set) var sendingTo: String?
 
     private func sendNow(noteId: String, lane: DeveloperLane, name: String) async {
-        guard let note = store.note(noteId), let url = store.audioURL(for: noteId) else { return }
+        guard !cancelled.contains(noteId), let note = store.note(noteId), let url = store.audioURL(for: noteId) else { return }
         sendingTo = name.isEmpty ? "lane \(lane.vault)" : name
         defer { sendingTo = nil }
         sharingNoteId = noteId
@@ -969,8 +1029,7 @@ final class DebriefSession {
             sharing = .sending(0, 0)
             do {
                 let audio = try Data(contentsOf: url)
-                let messages = try DeveloperLane.messages(audio: audio, audioName: url.lastPathComponent, run: note.run, clean: note.clean,
-                                                          noteId: noteId, app: AppInfo.versionLine(), at: Date())
+                let messages = try sendMessages(for: note, audio: audio, audioName: url.lastPathComponent, at: Date())
                 try await lane.send(messages) { done, total in
                     Task { @MainActor [weak self] in self?.sharing = .sending(done, total) }
                 }
@@ -980,6 +1039,7 @@ final class DebriefSession {
                 UsageLog.shared.action("send.sent.try\(attempt)", detail: "\(messages.count) parts, \(audio.count) bytes of audio, to \(lane.vault == DeveloperLane.builtIn?.vault ? "built-in lane" : "contact")")
                 return
             } catch {
+                if cancelled.contains(noteId) { sharing = .idle; return }
                 var why = error.localizedDescription
                 if why.hasSuffix(".") { why.removeLast() }
                 guard let wait = SendRetry.wait(before: attempt + 1), store.note(noteId)?.pendingSend != nil else {
@@ -998,13 +1058,28 @@ final class DebriefSession {
                 let net = NetworkWatch.shared
                 while Date() < failedAt.addingTimeInterval(wait) {
                     if let back = net.backOnlineAt, back > failedAt, net.online { break }
-                    if store.note(noteId)?.pendingSend == nil { break }   // "Do not send" was pressed
+                    if cancelled.contains(noteId) { break }   // "Do not send" was pressed
                     if tryNowAsked { tryNowAsked = false; break }
                     try? await Task.sleep(for: .seconds(1))
                 }
+                if cancelled.contains(noteId) { sharing = .idle; return }
                 attempt += 1
             }
         }
+    }
+
+    /// Everything one send of a note carries: its audio and run, then the picture and line added while it
+    /// was recorded, filed under the same note by the receiver.
+    func sendMessages(for note: Note, audio: Data, audioName: String, at date: Date) throws -> [Data] {
+        var messages = try DeveloperLane.messages(audio: audio, audioName: audioName, run: note.run, clean: note.clean,
+                                                  noteId: note.id, app: AppInfo.versionLine(), at: date)
+        let picture = try store.pictureURL(for: note.id).map { try Data(contentsOf: $0) }
+        let line = store.line(for: note.id)
+        if picture != nil || line != nil {
+            messages += try DeveloperLane.imageMessages(image: picture ?? Data(), imageName: "screenshot.jpg", caption: line ?? "",
+                                                        id: note.id, app: AppInfo.versionLine(), at: date)
+        }
+        return messages
     }
 
     private func resumePendingSends() {

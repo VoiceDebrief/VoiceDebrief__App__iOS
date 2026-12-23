@@ -101,6 +101,8 @@ struct SendProgressCard: View {
         if let seconds = note.run.audioSeconds { parts.append("audio \(Timecode.duration(seconds: seconds))") }
         if let lines = note.run.transcript?.lines.count, lines > 0 { parts.append("transcript, \(lines) line\(lines == 1 ? "" : "s")") }
         if note.run.debrief != nil { parts.append("debrief") }
+        if session.store.pictureURL(for: noteId) != nil { parts.append("picture") }
+        if session.store.line(for: noteId) != nil { parts.append("your typed line") }
         return parts.isEmpty ? nil : "Goes: " + parts.joined(separator: " · ")
     }
 

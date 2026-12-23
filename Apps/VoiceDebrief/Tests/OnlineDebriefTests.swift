@@ -106,8 +106,8 @@ struct OnlineDebriefTests {
 
     @Test func theOnlineReachCanDebriefAndTheCaptionNamesWhatIsSent() {
         #expect(DebriefReach.online.canDebrief)
-        #expect(OnlineDebriefConsent.sentLine(device: "iPad", sendsTranscript: false) == "Kept on this iPad. Nothing is sent.")
-        #expect(OnlineDebriefConsent.sentLine(device: "iPad", sendsTranscript: true).contains("Only the transcript text is sent"))
+        #expect(OnlineDebriefConsent.sentLine(device: "iPad", sendsTranscript: false) == "Kept on this iPad. Not sent to a person.")
+        #expect(OnlineDebriefConsent.sentLine(device: "iPad", sendsTranscript: true).contains("the transcript text, not the recording, is sent"))
     }
 
     @Test func theSheetNamesTheReceiversFromTheBuildFacts() {

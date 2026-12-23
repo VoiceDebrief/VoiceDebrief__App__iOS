@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 156 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 157 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -127,7 +127,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Articles to read in the app | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Release cards | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | A welcome on the first launch | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Where the work happens | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
+| Where the work happens | Feature | VoiceDebrief | Record tab; Settings: Recipients; Settings: Diagnostics |   | [reality file](../built/index.md) |
 | Finish by voice or by a button off the screen | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Talk to Claude | Feature | VoiceDebrief | Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
 | Agents | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -137,6 +137,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | A note's journey after Finish | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Record a note for someone | Feature | VoiceDebrief | Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
 | A send that is not lost | Feature | VoiceDebrief | Record tab; Record tab: the briefing card; Settings: Recipients |   | [reality file](../built/index.md) |
+| A picture or typed line stays with its note | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Finish and send in one press | Feature | VoiceDebrief | Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
 | Share the debrief as a card | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Send without waiting | Feature | VoiceDebrief | A note: the send bar; Library, then a note; Settings: Recipients |   | [reality file](../built/index.md) |

@@ -309,32 +309,65 @@ struct VersionBadge: View {
     }
 }
 
-/// Where the work is happening now: Apple's model on this device, or the network (issue 027). The owner
+/// The picture and line added while a note was recorded, on the note's page.
+struct NoteAttachmentSection: View {
+    let noteId: String
+    let store: NoteStore
+    @State private var previewing = false
+
+    var body: some View {
+        let image = store.pictureURL(for: noteId).flatMap { UIImage(contentsOfFile: $0.path) }
+        let line = store.line(for: noteId)
+        if image != nil || line != nil {
+            Section {
+                if let image {
+                    Button { previewing = true } label: {
+                        Image(uiImage: image).resizable().scaledToFit()
+                            .frame(maxHeight: 160)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Show the picture full size")
+                    .fullScreenCover(isPresented: $previewing) { PicturePreview(image: image) }
+                }
+                if let line { Text(line).textSelection(.enabled) }
+                Button("Remove from this note", role: .destructive) { store.removeAttachment(noteId) }
+                    .font(.footnote)
+            } header: {
+                Text("Added while recording")
+            } footer: {
+                Text("Sent with this note if you send the note. Sharing and saving to a vault do not include it.")
+            }
+        }
+    }
+}
+
+/// Where the work is happening now: a model on this device, or the network (issue 027). The owner
 /// could not tell which was in use; this says it in two plain lines, green while each is busy.
 struct WhereWorkHappens: View {
     let session: DebriefSession
+    var book: VaultBook? = nil
 
     static func onDevice(_ session: DebriefSession) -> String? { WhereWorkHappens(session: session).onDevice }
-    static func network(_ session: DebriefSession) -> String? { WhereWorkHappens(session: session).network }
+    static func network(_ session: DebriefSession, book: VaultBook?) -> String? { WhereWorkHappens(session: session, book: book).network }
+
+    private var working: String? { session.currentNoteId.flatMap { session.workingText(for: $0) } }
+    private var tier: DebriefTier? { session.currentNoteId.flatMap { session.debriefTier(for: $0) } }
 
     fileprivate var onDevice: String? {
-        if session.recordingNote != nil { return "Listening and writing the words as you speak" }
-        if let id = session.currentNoteId, let text = session.workingText(for: id) {
-            return text == "Writing the debrief" ? "Apple's model is writing the debrief" : "Apple's speech model: \(text.lowercased())"
-        }
-        return nil
+        WorkPlaceText.onDevice(recording: session.recordingNote != nil, working: working, tier: tier)
     }
 
     fileprivate var network: String? {
-        guard let name = session.sendingTo else { return nil }
-        if case .sending(let done, let total) = session.sharing, total > 0 { return "Sending to \(name), part \(done) of \(total), encrypted" }
-        return "Sending to \(name), encrypted"
+        var part: (Int, Int)?
+        if case .sending(let done, let total) = session.sharing, total > 0 { part = (done, total) }
+        return WorkPlaceText.network(sendingTo: session.sendingTo, part: part, working: working, tier: tier, vault: book?.busy)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             row("iphone", "On this device", onDevice ?? "Nothing running", busy: onDevice != nil)
-            row("network", "Network", network ?? "Not in use: nothing is leaving this device", busy: network != nil)
+            row("network", "Network", network ?? WorkPlaceText.networkIdle, busy: network != nil)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -375,11 +408,12 @@ final class WorkLog {
 /// off"). Tap for what each is, and what has happened.
 struct WorkStatusIcons: View {
     let session: DebriefSession
+    var book: VaultBook? = nil
     @State private var showing = false
 
     var body: some View {
         let device = WhereWorkHappens.onDevice(session)
-        let net = WhereWorkHappens.network(session)
+        let net = WhereWorkHappens.network(session, book: book)
         Button { showing = true } label: {
             HStack(spacing: 6) {
                 Image(systemName: "iphone").foregroundStyle(device != nil ? DS.Palette.green : Color.secondary)
@@ -397,9 +431,9 @@ struct WorkStatusIcons: View {
                 List {
                     Section {
                         Label { Text("This device: \(device ?? "nothing running")") } icon: { Image(systemName: "iphone") }
-                        Label { Text("Network: \(net ?? "not in use, nothing is leaving this device")") } icon: { Image(systemName: "network") }
+                        Label { Text("Network: \(net ?? WorkPlaceText.networkIdle)") } icon: { Image(systemName: "network") }
                     } footer: {
-                        Text("Green while in use. On this device: Apple's speech and language models, which never send your words anywhere. Network: only a note you send, encrypted, or a vault you push or pull.")
+                        Text(WorkPlaceText.explanation)
                     }
                     Section("What has happened") {
                         if WorkLog.shared.entries.isEmpty { Text("Nothing yet since the app opened.").foregroundStyle(.secondary) }

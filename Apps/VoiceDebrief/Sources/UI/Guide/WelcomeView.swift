@@ -19,7 +19,7 @@ struct WelcomeView: View {
     private let pages = [
         Page(id: 0, symbol: "waveform", title: "A voice note in, a debrief out",
              lines: ["Record a note. It is saved as you speak, so nothing is lost if you are interrupted.",
-                     "When you finish, it is transcribed and summarised on this device by Apple's own models. Nothing is sent anywhere unless you send it, or switch on online debriefs on a device without Apple Intelligence."]),
+                     "When you finish, it is transcribed on this device by Apple's speech model, then summarised by a model on this device. On a device without Apple Intelligence you can switch on online debriefs instead, which send the transcript text, not the recording. A note goes to a person only when you send it."]),
         Page(id: 1, symbol: "mic.circle", title: "Try this first",
              lines: ["On the Record tab, check the language you will speak in.",
                      "Tap the green button, speak for ten seconds, and tap it again.",
