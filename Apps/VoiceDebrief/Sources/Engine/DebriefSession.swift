@@ -270,6 +270,7 @@ final class DebriefSession {
             recordingNoteId = note.id
             recordingLocaleId = localeId
             recordingRecipient = recipient
+            store.setHeldFor(note.id, recipient?.name)
             liveSettled = ""
             liveVolatile = ""
             liveNote = ""
@@ -434,6 +435,7 @@ final class DebriefSession {
     func redirectRecording(to recipient: Recipient) {
         guard recordingNoteId != nil else { return }
         recordingRecipient = recipient
+        if let id = recordingNoteId { store.setHeldFor(id, recipient.name) }
     }
 
     /// Stops the recording and starts the transcript and debrief. The note has been in the library
@@ -488,6 +490,8 @@ final class DebriefSession {
             failure = attachment.isEmpty ? "Nothing was recorded."
                 : "Nothing was recorded, so the picture or line added to it was not kept."
             attachment = RecordingAttachment()
+            // Anything that waited for the recording to end takes its turn.
+            startNext()
             return nil
         }
         // Written down before the picture is encoded: if the app is killed in between, who it was for is kept,
@@ -1176,6 +1180,7 @@ final class DebriefSession {
     func cancelQueuedSend(_ noteId: String) {
         cancelled.insert(noteId)
         store.setPendingSend(noteId, nil)
+        store.setHeldFor(noteId, nil)
         queuedLanes[noteId] = nil
         queuedSends[noteId] = nil
         // A send already waiting behind another one is taken out of the line.

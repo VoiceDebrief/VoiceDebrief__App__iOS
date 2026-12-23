@@ -7,7 +7,7 @@ private final class StubService: OnlineTransport, @unchecked Sendable {
     /// A real answer from the deployed service, recorded on 21 December 2026 from an invented note about leaflets.
     static let recorded = ###"{"text":"## Key points\n- The printer can produce 2,000 leaflets for £180 if the file is sent by Wednesday.\n- Sam still has to fix the map on the back of the leaflet.\n\n## Actions\n- [me] Email the printer tomorrow morning to confirm the price\n- [Sam] Fix the map on the back of the leaflet\n\n## In one sentence\nThe printer can produce 2,000 leaflets for £180 if the file arrives by Wednesday, pending a corrected map and price confirmation.","model":"anthropic/claude-haiku-5.5","provider":"Amazon Bedrock","inTokens":874,"outTokens":165,"used":1,"of":30}"###
 
-    enum Answer { case debrief, offline, busy }
+    enum Answer { case debrief, offline, busy, lost }
     private let lock = NSLock()
     private var bodies: [Data] = []
     private var answer: Answer
@@ -29,6 +29,7 @@ private final class StubService: OnlineTransport, @unchecked Sendable {
         switch answer {
         case .debrief: return (200, Data(Self.recorded.utf8))
         case .offline: throw URLError(.notConnectedToInternet)
+        case .lost: throw URLError(.networkConnectionLost)
         case .busy: return (429, Data(#"{"reason":"busy"}"#.utf8))
         }
     }
@@ -340,7 +341,7 @@ struct NotePageRuleTests {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let note = try decoder.decode(Note.self, from: Data(old.utf8))
-        #expect(note.customTitle == nil && note.transcriptOnly == nil && note.debriefWait == nil)
+        #expect(note.customTitle == nil && note.transcriptOnly == nil && note.debriefWait == nil && note.heldFor == nil)
     }
 
     private static func line(_ start: Int, _ end: Int, _ text: String) -> TranscriptLine {
@@ -575,10 +576,35 @@ struct AutomaticTryTests {
         #expect(desk.session.waiting == [id])
         #expect(!desk.session.isProcessing)
         #expect(desk.service.sent.isEmpty)
-        desk.session.showSample(phase: .idle)
-        desk.session.retryOnlineDebriefs()
+        // Discarding the recording is what lets it go: nothing else is called.
+        await desk.session.discardRecording()
         try await desk.finished()
         #expect(desk.store.note(id)?.run.debrief != nil)
+    }
+
+    @Test func aRecordingThatCameToNothingLetsThemGo() async throws {
+        let desk = Desk()
+        let id = try waitingNote(desk)
+        let (empty, _) = try #require(desk.store.begin(source: "Recorded here", localeId: "en-GB"))
+        desk.session.showSample(phase: .recording(since: Date()), recordingNote: empty.id)
+        desk.session.retryOnlineDebriefs()
+        #expect(desk.session.waiting == [id])
+        let kept = await desk.session.stopRecording()
+        #expect(kept == nil)
+        try await desk.finished()
+        #expect(desk.store.note(empty.id) == nil)
+        #expect(desk.store.note(id)?.run.debrief != nil)
+    }
+
+    @Test func aConnectionLostPartWayIsNotTriedAgain() async throws {
+        let desk = Desk(.lost)
+        let id = try desk.note()
+        desk.session.writeDebrief(id)
+        try await desk.finished()
+        #expect(desk.store.note(id)?.debriefWait?.offline == false)
+        desk.session.retryOnlineDebriefs()
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
     }
 
     @Test func thereIsAGapBetweenTwoTries() async throws {
@@ -606,5 +632,59 @@ struct AutomaticTryTests {
             _ = try await OnlineDebrief.respond(to: "invented", transport: Late(), defaults: defaults)
         }
         #expect(!DebriefSession.isOffline(OnlineDebriefError.noAnswer))
+    }
+}
+
+@Suite("A note recorded for somebody")
+@MainActor
+struct HeldNoteTests {
+    private static let maria = Recipient(name: "Maria", link: DeveloperLane.builtInLink)
+
+    /// As a cut-off recording for a contact leaves it: who it was for, and nothing waiting to be sent.
+    @Test func itIsNeverPostedAndNeverSendsItself() async throws {
+        let desk = Desk()
+        let id = try desk.note()
+        desk.session.showSample(phase: .idle, recordingNote: id)
+        desk.session.redirectRecording(to: Self.maria)
+        desk.session.showSample(phase: .idle)
+
+        let note = try #require(NoteStore(root: desk.root).note(id))
+        #expect(note.heldFor == "Maria")
+        #expect(note.pendingSend == nil)
+        #expect(DebriefOffer.make(note, reach: .online, consentSince: nil)
+                == .forAPerson("This note was for Maria and has not been sent, so no online debrief is written."))
+        #expect(OnlineRule.refusal(note, askedAt: Date(), consentSince: nil) != nil)
+        #expect(!desk.session.writeDebrief(id))
+        desk.store.setDebriefWait(id, DebriefWait(message: "No connection.", offline: true))
+        desk.session.retryOnlineDebriefs()
+        try await desk.finished()
+        #expect(desk.service.sent.isEmpty)
+    }
+
+    @Test func sendingItOrSayingNotToClearsWhoItWasFor() throws {
+        let desk = Desk()
+        let sent = try desk.note()
+        desk.store.setHeldFor(sent, "Maria")
+        desk.store.recordSend(sent, to: "Maria")
+        #expect(desk.store.note(sent)?.heldFor == nil)
+        #expect(desk.store.note(sent)?.isForAPerson == true)
+        let kept = try desk.note()
+        desk.store.setHeldFor(kept, "Maria")
+        desk.session.cancelQueuedSend(kept)
+        #expect(desk.store.note(kept)?.isForAPerson == false)
+    }
+
+    @Test func aKeptEarlierDebriefSaysSoWhenItLeaves() throws {
+        var run = DebriefRun(source: "Recorded here", localeId: "en-GB")
+        run.debrief = "## Key points\n- The earlier one."
+        #expect(run.leaving == run)
+        #expect(!run.markdown.contains(EarlierRun.keptDebrief))
+        run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 0, note: "\(EarlierRun.keptDebrief) Busy.")]
+        #expect(run.markdown.contains(EarlierRun.keptDebrief))
+        #expect(run.leaving.debrief?.hasPrefix(EarlierRun.keptDebrief) == true)
+        #expect(run.debrief == "## Key points\n- The earlier one.")
+        let files = VaultBook.files(for: run, audio: nil, audioName: nil, id: "a", date: Date(timeIntervalSince1970: 0))
+        let debrief = try #require(files.first { $0.key.hasSuffix("/debrief.md") }?.value)
+        #expect(String(decoding: debrief, as: UTF8.self).contains(EarlierRun.keptDebrief))
     }
 }

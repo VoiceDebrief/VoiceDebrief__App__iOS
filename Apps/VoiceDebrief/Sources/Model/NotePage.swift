@@ -47,6 +47,7 @@ enum OnlineRule {
     /// Why not, in plain words; nil when they may. `askedAt` is when the person pressed for it on this note.
     /// Without a current yes `consentSince` is nil, and the request itself refuses.
     static func refusal(_ note: Note, askedAt: Date?, consentSince: Date?) -> String? {
+        if note.pendingSend == nil, let held = note.heldFor { return "Not written online: the note was for \(held) and has not been sent." }
         if let name = note.personName { return "Not written online: the note is for \(name), who reads the transcript." }
         if note.transcriptOnly == true { return "Not written online: you chose to keep only the transcript of this note." }
         if let since = consentSince, (askedAt ?? note.createdAt) < since {
@@ -57,16 +58,17 @@ enum OnlineRule {
 
     /// The card's one line for a note that is for a person.
     static func forAPersonLine(_ note: Note) -> String? {
-        if let sent = note.sends?.last { return "Sent to \(sent.to), so no online debrief is written." }
+        if note.pendingSend == nil, note.heldFor == nil, let sent = note.sends?.last { return "Sent to \(sent.to), so no online debrief is written." }
         if let pending = note.pendingSend { return "Waiting to be sent to \(pending.name), so no online debrief is written." }
+        if let held = note.heldFor { return "This note was for \(held) and has not been sent, so no online debrief is written." }
         return nil
     }
 }
 
 extension Note {
-    /// The note has been sent to somebody, or is waiting to be.
-    var isForAPerson: Bool { pendingSend != nil || sends?.isEmpty == false }
-    var personName: String? { pendingSend?.name ?? sends?.last?.to }
+    /// The note has been sent to somebody, is waiting to be, or was recorded for them.
+    var isForAPerson: Bool { pendingSend != nil || heldFor != nil || sends?.isEmpty == false }
+    var personName: String? { pendingSend?.name ?? heldFor ?? sends?.last?.to }
 
     /// The transcript as read, a paragraph at a time: hesitation marks left out, fixes applied, and the
     /// style applied to the paragraph, not to each phrase. One result for each phrase.

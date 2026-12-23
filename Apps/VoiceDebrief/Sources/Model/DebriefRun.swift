@@ -48,7 +48,7 @@ struct DebriefRun: Codable, Equatable, Sendable {
     var markdown: String {
         var out = "# Voice debrief\n\n"
         out += "Source: \(source). Language: \(localeId).\n\n"
-        if let debrief { out += debrief.trimmingCharacters(in: .whitespacesAndNewlines) + "\n\n" }
+        if let debrief = leaving.debrief { out += debrief.trimmingCharacters(in: .whitespacesAndNewlines) + "\n\n" }
         if let transcript, !transcript.isEmpty {
             out += "## Transcript\n\n" + transcript.timedText + "\n\n"
         }
@@ -62,5 +62,17 @@ struct DebriefRun: Codable, Equatable, Sendable {
             out += "Transcribed and summarised on this device by Apple's models. Written by a model, not a stenographer: check anything that matters against the audio.\n"
         }
         return out
+    }
+}
+
+extension DebriefRun {
+    /// The run as it leaves the app (export, share, send, vault copy): an earlier debrief kept beside a
+    /// newer transcript says so at its head.
+    var leaving: DebriefRun {
+        guard let debrief, !debrief.hasPrefix(EarlierRun.keptDebrief), let step = steps.last(where: { $0.name == "Debrief" }),
+              step.note.hasPrefix(EarlierRun.keptDebrief) else { return self }
+        var run = self
+        run.debrief = EarlierRun.keptDebrief + "\n\n" + debrief
+        return run
     }
 }

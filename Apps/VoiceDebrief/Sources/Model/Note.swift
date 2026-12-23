@@ -34,6 +34,9 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     /// has a transcript: a run that fails (no speech model offline, a language with no words found) then
     /// gives the earlier work back instead of losing it. Optional, so older notes still read.
     var earlier: EarlierRun? = nil
+    /// Who a recording was meant for, written when it starts, so that a cut-off or a dead app does not forget.
+    /// It never sends anything: only `pendingSend` does. Optional, so older notes still read.
+    var heldFor: String? = nil
     /// The title the person gave it. Optional, so older notes still read.
     var customTitle: String? = nil
     /// The person chose to keep this note as a transcript only: no debrief is offered or retried.

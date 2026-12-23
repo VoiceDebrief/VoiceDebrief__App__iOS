@@ -242,6 +242,13 @@ final class NoteStore {
         write(notes[index])
     }
 
+    /// Who the recording was meant for; nil once the person says "Do not send".
+    func setHeldFor(_ id: String, _ name: String?) {
+        guard let index = notes.firstIndex(where: { $0.id == id }), notes[index].heldFor != name else { return }
+        notes[index].heldFor = name
+        write(notes[index])
+    }
+
     /// Adds a debrief written for a note's own transcript. Only the debrief's parts of the run change: the
     /// transcript, the fixes, the clean text, the sends and the saves stay as they are. False, and nothing
     /// changes, when there is no debrief to add or it was written from other words.
@@ -327,6 +334,7 @@ final class NoteStore {
         notes[index].sends = (notes[index].sends ?? []) + [NoteSend(to: name, at: date)]
         notes[index].pendingSend = nil
         notes[index].sendProblem = nil
+        notes[index].heldFor = nil
         write(notes[index])
     }
 

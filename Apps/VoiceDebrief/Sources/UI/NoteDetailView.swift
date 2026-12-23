@@ -305,7 +305,7 @@ struct NoteDetailView: View {
     private func shareMenu(_ note: Note) -> some View {
         let hasWords = note.run.transcript?.isEmpty == false
         return Menu {
-            if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: debrief) }
+            if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: note.run.leaving.debrief ?? debrief) }
             if hasWords {
                 ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
             }
@@ -325,7 +325,7 @@ struct NoteDetailView: View {
             Button(rerunTitle(note)) { confirmingRerun = true }
                 .disabled(session.isBusy || localeId.isEmpty || note.processing)
             if note.run.debrief != nil, note.hasEnoughWordsForDebrief, reach.canDebrief, !(reach == .online && note.isForAPerson) {
-                Button("Write the debrief again") { session.writeDebrief(noteId) }
+                Button(reach == .online ? "Write the debrief again online" : "Write the debrief again") { session.writeDebrief(noteId) }
                     .disabled(note.processing || session.workingText(for: noteId) != nil)
             }
             Menu {
@@ -400,12 +400,19 @@ struct NoteDetailView: View {
     /// What running it does: it replaces only what the note already has (issue 036: no "replaces this
     /// note's transcript" on a note that has none).
     private func rerunFooter(_ note: Note) -> String {
-        let language = "Uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId)))"
-        let hasWords = note.run.transcript?.isEmpty == false
-        guard hasWords else { return language + "." }
-        return language + (note.run.debrief != nil
-            ? " and replaces this note's transcript. The debrief is replaced only if a new one can be written."
-            : " and replaces this note's transcript.")
+        var text = "Uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId)))"
+        if note.run.transcript?.isEmpty == false {
+            text += note.run.debrief != nil
+                ? " and replaces this note's transcript. The debrief is replaced only if a new one can be written."
+                : " and replaces this note's transcript."
+        } else {
+            text += "."
+        }
+        // Said before it happens, whenever the online debrief is what would write it.
+        if DebriefReach.current == .online, !note.isForAPerson, note.transcriptOnly != true {
+            text += " The transcript text is sent online to write the debrief."
+        }
+        return text
     }
 
     /// Says what running the note again does here: no "debrief" where none can be written, and no
