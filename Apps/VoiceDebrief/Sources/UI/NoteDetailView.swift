@@ -16,6 +16,12 @@ struct NoteDetailView: View {
     @State private var sendingAgain: Recipient?
     @State private var player = NotePlayer()
     @State private var fixingLine: String?
+    @State private var askingOnline = false
+    @State private var editingTitle = false
+    @State private var titleDraft = ""
+    @AppStorage(OnlineDebriefConsent.enabledKey) private var onlineOn = false
+    @AppStorage(OnlineDebriefConsent.versionKey) private var onlineVersion = 0
+    @Environment(\.features) private var features
     @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
     @State var translation: TranslationState = .idle
     @State var translationTarget: TranslationTarget?
@@ -24,70 +30,122 @@ struct NoteDetailView: View {
 
     var body: some View {
         if let note = session.store.note(noteId) {
-            List {
-                headerSection(note)
+            attending(note, sheets(note, dialogs(note, page(note))))
+        } else {
+            ContentUnavailableView("This note is no longer on this device", systemImage: "tray")
+        }
+    }
 
-                if let url = session.store.audioURL(for: noteId), session.workingText(for: noteId) == nil, !isRecording(noteId) {
-                    PlayerSection(url: url, player: player, compact: true)
-                }
+    /// The page in reading order: what the note is, its debrief (or the way to one), the recording, the words.
+    private func page(_ note: Note) -> some View {
+        // A debrief being written from the words leaves the rest of the page as it is.
+        let making = session.workingText(for: noteId) != nil && !session.isWritingOnlyTheDebrief(noteId)
+        let audio = session.store.audioURL(for: noteId)
+        return List {
+            headerSection(note, making: making)
+            debriefSections(note, making: making)
 
-                // One calm grey line, not a boxed message. No "Quick summary": it only repeated the transcript.
-                if let why = noDebriefReason(note) {
-                    Text(why)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .padding(.leading, 12)
-                        .overlay(alignment: .leading) { Rectangle().fill(Color(uiColor: .separator)).frame(width: 2) }
-                        .listRowBackground(Color.clear)
-                }
-
-                RunSections(run: note.run, oneSentenceShown: oneSentence(note) != nil,
-                            onLine: session.store.audioURL(for: noteId) == nil ? nil : { player.play(fromMs: $0) },
-                            showsDetails: false,
-                            fixes: note.fixes ?? [:],
-                            onFix: note.processing ? nil : { fixingLine = $0 },
-                            checklistKey: noteId)
-
-                // Shown before the send actions: it goes with the note when the note is sent.
-                NoteAttachmentSection(noteId: noteId, store: session.store)
-
-                if session.workingText(for: noteId) == nil { actionRow(note) }
-
-                TranslationSection(state: translation) {
-                    translation = .idle
-                    translationConfig = nil
-                }
-
-                // Only once there is a clean text (or one is being written); the button to write it is in the ⋯ menu.
-                if note.clean != nil || Cleaner.shared.isWorking(on: noteId), session.workingText(for: noteId) == nil {
-                    CleanTextSection(note: note, store: session.store)
-                }
-
-                RunDetailsSection(run: note.run, saves: note.saves ?? [])
-
-                Section {
-                    Button(role: .destructive) { confirmingDelete = true } label: {
-                        Label("Delete note", systemImage: "trash").frame(maxWidth: .infinity)
-                    }
-                    .disabled(!session.canDelete(noteId))
-                } footer: {
-                    if !session.canDelete(noteId) { Text("This note is still being recorded or written up. It can be deleted when that is done.") }
-                }
+            if let url = audio, !making, !isRecording(noteId) {
+                PlayerSection(url: url, player: player, compact: true)
             }
-            .readableWidth()
-            .translationTask(translationConfig) { translator in
-                guard let target = translationTarget else { return }
-                let fixes = note.fixes ?? [:]
-                let lines = (note.run.transcript?.lines ?? []).map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) }
-                await runTranslation(translator, lines: lines, target: target)
+
+            // Asked for from the menu at the top, so it is shown above the words, not under them.
+            TranslationSection(state: translation) {
+                translation = .idle
+                translationConfig = nil
             }
-            .navigationTitle("Note")
+
+            if let transcript = note.run.transcript, !transcript.isEmpty {
+                TranscriptSection(transcript: transcript, fixes: note.fixes ?? [:],
+                                  onPhrase: audio == nil ? nil : { player.play(fromMs: $0) },
+                                  onFix: note.processing ? nil : { fixingLine = $0 })
+            }
+
+            // Shown before the send button: it goes with the note when the note is sent.
+            NoteAttachmentSection(noteId: noteId, store: session.store)
+
+            // Only once there is a clean text (or one is being written); the button to write it is in the ⋯ menu.
+            if note.clean != nil || Cleaner.shared.isWorking(on: noteId), !making {
+                CleanTextSection(note: note, store: session.store)
+            }
+
+            sendSection(note)
+
+            RunDetailsSection(run: note.run, saves: note.saves ?? [])
+
+            Section {
+                Button(role: .destructive) { confirmingDelete = true } label: {
+                    Label("Delete note", systemImage: "trash").frame(maxWidth: .infinity)
+                }
+                .disabled(!session.canDelete(noteId))
+            } footer: {
+                if !session.canDelete(noteId) { Text("This note is still being recorded or written up. It can be deleted when that is done.") }
+            }
+        }
+        .readableWidth()
+        .translationTask(translationConfig) { translator in
+            guard let target = translationTarget else { return }
+            let fixes = note.fixes ?? [:]
+            let lines = (note.run.transcript?.lines ?? []).map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) }
+            await runTranslation(translator, lines: lines, target: target)
+        }
+        .navigationTitle("Note")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { shareMenu(note) }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) { moreMenu(note) }
+        }
+    }
+
+    /// What this device could do for a debrief now. The stored switches are read so that agreeing redraws.
+    private var reach: DebriefReach {
+        _ = onlineOn
+        _ = onlineVersion
+        return DebriefReach.current
+    }
+
+    @ViewBuilder private func debriefSections(_ note: Note, making: Bool) -> some View {
+        let writing = session.isWritingOnlyTheDebrief(noteId) ? session.workingText(for: noteId) : nil
+        if note.run.debrief != nil {
+            DebriefSection(run: note.run, device: deviceWord, checklistKey: noteId,
+                           working: writing, problem: note.debriefWait?.message)
+        } else if !making {
+            NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since()),
+                             device: deviceWord, working: writing,
+                             write: { session.writeDebrief(noteId) },
+                             writeOnline: { askingOnline = true },
+                             keepOnly: { session.store.keepTranscriptOnly(noteId, $0) })
+        }
+    }
+
+    private func dialogs(_ note: Note, _ content: some View) -> some View {
+        content
             .confirmationDialog(rerunTitle(note) + "?", isPresented: $confirmingRerun, titleVisibility: .visible) {
                 Button(rerunTitle(note)) { session.reprocess(noteId, localeId: localeId) }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(rerunFooter(note))
             }
+            .alert(OnlineDebriefConsent.sheetTitle, isPresented: $askingOnline) {
+                Button("Not now", role: .cancel) {}
+                Button(OnlineDebriefConsent.yesLabel) {
+                    OnlineDebriefConsent.accept()
+                    session.writeDebrief(noteId)
+                }
+            } message: {
+                Text(OnlineDebriefConsent.sheetMessage)
+            }
+            .alert("Title", isPresented: $editingTitle) {
+                TextField("Title", text: $titleDraft)
+                Button("Save") { saveTitle(note) }
+                Button("Use the automatic title") { session.store.setTitle(noteId, nil) }
+                Button("Cancel", role: .cancel) {}
+            }
+    }
+
+    private func sheets(_ note: Note, _ content: some View) -> some View {
+        content
             .sheet(isPresented: $savingToVault) {
                 NavigationStack {
                     List {
@@ -111,6 +169,10 @@ struct NoteDetailView: View {
                     session.store.setFixes(noteId, all)
                 }
             }
+    }
+
+    private func attending(_ note: Note, _ content: some View) -> some View {
+        content
             .sendAlerts(noteId: noteId, session: session, confirmingBuiltIn: $confirmingBuiltIn, sendingAgain: $sendingAgain)
             .task(id: noteId) {
                 // Opening a finished note to read it is charged, once in a session. A note that opens
@@ -119,7 +181,6 @@ struct NoteDetailView: View {
                     CreditLedger.shared.chargeOnce(.readNote, noteId: noteId)
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
             .onDisappear { player.stop() }
             .alert("Saved to \(note.saves?.last?.vaultName ?? "a vault")", isPresented: $explainingSave) {
                 Button("OK", role: .cancel) {}
@@ -136,66 +197,88 @@ struct NoteDetailView: View {
             } message: {
                 Text("A copy saved to a vault stays in the vault.")
             }
-        } else {
-            ContentUnavailableView("This note is no longer on this device", systemImage: "tray")
+    }
+
+    /// A title typed as it already reads is not kept as the person's own, so that it can still follow the note.
+    private func saveTitle(_ note: Note) {
+        var automatic = note
+        automatic.customTitle = nil
+        session.store.setTitle(noteId, titleDraft == automatic.title ? nil : titleDraft)
+    }
+
+    /// The title, the date and length, then where the note is kept.
+    @ViewBuilder private func headerSection(_ note: Note, making: Bool) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(note.title)
+                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                    .textSelection(.enabled)
+                HStack(spacing: 14) {
+                    Text(dateAndLength(note))
+                        .foregroundStyle(.secondary)
+                    Button {
+                        titleDraft = note.title
+                        editingTitle = true
+                    } label: {
+                        Label("Edit title", systemImage: "pencil")
+                    }
+                    .buttonStyle(.borderless)
+                }
+                .font(.footnote)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+
+            Group {
+                if making, let working = session.workingText(for: noteId) {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(WaitText.working(working))
+                            if let more = WaitText.workingDetail(working, tier: session.debriefTier(for: noteId)) {
+                                Text(more).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } else if note.processing {
+                    Label(session.store.audioURL(for: noteId) != nil
+                          ? "This note was interrupted before it finished. The recording is kept."
+                          : "This note was interrupted and has no recording.", systemImage: Icon.warning)
+                        .foregroundStyle(DS.Palette.amber)
+                        .font(.callout)
+                } else {
+                    whereKept(note)
+                }
+                SendStatusView(noteId: noteId, session: session)
+                if let problem = session.store.problem {
+                    Label(problem, systemImage: Icon.failed).foregroundStyle(DS.Palette.red).font(.callout)
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 2, leading: 4, bottom: 2, trailing: 4))
         }
     }
 
-    /// The title, then one status line: where the note is, said once.
-    @ViewBuilder private func headerSection(_ note: Note) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 4) {
-                // The gist first: the debrief's one sentence is the heading, the date beneath it.
-                if let gist = oneSentence(note) {
-                    Text(gist)
-                        .font(DS.TypeScale.title)
-                        .textSelection(.enabled)
-                    Text(note.createdAt.formatted(date: .abbreviated, time: .shortened) + " · " + meta(note))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(note.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(.title3.weight(.semibold))
-                    Text(meta(note))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            if let working = session.workingText(for: noteId) {
-                HStack(spacing: 12) {
-                    ProgressView()
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(WaitText.working(working))
-                        if let more = WaitText.workingDetail(working, tier: session.debriefTier(for: noteId)) {
-                            Text(more).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } else if note.processing {
-                Label(session.store.audioURL(for: noteId) != nil
-                      ? "This note was interrupted before it finished. The recording is kept."
-                      : "This note was interrupted and has no recording.", systemImage: Icon.warning)
-                    .foregroundStyle(DS.Palette.amber)
-                    .font(.callout)
-            } else {
-                let sent = note.sends?.last
-                Label(Self.statusLine(note, deviceWord: deviceWord),
-                      systemImage: sent == nil ? Icon.onDevice : Icon.sent)
-                    .font(.footnote)
-                    .foregroundStyle(sent == nil ? Color.secondary : DS.Palette.green)
-                    .onTapGesture { if note.saves?.last != nil { explainingSave = true } }
-                    .accessibilityHint(note.saves?.last == nil ? "" : "Says what saved to a vault means")
-                if let why = note.saveProblem {
-                    Label("Not saved to a vault: \(why)", systemImage: Icon.failed)
-                        .font(.footnote)
-                        .foregroundStyle(DS.Palette.red)
-                }
-            }
-            SendStatusView(noteId: noteId, session: session)
-            if let problem = session.store.problem {
-                Label(problem, systemImage: Icon.failed).foregroundStyle(DS.Palette.red).font(.callout)
-            }
+    @ViewBuilder private func whereKept(_ note: Note) -> some View {
+        let sent = note.sends?.last
+        Label(Self.statusLine(note, deviceWord: deviceWord),
+              systemImage: sent == nil ? Icon.onDevice : Icon.sent)
+            .font(.footnote)
+            .foregroundStyle(sent == nil ? Color.secondary : DS.Palette.green)
+            .onTapGesture { if note.saves?.last != nil { explainingSave = true } }
+            .accessibilityHint(note.saves?.last == nil ? "" : "Says what saved to a vault means")
+        if let why = note.saveProblem {
+            Label("Not saved to a vault: \(why)", systemImage: Icon.failed)
+                .font(.footnote)
+                .foregroundStyle(DS.Palette.red)
         }
+    }
+
+    private func dateAndLength(_ note: Note) -> String {
+        var parts = [note.createdAt.formatted(date: .abbreviated, time: .shortened)]
+        if let seconds = note.run.audioSeconds { parts.append(Timecode.length(seconds: seconds)) }
+        return parts.joined(separator: " · ")
     }
 
     /// Where the note is, in one line: kept here, and sent or saved when it was.
@@ -209,20 +292,33 @@ struct NoteDetailView: View {
         return parts.joined(separator: " · ")
     }
 
-    /// Share, Translate, Save to a vault, and the ⋯ menu with the rarer actions.
-    private func actionRow(_ note: Note) -> some View {
+    /// The one green button, at the top.
+    private func shareMenu(_ note: Note) -> some View {
         let hasWords = note.run.transcript?.isEmpty == false
-        return HStack(spacing: 8) {
-            Menu {
-                if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: debrief) }
-                if note.run.transcript?.isEmpty == false {
-                    ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
-                }
-            } label: {
-                Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+        return Menu {
+            if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: debrief) }
+            if hasWords {
+                ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(!hasWords)
+        } label: {
+            Label("Share", systemImage: "square.and.arrow.up")
+                .labelStyle(.titleAndIcon)
+                .foregroundStyle(DS.Palette.navy)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(DS.Palette.green)
+        .disabled(!hasWords)
+    }
+
+    private func moreMenu(_ note: Note) -> some View {
+        let hasWords = note.run.transcript?.isEmpty == false
+        return Menu {
+            Button(rerunTitle(note)) { confirmingRerun = true }
+                .disabled(session.isBusy || localeId.isEmpty || note.processing)
+            if note.run.debrief != nil, note.hasEnoughWordsForDebrief, reach.canDebrief {
+                Button("Write the debrief again") { session.writeDebrief(noteId) }
+                    .disabled(note.processing || session.workingText(for: noteId) != nil)
+            }
             Menu {
                 ForEach(TranslationTarget.allCases) { target in
                     Button(target.menuName) {
@@ -231,37 +327,14 @@ struct NoteDetailView: View {
                     .disabled(target.isSameLanguage(asNoteLocale: note.run.localeId))
                 }
             } label: {
-                Label("Translate", systemImage: "globe").frame(maxWidth: .infinity)
+                Label("Translate", systemImage: "globe")
             }
             .disabled(!hasWords || note.processing)
-            .accessibilityHint("Translate the transcript on this device. The original is not changed")
             Button { savingToVault = true } label: {
-                Label("Save to vault", systemImage: "lock.doc").frame(maxWidth: .infinity)
+                Label("Save to vault", systemImage: "lock.doc")
             }
             .disabled(!hasWords || note.processing)
-            moreMenu(note)
-        }
-        .buttonStyle(.bordered)
-        .labelStyle(.titleAndIcon)
-        .font(.footnote)
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-    }
-
-    private func moreMenu(_ note: Note) -> some View {
-        Menu {
-            Button(rerunTitle(note)) { confirmingRerun = true }
-                .disabled(session.isBusy || localeId.isEmpty || note.processing)
-            if note.run.transcript?.isEmpty == false {
-                Button(note.clean == nil ? "Write a clean text" : "Write the clean text again") {
-                    let terms = GlossaryStore.shared.terms
-                    Task { await Cleaner.shared.run(noteId: noteId, store: session.store, glossary: terms) }
-                }
-                .disabled(Cleaner.shared.workingNoteId != nil || !OnDeviceModel.status.isAvailable)
-                ShareLink(item: note.run.markdown) {
-                    Label("Export a copy (leaves the app unencrypted)", systemImage: "square.and.arrow.up")
-                }
-            }
+            if hasWords { textItems(note) }
             if let url = session.store.audioURL(for: noteId) {
                 ShareLink(item: url, preview: SharePreview("Voice note recording")) {
                     Label("Share the recording (unencrypted)", systemImage: "waveform")
@@ -274,10 +347,35 @@ struct NoteDetailView: View {
             Button("Delete from this \(deviceWord)", role: .destructive) { confirmingDelete = true }
                 .disabled(!session.canDelete(noteId))
         } label: {
-            Image(systemName: "ellipsis").frame(width: 28)
+            Image(systemName: "ellipsis")
         }
         .accessibilityLabel("More actions for this note")
-        .accessibilityHint("Transcribe again, clean text, export, send, delete")
+        .accessibilityHint("Transcribe again, translate, save to a vault, clean text, export, send, delete")
+    }
+
+    @ViewBuilder private func textItems(_ note: Note) -> some View {
+        Button(note.clean == nil ? "Write a clean text" : "Write the clean text again") {
+            let terms = GlossaryStore.shared.terms
+            Task { await Cleaner.shared.run(noteId: noteId, store: session.store, glossary: terms) }
+        }
+        .disabled(Cleaner.shared.workingNoteId != nil || !OnDeviceModel.status.isAvailable)
+        ShareLink(item: note.run.markdown) {
+            Label("Export a copy (leaves the app unencrypted)", systemImage: "square.and.arrow.up")
+        }
+    }
+
+    /// "Send to someone", under the words, when there is somebody to send to.
+    @ViewBuilder private func sendSection(_ note: Note) -> some View {
+        let anyone = !RecipientStore.shared.added.isEmpty || (features.shows(.claude) && RecipientStore.shared.builtIn != nil)
+        if offersSend(note), anyone {
+            Section {
+                Menu {
+                    SendMenuItems(noteId: noteId, session: session, confirmingBuiltIn: $confirmingBuiltIn, sendingAgain: $sendingAgain)
+                } label: {
+                    Label("Send to someone", systemImage: "paperplane").frame(maxWidth: .infinity)
+                }
+            }
+        }
     }
 
     private func isRecording(_ id: String) -> Bool { session.recordingNote == id }
@@ -288,17 +386,6 @@ struct NoteDetailView: View {
         case .phone: "iPhone"
         default: "device"
         }
-    }
-
-    /// For a finished note with a transcript and no debrief because Apple's model could not run:
-    /// why, and whether running it again would help now (issue 036).
-    private func noDebriefReason(_ note: Note) -> String? {
-        guard note.run.debrief == nil, !note.processing, session.workingText(for: noteId) == nil,
-              note.run.transcript?.isEmpty == false,
-              let step = note.run.steps.last(where: { $0.name == "Debrief" }),
-              let recorded = DebriefReach.recorded(step.note) else { return nil }
-        let now = DebriefReach.current
-        return (now.canDebrief ? now : recorded).noteMessage(device: deviceWord)
     }
 
     /// What running it does: it replaces only what the note already has (issue 036: no "replaces this
@@ -320,23 +407,11 @@ struct NoteDetailView: View {
         return hasWords ? "Transcribe again" : "Transcribe"
     }
 
-    private func oneSentence(_ note: Note) -> String? {
-        note.run.debrief.flatMap { Note.oneSentence(in: $0) }
-    }
-
     /// The send bar is for a note being made (sent the moment it is ready) or a finished one with
     /// words in it; not for one that was interrupted or has no transcript (review round 1, issue 031).
     private func offersSend(_ note: Note) -> Bool {
         if session.workingText(for: noteId) != nil { return true }
         return !note.processing && note.run.transcript?.isEmpty == false
-    }
-
-    private func meta(_ note: Note) -> String {
-        var parts: [String] = []
-        if let seconds = note.run.audioSeconds { parts.append(Timecode.length(seconds: seconds)) }
-        parts.append(LocaleNames.name(note.run.localeId))
-        parts.append(note.run.source)
-        return parts.joined(separator: " · ")
     }
 }
 

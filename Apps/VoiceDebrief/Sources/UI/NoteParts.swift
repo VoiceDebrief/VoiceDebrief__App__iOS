@@ -1,49 +1,38 @@
 import SwiftUI
 
-/// What a note holds: the debrief, the transcript, sharing, and how each step went.
-struct RunSections: View {
+/// The debrief as one card: the one sentence first, then the key points and tasks set close together, and
+/// who wrote it underneath. One row of the list, so that the list adds no gaps between the points.
+struct DebriefSection: View {
     let run: DebriefRun
-    /// True when the note's heading already shows "In one sentence", so it is not repeated at the end.
-    var oneSentenceShown = false
-    /// Called with a line's start when it is tapped, to play the recording from there.
-    var onLine: ((Int) -> Void)? = nil
-    /// False on a note's page, which puts its actions between the words and the details.
-    var showsDetails = true
-    /// The note's words fixed by hand, applied when the transcript is shown.
-    var fixes: [String: String] = [:]
-    /// Called with a line's text when "Fix a word" is chosen for it. Nil where words cannot be fixed.
-    var onFix: ((String) -> Void)? = nil
-    /// Names the note, so the tasks ticked off are kept for it. Nil: ticks last only while the screen is open.
-    var checklistKey: String? = nil
+    /// "iPad", "iPhone" or "device".
+    let device: String
+    /// Names the note, so the tasks ticked off are kept for it.
+    let checklistKey: String
+    /// What is being done while the debrief is written again; nil when nothing is.
+    var working: String? = nil
+    /// Why writing it again did not work, if it did not.
+    var problem: String? = nil
     @State private var ticked: Set<String> = []
-    @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
-    private var style: TextStyle { TextStyle(rawValue: styleRaw) ?? .work }
 
-    private var tickKey: String? { checklistKey.map { "vd.tasksDone.\($0)" } }
+    private var tickKey: String { "vd.tasksDone.\(checklistKey)" }
 
     private func toggle(_ task: String) {
         if ticked.contains(task) { ticked.remove(task) } else { ticked.insert(task) }
-        if let tickKey { UserDefaults.standard.set(Array(ticked), forKey: tickKey) }
+        UserDefaults.standard.set(Array(ticked), forKey: tickKey)
     }
 
-    /// The debrief's blocks, each with whether it sits under the Actions heading.
-    private func marked(_ debrief: String) -> [(block: DebriefBlock, inActions: Bool)] {
+    /// The debrief's blocks without the one sentence (the card opens with it), each with whether it is a task.
+    private var rest: [(block: DebriefBlock, inActions: Bool)] {
+        let shownFirst = run.debrief.flatMap { Note.oneSentence(in: $0) } != nil
         var inActions = false
-        return blocks(debrief).map { block in
-            if case .heading(let text) = block { inActions = DebriefMarkdown.isActionsHeading(text) }
-            return (block, inActions)
-        }
-    }
-
-    /// The debrief's blocks, without the one sentence when the heading shows it.
-    private func blocks(_ debrief: String) -> [DebriefBlock] {
-        let all = DebriefMarkdown.blocks(debrief)
-        guard oneSentenceShown else { return all }
-        var out: [DebriefBlock] = []
         var skipping = false
-        for block in all {
-            if case .heading(let text) = block { skipping = text.lowercased().hasSuffix("in one sentence") }
-            if !skipping { out.append(block) }
+        var out: [(block: DebriefBlock, inActions: Bool)] = []
+        for block in DebriefMarkdown.blocks(run.debrief ?? "") {
+            if case .heading(let text) = block {
+                inActions = DebriefMarkdown.isActionsHeading(text)
+                skipping = shownFirst && text.lowercased().hasSuffix("in one sentence")
+            }
+            if !skipping { out.append((block, inActions)) }
         }
         return out
     }
@@ -51,88 +40,274 @@ struct RunSections: View {
     var body: some View {
         if let debrief = run.debrief {
             Section {
-                ForEach(Array(marked(debrief).enumerated()), id: \.offset) { _, item in
-                    switch item.block {
-                    case .heading(let text):
-                        Text(text).font(.headline).padding(.top, 4)
-                    case .bullet(let text):
-                        if item.inActions && !DebriefMarkdown.isNoActions(text) {
-                            Button { toggle(text) } label: {
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Image(systemName: ticked.contains(text) ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(ticked.contains(text) ? DS.Palette.green : Color.secondary)
-                                    Text(text)
-                                        .strikethrough(ticked.contains(text))
-                                        .foregroundStyle(ticked.contains(text) ? Color.secondary : Color.primary)
-                                        .multilineTextAlignment(.leading)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(ticked.contains(text) ? [.isButton, .isSelected] : .isButton)
-                            .accessibilityHint("Ticks this task off")
-                        } else if let decision = DebriefMarkdown.splitDecision(text) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text("•").foregroundStyle(.secondary)
-                                Text(decision.label).bold() + Text(" " + decision.rest)
-                            }
-                        } else {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text("•").foregroundStyle(.secondary)
-                                Text(text)
-                            }
-                        }
-                    case .paragraph(let text):
-                        Text(text)
+                VStack(alignment: .leading, spacing: 6) {
+                    if let sentence = Note.oneSentence(in: debrief) {
+                        eyebrow("In one sentence")
+                        Text(sentence).font(.title3.weight(.semibold))
                     }
+                    ForEach(Array(rest.enumerated()), id: \.offset) { _, item in
+                        row(item.block, inActions: item.inActions)
+                    }
+                    footer
                 }
-                .listRowSeparator(.hidden)
+                .padding(.vertical, 6)
                 .textSelection(.enabled)
-                .onAppear {
-                    if let tickKey { ticked = Set(UserDefaults.standard.stringArray(forKey: tickKey) ?? []) }
-                }
-            } header: {
-                Text("Debrief")
-            } footer: {
-                Text("Written by a model, not a stenographer. It can mishear, and it can add things nobody said. Check anything that matters against the audio.")
+                .onAppear { ticked = Set(UserDefaults.standard.stringArray(forKey: tickKey) ?? []) }
             }
         }
+    }
 
-        if let transcript = run.transcript, !transcript.isEmpty {
+    private func eyebrow(_ text: String) -> some View {
+        Text(text).font(DS.TypeScale.eyebrow).foregroundStyle(.secondary)
+    }
+
+    @ViewBuilder private func row(_ block: DebriefBlock, inActions: Bool) -> some View {
+        switch block {
+        case .heading(let text):
+            eyebrow(text).padding(.top, 6)
+        case .bullet(let text):
+            if inActions && !DebriefMarkdown.isNoActions(text) {
+                task(text)
+            } else if let decision = DebriefMarkdown.splitDecision(text) {
+                bullet(Text(decision.label).bold() + Text(" " + decision.rest))
+            } else {
+                bullet(Text(text))
+            }
+        case .paragraph(let text):
+            Text(text)
+        }
+    }
+
+    private func bullet(_ text: Text) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("•").foregroundStyle(.secondary)
+            text
+        }
+    }
+
+    private func task(_ text: String) -> some View {
+        let done = ticked.contains(text)
+        return Button { toggle(text) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(done ? DS.Palette.green : Color.secondary)
+                Text(text)
+                    .strikethrough(done)
+                    .foregroundStyle(done ? Color.secondary : Color.primary)
+                    .multilineTextAlignment(.leading)
+            }
+        }
+        .buttonStyle(.borderless)
+        .accessibilityAddTraits(done ? [.isButton, .isSelected] : .isButton)
+        .accessibilityHint("Ticks this task off")
+    }
+
+    @ViewBuilder private var footer: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let working {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(WaitText.working(working)).font(.footnote)
+                }
+            }
+            if let problem {
+                Label("It was not written again, so this is the earlier one. \(problem)", systemImage: Icon.warning)
+                    .font(.footnote)
+                    .foregroundStyle(DS.Palette.amber)
+            }
+            if let author = DebriefAuthor.line(modelTier: run.modelTier, device: device) {
+                Text(author)
+            }
+            Text(DebriefAuthor.warning)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.top, 8)
+    }
+}
+
+/// The card on a note that has words and no debrief (`DebriefOffer`).
+struct NoDebriefSection: View {
+    let card: DebriefOffer
+    let device: String
+    /// What is being done for this note's debrief right now; nil when nothing is.
+    var working: String? = nil
+    let write: () -> Void
+    let writeOnline: () -> Void
+    let keepOnly: (Bool) -> Void
+
+    var body: some View {
+        if working != nil || card != .hidden {
             Section {
-                ForEach(transcript.lines) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(Timecode.format(ms: line.startMs))
-                            .font(.footnote.monospacedDigit())
-                            .foregroundStyle(onLine == nil ? Color.secondary : Color.accentColor)
-                        Text(style.apply(Corrections.apply(Note.withoutHesitations(line.text), fixes: fixes)))
+                VStack(alignment: .leading, spacing: 10) {
+                    if let working {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text(WaitText.working(working))
+                        }
+                    } else {
+                        content
                     }
-                    .contentShape(Rectangle())
-                    .onTapGesture { onLine?(line.startMs) }
-                    .contextMenu {
-                        if let onFix { Button { onFix(line.text) } label: { Label("Fix a word", systemImage: "pencil") } }
-                    }
-                    .accessibilityAddTraits(onLine == nil ? [] : .isButton)
-                    .accessibilityHint(onLine == nil ? "" : "Plays the recording from here")
                 }
-            } header: {
-                HStack {
-                    Text("Transcript")
-                    Spacer()
-                    Picker("Style", selection: $styleRaw) {
-                        ForEach(TextStyle.allCases) { Text($0.title).tag($0.rawValue) }
-                    }
-                    .pickerStyle(.menu)
-                    .textCase(nil)
-                    .accessibilityHint(style.blurb)
-                }
-            } footer: {
-                let hold = onFix == nil ? "" : " Press and hold a line to fix a word."
-                let fixed = fixes.isEmpty ? "" : " \(fixes.count) fixed by you."
-                Text("\(style.title): \(style.blurb.lowercased()). The recording's own words are kept.\(hold)\(fixed)")
+                .padding(.vertical, 6)
             }
         }
+    }
 
-        if showsDetails { RunDetailsSection(run: run) }
+    @ViewBuilder private var content: some View {
+        switch card {
+        case .hidden:
+            EmptyView()
+        case .tooShort(let words):
+            small("Too short to summarise (\(words) words). The transcript is the whole note.")
+        case .keptOnly:
+            small("Transcript only, as you chose.")
+            Button("Offer a debrief again") { keepOnly(false) }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+        case .write(let online, let failure, let triedAgain):
+            title("No debrief yet")
+            if let failure { problem(failure) }
+            if triedAgain { small("It is also tried again by itself when there is a connection.") }
+            wide("Write the debrief", action: write)
+            if online {
+                small("Written online by \(OnlineDebriefFacts.modelName). The transcript text is sent, not the recording.")
+            }
+        case .choose(let failure):
+            title("No debrief on this \(device)")
+            Text("It does not have Apple Intelligence. Your words are all here.")
+            if let failure { problem(failure) }
+            wide("Keep transcript only") { keepOnly(true) }
+            small("Nothing is sent to write a debrief.")
+            wide("Write debriefs online", action: writeOnline)
+            small("Sends transcript text, not the recording, through \(OnlineDebriefFacts.serviceName) and \(OnlineDebriefFacts.providerName) to \(OnlineDebriefFacts.modelName). You are asked to agree first.")
+        case .unavailable(let reach):
+            title(reach.headline(device: device))
+            Text("Your words are all here.")
+            small(Self.nextStep(reach))
+        }
+    }
+
+    static func nextStep(_ reach: DebriefReach) -> String {
+        switch reach {
+        case .switchedOff: return "Switch it on in Settings, then come back here to write the debrief."
+        case .downloading: return "Come back when the download has finished to write the debrief."
+        default: return "Come back later to write the debrief."
+        }
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text).font(.headline)
+    }
+
+    private func small(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(.secondary)
+    }
+
+    private func problem(_ text: String) -> some View {
+        Label(text, systemImage: Icon.warning).font(.footnote).foregroundStyle(DS.Palette.amber)
+    }
+
+    private func wide(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).frame(maxWidth: .infinity, minHeight: 32)
+        }
+        .buttonStyle(.bordered)
+    }
+}
+
+/// The transcript in paragraphs. Each phrase in a paragraph can still be tapped to hear it from there, and
+/// a paragraph pressed and held offers to fix a word in it.
+struct TranscriptSection: View {
+    let transcript: Transcript
+    /// The note's words fixed by hand, applied to what is shown.
+    var fixes: [String: String] = [:]
+    /// Called with a phrase's start when it is tapped. Nil when there is no recording to play.
+    var onPhrase: ((Int) -> Void)? = nil
+    /// Called with a paragraph's words when "Fix a word" is chosen. Nil where words cannot be fixed.
+    var onFix: ((String) -> Void)? = nil
+    @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
+    private var style: TextStyle { TextStyle(rawValue: styleRaw) ?? .work }
+
+    var body: some View {
+        let paragraphs = Paragraphs.group(transcript.lines)
+        Section {
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                row(paragraph)
+            }
+        } header: {
+            header
+        } footer: {
+            Text(footer)
+        }
+    }
+
+    private func row(_ paragraph: [TranscriptLine]) -> some View {
+        Text(Self.text(paragraph, style: style, fixes: fixes, playable: onPhrase != nil))
+            .font(.system(.body, design: .serif))
+            .lineSpacing(3)
+            // The phrases are links so that each can be tapped; they read as ordinary words.
+            .tint(Color.primary)
+            .environment(\.openURL, OpenURLAction { url in
+                guard let ms = Self.startMs(of: url) else { return .discarded }
+                onPhrase?(ms)
+                return .handled
+            })
+            .contextMenu {
+                if let onFix {
+                    Button { onFix(paragraph.map(\.text).joined(separator: " ")) } label: { Label("Fix a word", systemImage: "pencil") }
+                }
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 8, trailing: 4))
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Transcript")
+            Spacer()
+            Menu {
+                Picker("Text style", selection: $styleRaw) {
+                    ForEach(TextStyle.allCases) { Text("\($0.title): \($0.blurb.lowercased())").tag($0.rawValue) }
+                }
+            } label: {
+                Label("Text style: \(style.title)", systemImage: "textformat")
+            }
+            .textCase(nil)
+            .accessibilityHint(style.blurb)
+        }
+    }
+
+    private var footer: String {
+        var parts: [String] = []
+        if onPhrase != nil { parts.append("Tap a phrase to hear it.") }
+        if onFix != nil { parts.append("Press and hold a paragraph to fix a word.") }
+        parts.append("The text style changes what is shown and shared, not the recording's own words.")
+        if !fixes.isEmpty { parts.append("\(fixes.count) fixed by you.") }
+        return parts.joined(separator: " ")
+    }
+
+    private static let scheme = "vdplay:"
+
+    static func startMs(of url: URL) -> Int? {
+        let text = url.absoluteString
+        return text.hasPrefix(scheme) ? Int(text.dropFirst(scheme.count)) : nil
+    }
+
+    /// One paragraph as shown, each phrase carrying where it starts.
+    static func text(_ paragraph: [TranscriptLine], style: TextStyle, fixes: [String: String], playable: Bool) -> AttributedString {
+        let pieces = style.apply(pieces: paragraph.map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) })
+        var out = AttributedString()
+        var first = true
+        for (line, piece) in zip(paragraph, pieces) where !piece.isEmpty {
+            var part = AttributedString(piece)
+            if playable { part.link = URL(string: scheme + String(line.startMs)) }
+            if !first { out.append(AttributedString(" ")) }
+            out.append(part)
+            first = false
+        }
+        return out
     }
 }
 
@@ -165,6 +340,7 @@ struct RunDetailsSection: View {
     @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 6) {
             detail("Source", run.source)
+            detail("Language", LocaleNames.name(run.localeId))
             if let seconds = run.audioSeconds {
                 detail("Audio", Timecode.format(ms: Int((seconds * 1000).rounded())))
             }
