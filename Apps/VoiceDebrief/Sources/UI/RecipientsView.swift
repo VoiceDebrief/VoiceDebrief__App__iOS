@@ -397,13 +397,18 @@ struct SendMenuItems: View {
         return false
     }
 
+    /// Said on the menu entry, so that a picture kept on the note does not go unseen.
+    private var extras: String {
+        SendContents.extras(picture: session.store.pictureURL(for: noteId) != nil, line: session.store.line(for: noteId) != nil)
+    }
+
     var body: some View {
         ForEach(recipients.added) { recipient in
             let sent = session.store.note(noteId)?.wasSent(to: recipient.name) ?? false
             Button {
                 if sent { sendingAgain = recipient } else { session.send(noteId: noteId, to: recipient) }
             } label: {
-                Label(sent ? "Sent to \(recipient.name)" : "Send to \(recipient.name)", systemImage: sent ? "checkmark" : "paperplane.fill")
+                Label(sent ? "Sent to \(recipient.name)" : "Send to \(recipient.name)\(extras)", systemImage: sent ? "checkmark" : "paperplane.fill")
             }
             .disabled(sending || recipient.lane == nil || session.queuedSends[noteId] != nil)
         }
@@ -418,6 +423,14 @@ struct SendMenuItems: View {
     }
 }
 
+extension DebriefSession {
+    /// What a send of this note would carry now, in words.
+    func sendContents(_ noteId: String) -> String {
+        guard let note = store.note(noteId) else { return "note" }
+        return SendContents.describe(note, picture: store.pictureURL(for: noteId) != nil, line: store.line(for: noteId) != nil)
+    }
+}
+
 extension View {
     /// The two questions a send can ask: "again?" for a note already sent, and the developer's first-time ask.
     func sendAlerts(noteId: String, session: DebriefSession, confirmingBuiltIn: Binding<Bool>, sendingAgain: Binding<Recipient?>) -> some View {
@@ -429,10 +442,10 @@ extension View {
                 }
                 Button("Cancel", role: .cancel) { sendingAgain.wrappedValue = nil }
             } message: {
-                Text("It was already sent to \(sendingAgain.wrappedValue?.name ?? "them"). Sending it again sends another copy, and is charged again.")
+                Text("It was already sent to \(sendingAgain.wrappedValue?.name ?? "them"). Sending it again sends another copy of the \(session.sendContents(noteId)), and is charged again.")
             }
             .alert("Send this note to the developer of this test build?", isPresented: confirmingBuiltIn) {
-                Button("Send the audio, transcript and debrief") {
+                Button("Send the \(session.sendContents(noteId))") {
                     if let recipient = RecipientStore.shared.builtIn { session.send(noteId: noteId, to: recipient) }
                 }
                 Button("Cancel", role: .cancel) {}

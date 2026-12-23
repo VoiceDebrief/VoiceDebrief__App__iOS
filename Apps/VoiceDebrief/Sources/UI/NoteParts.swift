@@ -314,6 +314,7 @@ struct NoteAttachmentSection: View {
     let noteId: String
     let store: NoteStore
     @State private var previewing = false
+    @State private var confirmingRemove = false
 
     var body: some View {
         let image = store.pictureURL(for: noteId).flatMap { UIImage(contentsOfFile: $0.path) }
@@ -331,8 +332,14 @@ struct NoteAttachmentSection: View {
                     .fullScreenCover(isPresented: $previewing) { PicturePreview(image: image) }
                 }
                 if let line { Text(line).textSelection(.enabled) }
-                Button("Remove from this note", role: .destructive) { store.removeAttachment(noteId) }
+                Button("Remove from this note", role: .destructive) { confirmingRemove = true }
                     .font(.footnote)
+                    .alert("Remove from this note?", isPresented: $confirmingRemove) {
+                        Button("Remove", role: .destructive) { store.removeAttachment(noteId) }
+                        Button("Keep", role: .cancel) {}
+                    } message: {
+                        Text("The picture and typed line are deleted from this note. They cannot be brought back.")
+                    }
             } header: {
                 Text("Added while recording")
             } footer: {

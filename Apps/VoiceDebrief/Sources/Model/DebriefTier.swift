@@ -28,7 +28,7 @@ enum OnlineDebriefFacts {
     static let modelMaker = "Anthropic"
     static let providerName = "OpenRouter"
     /// Raised when the receivers or the words of the consent sheet change: everyone is asked again.
-    static let consentVersion = 2
+    static let consentVersion = 3
     /// What the chunker plans for. Haiku has far more; this keeps almost every note to one request and a long one bounded.
     static let contextSize = 16_000
     static let timeoutSeconds: TimeInterval = 45

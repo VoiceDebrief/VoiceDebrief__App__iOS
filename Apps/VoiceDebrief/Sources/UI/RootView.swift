@@ -14,6 +14,8 @@ struct RootView: View {
     @AppStorage(Features.key) private var advanced = false
     /// The Talk button is still saying that the note went, so it stays until it has.
     @State private var talkConfirming = false
+    /// The online debrief was on and its wording has changed since the person agreed.
+    @State private var askingOnlineAgain = false
 
     /// What is shown now (issue 061).
     private var features: Features { Features.current(advanced: advanced, store: session.store) }
@@ -132,6 +134,12 @@ struct RootView: View {
         .overlay(alignment: .topLeading) { LaunchMarker() }
         #endif
         .environment(\.features, features)
+        .alert(OnlineDebriefConsent.sheetTitle, isPresented: $askingOnlineAgain) {
+            Button("Not now", role: .cancel) { OnlineDebriefConsent.withdraw() }
+            Button("Send transcripts for debriefs") { OnlineDebriefConsent.accept() }
+        } message: {
+            Text(OnlineDebriefConsent.sheetMessage)
+        }
         .onChange(of: advanced) { _, on in
             // Switched off, perhaps from another window, while a part it hides is on screen.
             if !Features.current(advanced: on, store: session.store).showsTab(tab) { tab = .record }
@@ -162,6 +170,10 @@ struct RootView: View {
             if phase == .active, !isSampleLaunch { ShareIntake.shared.takeWaiting() }
         }
         .task {
+            // Only where the online debrief would be used.
+            if !isSampleLaunch, DebriefReach.appleReach != .ready, OnlineDebriefConsent.needsAskingAgain() {
+                askingOnlineAgain = true
+            }
             // Voice notes left in the share inbox by the share extension become notes (never in a sample launch).
             if !isSampleLaunch { ShareIntake.shared.start(session: session) }
             // Not when a second iPad window opens during a recording: the choice belongs to that recording.

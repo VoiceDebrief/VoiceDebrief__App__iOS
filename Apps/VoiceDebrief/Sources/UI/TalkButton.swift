@@ -99,6 +99,9 @@ struct TalkButton: View {
             LevelBars(levels: session.levels, height: 22, barWidth: 3)
             // Add to it while talking: a picture and a line of your own (the owner: "allow me to paste an
             // image, add some text, and have a Send button").
+            if let notice = session.notice {
+                Text(notice).font(.caption).foregroundStyle(.orange)
+            }
             if let picture = session.attachment.picture {
                 HStack {
                     Image(uiImage: picture).resizable().scaledToFill()
@@ -116,7 +119,7 @@ struct TalkButton: View {
                     if let image = UIPasteboard.general.image { session.attach(picture: image) } else { nothingToPaste = true }
                 } label: { Label("Paste picture", systemImage: "doc.on.clipboard") }
                     .buttonStyle(.bordered)
-                PhotoChooser { session.attach(picture: $0) }.buttonStyle(.bordered)
+                PhotoChooser { [id = session.recordingNote] in session.attach(picked: $0, to: id) }.buttonStyle(.bordered)
                 Spacer()
                 Button { Task { await tap() } } label: { Label("Send", systemImage: "paperplane.fill") }
                     .keyboardShortcut(.return, modifiers: .command)

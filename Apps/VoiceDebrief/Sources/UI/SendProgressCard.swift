@@ -56,7 +56,8 @@ struct SendProgressCard: View {
                 }
                 Button("Try now") { session.tryAgainNow(noteId) }.buttonStyle(.bordered)
             } else if let failed {
-                Text("Not sent: \(failed). It goes again when the signal is back or the app next opens.")
+                Text(session.store.isMissingAttachment(noteId) ? "Not sent: \(failed)."
+                     : "Not sent: \(failed). It goes again when the signal is back or the app next opens.")
                     .font(.footnote).foregroundStyle(.red)
                 Button("Send again") { session.tryAgainNow(noteId) }.buttonStyle(.borderedProminent)
             }

@@ -207,6 +207,19 @@ final class NoteStore {
         return (try? Data(contentsOf: folder(id).appending(path: "line.txt"))).map { String(decoding: $0, as: UTF8.self) }
     }
 
+    /// Marks a note as owed a picture or line that is not on disk yet. It outlives a killed app.
+    func expectAttachment(_ id: String) {
+        try? Data().write(to: folder(id).appending(path: "attachment.pending"), options: .atomic)
+    }
+
+    func stopExpectingAttachment(_ id: String) {
+        try? FileManager.default.removeItem(at: folder(id).appending(path: "attachment.pending"))
+    }
+
+    func isMissingAttachment(_ id: String) -> Bool {
+        FileManager.default.fileExists(atPath: folder(id).appending(path: "attachment.pending").path)
+    }
+
     /// Takes the picture and the line off a note, so that they are not sent with it.
     func removeAttachment(_ id: String) {
         try? FileManager.default.removeItem(at: folder(id).appending(path: "picture.jpg"))

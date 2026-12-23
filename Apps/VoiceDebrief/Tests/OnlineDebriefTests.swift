@@ -51,6 +51,21 @@ struct OnlineDebriefTests {
         #expect(!OnlineDebriefConsent.isCurrent(defaults))
     }
 
+    @Test func aYesToTheOldWordingIsAskedAgainAndSendsNothingMeanwhile() async {
+        let defaults = freshDefaults("vd.test.onlineLapsed")
+        #expect(!OnlineDebriefConsent.needsAskingAgain(defaults))
+        defaults.set(true, forKey: OnlineDebriefConsent.enabledKey)
+        defaults.set(2, forKey: OnlineDebriefConsent.versionKey)
+        #expect(OnlineDebriefConsent.needsAskingAgain(defaults))
+        #expect(!OnlineDebriefConsent.isCurrent(defaults))
+        // The transport's address is never reached: the check comes first.
+        await #expect(throws: OnlineDebriefError.notConsented) {
+            _ = try await OnlineDebrief.respond(to: "invented", defaults: defaults)
+        }
+        OnlineDebriefConsent.withdraw(defaults)
+        #expect(!OnlineDebriefConsent.needsAskingAgain(defaults))
+    }
+
     @Test func theInstallIdIsStableAndSurvivesSwitchingOff() {
         let defaults = freshDefaults("vd.test.onlineInstall")
         let first = OnlineDebriefConsent.installId(defaults)
@@ -116,7 +131,8 @@ struct OnlineDebriefTests {
         #expect(message.contains(OnlineDebriefFacts.providerName))
         #expect(message.contains(OnlineDebriefFacts.serviceName))
         #expect(message.contains("every transcript"))
-        #expect(message.contains("recording never leaves"))
+        #expect(message.contains("recording is not sent to write the debrief"))
+        #expect(!message.contains("never leaves"))
     }
 
     /// A real answer from the deployed service, recorded on 21 December 2026 from an invented note about leaflets.

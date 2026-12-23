@@ -114,6 +114,15 @@ final class DebriefSession {
         attachment.picture = picture
     }
 
+    /// A picture from the chooser, which can answer late: added only to the recording it was chosen for.
+    func attach(picked image: UIImage, to noteId: String?) {
+        guard let noteId, noteId == recordingNoteId else {
+            notice = "That picture was chosen for a recording that has ended, so it was not added."
+            return
+        }
+        attachment.picture = image
+    }
+
     /// The line typed for the recording being made. A field still writing after the end changes nothing.
     func attach(line: String) {
         guard recordingNoteId != nil else { return }
@@ -130,6 +139,7 @@ final class DebriefSession {
             if !(PictureSender.jpeg(image).map { store.keepPicture($0, for: noteId) } ?? false) { lost.append("picture") }
         }
         if !added.trimmedLine.isEmpty, !store.keepLine(added.trimmedLine, for: noteId) { lost.append("line") }
+        if lost.isEmpty { store.stopExpectingAttachment(noteId) }
         if !lost.isEmpty { notice = "The \(lost.joined(separator: " and ")) added to this recording could not be saved." }
     }
 
@@ -456,11 +466,18 @@ final class DebriefSession {
             attachment = RecordingAttachment()
             return nil
         }
+        // Written down before the picture is encoded: if the app is killed in between, who it was for is kept,
+        // and the marker holds the send back rather than letting the note go without the picture.
+        if !attachment.isEmpty { store.expectAttachment(id) }
+        let to = sending ? recipient : nil
+        if let to, to.lane != nil { store.setPendingSend(id, to) }
         // Before the note is put in line or sent: what goes with it is on disk by then.
         keepAttachment(with: id)
         enqueue(id)
         // Sent the moment it is written up, however the recording ended (audit M3).
-        if let recipient, sending { send(noteId: id, to: recipient) }
+        if let to {
+            if store.isMissingAttachment(id) { holdSend(id) } else { send(noteId: id, to: to) }
+        }
         return id
     }
 
@@ -951,6 +968,8 @@ final class DebriefSession {
     func send(noteId: String, to recipient: Recipient) {
         guard let lane = recipient.lane, let note = store.note(noteId) else { return }
         cancelled.remove(noteId)
+        // Asked for by the person, who has been told if something added to the note was not saved.
+        store.stopExpectingAttachment(noteId)
         store.setPendingSend(noteId, recipient)
         if note.processing || isBusyWith(noteId) || compressing.contains(noteId) {
             queuedLanes[noteId] = lane
@@ -958,6 +977,14 @@ final class DebriefSession {
         } else {
             Task { await share(noteId: noteId, lane: lane, to: recipient.name) }
         }
+    }
+
+    static let missingAttachment = "the picture or line you added was not saved. To send the note without it, send it from the note"
+
+    /// Keeps who the note was for and says why it has not gone.
+    private func holdSend(_ noteId: String) {
+        guard let note = store.note(noteId), let recipient = note.pendingSend, note.sendProblem == nil else { return }
+        store.setPendingSend(noteId, recipient, problem: Self.missingAttachment)
     }
 
     /// "Do not send": the note, and with it its picture and line, which have no send of their own.
@@ -981,7 +1008,11 @@ final class DebriefSession {
             Task { await share(noteId: noteId, lane: lane, to: name) }
         } else if let waiting = store.note(noteId)?.pendingSend, let lane = waiting.lane {
             // Asked for before the app was last closed: send it now that the note is ready.
-            Task { await share(noteId: noteId, lane: lane, to: waiting.name) }
+            if store.isMissingAttachment(noteId) {
+                holdSend(noteId)
+            } else {
+                Task { await share(noteId: noteId, lane: lane, to: waiting.name) }
+            }
         }
         onNoteReady?(noteId)
     }
@@ -1014,6 +1045,11 @@ final class DebriefSession {
     }
     private var draining = false
 
+    /// The one place a note leaves by. Replaced by tests, so that they can hold a send and count sends.
+    var deliver: @Sendable (DeveloperLane, [Data], @escaping @Sendable (Int, Int) -> Void) async throws -> Void = { lane, messages, progress in
+        try await lane.send(messages, onProgress: progress)
+    }
+
     /// Who is being sent to over the network right now, for the screen that shows where work happens.
     private(set) var sendingTo: String?
 
@@ -1030,7 +1066,7 @@ final class DebriefSession {
             do {
                 let audio = try Data(contentsOf: url)
                 let messages = try sendMessages(for: note, audio: audio, audioName: url.lastPathComponent, at: Date())
-                try await lane.send(messages) { done, total in
+                try await deliver(lane, messages) { done, total in
                     Task { @MainActor [weak self] in self?.sharing = .sending(done, total) }
                 }
                 sharing = .sent(messages.count)
@@ -1055,6 +1091,8 @@ final class DebriefSession {
                 sharing = .retrying(attempt: attempt + 1, of: SendRetry.attempts, next: failedAt.addingTimeInterval(wait), why: why)
                 UsageLog.shared.action("send.retry\(attempt + 1)", detail: UsageLog.facts(of: error))
                 // Wait, one second at a time, until the next try is due or the network has come back.
+                // Hazard: no screen offers "Do not send" during a retry. If one does, a cancel followed by a new
+                // send within a second would leave this loop running with the old recipient's lane.
                 let net = NetworkWatch.shared
                 while Date() < failedAt.addingTimeInterval(wait) {
                     if let back = net.backOnlineAt, back > failedAt, net.online { break }
@@ -1090,6 +1128,7 @@ final class DebriefSession {
         for note in store.notes where note.pendingSend != nil && !note.processing {
             // Not one that is being sent or waiting its turn already.
             guard note.id != sharingNoteId || !draining, !outbox.contains(where: { $0.noteId == note.id }) else { continue }
+            if store.isMissingAttachment(note.id) { holdSend(note.id); continue }
             if let recipient = note.pendingSend, let lane = recipient.lane {
                 Task { await share(noteId: note.id, lane: lane, to: recipient.name) }
             }

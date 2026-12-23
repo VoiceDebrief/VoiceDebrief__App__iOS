@@ -108,6 +108,7 @@ struct NoteAttachmentTests {
         let (note, audio) = try #require(session.store.begin(source: "Recorded here", localeId: "en-GB"))
         try Data([1, 2, 3, 4]).write(to: audio)
         session.store.update(note.id, run: note.run, processing: false)
+        session.deliver = { _, _, _ in }
 
         session.send(noteId: note.id, to: try Self.contact("Maria"))
         session.cancelQueuedSend(note.id)
@@ -139,6 +140,89 @@ struct NoteAttachmentTests {
         let sent = try Self.messages(session, second)
         #expect(!sent.contains(DeveloperLane.Header.imageKind))
         #expect(!sent.contains(DeveloperLane.Header.textKind))
+    }
+
+    @Test func aSlowPhotoIsRefusedForAnyOtherRecording() async throws {
+        let session = Self.session()
+        let first = try Self.record(session)
+        _ = await session.stopRecording()
+        let second = try Self.record(session)
+
+        session.attach(picked: Self.picture(), to: first)
+        #expect(session.attachment.picture == nil)
+        #expect(session.notice == "That picture was chosen for a recording that has ended, so it was not added.")
+
+        session.attach(picked: Self.picture(), to: second)
+        #expect(session.attachment.picture != nil)
+    }
+
+    private static func finishedNote(_ session: DebriefSession) throws -> String {
+        let (note, audio) = try #require(session.store.begin(source: "Recorded here", localeId: "en-GB"))
+        try Data([1, 2, 3, 4]).write(to: audio)
+        session.store.update(note.id, run: note.run, processing: false)
+        return note.id
+    }
+
+    /// Stands in for the lane: counts sends and holds each until let go.
+    @MainActor private final class Gate {
+        var started = 0
+        var open = false
+    }
+
+    @Test func aSendWaitingBehindAnotherIsCancelled() async throws {
+        let session = Self.session()
+        // The session's own look for sends left from last time runs first, over an empty library.
+        try await Task.sleep(for: .milliseconds(100))
+        let gate = Gate()
+        session.deliver = { _, _, _ in
+            await MainActor.run { gate.started += 1 }
+            while await !gate.open { try await Task.sleep(for: .milliseconds(10)) }
+        }
+        let first = try Self.finishedNote(session)
+        let second = try Self.finishedNote(session)
+        let maria = try Self.contact("Maria")
+
+        session.send(noteId: first, to: maria)
+        for _ in 0..<500 where gate.started == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(gate.started == 1)
+        session.send(noteId: second, to: maria)
+        try await Task.sleep(for: .milliseconds(100))
+        session.cancelQueuedSend(second)
+        gate.open = true
+        for _ in 0..<500 where session.store.note(first)?.sends == nil { try await Task.sleep(for: .milliseconds(10)) }
+        try await Task.sleep(for: .milliseconds(100))
+
+        #expect(gate.started == 1)
+        #expect(session.store.note(first)?.sends?.count == 1)
+        #expect(session.store.note(second)?.sends == nil)
+    }
+
+    @Test func aPictureLostToAKilledAppHoldsTheSendAndKeepsWhoItWasFor() async throws {
+        let before = Self.session()
+        let id = try Self.finishedNote(before)
+        // As left by a kill between writing down the send and writing the picture.
+        before.store.expectAttachment(id)
+        before.store.setPendingSend(id, try Self.contact("Maria"))
+
+        let session = DebriefSession(store: NoteStore(root: before.store.root))
+        let gate = Gate()
+        session.deliver = { _, _, _ in await MainActor.run { gate.started += 1 } }
+        for _ in 0..<500 where session.store.note(id)?.sendProblem == nil { try await Task.sleep(for: .milliseconds(10)) }
+
+        #expect(gate.started == 0)
+        #expect(session.store.note(id)?.pendingSend?.name == "Maria")
+        #expect(session.store.note(id)?.sendProblem == DebriefSession.missingAttachment)
+    }
+
+    @Test func theSendQuestionNamesWhatTheNoteHolds() throws {
+        let session = Self.session()
+        let id = try Self.finishedNote(session)
+        #expect(session.sendContents(id) == "audio")
+        session.store.keepPicture(Data([0xFF, 0xD8]), for: id)
+        session.store.keepLine("x", for: id)
+        #expect(session.sendContents(id) == "audio, picture and typed line")
+        #expect(SendContents.extras(picture: true, line: false) == ", with the picture")
+        #expect(SendContents.extras(picture: false, line: false) == "")
     }
 
     @Test func removingThemFromTheNoteStopsThemGoing() throws {

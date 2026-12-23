@@ -13,6 +13,11 @@ enum OnlineDebriefConsent {
         defaults.bool(forKey: enabledKey) && defaults.integer(forKey: versionKey) == OnlineDebriefFacts.consentVersion
     }
 
+    /// Switched on, but the yes was to earlier wording: ask again. Nothing is sent until then.
+    static func needsAskingAgain(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: enabledKey) && !isCurrent(defaults)
+    }
+
     static func accept(_ defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: enabledKey)
         defaults.set(OnlineDebriefFacts.consentVersion, forKey: versionKey)
@@ -44,7 +49,7 @@ enum OnlineDebriefConsent {
     static var sheetTitle: String { "Write debriefs online?" }
     static var sheetMessage: String {
         "This device can make transcripts but cannot write debriefs on its own.\n\n"
-        + "If you switch this on, the text of every transcript on this device is sent automatically, for each note that has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. Your recording never leaves this device.\n\n"
+        + "If you switch this on, the text of every transcript on this device is sent automatically, for each note that has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. Your recording is not sent to write the debrief.\n\n"
         + "The service keeps no copy of the text and is set to use providers that do not keep or train on it. The debrief comes back and is kept with the note. A note you send to a person is not debriefed.\n\n"
         + "You can switch this off at any time in Settings."
     }

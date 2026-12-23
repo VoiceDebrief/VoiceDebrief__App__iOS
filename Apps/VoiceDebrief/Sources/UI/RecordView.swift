@@ -266,7 +266,7 @@ struct RecordView: View {
 
     /// Who this recording is for, said once: just me, or a recipient (with the copy kept here).
     @ViewBuilder private var destinationLine: some View {
-        if let to = addresseeRecipient {
+        if let to = session.recordingRecipient {
             VStack(spacing: 2) {
                 Label("For \(to.name)", systemImage: "paperplane.fill")
                     .font(.footnote.weight(.semibold))
@@ -415,6 +415,7 @@ struct RecordView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// The reach last dismissed with "Got it", so the card comes back if the reason changes.
     @AppStorage("vd.reachSeen") private var reachSeen = ""
+    @AppStorage(OnlineDebriefConsent.versionKey) private var onlineConsent = 0
 
     private var deviceWord: String {
         switch UIDevice.current.userInterfaceIdiom {
@@ -449,6 +450,8 @@ struct RecordView: View {
     /// Keeps `reach` current, whether or not its card is the one showing.
     private var reachWatch: some View {
         Color.clear.frame(height: 0)
+            // The online debrief agreed to (or refused) on the question asked at launch.
+            .onChange(of: onlineConsent) { _, _ in self.reach = DebriefReach.current }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { self.reach = DebriefReach.current }
             }
@@ -498,6 +501,9 @@ struct RecordView: View {
     private var attachCard: some View {
         card {
             VStack(alignment: .leading, spacing: 10) {
+                if let notice = session.notice {
+                    Text(notice).font(.footnote).foregroundStyle(.orange)
+                }
                 if let attached = session.attachment.picture {
                     HStack(spacing: 10) {
                         Button { previewingPicture = true } label: {
@@ -507,7 +513,7 @@ struct RecordView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Show the picture full size")
                         .fullScreenCover(isPresented: $previewingPicture) { PicturePreview(image: attached) }
-                        Text((session.recordingRecipient ?? addresseeRecipient).map { "Goes with the note to \($0.name)" } ?? "Kept with this note. Not sent unless you send the note.")
+                        Text(session.recordingRecipient.map { "Goes with the note to \($0.name)" } ?? "Kept with this note. Not sent unless you send the note.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Spacer()
                         Button("Remove", role: .destructive) { session.attach(picture: nil) }.font(.footnote)
@@ -529,7 +535,8 @@ struct RecordView: View {
                     Button {
                         if let image = UIPasteboard.general.image { session.attach(picture: image) }
                     } label: { Label("Paste picture", systemImage: "doc.on.clipboard") }
-                    PhotoChooser { session.attach(picture: $0) }
+                    // The closure holds the recording it was drawn for: a slow photo cannot go to another.
+                    PhotoChooser { [id = session.recordingNote] in session.attach(picked: $0, to: id) }
                 }
                 .buttonStyle(.bordered)
                 .font(.footnote)
@@ -858,7 +865,7 @@ struct RecordView: View {
 
     /// What finishing does, said on the button: kept, then written up, and sent if a person was chosen.
     private var stopTitle: String {
-        if let to = session.recordingRecipient ?? addresseeRecipient { return "Stop and send to \(to.name)" }
+        if let to = session.recordingRecipient { return "Stop and send to \(to.name)" }
         return reach.canDebrief ? "Stop and debrief" : "Stop and transcribe"
     }
 
