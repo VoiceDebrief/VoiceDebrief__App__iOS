@@ -10,7 +10,7 @@ struct DebriefSection: View {
     let checklistKey: String
     /// What is being done while the debrief is written again; nil when nothing is.
     var working: String? = nil
-    /// Why writing it again did not work, if it did not.
+    /// Why this is an earlier debrief, if it is.
     var problem: String? = nil
     @State private var ticked: Set<String> = []
 
@@ -111,7 +111,7 @@ struct DebriefSection: View {
                 }
             }
             if let problem {
-                Label("It was not written again, so this is the earlier one. \(problem)", systemImage: Icon.warning)
+                Label(problem, systemImage: Icon.warning)
                     .font(.footnote)
                     .foregroundStyle(DS.Palette.amber)
             }
@@ -160,6 +160,8 @@ struct NoDebriefSection: View {
             EmptyView()
         case .tooShort(let words):
             small("Too short to summarise (\(words) words). The transcript is the whole note.")
+        case .forAPerson(let line):
+            small(line)
         case .keptOnly:
             small("Transcript only, as you chose.")
             Button("Offer a debrief again") { keepOnly(false) }
@@ -168,7 +170,7 @@ struct NoDebriefSection: View {
         case .write(let online, let failure, let triedAgain):
             title("No debrief yet")
             if let failure { problem(failure) }
-            if triedAgain { small("It is also tried again by itself when there is a connection.") }
+            if triedAgain { small("It is tried again by itself: when the connection returns, or when you next open the app.") }
             wide("Write the debrief", action: write)
             if online {
                 small("Written online by \(OnlineDebriefFacts.modelName). The transcript text is sent, not the recording.")
@@ -297,7 +299,7 @@ struct TranscriptSection: View {
 
     /// One paragraph as shown, each phrase carrying where it starts.
     static func text(_ paragraph: [TranscriptLine], style: TextStyle, fixes: [String: String], playable: Bool) -> AttributedString {
-        let pieces = style.apply(pieces: paragraph.map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) })
+        let pieces = Note.shownPieces(paragraph, style: style, fixes: fixes)
         var out = AttributedString()
         var first = true
         for (line, piece) in zip(paragraph, pieces) where !piece.isEmpty {

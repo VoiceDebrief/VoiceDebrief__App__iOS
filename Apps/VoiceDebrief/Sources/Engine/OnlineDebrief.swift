@@ -3,6 +3,8 @@ import Foundation
 enum OnlineDebriefError: LocalizedError, Equatable {
     case notConsented
     case offline
+    /// The request went, or may have, and no answer came: the service may have counted it.
+    case noAnswer
     /// The monthly allowance for this device is used (the limit, from the service).
     case allowanceUsed(Int?)
     case busy
@@ -14,6 +16,7 @@ enum OnlineDebriefError: LocalizedError, Equatable {
         switch self {
         case .notConsented: return "The online debrief is switched off."
         case .offline: return "No connection. The transcript is kept."
+        case .noAnswer: return "No answer came back from the online debrief. It may still have been counted. The transcript is kept."
         case .allowanceUsed(let limit):
             return "This device has used its \(limit.map(String.init) ?? "monthly") online debriefs for this month. The transcript is kept."
         case .busy: return "The online debrief is busy today. The transcript is kept; try again tomorrow."
@@ -60,9 +63,11 @@ enum OnlineDebrief {
             result = try await transport.post(body)
         } catch is CancellationError {
             throw CancellationError()
-        } catch let error as URLError where [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .timedOut,
+        } catch let error as URLError where [.notConnectedToInternet, .dataNotAllowed,
                                              .cannotConnectToHost, .cannotFindHost].contains(error.code) {
             throw OnlineDebriefError.offline
+        } catch let error as URLError where error.code == .timedOut || error.code == .networkConnectionLost {
+            throw OnlineDebriefError.noAnswer
         } catch {
             throw OnlineDebriefError.failed(error.localizedDescription)
         }

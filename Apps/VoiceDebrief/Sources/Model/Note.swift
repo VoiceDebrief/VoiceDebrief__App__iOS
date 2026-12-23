@@ -45,7 +45,11 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     /// sentence made short, else the first words spoken, else what state the note is in.
     var title: String {
         if let own = NoteTitle.tidied(customTitle) { return own }
-        if let debrief = run.debrief, let sentence = Note.oneSentence(in: debrief) { return NoteTitle.fromSentence(sentence) }
+        if let debrief = run.debrief, let sentence = Note.oneSentence(in: debrief) {
+            let made = NoteTitle.fromSentence(sentence)
+            // A sentence of marks only is no title.
+            if made.contains(where: { $0.isLetter || $0.isNumber }) { return made }
+        }
         if let first = run.transcript?.lines.first?.text {
             // Hesitation marks the speech model writes ("#um") are not words a person said.
             let all = first.split(separator: " ").filter { !Note.isHesitationMark($0) }
@@ -80,15 +84,11 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
         return kept.isEmpty ? text : kept.joined(separator: " ")
     }
 
-    /// One line of transcript as shown, copied or shared: hesitation marks left out, the person's fixes
-    /// applied, then the chosen style. The stored line is not changed.
-    func shown(_ line: String, style: TextStyle) -> String {
-        style.apply(Corrections.apply(Note.withoutHesitations(line), fixes: fixes ?? [:]))
-    }
-
-    /// The whole transcript as shown, copied or shared, a phrase to a line.
+    /// The whole transcript as copied or shared: in paragraphs, styled as the page shows it.
     func transcriptText(style: TextStyle) -> String {
-        (run.transcript?.lines ?? []).map { shown($0.text, style: style) }.joined(separator: "\n")
+        Paragraphs.group(run.transcript?.lines ?? [])
+            .map { Note.shownPieces($0, style: style, fixes: fixes ?? [:]).filter { !$0.isEmpty }.joined(separator: " ") }
+            .joined(separator: "\n\n")
     }
 
     /// The line under "In one sentence", if the debrief has one.
@@ -131,14 +131,33 @@ enum InterruptedNotes {
 
 /// What a note held before it was run again.
 struct EarlierRun: Codable, Equatable, Sendable {
+    /// Starts the debrief step of a run that has new words and the debrief from before.
+    static let keptDebrief = "The debrief is from before this note was run again."
+
     var run: DebriefRun
     var clean: CleanText?
     var fixes: [String: String]?
 
-    /// What a note holds after a new run: the new run if it found words; otherwise the earlier work, with a
-    /// step that says the new try did not find any, and why, so the failure is not hidden.
+    /// What a note holds after a new run. With no words, the earlier work, and a step that says the new try
+    /// found none, and why. With words but no debrief where there was one, the new run keeps that debrief and
+    /// says why. Otherwise nil: the new run stands.
     static func settle(new: DebriefRun, earlier: EarlierRun) -> EarlierRun? {
-        if let transcript = new.transcript, !transcript.isEmpty { return nil }
+        if let transcript = new.transcript, !transcript.isEmpty {
+            guard new.debrief == nil, earlier.run.debrief != nil else { return nil }
+            var run = new
+            run.debrief = earlier.run.debrief
+            run.debriefHasAllSections = earlier.run.debriefHasAllSections
+            run.sections = earlier.run.sections
+            run.modelTier = earlier.run.modelTier
+            run.modelContextSize = earlier.run.modelContextSize
+            run.localStats = earlier.run.localStats
+            let step = new.steps.last { $0.name == "Debrief" }
+            let why = step?.note ?? ""
+            run.steps.removeAll { $0.name == "Debrief" }
+            run.steps.append(StepRecord(name: "Debrief", outcome: .degraded, seconds: step?.seconds ?? 0,
+                                        note: why.isEmpty ? keptDebrief : "\(keptDebrief) \(why)"))
+            return EarlierRun(run: run, clean: nil, fixes: nil)
+        }
         var kept = earlier
         let why = new.steps.last { $0.outcome == .failed || $0.outcome == .degraded }
         let reason = why.map { $0.note.isEmpty ? $0.name : "\($0.name): \($0.note)" } ?? "no words were found"

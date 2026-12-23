@@ -297,14 +297,18 @@ final class NoteStore {
         write(notes[index])
     }
 
-    /// The pipeline has finished with a note that was run again: the earlier work goes if the new run found
-    /// words, and comes back (with a step saying why) if it did not.
+    /// The pipeline has finished with a note that was run again: the earlier work comes back (with a step
+    /// saying why) if the new run found no words, and the earlier debrief stays if the new run made none.
     func settleEarlierRun(_ id: String) {
         guard let index = notes.firstIndex(where: { $0.id == id }), let earlier = notes[index].earlier else { return }
         if let kept = EarlierRun.settle(new: notes[index].run, earlier: earlier) {
+            // With new words, the clean text and fixes are the new run's; without, the earlier ones come back.
+            let newWords = notes[index].run.transcript?.isEmpty == false
             notes[index].run = kept.run
-            notes[index].clean = kept.clean
-            notes[index].fixes = kept.fixes
+            if !newWords {
+                notes[index].clean = kept.clean
+                notes[index].fixes = kept.fixes
+            }
         }
         notes[index].earlier = nil
         write(notes[index])

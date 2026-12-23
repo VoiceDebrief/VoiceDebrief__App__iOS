@@ -44,6 +44,7 @@ enum OnlineDebriefConsent {
     /// Switches it off. The install id stays, so switching off and on again does not reset the monthly allowance.
     static func withdraw(_ defaults: UserDefaults = .standard) {
         defaults.set(false, forKey: enabledKey)
+        defaults.removeObject(forKey: sinceKey)
     }
 
     /// A random id made once on this install. It is not who the person is: it only lets the service count debriefs.
@@ -66,9 +67,12 @@ enum OnlineDebriefConsent {
     /// The consent sheet's wording, from the build's facts. The receivers are named in the order the text travels.
     static var sheetTitle: String { "Write debriefs online?" }
     static var yesLabel: String { "Send transcripts for debriefs" }
+    ///
+    /// 23 December 2026: the words now say new notes are sent and older ones only on their button. The consent
+    /// version was not raised for it: this only narrows what an earlier yes covered, and nothing new is sent.
     static var sheetMessage: String {
         "This device can make transcripts but cannot write debriefs on its own.\n\n"
-        + "If you switch this on, the text of every transcript on this device is sent automatically, for each note that has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. Your recording is not sent to write the debrief.\n\n"
+        + "If you switch this on, the text of each new note's transcript is sent automatically, when the note has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. An older note is sent only when you press its button. Your recording is not sent to write the debrief.\n\n"
         + "The service keeps no copy of the text and is set to use providers that do not keep or train on it. The debrief comes back and is kept with the note. A note you send to a person is not debriefed.\n\n"
         + "You can switch this off at any time in Settings."
     }

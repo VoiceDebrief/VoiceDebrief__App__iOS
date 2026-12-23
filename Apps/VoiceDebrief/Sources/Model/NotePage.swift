@@ -13,21 +13,73 @@ struct DebriefWait: Codable, Equatable, Sendable {
     var tries: Int = 0
     /// When the person pressed for this debrief on the note; nil when the pipeline asked for it.
     var askedAt: Date? = nil
+    /// When it was last tried by itself.
+    var lastTry: Date? = nil
 }
 
 enum DebriefRetry {
     static let automaticTries = 5
+    /// The least time between two tries made by itself, so that a connection coming and going does not use
+    /// them all up.
+    static let gap: TimeInterval = 600
 
-    /// Whether this note's debrief may be tried again by itself. `consentSince` is when the person's current
-    /// yes to the online debrief was given; nil when there is none. A note made before it is left alone,
-    /// unless the person pressed for its debrief since.
-    static func isDue(_ note: Note, consentSince: Date?) -> Bool {
+    /// Whether this note's debrief will be tried by itself at all. `consentSince` is when the person's
+    /// current yes to the online debrief was given; nil when there is none. A note made before it is left
+    /// alone, unless the person pressed for its debrief since. A note for a person is never tried.
+    static func isEligible(_ note: Note, consentSince: Date?) -> Bool {
         guard let since = consentSince, let wait = note.debriefWait, wait.offline, wait.tries < automaticTries,
-              !note.processing, note.run.debrief == nil, note.transcriptOnly != true,
+              !note.processing, note.run.debrief == nil, note.transcriptOnly != true, !note.isForAPerson,
               note.hasEnoughWordsForDebrief else { return false }
-        // A note made for someone, or already sent to them, is not debriefed unless the person asked.
-        if wait.askedAt == nil, note.pendingSend != nil || note.sends?.isEmpty == false { return false }
         return (wait.askedAt ?? note.createdAt) >= since
+    }
+
+    /// Eligible, and long enough after the last try made by itself.
+    static func isDue(_ note: Note, consentSince: Date?, now: Date = Date()) -> Bool {
+        guard isEligible(note, consentSince: consentSince) else { return false }
+        guard let last = note.debriefWait?.lastTry else { return true }
+        return now.timeIntervalSince(last) >= gap
+    }
+}
+
+/// Whether a note's words may go to the online debrief. The consent sheet says a note sent to a person is not
+/// debriefed, and that an older note goes only when its button is pressed.
+enum OnlineRule {
+    /// Why not, in plain words; nil when they may. `askedAt` is when the person pressed for it on this note.
+    /// Without a current yes `consentSince` is nil, and the request itself refuses.
+    static func refusal(_ note: Note, askedAt: Date?, consentSince: Date?) -> String? {
+        if let name = note.personName { return "Not written online: the note is for \(name), who reads the transcript." }
+        if note.transcriptOnly == true { return "Not written online: you chose to keep only the transcript of this note." }
+        if let since = consentSince, (askedAt ?? note.createdAt) < since {
+            return "Not written by itself: this note was made before the app recorded your yes to the online debrief."
+        }
+        return nil
+    }
+
+    /// The card's one line for a note that is for a person.
+    static func forAPersonLine(_ note: Note) -> String? {
+        if let sent = note.sends?.last { return "Sent to \(sent.to), so no online debrief is written." }
+        if let pending = note.pendingSend { return "Waiting to be sent to \(pending.name), so no online debrief is written." }
+        return nil
+    }
+}
+
+extension Note {
+    /// The note has been sent to somebody, or is waiting to be.
+    var isForAPerson: Bool { pendingSend != nil || sends?.isEmpty == false }
+    var personName: String? { pendingSend?.name ?? sends?.last?.to }
+
+    /// The transcript as read, a paragraph at a time: hesitation marks left out, fixes applied, and the
+    /// style applied to the paragraph, not to each phrase. One result for each phrase.
+    static func shownPieces(_ paragraph: [TranscriptLine], style: TextStyle, fixes: [String: String]) -> [String] {
+        style.apply(pieces: paragraph.map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) })
+    }
+
+    /// Why the debrief shown is an earlier one, if it is.
+    var earlierDebriefReason: String? {
+        if let wait = debriefWait { return "It was not written again, so this is the earlier one. \(wait.message)" }
+        guard let step = run.steps.last(where: { $0.name == "Debrief" }),
+              step.note.hasPrefix(EarlierRun.keptDebrief) else { return nil }
+        return step.note
     }
 }
 
@@ -43,6 +95,8 @@ enum DebriefOffer: Equatable, Sendable {
     case tooShort(words: Int)
     /// The person chose the transcript only for this note.
     case keptOnly
+    /// The online debrief is what this device would use, and the note is for a person: it is not offered.
+    case forAPerson(String)
     /// This device can write one. `triedAgain` is true when it will also be tried by itself.
     case write(online: Bool, failure: String?, triedAgain: Bool)
     /// No Apple Intelligence, and the online debrief is off: keep the transcript, or switch it on.
@@ -53,11 +107,12 @@ enum DebriefOffer: Equatable, Sendable {
     static func make(_ note: Note, reach: DebriefReach, consentSince: Date?) -> DebriefOffer {
         guard !note.processing, note.run.debrief == nil, note.run.transcript?.isEmpty == false else { return .hidden }
         guard note.hasEnoughWordsForDebrief else { return .tooShort(words: note.wordCount) }
+        if reach == .online || reach == .notOnThisDevice, let line = OnlineRule.forAPersonLine(note) { return .forAPerson(line) }
         if note.transcriptOnly == true { return .keptOnly }
         let failure = failureText(note)
         if reach.canDebrief {
             return .write(online: reach == .online, failure: failure,
-                          triedAgain: reach == .online && DebriefRetry.isDue(note, consentSince: consentSince))
+                          triedAgain: reach == .online && DebriefRetry.isEligible(note, consentSince: consentSince))
         }
         if reach == .notOnThisDevice { return .choose(failure: failure) }
         return .unavailable(reach)

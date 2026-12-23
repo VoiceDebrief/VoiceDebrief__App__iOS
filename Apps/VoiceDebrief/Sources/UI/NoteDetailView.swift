@@ -109,7 +109,7 @@ struct NoteDetailView: View {
         let writing = session.isWritingOnlyTheDebrief(noteId) ? session.workingText(for: noteId) : nil
         if note.run.debrief != nil {
             DebriefSection(run: note.run, device: deviceWord, checklistKey: noteId,
-                           working: writing, problem: note.debriefWait?.message)
+                           working: writing, problem: note.earlierDebriefReason)
         } else if !making {
             NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since()),
                              device: deviceWord, working: writing,
@@ -213,16 +213,11 @@ struct NoteDetailView: View {
                 Text(note.title)
                     .font(.system(.largeTitle, design: .rounded).weight(.bold))
                     .textSelection(.enabled)
-                HStack(spacing: 14) {
-                    Text(dateAndLength(note))
-                        .foregroundStyle(.secondary)
-                    Button {
-                        titleDraft = note.title
-                        editingTitle = true
-                    } label: {
-                        Label("Edit title", systemImage: "pencil")
-                    }
-                    .buttonStyle(.borderless)
+                    .accessibilityAddTraits(.isHeader)
+                // Side by side where they fit, one under the other at the largest text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) { dateLine(note); editTitleButton(note) }
+                    VStack(alignment: .leading, spacing: 6) { dateLine(note); editTitleButton(note) }
                 }
                 .font(.footnote)
             }
@@ -258,6 +253,20 @@ struct NoteDetailView: View {
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 2, leading: 4, bottom: 2, trailing: 4))
         }
+    }
+
+    private func dateLine(_ note: Note) -> some View {
+        Text(dateAndLength(note)).foregroundStyle(.secondary)
+    }
+
+    private func editTitleButton(_ note: Note) -> some View {
+        Button {
+            titleDraft = note.title
+            editingTitle = true
+        } label: {
+            Label("Edit title", systemImage: "pencil")
+        }
+        .buttonStyle(.borderless)
     }
 
     @ViewBuilder private func whereKept(_ note: Note) -> some View {
@@ -315,7 +324,7 @@ struct NoteDetailView: View {
         return Menu {
             Button(rerunTitle(note)) { confirmingRerun = true }
                 .disabled(session.isBusy || localeId.isEmpty || note.processing)
-            if note.run.debrief != nil, note.hasEnoughWordsForDebrief, reach.canDebrief {
+            if note.run.debrief != nil, note.hasEnoughWordsForDebrief, reach.canDebrief, !(reach == .online && note.isForAPerson) {
                 Button("Write the debrief again") { session.writeDebrief(noteId) }
                     .disabled(note.processing || session.workingText(for: noteId) != nil)
             }
@@ -394,14 +403,18 @@ struct NoteDetailView: View {
         let language = "Uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId)))"
         let hasWords = note.run.transcript?.isEmpty == false
         guard hasWords else { return language + "." }
-        return language + (note.run.debrief != nil ? " and replaces this note's transcript and debrief." : " and replaces this note's transcript.")
+        return language + (note.run.debrief != nil
+            ? " and replaces this note's transcript. The debrief is replaced only if a new one can be written."
+            : " and replaces this note's transcript.")
     }
 
     /// Says what running the note again does here: no "debrief" where none can be written, and no
     /// "again" for a note that has no words yet (issue 036).
     private func rerunTitle(_ note: Note) -> String {
         let hasWords = note.run.transcript?.isEmpty == false
-        if DebriefReach.current.canDebrief {
+        let now = DebriefReach.current
+        let keptOffline = now == .online && (note.isForAPerson || note.transcriptOnly == true)
+        if now.canDebrief && !keptOffline {
             return hasWords ? "Transcribe and debrief again" : "Transcribe and debrief"
         }
         return hasWords ? "Transcribe again" : "Transcribe"

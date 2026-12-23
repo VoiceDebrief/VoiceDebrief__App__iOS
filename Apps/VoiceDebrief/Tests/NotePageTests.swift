@@ -14,6 +14,9 @@ private final class StubService: OnlineTransport, @unchecked Sendable {
 
     init(_ answer: Answer = .debrief) { self.answer = answer }
 
+    /// Run once a request has arrived, before it is answered: what happens while it is in flight.
+    var afterPost: (@Sendable () async -> Void)?
+
     var sent: [Data] { lock.lock(); defer { lock.unlock() }; return bodies }
     func now(_ answer: Answer) { lock.lock(); self.answer = answer; lock.unlock() }
 
@@ -22,6 +25,7 @@ private final class StubService: OnlineTransport, @unchecked Sendable {
         bodies.append(body)
         let answer = self.answer
         lock.unlock()
+        await afterPost?()
         switch answer {
         case .debrief: return (200, Data(Self.recorded.utf8))
         case .offline: throw URLError(.notConnectedToInternet)
@@ -84,7 +88,6 @@ struct DebriefFromTranscriptTests {
         desk.store.setFixes(id, ["leaflets": "Leaflets"])
         desk.store.setClean(id, CleanText(passages: [], madeAt: Date(timeIntervalSince1970: 0), glossaryWords: [],
                                           contextSize: nil, finished: true))
-        desk.store.recordSend(id, to: "Maria", at: Date(timeIntervalSince1970: 0))
         desk.store.recordSave(id, save: NoteSave(vaultId: "v", vaultName: "Home", at: Date(timeIntervalSince1970: 0)), problem: nil)
         let before = try #require(desk.store.note(id))
         var saved: [String] = []
@@ -100,7 +103,6 @@ struct DebriefFromTranscriptTests {
         #expect(after.run.transcript == before.run.transcript)
         #expect(after.fixes == before.fixes)
         #expect(after.clean == before.clean)
-        #expect(after.sends == before.sends)
         #expect(after.saves == before.saves)
         #expect(after.run.steps.map(\.name) == ["Transcript", "Debrief"])
         #expect(!after.processing)
@@ -191,8 +193,10 @@ struct DebriefRetryTests {
         let id = try desk.note()
         desk.session.writeDebrief(id)
         try await desk.finished()
+        var now = Date()
         for _ in 0..<(DebriefRetry.automaticTries + 3) {
-            desk.session.retryOnlineDebriefs()
+            now += DebriefRetry.gap + 1
+            desk.session.retryOnlineDebriefs(now: now)
             try await desk.finished()
         }
         #expect(desk.service.sent.count == 1 + DebriefRetry.automaticTries)
@@ -239,9 +243,10 @@ struct DebriefRetryTests {
         var kept = asked
         kept.transcriptOnly = true
         #expect(!DebriefRetry.isDue(kept, consentSince: later))
-        var forSomeone = note
+        // A note for a person is not tried, pressed for or not.
+        var forSomeone = asked
         forSomeone.sends = [NoteSend(to: "Maria", at: later)]
-        #expect(!DebriefRetry.isDue(forSomeone, consentSince: note.createdAt.addingTimeInterval(-60)))
+        #expect(!DebriefRetry.isDue(forSomeone, consentSince: later))
     }
 
     @Test func theTimeOfTheYesIsKeptAndRenewed() {
@@ -382,5 +387,224 @@ struct NotePageRuleTests {
         #expect(english.contains("never with The speaker, The user or This note"))
         let portuguese = DebriefPrompt.debrief(transcript: "", voice: DebriefPrompt.voice(forLocale: "pt-PT"))
         #expect(portuguese.contains("O orador, O utilizador, Esta nota"))
+    }
+}
+
+/// The consent sheet: a note sent to a person is not debriefed, and an older note goes only on its button.
+@Suite("What does not go online")
+@MainActor
+struct OnlineRefusalTests {
+    private static let maria = Recipient(name: "Maria", link: DeveloperLane.builtInLink)
+
+    @Test func aNoteForAPersonIsNotSentByTheButtons() async throws {
+        let desk = Desk()
+        let sent = try desk.note()
+        desk.store.recordSend(sent, to: "Maria")
+        let waiting = try desk.note()
+        desk.store.setPendingSend(waiting, Self.maria)
+        #expect(!desk.session.writeDebrief(sent))
+        #expect(!desk.session.writeDebrief(waiting))
+        // "Write the debrief again" is the same call.
+        var run = try #require(desk.store.note(sent)).run
+        run.debrief = "## Key points\n- The earlier one."
+        desk.store.update(sent, run: run, processing: false)
+        #expect(!desk.session.writeDebrief(sent))
+        try await desk.finished()
+        #expect(desk.service.sent.isEmpty)
+    }
+
+    @Test func aNoteSentWhileItsDebriefWaitsIsNotSent() async throws {
+        let desk = Desk()
+        let id = try desk.note()
+        #expect(desk.session.writeDebrief(id))
+        desk.store.setPendingSend(id, Self.maria)
+        try await desk.finished()
+        #expect(desk.service.sent.isEmpty)
+        #expect(desk.store.note(id)?.run.debrief == nil)
+    }
+
+    @Test func aNoteSentAfterAFailureIsNotTriedAgain() async throws {
+        let desk = Desk(.offline)
+        let id = try desk.note()
+        desk.session.writeDebrief(id)
+        try await desk.finished()
+        desk.store.recordSend(id, to: "Maria")
+        desk.service.now(.debrief)
+        desk.session.retryOnlineDebriefs()
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
+    }
+
+    @Test func aLongNoteStopsBetweenPartsWhenItIsSent() async throws {
+        let desk = Desk()
+        desk.session.debriefChoice = { DebriefTierChoice(tier: .online, contextSize: 1800, reason: "test") }
+        let id = try desk.note(words: 300)
+        let store = desk.store
+        desk.service.afterPost = { await MainActor.run { store.recordSend(id, to: "Maria") } }
+        desk.session.writeDebrief(id)
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
+        #expect(desk.store.note(id)?.run.debrief == nil)
+    }
+
+    /// A note with a real (silent) WAV, so that the whole pipeline can run with invented words.
+    private func recorded(_ desk: Desk, debrief: String? = nil) throws -> String {
+        let url = FileManager.default.temporaryDirectory.appending(path: "rec-\(UUID().uuidString).wav")
+        try SampleData.silence(seconds: 1).write(to: url)
+        let made = try #require(desk.store.create(audioAt: url, source: "Recorded here", localeId: "en-GB"))
+        let text = (1...30).map { "word\($0)" }.joined(separator: " ")
+        let words = Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 900, text: text)])
+        var run = made.run
+        run.transcript = words
+        run.debrief = debrief
+        run.modelTier = debrief == nil ? nil : "apple"
+        desk.store.update(made.id, run: run, processing: false)
+        desk.session.transcribe = { _, _, _ in words }
+        return made.id
+    }
+
+    private static let earlier = "## Key points\n- The earlier one."
+
+    @Test func runningASentNoteAgainSendsNothingAndKeepsItsDebrief() async throws {
+        let desk = Desk()
+        let id = try recorded(desk, debrief: Self.earlier)
+        desk.store.recordSend(id, to: "Maria")
+        desk.session.reprocess(id, localeId: "en-GB")
+        try await desk.finished()
+        #expect(desk.service.sent.isEmpty)
+        #expect(desk.store.note(id)?.run.debrief == Self.earlier)
+        #expect(desk.store.note(id)?.run.modelTier == "apple")
+        #expect(desk.store.note(id)?.earlierDebriefReason?.contains("Maria") == true)
+    }
+
+    @Test func runningATranscriptOnlyNoteAgainSendsNothing() async throws {
+        let desk = Desk()
+        let id = try recorded(desk)
+        desk.store.keepTranscriptOnly(id, true)
+        desk.session.reprocess(id, localeId: "en-GB")
+        try await desk.finished()
+        #expect(desk.service.sent.isEmpty)
+        #expect(desk.store.note(id)?.transcriptOnly == true)
+    }
+
+    @Test func aRunWhoseDebriefFailsKeepsTheEarlierOne() async throws {
+        let desk = Desk(.busy)
+        let id = try recorded(desk, debrief: Self.earlier)
+        desk.session.reprocess(id, localeId: "en-GB")
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
+        #expect(desk.store.note(id)?.run.debrief == Self.earlier)
+        #expect(desk.store.note(id)?.earlier == nil)
+        #expect(desk.store.note(id)?.earlierDebriefReason != nil)
+    }
+
+    @Test func aRunCutOffAndResumedSendsNothingOldAndKeepsTheEarlierDebrief() async throws {
+        let desk = Desk(consented: Date(timeIntervalSinceNow: 3600))
+        let id = try recorded(desk, debrief: Self.earlier)
+        // As a run again leaves it when the app is killed: the earlier work aside, a fresh run in progress.
+        desk.store.keepEarlierRun(id)
+        desk.store.update(id, run: DebriefRun(source: "Recorded here", localeId: "en-GB"), processing: true)
+        desk.session.resumeInterrupted()
+        try await desk.finished()
+        #expect(desk.service.sent.isEmpty)
+        #expect(desk.store.note(id)?.run.debrief == Self.earlier)
+        #expect(desk.store.note(id)?.run.transcript != nil)
+    }
+
+    @Test func theRuleSaysWhy() throws {
+        let desk = Desk()
+        let id = try desk.note()
+        var note = try #require(desk.store.note(id))
+        let before = note.createdAt.addingTimeInterval(-60)
+        let after = note.createdAt.addingTimeInterval(60)
+        #expect(OnlineRule.refusal(note, askedAt: nil, consentSince: before) == nil)
+        #expect(OnlineRule.refusal(note, askedAt: nil, consentSince: after) != nil)
+        #expect(OnlineRule.refusal(note, askedAt: after, consentSince: after) == nil)
+        note.pendingSend = Self.maria
+        #expect(OnlineRule.refusal(note, askedAt: after, consentSince: before)?.contains("Maria") == true)
+        #expect(DebriefOffer.make(note, reach: .online, consentSince: before)
+                == .forAPerson("Waiting to be sent to Maria, so no online debrief is written."))
+        note.pendingSend = nil
+        note.sends = [NoteSend(to: "Maria", at: after)]
+        #expect(DebriefOffer.make(note, reach: .notOnThisDevice, consentSince: nil)
+                == .forAPerson("Sent to Maria, so no online debrief is written."))
+        // Apple's model and the local model may still write it.
+        #expect(DebriefOffer.make(note, reach: .ready, consentSince: nil) == .write(online: false, failure: nil, triedAgain: false))
+    }
+}
+
+@Suite("Tries made by themselves")
+@MainActor
+struct AutomaticTryTests {
+    private func waitingNote(_ desk: Desk) throws -> String {
+        let id = try desk.note()
+        desk.store.setDebriefWait(id, DebriefWait(message: "No connection.", offline: true))
+        return id
+    }
+
+    @Test func oneThatFindsNoConnectionStopsTheOthersUncounted() async throws {
+        let desk = Desk(.offline)
+        let first = try waitingNote(desk)
+        let second = try waitingNote(desk)
+        desk.session.retryOnlineDebriefs()
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
+        let tries = [first, second].compactMap { desk.store.note($0)?.debriefWait?.tries }.sorted()
+        #expect(tries == [0, 1])
+    }
+
+    @Test func theyGoBehindAnythingThePersonAsksFor() async throws {
+        let desk = Desk()
+        let first = try waitingNote(desk)
+        let second = try waitingNote(desk)
+        desk.session.retryOnlineDebriefs()
+        let pressed = try desk.note()
+        desk.session.writeDebrief(pressed)
+        #expect(desk.session.waiting.first == pressed)
+        #expect(desk.session.waiting.count == 2)
+        try await desk.finished()
+        #expect(desk.store.note(first)?.run.debrief != nil)
+        #expect(desk.store.note(second)?.run.debrief != nil)
+    }
+
+    @Test func theyWaitWhileARecordingIsMade() async throws {
+        let desk = Desk()
+        let id = try waitingNote(desk)
+        desk.session.showSample(phase: .idle, recordingNote: "recording")
+        desk.session.retryOnlineDebriefs()
+        #expect(desk.session.waiting == [id])
+        #expect(!desk.session.isProcessing)
+        #expect(desk.service.sent.isEmpty)
+        desk.session.showSample(phase: .idle)
+        desk.session.retryOnlineDebriefs()
+        try await desk.finished()
+        #expect(desk.store.note(id)?.run.debrief != nil)
+    }
+
+    @Test func thereIsAGapBetweenTwoTries() async throws {
+        let desk = Desk(.offline)
+        _ = try waitingNote(desk)
+        let now = Date()
+        desk.session.retryOnlineDebriefs(now: now)
+        try await desk.finished()
+        desk.session.retryOnlineDebriefs(now: now.addingTimeInterval(60))
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
+        desk.session.retryOnlineDebriefs(now: now.addingTimeInterval(DebriefRetry.gap + 2))
+        try await desk.finished()
+        #expect(desk.service.sent.count == 2)
+    }
+
+    @Test func aTimeoutIsNotTriedAgain() async {
+        struct Late: OnlineTransport {
+            func post(_ body: Data) async throws -> (status: Int, data: Data) { throw URLError(.timedOut) }
+        }
+        let name = "vd.test.notepage.timeout"
+        let defaults = UserDefaults(suiteName: name)!
+        OnlineDebriefConsent.accept(defaults)
+        await #expect(throws: OnlineDebriefError.noAnswer) {
+            _ = try await OnlineDebrief.respond(to: "invented", transport: Late(), defaults: defaults)
+        }
+        #expect(!DebriefSession.isOffline(OnlineDebriefError.noAnswer))
     }
 }

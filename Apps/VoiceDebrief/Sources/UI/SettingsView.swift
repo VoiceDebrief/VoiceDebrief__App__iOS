@@ -145,7 +145,7 @@ private struct OnlineDebriefSection: View {
             Text("Debriefs")
         } footer: {
             Text(isOn
-                 ? "On. The text of each transcript is sent automatically to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. About 30 notes a month; a long note counts for more."
+                 ? "On. The text of each new note's transcript is sent automatically (an older note's only when you press its button) to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. About 30 notes a month; a long note counts for more."
                  : "This device has no Apple Intelligence, so notes get a transcript and no debrief. You can choose to have the transcript text sent online to write one. Off by default.")
         }
     }
