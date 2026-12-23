@@ -137,19 +137,72 @@ struct RecorderStoppedRescueTests {
         await take.session.discardRecording()
     }
 
-    @Test func theRescueChoosesOrJoinsSoThatNeitherEndIsLost() {
-        func keep(backup: Double, take: Double, peak: Float = 0.2) -> TapBackup.Keep {
-            TapBackup.keep(recorderLoudest: -20, recorderDroppedOut: true, backupPeak: peak,
-                           recordingSeconds: 60, backupSeconds: backup, takeSeconds: take)
+    @Test func aTakeOnLiveAudioIsJoinedAndEveryOtherIsDealtWithAsBefore() {
+        func keep(backup: Double, take: Double?, loudest: Double = -20, peak: Float = 0.2, recording: Double? = 60) -> TapBackup.Keep {
+            TapBackup.keep(recorderLoudest: loudest, recorderDroppedOut: true, backupPeak: peak,
+                           recordingSeconds: recording, backupSeconds: backup, takeSeconds: take)
         }
-        // Live audio from the start: it is the whole take.
-        #expect(keep(backup: 199, take: 200) == .replaceKeepingRecording)
-        // It started late: longer than the recorder's file, and still not the start of the take.
+        // Never one in the other's place, however long the live audio is and however quiet.
+        #expect(keep(backup: 199, take: 200) == .join)
         #expect(keep(backup: 140, take: 200) == .join)
-        // What followed was quiet: still kept.
         #expect(keep(backup: 140, take: 200, peak: 0.0005) == .join)
-        // The recorder's file is the whole take: the rule for a dropout, as before.
-        #expect(keep(backup: 30, take: 61) == .keepBeside)
+        #expect(keep(backup: 30, take: 61) == .join)
+        #expect(keep(backup: 30, take: 61, recording: nil) == .keepBeside)
+        // A recorder that wrote only zeros is rescued as it always was.
+        #expect(keep(backup: 199, take: 200, loudest: -160) == .replace)
+        // Not on live audio: the rules from before.
+        #expect(keep(backup: 59, take: nil) == .replaceKeepingRecording)
+        #expect(keep(backup: 30, take: nil) == .keepBeside)
+        #expect(keep(backup: 59, take: nil, loudest: -160) == .replace)
+        #expect(keep(backup: 59, take: nil, peak: 0.0005) == .discard)
+    }
+
+    private static func folder(_ name: String) throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "\(name)-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    @Test func aTakeNeverStoppedIsMadeFromBothAndBothAreKept() throws {
+        let dir = try Self.folder("killed")
+        let recording = dir.appending(path: "audio.wav")
+        let live = dir.appending(path: TapBackup.keptName)
+        try Tone.write(recording, seconds: 4)
+        // It started late: shorter than the recorder's file, and it goes on a second past where that stopped.
+        try Tone.write(live, seconds: 3)
+        try "2.0".write(to: dir.appending(path: TapBackup.fromName), atomically: true, encoding: .utf8)
+        #expect(TapBackup.recover(recording: recording) == .joined)
+        // Four seconds, then the last three of the live audio (one past the stop, and two more).
+        #expect(abs(try TapBackup.seconds(in: recording) - 7) < 0.05)
+        #expect(abs(try TapBackup.seconds(in: dir.appending(path: TapBackup.recorderCopyName)) - 4) < 0.05)
+        #expect(FileManager.default.fileExists(atPath: live.path))
+    }
+
+    @Test func liveAudioThatCannotBeReadIsKeptAndSaidToBeApart() throws {
+        let dir = try Self.folder("unreadable")
+        let recording = dir.appending(path: "audio.wav")
+        let live = dir.appending(path: TapBackup.keptName)
+        try Tone.write(recording, seconds: 1)
+        try Data([1, 2, 3]).write(to: live)
+        #expect(TapBackup.recover(recording: recording) == .keptApart)
+        #expect(throws: (any Error).self) { try TapBackup.join(recording, tailOf: live, seconds: 2) }
+        #expect(!FileManager.default.fileExists(atPath: dir.appending(path: "audio-joined.wav").path))
+        #expect(abs(try TapBackup.seconds(in: recording) - 1) < 0.05)
+        #expect(try Data(contentsOf: live) == Data([1, 2, 3]))
+    }
+
+    @Test func aLeftoverBackupThatAddsNothingIsLeftToThePipeline() throws {
+        let dir = try Self.folder("healthy")
+        let recording = dir.appending(path: "audio.wav")
+        let engine = dir.appending(path: "engine-backup.caf")
+        try Tone.write(recording, seconds: 3)
+        try Tone.write(engine, seconds: 3)
+        #expect(TapBackup.recover(recording: recording) == .nothing)
+        #expect(FileManager.default.fileExists(atPath: engine.path))
+        // One that reaches past the recording is joined on.
+        try Tone.write(engine, seconds: 8)
+        #expect(TapBackup.recover(recording: recording) == .joined)
+        #expect(abs(try TapBackup.seconds(in: recording) - 10) < 0.05)
     }
 
     @Test func theJoinIsTheRecordingThenTheEndOfTheBackup() throws {
@@ -164,26 +217,25 @@ struct RecorderStoppedRescueTests {
         #expect(abs(try TapBackup.seconds(in: backup) - 3) < 0.05)
     }
 
-    @Test func aFileBegunAgainIsReplacedByTheCopySetAside() throws {
-        let dir = FileManager.default.temporaryDirectory.appending(path: "aside-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    @Test func theCopySetAsideGoesBackOnlyOverAShorterFile() throws {
+        let dir = try Self.folder("aside")
         let file = dir.appending(path: "audio.wav")
         let first = Data(repeating: 1, count: 20_000)
 
-        // Carried on: the file still begins with what was set aside, and the copy goes.
+        // No shorter than it was, whatever it holds: the recording stands and the copy goes.
         try first.write(to: file)
         RecorderFile.setAside(file)
-        try (first + Data(repeating: 2, count: 5_000)).write(to: file)
-        RecorderFile.settle(file)
+        try Data(repeating: 2, count: 25_000).write(to: file)
+        #expect(!RecorderFile.settle(file))
         #expect(try Data(contentsOf: file).count == 25_000)
         #expect(!FileManager.default.fileExists(atPath: RecorderFile.aside(for: file).path))
 
-        // Begun again, even longer than before: the first is put back, the second kept beside it.
+        // Begun again: the first is put back, the second kept beside it.
         try first.write(to: file)
         RecorderFile.setAside(file)
-        try Data(repeating: 3, count: 30_000).write(to: file)
-        RecorderFile.settle(file)
+        try Data(repeating: 3, count: 100).write(to: file)
+        #expect(RecorderFile.settle(file))
         #expect(try Data(contentsOf: file) == first)
-        #expect(try Data(contentsOf: dir.appending(path: RecorderFile.afreshName)).count == 30_000)
+        #expect(try Data(contentsOf: dir.appending(path: RecorderFile.afreshName)).count == 100)
     }
 }

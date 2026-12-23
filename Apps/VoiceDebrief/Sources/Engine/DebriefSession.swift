@@ -314,7 +314,6 @@ final class DebriefSession {
             recordingSince = Date()
             samplesNotRunning = 0
             onLiveAudio = false
-            recorderEnded = false
             recorderStop = nil
             spaceWarning = nil
             if room == .little {
@@ -442,11 +441,10 @@ final class DebriefSession {
         } else if !recorder.resume() {
             // The recorder's file is left alone. If the live audio was being written, it can carry on.
             guard live.backup.frames > 0 else {
-                recorderEnded = true
                 await recorderStopped(recordingNoteId)
                 return
             }
-            keepFromLiveAudio()
+            keepFromLiveAudio(from: live.backup.secondsWritten)
             waitForLiveAudio()
         }
         UsageLog.shared.action("record.resume")
@@ -465,11 +463,13 @@ final class DebriefSession {
     private var samplesNotRunning = 0
     /// The recorder has stopped and the live audio is carrying the recording.
     private var onLiveAudio = false
-    /// The recorder stopped before the take did: what is made of the live audio at Stop depends on it.
-    private var recorderEnded = false
     private var framesSeen: Int64 = 0
     private var samplesWithoutFrames = 0
     private var framesGrew = false
+    /// How far into the live audio the recorder was found to have stopped.
+    private var secondsWhenStopped = 0.0
+    /// Said of a note whose live audio is not in its audio: on the screen, and in the note's run.
+    static let keptApart = "Some audio is kept with this note but is not in the transcript."
     private var framePatience = 12
     /// The finishing of a recording whose recorder stopped.
     @ObservationIgnored private(set) var recorderStop: Task<Void, Never>?
@@ -486,6 +486,7 @@ final class DebriefSession {
         let frames = live.backup.frames
         if samplesNotRunning == 0, !onLiveAudio {
             framesSeen = frames
+            secondsWhenStopped = live.backup.secondsWritten
             samplesWithoutFrames = 0
             framesGrew = false
             framePatience = Self.samplesBeforeStopped
@@ -505,23 +506,27 @@ final class DebriefSession {
         if onLiveAudio {
             if full || samplesWithoutFrames >= framePatience { finishStopped() }
         } else {
-            recorderEnded = true
-            if !full && framesGrew && samplesWithoutFrames < framePatience { keepFromLiveAudio() } else { finishStopped() }
+            // Still being written: the take goes on from it, also when it is about to be finished for want of
+            // room, so that what it has is joined on.
+            let writing = framesGrew && samplesWithoutFrames < framePatience
+            if writing { keepFromLiveAudio(from: secondsWhenStopped) }
+            if full || !writing { finishStopped() }
         }
     }
 
     /// The recording goes on from the live audio. Its file is renamed, so that if the app dies now the
     /// pipeline, which may delete a leftover `engine-backup.caf`, leaves it alone.
-    private func keepFromLiveAudio() {
+    private func keepFromLiveAudio(from seconds: Double) {
         onLiveAudio = true
-        recorderEnded = true
-        recorderDroppedOut = true
         levels = []
         notice = Self.liveAudioNotice
         if let from = live.backup.url, from.lastPathComponent != TapBackup.keptName {
             // Beside it, built the same way, so that the next start of the live words finds this file open.
             let to = from.deletingLastPathComponent().appending(path: TapBackup.keptName)
             if (try? FileManager.default.moveItem(at: from, to: to)) != nil { live.backup.moved(to: to) }
+            // For a take that is never stopped: where the recorder's file ends, in this one.
+            try? String(seconds).write(to: from.deletingLastPathComponent().appending(path: TapBackup.fromName),
+                                       atomically: true, encoding: .utf8)
         }
         UsageLog.shared.action("record.kept-from-live-audio")
     }
@@ -546,9 +551,6 @@ final class DebriefSession {
         let recipient = recordingRecipient
         // As for a call: part of a note goes by itself only to Claude (developer).
         let sending = recipient.map { Self.sendsWhenInterrupted($0) } ?? false
-        // The live audio may hold more than the recorder's file.
-        recorderEnded = true
-        recorderDroppedOut = true
         notice = nil
         let why = "The recording stopped by itself (the device may be out of space, or the microphone was lost)."
         if let stopped = await stopRecording(sending: sending) {
@@ -661,9 +663,8 @@ final class DebriefSession {
         // A warning about space is about the recording being made.
         if let spaceWarning, notice == spaceWarning { notice = nil }
         if notice == Self.liveAudioNotice { notice = nil }
-        // Finish pressed before the level loop had noticed that the recorder stopped.
-        if !paused, !recorder.isRecording { recorderEnded = true }
-        let takeSeconds = recorderEnded ? recordedSeconds : nil
+        // Only for a take that went on from the live audio; every other is dealt with as it always was.
+        let takeSeconds = onLiveAudio ? recordedSeconds : nil
         await live.stop()
         recorder.stop()
         let backup = live.backup.finish()
@@ -735,14 +736,15 @@ final class DebriefSession {
                 try manager.copyItem(at: audio, to: recorderCopy)
                 // What the recorder's file lacks, and two seconds more: a moment said twice rather than lost.
                 let missing = (takeSeconds ?? 0) - (recordingSeconds ?? 0)
-                try TapBackup.join(audio, tailOf: backup.url, seconds: missing + 2)
+                try TapBackup.join(audio, tailOf: backup.url, seconds: max(0, missing) + 2)
                 UsageLog.shared.action("record.joined")
                 return keepBeside(backup.url, in: folder,
                                   why: "the recorder stopped during the take: the note is its file followed by the end of the live audio, the recorder's own file kept as \(TapBackup.recorderCopyName)")
             } catch {
                 if manager.fileExists(atPath: audio.path) { try? manager.removeItem(at: recorderCopy) }
+                notice = Self.keptApart
                 return keepBeside(backup.url, in: folder,
-                                  why: "the recorder stopped during the take and the live audio could not be joined to its file (\(error.localizedDescription))")
+                                  why: "the recorder stopped during the take and the live audio could not be joined to its file (\(error.localizedDescription)). \(Self.keptApart)")
             }
         case .discard:
             try? manager.removeItem(at: backup.url)
@@ -775,6 +777,11 @@ final class DebriefSession {
                                   why: "the recorder lost the microphone for part of the take and the live audio could not replace it (\(error.localizedDescription))")
             }
         case .keepBeside:
+            // After a take on live audio, this is a recorder's file that could not be read.
+            if takeSeconds != nil {
+                notice = Self.keptApart
+                return keepBeside(backup.url, in: folder, why: "the recorder's file could not be read. \(Self.keptApart)")
+            }
             return keepBeside(backup.url, in: folder, why: "the recorder lost the microphone for part of the take; the live audio is shorter")
         }
     }
@@ -965,6 +972,20 @@ final class DebriefSession {
             doneProcessing()
             return
         }
+        // A take that was never stopped (no microphone check was written): the live audio that carried it, or
+        // that reaches past the recorder's file, is joined on.
+        if original.run.microphoneCheck == nil {
+            let recording = url
+            let recovery = await Task.detached(priority: .userInitiated) { TapBackup.recover(recording: recording) }.value
+            if recovery != .nothing, var run = store.note(noteId)?.run {
+                run.microphoneCheck = recovery == .joined
+                    ? "made from the recorder's file and the live audio after an interruption; originals kept"
+                    : Self.keptApart
+                store.update(noteId, run: run, processing: true)
+                if recovery == .keptApart { notice = Self.keptApart }
+                UsageLog.shared.action(recovery == .joined ? "record.joined-after-interruption" : "record.kept-apart")
+            }
+        }
         // A take cut off by the app dying: if the recorder wrote silence but the live engine's backup heard
         // sound, the backup becomes the recording (audit M5). Either way the backup is then removed.
         let backup = store.folderURL(for: noteId).appending(path: "engine-backup.caf")
@@ -1007,6 +1028,9 @@ final class DebriefSession {
         let localeId = note.run.localeId
         var current = DebriefRun(source: note.run.source, localeId: localeId)
         current.microphoneCheck = note.run.microphoneCheck   // measured while recording; the pipeline keeps it
+        if current.microphoneCheck?.contains(Self.keptApart) == true {
+            current.steps.append(StepRecord(name: "Audio", outcome: .degraded, seconds: 0, note: Self.keptApart))
+        }
 
         // 0. Reading the file (AudioIntake): what it is, from its bytes. WhatsApp's Ogg Opus is decoded on the
         // device, and a video's soundtrack (or anything else AVFoundation reads but the pipeline cannot) is

@@ -174,6 +174,12 @@ final class TapBackup: @unchecked Sendable {
     /// How many frames have been written to this take's file. It grows while the engine is capturing, in a
     /// silent room as well, and stops when the engine or the disk does.
     var frames: Int64 { lock.lock(); defer { lock.unlock() }; return written }
+    /// How far into the file that is.
+    var secondsWritten: Double {
+        lock.lock(); defer { lock.unlock() }
+        guard let rate = format?.sampleRate, rate > 0 else { return 0 }
+        return Double(written) / rate
+    }
 
     /// The file has been renamed while open: it goes on being written under its new name.
     func moved(to url: URL) {
@@ -283,24 +289,21 @@ final class TapBackup: @unchecked Sendable {
         /// The recorder lost the microphone for part of the take and the backup is shorter (it started late,
         /// or stopped): the recorder's file stays the note's audio and the backup is kept beside it.
         case keepBeside
-        /// The recorder stopped part-way and the backup does not reach back to the start: the note's audio is
-        /// the recorder's file followed by the end of the backup, and both are kept as well.
+        /// The recorder stopped and the take went on from the live audio: the note's audio is the recorder's
+        /// file followed by the end of the backup, and both are kept as well.
         case join
     }
 
     /// Decides what the backup is for once a take has stopped. A dropout part-way through used to be missed,
     /// because only the loudest reading of the whole take was looked at, and the backup was deleted.
     ///
-    /// `takeSeconds` is given when the recorder stopped before the take did: how long the take was, without
-    /// pauses. A recorder file more than two seconds short of it lacks the end, whatever the backup's loudness
-    /// (what follows may be quiet). A backup as long as the take replaces it; a shorter one (it started late,
-    /// after a model download) is joined to it, so that neither the start nor the end is missing.
+    /// `takeSeconds` is given only when the take went on from the live audio after the recorder stopped: how
+    /// long it was, without pauses. The two files are then joined, never one put in the other's place: a
+    /// backup's length says nothing about what is in it. A recorder that wrote only zeros is rescued as ever.
     static func keep(recorderLoudest: Double, recorderDroppedOut: Bool, backupPeak: Float,
                      recordingSeconds: Double?, backupSeconds: Double?, takeSeconds: Double? = nil) -> Keep {
-        if let take = takeSeconds, let recording = recordingSeconds, take - recording > 2,
-           recorderLoudest >= -100 || backupPeak <= 0.001 {
-            if let backup = backupSeconds, backup >= take - 2 { return .replaceKeepingRecording }
-            return .join
+        if takeSeconds != nil, !(recorderLoudest < -100 && backupPeak > 0.001) {
+            return recordingSeconds == nil ? .keepBeside : .join
         }
         guard backupPeak > 0.001 else { return .discard }
         if recorderLoudest < -100 { return .replace }
@@ -336,6 +339,8 @@ final class TapBackup: @unchecked Sendable {
         ]
         let temporary = recording.deletingLastPathComponent().appending(path: "audio-joined.wav")
         try? FileManager.default.removeItem(at: temporary)
+        // Nothing half-written is left behind; after a join that worked there is nothing here to remove.
+        defer { try? FileManager.default.removeItem(at: temporary) }
         do {
             let out = try AVAudioFile(forWriting: temporary, settings: settings,
                                       commonFormat: format.commonFormat, interleaved: format.isInterleaved)
@@ -361,6 +366,62 @@ final class TapBackup: @unchecked Sendable {
             guard added > 0 else { throw ReplaceError.noBuffer }
         }
         _ = try FileManager.default.replaceItemAt(recording, withItemAt: temporary)
+    }
+
+    /// Where in the live audio the recorder had stopped, in seconds, written down when the take went on from it.
+    static let fromName = "live-audio.from"
+
+    enum Recovery: Equatable {
+        /// Nothing for this to do: any leftover backup is the pipeline's to deal with, as ever.
+        case nothing
+        /// The note's audio is now the recorder's part followed by the live audio's; both originals are kept.
+        case joined
+        /// Live audio is kept with the note and is not in its audio.
+        case keptApart
+    }
+
+    /// For a take that was never stopped, because the app died. If it had gone on from the live audio, or the
+    /// live audio is longer than the recorder's file, the note is made from both. Deletes no original.
+    static func recover(recording: URL) -> Recovery {
+        let manager = FileManager.default
+        let folder = recording.deletingLastPathComponent()
+        let engine = folder.appending(path: "engine-backup.caf")
+        let live = folder.appending(path: keptName)
+        let original = folder.appending(path: recorderCopyName)
+        let onLiveAudio = manager.fileExists(atPath: live.path)
+        guard recording.pathExtension.lowercased() == "wav",
+              onLiveAudio || manager.fileExists(atPath: engine.path) else { return .nothing }
+        // Cut off while joining: what the note's audio holds is not known.
+        if manager.fileExists(atPath: original.path) { return .keptApart }
+        var backup = onLiveAudio ? live : engine
+        guard let recorded = try? seconds(in: recording), let heard = try? seconds(in: backup),
+              let recorderPeak = try? loudest(in: recording), let backupPeak = try? loudest(in: backup) else { return .keptApart }
+        let rescue = shouldRescue(recordingPeak: recorderPeak, backupPeak: backupPeak)
+        let tail: Double
+        if onLiveAudio {
+            let from = (try? String(contentsOf: folder.appending(path: fromName), encoding: .utf8)).flatMap { Double($0) }
+            // Not written down: all of it, so that some is said twice rather than lost.
+            tail = from.map { max(0, heard - $0) + 2 } ?? heard
+        } else {
+            // A silent recorder, a silent backup or one that adds nothing: the pipeline's rescue, unchanged.
+            guard !rescue, backupPeak > 0.001, !isDuplicate(recordingSeconds: recorded, backupSeconds: heard) else { return .nothing }
+            guard (try? manager.moveItem(at: engine, to: live)) != nil else { return .keptApart }
+            backup = live
+            tail = heard - recorded + 2
+        }
+        do {
+            try manager.copyItem(at: recording, to: original)
+            if rescue {
+                try replace(recording, with: backup)
+            } else {
+                try join(recording, tailOf: backup, seconds: tail)
+            }
+            return .joined
+        } catch {
+            // The recording is as it was, so the copy of it adds nothing.
+            try? manager.removeItem(at: original)
+            return .keptApart
+        }
     }
 
     /// Writes the backup as the note's audio file (16-bit PCM at the backup's own rate, its channels). Throws
