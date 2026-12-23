@@ -17,6 +17,19 @@ extension RootTab {
     var allowsTalkButton: Bool { ![.record, .play, .lab].contains(self) }
 }
 
+/// Where the floating Talk to Claude button sits, and the room a page leaves at its end for it.
+enum TalkButtonPlace {
+    /// Raised over a tab bar at the bottom (a phone, a narrow window); in the corner where there is none.
+    static func bottomPadding(raised: Bool) -> CGFloat { raised ? 90 : 16 }
+
+    /// The margin that lets a page's last row scroll above the button. `height` is the button's measured height
+    /// with its padding; a bottom tab bar is already outside the page: about 49 points, and about 32 on a
+    /// phone on its side.
+    static func room(height: CGFloat, raised: Bool, shortBar: Bool = false) -> CGFloat {
+        max(0, height - (raised ? (shortBar ? 32 : 49) : 0)) + 8
+    }
+}
+
 /// The parts listed in Settings, in their groups. Each part is listed once; a hidden part is not listed.
 enum SettingsLayout {
     static let yourThings: [RootTab] = [.contacts, .vaults, .identity, .words]

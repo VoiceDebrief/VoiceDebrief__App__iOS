@@ -152,6 +152,7 @@ struct ArticleView: View {
                 .overlay(alignment: .leading) { Rectangle().fill(.secondary.opacity(0.4)).frame(width: 3) }
         case let .code(text):
             ScrollView(.horizontal) { Text(text).font(.system(.footnote, design: .monospaced)) }
+                .contentMargins(.bottom, 0, for: .scrollContent)
                 .padding(10).background(.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
         }
     }

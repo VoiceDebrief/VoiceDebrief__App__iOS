@@ -116,8 +116,8 @@ enum HelpBook {
                    words: ["silence", "nothing", "empty", "blank", "zero", "words", "quiet", "no sound"]),
         // Notes and transcripts
         HelpAnswer("find", "Where do I find my saved notes?",
-                   "Every note is in Notes, newest first, grouped by day. The latest five also show on Record, under the record button.",
-                   words: ["library", "list", "old", "past", "history", "saved", "find"], opens: .library, label: "Open Notes"),
+                   "Every note is in Notes, newest first, grouped by day. Type in Search your notes to find one by any word in it. The latest five also show on Record, under the record button.",
+                   words: ["library", "list", "old", "past", "history", "saved", "find", "search"], opens: .library, label: "Open Notes"),
         HelpAnswer("transcript", "How do I read the transcript?",
                    "Open the note. The debrief is at the top where there is one, and the transcript is below it in paragraphs. Tap a phrase to hear it.",
                    words: ["words", "text", "read", "said", "open"], opens: .library, label: "Open Notes"),

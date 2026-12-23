@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 159 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 161 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -56,59 +56,61 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 
 | What | Kind | App | Where in the app | Versions | Detail |
 |---|---|---|---|---|---|
-| Say what Send does, on the note | Issue | VoiceDebrief | A note: the send bar; Library, then a note; Settings: Recipients |   | [031](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/031-say-what-send-does.md) |
-| A readable width on iPad | Issue | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [035](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/035-a-readable-width-on-ipad.md) |
-| States that say what to do next | Issue | VoiceDebrief | Library, then a note; Library tab; Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [036](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/036-states-that-say-what-to-do.md) |
-| A copy off the phone that anyone can make | Issue | VoiceDebrief | Library, then a note | [v0.1.29](../versions/v0.1.29/index.md) | [039](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/039-a-copy-off-the-phone.md) |
-| A way to say no in each confirmation | Issue | VoiceDebrief | A note: the send bar; Library, then a note; Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [040](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/040-a-way-to-say-no.md) |
-| A send that can be seen, stopped and not lost | Issue | VoiceDebrief | A note: the send bar; Library, then a note; Library tab | [v0.1.40](../versions/v0.1.40/index.md) | [043](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/043-a-send-that-can-be-seen-stopped-and-not-lost.md) |
-| Two symbols with no words at the top of the first screen | Issue | VoiceDebrief | Library tab; Record tab; The balance in the top bar | [v0.1.40](../versions/v0.1.40/index.md) | [044](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/044-two-symbols-with-no-words.md) |
-| Every empty screen says what to do next | Issue | VoiceDebrief | Library tab; Settings: Identity; Settings: Recipients |   | [046](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/046-an-empty-state-that-says-what-to-do-next.md) |
+| Say what Send does, on the note | Issue | VoiceDebrief | A note: the send bar; Notes, then a note; Settings: Recipients |   | [031](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/031-say-what-send-does.md) |
+| A readable width on iPad | Issue | VoiceDebrief | Notes, then a note; Notes tab; Record tab |   | [035](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/035-a-readable-width-on-ipad.md) |
+| States that say what to do next | Issue | VoiceDebrief | Notes, then a note; Notes tab; Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [036](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/036-states-that-say-what-to-do.md) |
+| A copy off the phone that anyone can make | Issue | VoiceDebrief | Notes, then a note | [v0.1.29](../versions/v0.1.29/index.md) | [039](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/039-a-copy-off-the-phone.md) |
+| A way to say no in each confirmation | Issue | VoiceDebrief | A note: the send bar; Notes, then a note; Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [040](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/040-a-way-to-say-no.md) |
+| A send that can be seen, stopped and not lost | Issue | VoiceDebrief | A note: the send bar; Notes, then a note; Notes tab | [v0.1.40](../versions/v0.1.40/index.md) | [043](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/043-a-send-that-can-be-seen-stopped-and-not-lost.md) |
+| Two symbols with no words at the top of the first screen | Issue | VoiceDebrief | Notes tab; Record tab; The balance in the top bar | [v0.1.40](../versions/v0.1.40/index.md) | [044](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/044-two-symbols-with-no-words.md) |
+| Every empty screen says what to do next | Issue | VoiceDebrief | Notes tab; Settings: Identity; Settings: Recipients |   | [046](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/046-an-empty-state-that-says-what-to-do-next.md) |
 | The chosen addressee is remembered across launches, so tomorrow's note may go to yesterday's contact | Issue | VoiceDebrief | Record tab; Settings: Experiments, the Lab |   | [058](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/058-the-chosen-addressee-is-remembered-across-launches.md) |
 | Vaults are local first; a server is a remote | Issue | VoiceDebrief | Vaults tab |   | [011](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/011-local-vaults-and-remotes.md) |
 | Vault keys and server tokens in iCloud Keychain, on by default | Issue | VoiceDebrief | Vaults tab; Settings: Identity | [v0.1.33](../versions/v0.1.33/index.md) | [017](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/017-key-sync.md) |
-| Play a recording, and show how long an interrupted one is | Issue | VoiceDebrief | A note: the player; Library, then a note |   | [029](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/029-play-a-recording.md) |
+| Play a recording, and show how long an interrupted one is | Issue | VoiceDebrief | A note: the player; Notes, then a note |   | [029](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/029-play-a-recording.md) |
 | Record again while the last note is being written up | Issue | VoiceDebrief | Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [030](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/030-record-while-the-last-note-is-written-up.md) |
-| The gist first on a note | Issue | VoiceDebrief | A note: Clean text; A note: the send bar; Library, then a note |   | [034](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/034-the-gist-first-on-a-note.md) |
+| The gist first on a note | Issue | VoiceDebrief | A note: Clean text; A note: the send bar; Notes, then a note |   | [034](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/034-the-gist-first-on-a-note.md) |
 | the simpler app, an Advanced switch | Issue | VoiceDebrief | The balance in the top bar; Settings: Identity; Settings: Recipients | [v0.1.201](../versions/v0.1.201/index.md) | [061](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/done/061-the-simpler-app-an-advanced-switch.md) |
 | The trust map | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | The same vaults on every device | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Secrets as files in vaults | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Questions for the owner, by voice | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Choosing the Mac for a hand-started build | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
-| Capture without loss | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
-| Library on the device | Feature | VoiceDebrief | Library, then a note; Library tab |   | [reality file](../built/index.md) |
+| Capture without loss | Feature | VoiceDebrief | Notes tab |   | [reality file](../built/index.md) |
+| Library on the device | Feature | VoiceDebrief | Notes, then a note; Notes tab |   | [reality file](../built/index.md) |
 | Three main places: Record, Notes, Settings | Feature | VoiceDebrief | Record tab; The balance in the top bar; Settings: Identity |   | [reality file](../built/index.md) |
+| Search in Notes | Feature | VoiceDebrief | A note: Clean text; Notes tab |   | [reality file](../built/index.md) |
+| The recording screen | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | The shell | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| One set of engine objects (batch 4 of the review) | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
+| One set of engine objects (batch 4 of the review) | Feature | VoiceDebrief | Notes tab |   | [reality file](../built/index.md) |
 | Record or open a voice note | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Debrief on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| The note page, debrief first, and a debrief from the words a note has | Feature | VoiceDebrief | A note: Clean text; Library, then a note |   | [reality file](../built/index.md) |
+| The note page, debrief first, and a debrief from the words a note has | Feature | VoiceDebrief | A note: Clean text; Notes, then a note |   | [reality file](../built/index.md) |
 | Online debrief for devices without Apple Intelligence, opt-in, text only | Feature | VoiceDebrief | Settings tab |   | [reality file](../built/index.md) |
 | A debrief without Apple Intelligence, local model spike | Feature | VoiceDebrief | Settings: Diagnostics | [v0.1.155](../versions/v0.1.155/index.md) [v0.1.161](../versions/v0.1.161/index.md) | [reality file](../built/index.md) |
-| Record and Note controls | Feature | VoiceDebrief | A note: the send bar; Library, then a note; Record tab |   | [reality file](../built/index.md) |
-| Saying when a device cannot debrief | Feature | VoiceDebrief | Library, then a note; Record tab |   | [reality file](../built/index.md) |
+| Record and Note controls | Feature | VoiceDebrief | A note: the send bar; Notes, then a note; Record tab |   | [reality file](../built/index.md) |
+| Saying when a device cannot debrief | Feature | VoiceDebrief | Notes, then a note; Record tab |   | [reality file](../built/index.md) |
 | Live text and a level display while recording | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | A send tries again, and says it went | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Send a picture | Feature | VoiceDebrief | Library tab; Record tab |   | [reality file](../built/index.md) |
+| Send a picture | Feature | VoiceDebrief | Notes tab; Record tab |   | [reality file](../built/index.md) |
 | Claude's replies in the app | Feature | VoiceDebrief | The repository: tools/conductor |   | [reality file](../built/index.md) |
 | Memo details and agents by topic | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The record screen's side tabs and divider | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
-| Record, Note and Inbox tidy | Feature | VoiceDebrief | Library, then a note; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
-| Calm note page | Feature | VoiceDebrief | Library, then a note; Library tab |   | [reality file](../built/index.md) |
+| Record, Note and Inbox tidy | Feature | VoiceDebrief | Notes, then a note; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
+| Calm note page | Feature | VoiceDebrief | Notes, then a note; Notes tab |   | [reality file](../built/index.md) |
 | Spoken help | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Send a picture chooses with chips | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
+| Send a picture chooses with chips | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Contacts, Add person and My invite | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
 | Home layout | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
-| A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home (the arrow was removed on 23 December 2026) | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
+| A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home (the arrow was removed on 23 December 2026) | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Home screen: Explore always first, Home pinned, big Home and Record buttons | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Delete note, empty recordings, plainer Lab | Feature | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [reality file](../built/index.md) |
-| Translate a note on the device | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
-| A sharper debrief prompt and a result screen with tasks | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
-| Text styles and fixed words | Feature | VoiceDebrief | A note: Clean text; Library, then a note; Settings: Experiments, Your words |   | [reality file](../built/index.md) |
+| Delete note, empty recordings, plainer Lab | Feature | VoiceDebrief | Notes, then a note; Notes tab; Record tab |   | [reality file](../built/index.md) |
+| Translate a note on the device | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
+| A sharper debrief prompt and a result screen with tasks | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
+| Text styles and fixed words | Feature | VoiceDebrief | A note: Clean text; Notes, then a note; Settings: Experiments, Your words |   | [reality file](../built/index.md) |
 | Rescue of silent recordings | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Keeping every note (review of 18 December 2026) | Feature | VoiceDebrief | A note: Clean text; Library tab; Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
+| Keeping every note (review of 18 December 2026) | Feature | VoiceDebrief | A note: Clean text; Notes tab; Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
 | From the owner's iPad test of 18 December 2026 | Feature | VoiceDebrief | The repository: pictures of every screen |   | [reality file](../built/index.md) |
 | The speech language from the preferred languages | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | An interrupted note picked up again | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -124,7 +126,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Record while a note is written up | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | Play a recording | Feature | VoiceDebrief | A note: the player |   | [reality file](../built/index.md) |
 | A briefing on opening | Feature | VoiceDebrief | Record tab; Record tab: the briefing card |   | [reality file](../built/index.md) |
-| The Guide: ideas, what is new, feature guides | Feature | VoiceDebrief | Library tab; Record tab: the briefing card |   | [reality file](../built/index.md) |
+| The Guide: ideas, what is new, feature guides | Feature | VoiceDebrief | Notes tab; Record tab: the briefing card |   | [reality file](../built/index.md) |
 | Guide front page and Agents setup in plain words | Feature | VoiceDebrief | The balance in the top bar |   | [reality file](../built/index.md) |
 | Articles to read in the app | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Release cards | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -141,8 +143,8 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | A send that is not lost | Feature | VoiceDebrief | Record tab; Record tab: the briefing card; Settings: Recipients |   | [reality file](../built/index.md) |
 | A picture or typed line stays with its note | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Finish and send in one press | Feature | VoiceDebrief | Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
-| Share the debrief as a card | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
-| Send without waiting | Feature | VoiceDebrief | A note: the send bar; Library, then a note; Settings: Recipients |   | [reality file](../built/index.md) |
+| Share the debrief as a card | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
+| Send without waiting | Feature | VoiceDebrief | A note: the send bar; Notes, then a note; Settings: Recipients |   | [reality file](../built/index.md) |
 | The Lab, experiment L01: one prompt, tools on and off | Feature | VoiceDebrief | Settings: Experiments, the Lab; The repository: CI |   | [reality file](../built/index.md) |
 | The model door, first slice | Feature | VoiceDebrief | Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
 | The Lab, experiment L03: a game played by voice | Feature | VoiceDebrief |   | [v0.1.80](../versions/v0.1.80/index.md) | [reality file](../built/index.md) |
@@ -152,7 +154,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The Lab, experiment L05: talk back | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The Lab, experiment L07: edit with Apple Intelligence | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Recipients, added by QR code | Feature | VoiceDebrief | Settings: Recipients |   | [reality file](../built/index.md) |
-| A clean text, with questions | Feature | VoiceDebrief | A note: Clean text; Library, then a note |   | [reality file](../built/index.md) |
+| A clean text, with questions | Feature | VoiceDebrief | A note: Clean text; Notes, then a note |   | [reality file](../built/index.md) |
 | Credit that counts down, with a simulated top-up | Feature | VoiceDebrief | The balance in the top bar; Settings: Recipients |   | [reality file](../built/index.md) |
 | A finished note saves itself to a vault | Feature | VoiceDebrief | Record tab; Settings: Save to a vault; Settings tab |   | [reality file](../built/index.md) |
 | The people layer, SGitPeople | Feature | VoiceDebrief |   | [v0.1.54](../versions/v0.1.54/index.md) | [reality file](../built/index.md) |
@@ -180,7 +182,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The visual identity | Feature | VoiceDebrief | Record tab; Settings: Identity; The repository: CI |   | [reality file](../built/index.md) |
 | Voice in text fields | Feature | VoiceDebrief | Settings: Experiments, the Lab; Settings: Experiments, Your words; The repository: CI |   | [reality file](../built/index.md) |
 | Every common audio and video file in, read from its bytes | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Receiving a voice note from the share sheet (WhatsApp) | Feature | VoiceDebrief | Library tab |   | [reality file](../built/index.md) |
+| Receiving a voice note from the share sheet (WhatsApp) | Feature | VoiceDebrief | Notes tab |   | [reality file](../built/index.md) |
 | SGit Vaults, the large file lab | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the large file lab, build C (9 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the large file lab, POC 9 network tester to design (9 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -226,25 +228,25 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The lab, first experiment (L01): one prompt, tools on and off | Issue | VoiceDebrief | Settings: Experiments, the Lab; The repository: CI |   | [012](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/012-lab-one-prompt.md) |
 | Pictures of every screen, and synthetic users | Issue | VoiceDebrief | Settings: Experiments, the Lab; The repository: pictures of every screen | [v0.1.29](../versions/v0.1.29/index.md) | [016](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/016-screens-and-synthetic-users.md) |
 | The user's key pair, the device key, and vouching (with issue 005) | Issue | VoiceDebrief | Vaults tab; Settings: Identity; The repository: CI | [v0.1.29](../versions/v0.1.29/index.md) | [018](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/018-identity.md) |
-| Lanes are recipients, and the app has an inbox | Issue | VoiceDebrief | Library, then a note; Settings: Recipients; The repository: tools/conductor |   | [019](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/019-recipients-and-inbox.md) |
+| Lanes are recipients, and the app has an inbox | Issue | VoiceDebrief | Notes, then a note; Settings: Recipients; The repository: tools/conductor |   | [019](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/019-recipients-and-inbox.md) |
 | Finishing saves to the vault; discarding is the awkward path | Issue | VoiceDebrief |   | v0.1.13 | [022](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/022-finish-saves-to-the-vault.md) |
 | Files over 4 MB in a vault (presigned upload and download) | Issue | VoiceDebrief | Vaults tab | v0.1.19 | [023](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/023-large-files-in-a-vault.md) |
 | A clean text instead of a summary, with questions where the note is unclear | Issue | VoiceDebrief | A note: Clean text |   | [024](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/024-clean-text-and-clarifications.md) |
-| The version in plain sight, release notes worth reading, and a briefing on opening | Issue | VoiceDebrief | Library tab; Record tab: the briefing card; The version badge in the top bar | [v0.1.35](../versions/v0.1.35/index.md) | [025](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/025-version-and-release-notes-in-the-app.md) |
-| Act on a note at once: send without waiting, controls that do not move | Issue | VoiceDebrief | Library, then a note; Record tab; Settings: Recipients | [v0.1.30](../versions/v0.1.30/index.md) | [026](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/026-act-on-a-note-at-once.md) |
+| The version in plain sight, release notes worth reading, and a briefing on opening | Issue | VoiceDebrief | Notes tab; Record tab: the briefing card; The version badge in the top bar | [v0.1.35](../versions/v0.1.35/index.md) | [025](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/025-version-and-release-notes-in-the-app.md) |
+| Act on a note at once: send without waiting, controls that do not move | Issue | VoiceDebrief | Notes, then a note; Record tab; Settings: Recipients | [v0.1.30](../versions/v0.1.30/index.md) | [026](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/026-act-on-a-note-at-once.md) |
 | Show where the work happens; small remarks from the model; talking to the app | Issue | VoiceDebrief | Record tab | [v0.1.31](../versions/v0.1.31/index.md) | [027](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/027-show-where-work-happens-and-talk-to-the-app.md) |
 | The device key signs every commit, and the vault says whose device it is | Issue | VoiceDebrief | Vaults tab; Settings: Identity |   | [028](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/028-device-key-signs-commits.md) |
 | Explain the balance where it is shown | Issue | VoiceDebrief | Record tab; The balance in the top bar | [v0.1.29](../versions/v0.1.29/index.md) | [032](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/032-explain-the-balance.md) |
 | The log cannot tell a server from the device | Issue | VoiceDebrief | Settings: Recipients; Settings: Every step the vault engine took |   | [033](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/033-the-log-cannot-tell-a-server-from-the-device.md) |
 | A vault, for someone who has never met one | Issue | VoiceDebrief | Vaults tab |   | [037](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/037-a-vault-for-someone-who-has-never-met-one.md) |
-| What the pictures could not show | Issue | VoiceDebrief | Library, then a note; Library tab; Record tab |   | [038](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/038-what-the-pictures-could-not-show.md) |
+| What the pictures could not show | Issue | VoiceDebrief | Notes, then a note; Notes tab; Record tab |   | [038](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/038-what-the-pictures-could-not-show.md) |
 | The lab, second experiment (L02): the control centre | Issue | VoiceDebrief | Settings: Recipients; Settings: Experiments, the Lab |   | [047](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/047-lab-control-centre.md) |
 | The lab, fourth experiment (L04): live labels | Issue | VoiceDebrief | Record tab; Settings: Recipients; Settings: Experiments, the Lab |   | [048](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/048-lab-live-labels.md) |
 | The lab, fifth experiment (L05): talk back | Issue | VoiceDebrief | Settings: Experiments, the Lab |   | [049](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/049-lab-talk-back.md) |
 | The lab, sixth experiment (L06): task discovery | Issue | VoiceDebrief | Settings: Experiments, the Lab |   | [050](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/050-lab-task-discovery.md) |
-| An exploration: YouTube in the app, Spotify, and which other accounts to connect | Issue | VoiceDebrief | A note: the player; Library tab; Settings: Recipients | [v0.1.119](../versions/v0.1.119/index.md) | [051](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/051-video-music-and-other-accounts.md) |
+| An exploration: YouTube in the app, Spotify, and which other accounts to connect | Issue | VoiceDebrief | A note: the player; Notes tab; Settings: Recipients | [v0.1.119](../versions/v0.1.119/index.md) | [051](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/051-video-music-and-other-accounts.md) |
 | The lab, seventh experiment (L07): edit with Apple Intelligence | Issue | VoiceDebrief | Settings: Experiments, the Lab |   | [052](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/052-lab-edit.md) |
-| Receive a voice note from the share sheet (WhatsApp) | Issue | VoiceDebrief | Library tab; Settings: Save to a vault; The repository: CI |   | [053](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/053-share-extension.md) |
+| Receive a voice note from the share sheet (WhatsApp) | Issue | VoiceDebrief | Notes tab; Settings: Save to a vault; The repository: CI |   | [053](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/053-share-extension.md) |
 | The sgit app, milestone one | Issue | SGit Vaults | SGit Vaults: Share |   | [100](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/100-sgit-app-milestone-one.md) |
 | The sgit app after milestone one | Issue | SGit Vaults | SGit Vaults: Share |   | [103](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/103-sgit-app-after-milestone-one.md) |
 | A gallery of vaults, opened in a browser inside the app | Issue | SGit Vaults | SGit Vaults: Gallery |   | [107](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/107-sgit-app-gallery.md) |
@@ -315,7 +317,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | A machine that hands in new keys | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Works on a plane | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | A share with an end date | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
-| Saved and sent states on a note; saving to a vault automatically; an inbox in the app; the app's own QR code, so a conductor can write back | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
+| Saved and sent states on a note; saving to a vault automatically; an inbox in the app; the app's own QR code, so a conductor can write back | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Apple's larger model on Private Cloud Compute, as an option | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Translation, classification, citations of time in the debrief | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The passkey ceremony, the account, the recovery code | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |

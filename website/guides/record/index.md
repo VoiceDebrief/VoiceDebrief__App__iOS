@@ -19,7 +19,7 @@ This picture shows the earlier layout: who it is for is now under For, below the
 
 ## 2. While recording.
 
-Once you tap the button the recording is already being written into the note, so nothing is lost if a call comes in or the app is closed. You can finish with the button, with your voice, or from your headphones.
+Once you tap the button the recording is already being written into the note, so nothing is lost if a call comes in or the app is closed. You can finish with the button, with your voice, or from your headphones. This picture shows the earlier layout: the time is now large at the top with the words under it, and Pause and Stop are at the bottom.
 
 ![While recording. Numbered arrows mark the parts described below.](../img/record-2.jpg)
 

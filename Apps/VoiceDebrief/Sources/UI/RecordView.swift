@@ -21,6 +21,9 @@ struct RecordView: View {
     @AppStorage("vd.tune.buttonColour") private var buttonColour = "green"
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.features) private var features
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The big button's colour, as tuned.
     private var tunedColour: Color {
         switch buttonColour {
@@ -64,7 +67,7 @@ struct RecordView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// iPad and Mac at full width: one readable column, with the time pinned above the control.
+    /// iPad and Mac at full width: one readable column, with larger figures.
     private var wide: Bool { sizeClass == .regular }
     /// The attached picture shown full size (the owner: "click on the little screenshot and see a preview").
     @State private var previewingPicture = false
@@ -81,7 +84,15 @@ struct RecordView: View {
         return false
     }
 
-    private static let bottomId = "record-bottom"
+    private static let wordsId = "record-words"
+    private static let attachId = "record-attach"
+    /// True while the line for the note is being typed: the keyboard then takes half the screen.
+    @FocusState private var typingLine: Bool
+    /// The height of the page between the bars and above any keyboard. Measured outside the pinned parts, so
+    /// that what is pinned cannot change it.
+    @State private var pageHeight: CGFloat = 0
+    /// Off once the person scrolls by hand while recording.
+    @State private var follow = LiveFollow()
     @State private var confirmingDiscard = false
     /// The recipient the last note was finished and sent to with one press, to say so on this screen.
     @State private var queuedFor: String?
@@ -116,28 +127,7 @@ struct RecordView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 24) {
-                        // At the top when idle; while recording it is pinned above the growing words.
-                        if !isRecording { controls }
-                        content
-                        // The live words grow downwards: this is what the screen follows while recording.
-                        Color.clear.frame(height: 1).id(Self.bottomId)
-                    }
-                    .frame(maxWidth: 560)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .frame(maxWidth: .infinity)
-                }
-                .onChange(of: session.liveSettled.count + session.liveVolatile.count) { _, _ in
-                    guard isRecording else { return }
-                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomId, anchor: .bottom) }
-                }
-            }
-            .safeAreaInset(edge: .top) {
-                if isRecording { pinnedControls }
-            }
+            scroller
             .navigationTitle("Record")
             .navigationBarTitleDisplayMode(isRecording ? .inline : .large)
             .toolbar {
@@ -190,6 +180,7 @@ struct RecordView: View {
                     }
                 }
             }
+            .onChange(of: session.recordingNote) { _, _ in follow = LiveFollow() }
             .onChange(of: isRecording) { _, recording in
                 // Keep the screen awake while recording: the recording stops if the app leaves the front.
                 Task { @MainActor in UIApplication.shared.isIdleTimerDisabled = recording }
@@ -219,77 +210,196 @@ struct RecordView: View {
         .onDisappear { onScreen = false }
     }
 
-    // MARK: The middle of the screen
+    // MARK: The page
 
-    /// "Recording" or "Paused", the time recorded, and one line saying who the note is for (the owner,
-    /// 9 December 2026: the clock kept running while paused, and "saved to this device" next to "for Claude
-    /// (developer)" left it unclear whether the note was for himself or for the developer).
-    @ViewBuilder private var recordingHeader: some View {
-        if case .recording(let since) = session.phase {
-            VStack(spacing: 6) {
-                if session.paused {
-                    Label("Paused", systemImage: "pause.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.orange)
-                    // Frozen at the time recorded: a timer view keeps counting from `since`, pause or not.
-                    Text(Self.clock(session.recordedSeconds))
-                        .font(.system(.largeTitle, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                } else {
-                    Label("Recording", systemImage: "circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.red)
-                    Text(since, style: .timer)
-                        .font(.system(.largeTitle, design: .rounded).monospacedDigit())
-                        // The counter by the buttons says the time to VoiceOver, without the pauses.
-                        .accessibilityHidden(true)
+    /// The page itself: what scrolls, and while recording what stays put above and below it.
+    private var scroller: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 24) {
+                    if isRecording {
+                        recordingContent
+                    } else {
+                        controls
+                        content
+                    }
                 }
-                destinationLine
+                .frame(maxWidth: 560)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .frame(maxWidth: .infinity)
+            }
+            .onChange(of: session.liveSettled.count + session.liveVolatile.count) { _, _ in
+                guard isRecording else { return }
+                // The newest words stay in view; while a line is typed, the field does.
+                guard typingLine || follow.following else { return }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                    proxy.scrollTo(typingLine ? Self.attachId : Self.wordsId, anchor: .bottom)
+                }
+            }
+            .onScrollPhaseChange { _, phase, context in
+                // Only a finger makes `.interacting`: our own scrolling is `.animating`. The height rules out
+                // the sideways row of "Finish and send" buttons, which is inside this page when room is short.
+                if phase == .interacting, context.geometry.contentSize.height > 150 { follow.dragged() }
+                if phase == .idle { follow.settled() }
+            }
+            .onChange(of: typingLine) { _, typing in
+                guard typing else { return }
+                // Once the keyboard is up and the header has moved into the page.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    if typingLine { proxy.scrollTo(Self.attachId, anchor: .bottom) }
+                }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if isRecording { recordingTop }
+        }
+        // Pause and Stop stay where a thumb reaches, whatever the words above them do.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isRecording { recordingBar }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+        .onChange(of: session.microphoneSilent) { _, silent in
+            if silent, isRecording {
+                AccessibilityNotification.Announcement("No sound is reaching the microphone").post()
             }
         }
     }
 
-    /// Who this recording is for, said once: just me, or a recipient (with the copy kept here).
-    @ViewBuilder private var destinationLine: some View {
-        if let to = session.recordingRecipient {
-            VStack(spacing: 2) {
-                Label("For \(to.name)", systemImage: "paperplane.fill")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
-                Text("Sent to \(to.name) when you finish. A copy stays on this \(deviceWord).")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    // MARK: While recording
+
+    /// With little room (a short phone, a phone on its side, large text, the keyboard up) only the buttons and
+    /// the silent-microphone bar stay pinned: the rest scrolls.
+    private var cramped: Bool {
+        RecordingLayout.cramped(pageHeight: pageHeight, typing: typingLine,
+                                accessibilitySize: typeSize.isAccessibilitySize, compactHeight: heightClass == .compact,
+                                largeText: typeSize >= .xxLarge, silent: session.microphoneSilent, paused: session.paused)
+    }
+
+    private var recordingHeader: some View {
+        RecordingHeader(session: session, language: LocaleNames.name(localeId), device: deviceWord,
+                        sendsTranscript: reach == .online, wide: wide, compactHeight: heightClass == .compact,
+                        barHeight: barHeight, sensitivity: sensitivity,
+                        tune: features.shows(.tools) ? { tuning = true } : nil)
+    }
+
+    /// Pinned at the top: a silent microphone always, and the whole header where there is room for it, else one
+    /// line of it (not while typing, when the keyboard needs the space).
+    private var recordingTop: some View {
+        VStack(spacing: 0) {
+            if session.microphoneSilent { SilentMicrophoneBanner(showsReason: !cramped) }
+            if !cramped {
+                recordingHeader.padding(.vertical, 8)
+                Divider().frame(maxWidth: 620).padding(.horizontal, 20)
+            } else if !typingLine {
+                RecordingLine(session: session)
             }
-            .multilineTextAlignment(.center)
-        } else {
-            VStack(spacing: 2) {
-                Label("Just me", systemImage: "person.fill")
-                    .font(.footnote.weight(.semibold))
-                Text(OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: reach == .online))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemBackground))
+    }
+
+    /// The page under the header. The card for a picture or a line keeps its own place in this list whatever
+    /// `cramped` says, so that it is not rebuilt (which would drop the keyboard and close a preview): the words
+    /// go above it when there is room, and below it when there is not.
+    @ViewBuilder private var recordingContent: some View {
+        if cramped {
+            recordingHeader
+            if session.microphoneSilent {
+                Text(SilentMicrophoneBanner.reason).font(.callout).foregroundStyle(.red)
             }
-            .multilineTextAlignment(.center)
+            finishAndSend
+            spokenHint
+        }
+        if !cramped { liveWords.id(Self.wordsId) }
+        attachCard.id(Self.attachId)
+        if cramped { liveWords.id(Self.wordsId) }
+    }
+
+    /// Pause and Stop (and Discard once paused), with the words that finish and the other ways to finish.
+    private var recordingBar: some View {
+        VStack(spacing: 10) {
+            clipboardOffer
+            if !cramped {
+                finishAndSend
+                spokenHint
+            }
+            // Words on every button (the design: every user stumbled on an unlabelled icon). Side by side
+            // when they fit, stacked at the larger text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { pauseButton; if session.paused { discardButton }; stopButton }
+                // Paused on a phone: Stop on its own row and the other two under it, not three rows.
+                VStack(spacing: 10) { stopButton; HStack(spacing: 12) { pauseButton; if session.paused { discardButton } } }
+                VStack(spacing: 10) { stopButton; pauseButton; if session.paused { discardButton } }
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.vertical, 10)
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .alert("Discard this recording?", isPresented: $confirmingDiscard) {
+            Button("Discard", role: .destructive) {
+                Task { await session.discardRecording() }
+            }
+            Button("Keep recording", role: .cancel) {}
+        } message: {
+            Text("The \(Self.spoken(session.recordedSeconds)) you have recorded\(session.attachment.isEmpty ? "" : ", and the picture or line added to it,") will be deleted from this \(deviceWord). It cannot be brought back.")
         }
     }
 
-    /// m:ss, or h:mm:ss past the hour, like the running timer.
-    static func clock(_ seconds: TimeInterval) -> String {
-        let s = max(0, Int(seconds))
-        return s >= 3600
-            ? String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
-            : String(format: "%d:%02d", s / 60, s % 60)
+    /// A picture on the clipboard is offered beside the buttons, where it is seen wherever the page is scrolled.
+    /// The clipboard is not read until the tap; the card below shows the picture once added.
+    @ViewBuilder private var clipboardOffer: some View {
+        if typingLine {
+            // The keyboard needs the room; "Paste picture" is in the card being typed in.
+            EmptyView()
+        } else if session.attachment.picture != nil {
+            Label("A picture is added to this note", systemImage: "photo")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } else if clipboardHasPicture {
+            Button {
+                if let image = UIPasteboard.general.image { session.attach(picture: image) }
+                clipboardHasPicture = false
+            } label: {
+                Label("A picture is on the clipboard: add it", systemImage: "doc.on.clipboard.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .frame(minHeight: 32)
+            }
+            .buttonStyle(.bordered)
+            .padding(.horizontal, 16)
+        }
+    }
+
+    /// The words that act, in plain sight (the owner: "if I had a list of the keywords").
+    private var spokenHint: some View {
+        Text("Say \"send this now\" or \"stop recording\" at the end, then pause. Headphone play/pause also finishes.")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+    }
+
+    /// Finish and send in one press, then stay here to record the next (issue 026). Only the person's own
+    /// recipients: the developer of the test build always asks first.
+    @ViewBuilder private var finishAndSend: some View {
+        if !RecipientStore.shared.added.filter({ $0.link != addressee }).isEmpty {
+            // Centred when it fits (iPad landscape), scrolling when it does not (issue 043, item 6).
+            ViewThatFits(in: .horizontal) {
+                finishAndSendButtons.frame(maxWidth: .infinity)
+                ScrollView(.horizontal, showsIndicators: false) { finishAndSendButtons }
+                    .contentMargins(.bottom, 0, for: .scrollContent)
+            }
+        }
     }
 
     @ViewBuilder
     private var content: some View {
-        if case .recording = session.phase {
-            // On iPad and Mac the header sits above the control instead (see the wide layout).
-            if !wide { recordingHeader }
-            liveCard
-            attachCard
-        } else {
+        if !isRecording {
             if session.store.notes.isEmpty {
                 // The first visit: below the control, what happens, in one line.
                 Text(WorkPlaceText.afterStop(reach))
@@ -367,7 +477,7 @@ struct RecordView: View {
             if banner == .reach { reachCard }
             reachWatch
             // Record, then the latest notes under it.
-            if !isRecording { recent }
+            recent
         }
     }
 
@@ -475,19 +585,11 @@ struct RecordView: View {
                         Spacer()
                         Button("Remove", role: .destructive) { session.attach(picture: nil) }.font(.footnote)
                     }
-                } else if clipboardHasPicture {
-                    Button {
-                        if let image = UIPasteboard.general.image { session.attach(picture: image) }
-                        clipboardHasPicture = false
-                    } label: {
-                        Label("A picture is on the clipboard: add it to this note", systemImage: "doc.on.clipboard.fill")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.borderedProminent)
                 }
                 TextField("Add a line (optional)", text: Binding(get: { session.attachment.line }, set: { session.attach(line: $0) }), axis: .vertical)
                     .lineLimit(1...3)
                     .textFieldStyle(.roundedBorder)
+                    .focused($typingLine)
                 HStack(spacing: 10) {
                     Button {
                         if let image = UIPasteboard.general.image { session.attach(picture: image) }
@@ -508,26 +610,32 @@ struct RecordView: View {
         }
     }
 
-    private var liveCard: some View {
-        card {
-            if session.microphoneSilent {
-                Label("No sound is reaching the microphone. Another app (a call, FaceTime, Siri, the car) may be using it, or the microphone is covered.",
-                      systemImage: "mic.slash.fill")
-                    .font(.callout.weight(.semibold))
+    /// The words as they are heard: a preview, large enough to follow from where the device lies.
+    private var liveWords: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Also while words still arrive: it says when the recording is being kept from the live audio.
+            if !session.liveNote.isEmpty {
+                Label(session.liveNote, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
                     .foregroundStyle(.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             if !session.liveSettled.isEmpty || !session.liveVolatile.isEmpty {
                 (Text(session.liveSettled) + Text(session.liveVolatile).foregroundStyle(.secondary))
-                    .font(.callout)
+                    .font(wide ? .title2 : .title3)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            } else if !session.liveNote.isEmpty {
-                Text(session.liveNote).font(.footnote).foregroundStyle(.orange)
-            } else {
-                Text(session.paused ? "Paused: not listening" : "Listening").font(.callout).foregroundStyle(.secondary)
+            } else if session.liveNote.isEmpty {
+                Text(session.paused ? "Paused: not listening" : "Listening")
+                    .font(wide ? .title2 : .title3)
+                    .foregroundStyle(.secondary)
             }
         }
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The end of the words: seeing it again after scrolling away takes up following.
+        .overlay(alignment: .bottom) {
+            Color.clear.frame(height: 1)
+                .onScrollVisibilityChange(threshold: 0.5) { follow.endOfWords(inView: $0) }
+        }
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Live transcript")
     }
 
@@ -623,100 +731,27 @@ struct RecordView: View {
             : "Sent to \(recipient.name) when you stop. A copy stays on this \(deviceWord)."
     }
 
-    /// The controls while recording, pinned at the top so the button never leaves the screen. On an iPad or a
-    /// Mac the time and who it is for are pinned with them.
-    private var pinnedControls: some View {
-        VStack(spacing: 8) {
-            if wide { recordingHeader }
-            controls
-        }
-        .frame(maxWidth: 620)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
-    }
-
+    /// Before recording: the button, who it is for, and where it goes.
     private var controls: some View {
         VStack(spacing: 10) {
-            if !isRecording {
-                VoiceMark()
-                startButton
-                pills
-                // Where the note goes, by the button.
-                Text(addresseeCaption)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            } else {
-                // Who it is for is said once, in the header above (not here as well).
-                LevelBars(levels: session.levels.map { pow($0, 1 / max(sensitivity, 0.2)) }, height: barHeight, barWidth: 4)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Microphone level")
-                // A small counter: that it is still recording and still hearing words (the owner).
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    HStack(spacing: 10) {
-                        if session.paused { Label("Paused", systemImage: "pause.fill").foregroundStyle(.orange) }
-                        Group {
-                            Text(Timecode.duration(seconds: session.recordedSeconds)).monospacedDigit()
-                            Text("·")
-                            Text("\(session.wordsHeard) words").monospacedDigit()
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(Self.spoken(session.recordedSeconds)) recorded, \(session.wordsHeard) words")
-                        .accessibilityAddTraits(.updatesFrequently)
-                        if features.shows(.tools) {
-                            Button { tuning = true } label: { Image(systemName: "slider.horizontal.3") }
-                                .accessibilityLabel("Tune this screen")
-                        }
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-            }
-            if isRecording {
-                // Words on both buttons (the design: every user stumbled on an unlabelled icon). Side by
-                // side when they fit, stacked at the larger text sizes.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { pauseButton; if session.paused { discardButton }; stopButton }
-                    VStack(spacing: 10) { stopButton; pauseButton; if session.paused { discardButton } }
-                }
-                .padding(.horizontal, 16)
-            }
-
-            if !isRecording, session.isProcessing {
+            VoiceMark()
+            startButton
+            pills
+            // Where the note goes, by the button.
+            Text(addresseeCaption)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            if session.isProcessing {
                 Text(caption)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            if isRecording {
-                // The words that act, in plain sight (the owner: "if I had a list of the keywords").
-                Text("Say \"send this now\" or \"stop recording\" at the end, then pause. Headphone play/pause also finishes.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-
-            // Finish and send in one press, then stay here to record the next (issue 026). Only the
-            // person's own recipients: the developer of the test build always asks first.
-            if isRecording, !RecipientStore.shared.added.filter({ $0.link != addressee }).isEmpty {
-                // Centred when it fits (iPad landscape), scrolling when it does not (issue 043, item 6).
-                ViewThatFits(in: .horizontal) {
-                    finishAndSendButtons.frame(maxWidth: .infinity)
-                    ScrollView(.horizontal, showsIndicators: false) { finishAndSendButtons }
-                }
-            }
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $addingPerson) { AddPersonSheet() }
-        .alert("Discard this recording?", isPresented: $confirmingDiscard) {
-            Button("Discard", role: .destructive) {
-                Task { await session.discardRecording() }
-            }
-            Button("Keep recording", role: .cancel) {}
-        } message: {
-            Text("The \(Self.spoken(session.recordedSeconds)) you have recorded\(session.attachment.isEmpty ? "" : ", and the picture or line added to it,") will be deleted from this \(deviceWord). It cannot be brought back.")
-        }
     }
 
     /// Before recording: the round button, with what it does written beneath it.
@@ -1006,6 +1041,8 @@ struct NoteRow: View {
     var working: String?
     /// True where notes from different days sit together (Recent), so the day is said.
     var showsDay = false
+    /// In a search, the words around what matched, when that is not in the title.
+    var match: String?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -1019,6 +1056,11 @@ struct NoteRow: View {
                 Text(note.title)
                     .font(.body)
                     .lineLimit(2)
+                if let match {
+                    Text(match)
+                        .font(.footnote)
+                        .lineLimit(2)
+                }
                 Text(subtitle)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

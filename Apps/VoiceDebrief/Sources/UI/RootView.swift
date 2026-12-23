@@ -27,6 +27,10 @@ struct RootView: View {
     @State private var talkConfirming = false
     /// The online debrief was on and its wording has changed since the person agreed.
     @State private var askingOnlineAgain = false
+    /// The floating button's height with its padding, to leave that room at the end of each page.
+    @State private var talkHeight: CGFloat = 0
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.verticalSizeClass) private var heightClass
 
     /// What is shown now (issue 061).
     private var features: Features { Features.current(advanced: advanced, store: session.store) }
@@ -50,6 +54,20 @@ struct RootView: View {
     private var current: RootTab {
         guard place == .settings else { return place }
         return openPages.last?.part ?? .settings
+    }
+
+    /// Not where the screen has its own microphone button (Record, Play, the Lab) that the floating button
+    /// would cover. With Claude (developer) hidden it stays only while a recording for Claude is running, and
+    /// then until it has said that the note went.
+    private var showsTalkButton: Bool {
+        current.allowsTalkButton && (features.shows(.claude) || isRecordingForClaude || talkConfirming)
+    }
+
+    /// Room at the end of every scrolling page, so that nothing stays under the floating button.
+    private var talkRoom: CGFloat? {
+        guard showsTalkButton else { return nil }
+        return TalkButtonPlace.room(height: talkHeight, raised: !(widthClass == .regular && heightClass == .regular),
+                                    shortBar: heightClass == .compact)
     }
 
     /// Opens any part of the app. A part that is not a main place opens on top of Settings.
@@ -99,15 +117,14 @@ struct RootView: View {
                 .font(.title2.weight(.bold))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // Sideways scrollers set this back to nothing (`contentMargins(.bottom, 0, ...)`).
+        .contentMargins(.bottom, talkRoom, for: .scrollContent)
         .welcomeOnFirstLaunch()
         // Talk to Claude from every screen but Record, which has its own control.
         .overlay(alignment: .bottomTrailing) {
-            // Not where the screen has its own microphone button (Play, the Lab) that the floating button
-            // would cover (seen in the screens session's pictures, 14 November 2026).
-            // With Claude (developer) hidden it stays only while a recording for Claude is running, and then
-            // until it has said that the note went.
-            if current.allowsTalkButton, features.shows(.claude) || isRecordingForClaude || talkConfirming {
+            if showsTalkButton {
                 TalkButton(session: session, book: book, confirming: $talkConfirming)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { talkHeight = $0 }
             }
         }
         #if DEBUG
@@ -248,8 +265,6 @@ struct RootView: View {
         case .words: GlossaryView()
         case .guide:
             GuideView(go: { go($0) }, push: { settingsPath.append($0) }, opening: guideOpening)
-                // Room at the bottom so the floating Talk button does not cover the last lines.
-                .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 76) }
         case .inbox: InboxView(session: session, book: book, go: { go($0) })
         case .agents: AgentsView(book: book)
         case .play: GamePlayView()
