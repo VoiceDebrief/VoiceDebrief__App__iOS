@@ -3,6 +3,7 @@ import SwiftUI
 /// Every note kept on this device, newest first, by day.
 struct LibraryView: View {
     let session: DebriefSession
+    @Environment(\.features) private var features
     let book: VaultBook
     /// Opens another tab: the empty Library's button opens Record.
     var go: (RootTab) -> Void = { _ in }
@@ -66,7 +67,9 @@ struct LibraryView: View {
             .navigationTitle("Library")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { VersionBadge() }
-                ToolbarItem(placement: .topBarTrailing) { CreditCounter() }
+                if features.shows(.credit) {
+                    ToolbarItem(placement: .topBarTrailing) { CreditCounter() }
+                }
             }
             .navigationDestination(for: String.self) { id in
                 NoteDetailView(noteId: id, session: session, book: book)

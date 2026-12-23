@@ -11,6 +11,12 @@ struct PictureSheet: View {
     @State private var sender = PictureSender()
     @State private var addingPerson = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.features) private var features
+
+    /// Chosen while Claude (developer) was shown, then hidden from another window: choose somebody else.
+    private var recipientIsHidden: Bool {
+        RecipientStore.shared.isBuiltIn(recipient) && !features.shows(.claude)
+    }
 
     var body: some View {
         NavigationStack {
@@ -37,7 +43,7 @@ struct PictureSheet: View {
                     // The same choosing as on Home: a chip for each person, the chosen one filled. A picture
                     // always goes to someone, so there is no "Just me" here and the chosen chip stays chosen.
                     ChipFlow(spacing: 8) {
-                        ForEach(RecipientStore.shared.all) { person in
+                        ForEach(RecipientStore.shared.offered(features)) { person in
                             let selected = person.link == recipient.link
                             Button { recipient = person } label: {
                                 Label(person.name, systemImage: selected ? "checkmark" : "paperplane")
@@ -76,7 +82,7 @@ struct PictureSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Send") { Task { await sender.send(image, caption: caption, to: recipient) } }
                         .keyboardShortcut(.return, modifiers: .command)   // Cmd+Return sends (the owner)
-                        .disabled(busy)
+                        .disabled(busy || recipientIsHidden)
                 }
             }
             .sheet(isPresented: $addingPerson) { AddPersonSheet() }
@@ -132,6 +138,7 @@ struct ImportMenu: View {
     @State private var nothingToPaste = false
     @State private var choosingPhoto = false
     @State private var photo: PhotosPickerItem?
+    @Environment(\.features) private var features
 
     struct PickedImage: Identifiable { let id = UUID(); let image: UIImage }
 
@@ -168,7 +175,7 @@ struct ImportMenu: View {
             Text("Take a screenshot, tap its preview, then Copy (or Share, Copy), and paste here.")
         }
         .sheet(item: $picked) { item in
-            if let to = recipient ?? RecipientStore.shared.builtIn ?? RecipientStore.shared.all.first {
+            if let to = recipient ?? RecipientStore.shared.offered(features).first {
                 PictureSheet(image: item.image, recipient: to)
             } else {
                 Text("Add a contact first: a picture goes to someone.").padding()

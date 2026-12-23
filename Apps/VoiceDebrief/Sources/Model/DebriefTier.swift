@@ -87,7 +87,7 @@ enum DebriefTierRule {
         }
         guard localDownloaded else {
             return DebriefTierChoice(tier: .none, contextSize: nil,
-                                     reason: appleReason + " To try a debrief without it, download the local model under Settings, Diagnostics.")
+                                     reason: appleReason + " To try a debrief without it, download the local model under Settings, Diagnostics, with advanced features on.")
         }
         if !localLoaded, let free = availableMemory, free < LocalModelFacts.minimumAvailableBytes {
             return DebriefTierChoice(tier: .none, contextSize: nil,

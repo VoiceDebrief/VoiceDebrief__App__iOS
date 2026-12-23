@@ -59,4 +59,10 @@ enum AddresseeChoice {
         guard let link, !chosen.isEmpty else { return false }
         return link == chosen
     }
+
+    /// True when the choice is Claude (developer) and that is now hidden (issue 061). Never while a
+    /// recording runs: it finishes as it was started.
+    static func clearsWhenHidden(chosen: String, claudeShown: Bool, recording: Bool) -> Bool {
+        !claudeShown && !recording && chosen == DeveloperLane.builtInLink
+    }
 }

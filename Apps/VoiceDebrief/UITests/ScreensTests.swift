@@ -88,7 +88,8 @@ final class ScreensTests: XCTestCase {
             if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
             let app = XCUIApplication()
             app.launchArguments = ["-VDSampleData", "full", "-VDScreen", screen, "-vd.localeId", "en-GB",
-                                   "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB", "-vd.lastOpened", "0"]
+                                   "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB", "-vd.lastOpened", "0",
+                                   "-vd.advanced", "YES"]
             app.launch()
             let home = app.buttons["Back to Home"].firstMatch
             let heading = app.navigationBars.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
@@ -128,8 +129,9 @@ final class ScreensTests: XCTestCase {
         // -vd.localeId is the app's own setting, given for this launch only: a simulator's speech
         // model reports no languages, and without one the record screen shows only that warning.
         // British dates and numbers, whatever the runner's simulator was set up with.
+        // Every part shown, whatever the simulator has stored (issue 061).
         app.launchArguments = ["-VDSampleData", set, "-VDScreen", screen, "-vd.localeId", "en-GB",
-                               "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"]
+                               "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB", "-vd.advanced", "YES"]
         // Every picture is a first opening unless it says otherwise: without this, the second launch
         // on a simulator would show what is new since the first.
         app.launchArguments += extra ?? ["-vd.lastOpened", "0"]

@@ -8,6 +8,7 @@ struct FeatureGuideView: View {
     let ideas: IdeaBook?
     let pictures: String
     var go: (RootTab) -> Void = { _ in }
+    @Environment(\.features) private var features
 
     var body: some View {
         ScrollViewReader { reader in
@@ -16,9 +17,13 @@ struct FeatureGuideView: View {
                     Text(guide.intro).font(.title3).foregroundStyle(.secondary)
                     HStack(spacing: DS.Space.s) {
                         if let raw = guide.open, let tab = RootTab(rawValue: raw) {
-                            Button { go(tab) } label: { Label("Open \(tab.title)", systemImage: tab.symbol) }
-                                .buttonStyle(.borderedProminent)
-                                .tint(tab.tint)
+                            if features.showsTab(tab) {
+                                Button { go(tab) } label: { Label("Open \(tab.title)", systemImage: tab.symbol) }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(tab.tint)
+                            } else {
+                                Text(Features.turnOn(to: "open \(tab.title)")).font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
                         if guide.steps.count > 1 {
                             // the table of contents: jump to a part of this guide, as on a web page

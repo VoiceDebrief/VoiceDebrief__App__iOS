@@ -1,6 +1,6 @@
 # 061: the simpler app, an Advanced switch
 
-Proposed, not built. A switch in Settings, "Show advanced features", hides the developer-facing parts of
+Built, not tried on a device; see `website/built/index.md`. A switch in Settings, "Show advanced features", hides the developer-facing parts of
 VoiceDebrief. It hides and never deletes. It replaces the earlier choice to show every feature.
 
 ## Decided

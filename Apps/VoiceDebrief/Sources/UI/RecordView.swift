@@ -20,6 +20,7 @@ struct RecordView: View {
     @AppStorage("vd.tune.barHeight") private var barHeight = 32.0
     @AppStorage("vd.tune.buttonColour") private var buttonColour = "green"
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.features) private var features
     /// The big button's colour, as tuned.
     private var tunedColour: Color {
         switch buttonColour {
@@ -86,7 +87,10 @@ struct RecordView: View {
     @AppStorage("vd.talking") private var talking = false
 
     private var addresseeRecipient: Recipient? {
-        addressee.isEmpty ? nil : RecipientStore.shared.all.first { $0.link == addressee }
+        guard !addressee.isEmpty else { return nil }
+        // Hidden means not chosen for the next recording; one already running keeps what it was started with.
+        let choices = isRecording ? RecipientStore.shared.all : RecipientStore.shared.offered(features)
+        return choices.first { $0.link == addressee }
     }
     @State private var queuedNoteId: String?
     /// Haptics play only while the microphone is closed: one just before it opens, one after it closes
@@ -159,22 +163,26 @@ struct RecordView: View {
             .toolbar {
                 // While recording nothing sits at the top; Discard is a button beside Pause once paused.
                 if !isRecording {
-                    ToolbarItem(placement: .topBarLeading) { CreditCounter() }
+                    if features.shows(.credit) {
+                        ToolbarItem(placement: .topBarLeading) { CreditCounter() }
+                    }
                     ToolbarItem(placement: .topBarLeading) { VersionBadge() }
                 }
                 ToolbarItem(placement: .topBarTrailing) { WorkStatusIcons(session: session) }
                 if !isRecording {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        // Claude's replies to what you sent (the owner: "see what was acted on").
-                        Button { showingMessages = true } label: {
-                            Image(systemName: "bubble.left.and.bubble.right")
-                                .overlay(alignment: .topTrailing) {
-                                    if !(AgentsDesk.shared.report?.messages ?? []).filter({ $0.from != "you" }).isEmpty {
-                                        Circle().fill(Color.accentColor).frame(width: 8, height: 8).offset(x: 3, y: -3)
+                    if features.shows(.agents) {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            // Claude's replies to what you sent (the owner: "see what was acted on").
+                            Button { showingMessages = true } label: {
+                                Image(systemName: "bubble.left.and.bubble.right")
+                                    .overlay(alignment: .topTrailing) {
+                                        if !(AgentsDesk.shared.report?.messages ?? []).filter({ $0.from != "you" }).isEmpty {
+                                            Circle().fill(Color.accentColor).frame(width: 8, height: 8).offset(x: 3, y: -3)
+                                        }
                                     }
-                                }
+                            }
+                            .accessibilityLabel("Messages to and from Claude")
                         }
-                        .accessibilityLabel("Messages to and from Claude")
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         LanguageMenu()
@@ -466,9 +474,9 @@ struct RecordView: View {
     private var explore: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             DSSectionHeader(title: "Explore", symbol: "square.grid.2x2.fill",
-                            subtitle: wide ? nil : "Everything else the app can do. Each tile opens it.")
+                            subtitle: wide ? nil : exploreLine)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 130 : 150), spacing: DS.Space.s)], spacing: DS.Space.s) {
-                ForEach(RootTab.allCases.filter { $0 != .record }) { tab in
+                ForEach(RootTab.allCases.filter { $0 != .record && features.showsTab($0) }) { tab in
                     Button {
                         UsageLog.shared.action("home.tile.\(tab.rawValue)")
                         go(tab)
@@ -484,6 +492,10 @@ struct RecordView: View {
             }
         }
         .padding(.top, DS.Space.xs)
+    }
+
+    private var exploreLine: String {
+        features.advanced ? "Everything else the app can do. Each tile opens it." : "The rest of the app. Each tile opens it."
     }
 
     /// While recording: add a picture and a line that go with the note (the owner: "I just took a screenshot
@@ -649,7 +661,7 @@ struct RecordView: View {
 
     @ViewBuilder private var chipItems: some View {
                 chip("Just me", systemImage: "person", selected: addresseeRecipient == nil) { addressee = "" }
-                ForEach(RecipientStore.shared.all) { recipient in
+                ForEach(RecipientStore.shared.offered(features)) { recipient in
                     // Tap again to clear: nothing chosen is Just me.
                     chip(recipient.name, systemImage: "paperplane", selected: addressee == recipient.link) {
                         addressee = addressee == recipient.link ? "" : recipient.link
@@ -714,8 +726,10 @@ struct RecordView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("\(Self.spoken(session.recordedSeconds)) recorded, \(session.wordsHeard) words")
                         .accessibilityAddTraits(.updatesFrequently)
-                        Button { tuning = true } label: { Image(systemName: "slider.horizontal.3") }
-                            .accessibilityLabel("Tune this screen")
+                        if features.shows(.tools) {
+                            Button { tuning = true } label: { Image(systemName: "slider.horizontal.3") }
+                                .accessibilityLabel("Tune this screen")
+                        }
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -243,12 +243,18 @@ enum GuideStyle {
 
 /// Plain words at the top of the Guide, for someone who has just opened the app.
 struct StartHere: View {
+    @Environment(\.features) private var features
+
+    private var whoFor: String {
+        features.shows(.claude) ? "a person or Claude" : "a person"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
             DSSectionHeader(title: "Start here", symbol: "flag")
             VStack(alignment: .leading, spacing: DS.Space.xs) {
                 line("1", "Record. Press the big button on the Record screen and talk. It is saved as you speak.")
-                line("2", "Choose who it is for. Under \"Send to\", pick Just me to keep it on this device, or a person or Claude to send it when you stop.")
+                line("2", "Choose who it is for. Under \"Send to\", pick Just me to keep it on this device, or \(whoFor) to send it when you stop.")
                 line("3", "Find it again. Every note is in the Library, newest first. Open one to read the transcript and the debrief.")
             }
             .padding(DS.Space.m)
@@ -290,9 +296,17 @@ struct WhatsNewTile: View {
 struct TryButtons: View {
     let text: String
     let go: (RootTab) -> Void
+    @Environment(\.features) private var features
 
     var body: some View {
-        let tabs = ReleaseCard.sections(in: text).filter { $0 != .guide }
+        let named = ReleaseCard.sections(in: text).filter { $0 != .guide }
+        let tabs = named.filter { features.showsTab($0) }
+        let hidden = named.filter { !features.showsTab($0) }.map(\.title).joined(separator: ", ")
+        if !hidden.isEmpty {
+            Text(Features.turnOn(to: "try \(hidden)"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
         if !tabs.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: DS.Space.xs) {

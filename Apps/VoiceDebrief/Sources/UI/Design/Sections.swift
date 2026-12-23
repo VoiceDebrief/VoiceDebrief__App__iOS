@@ -67,7 +67,7 @@ extension RootTab: CaseIterable, Identifiable {
         case .lab: "Try Apple's model, tools on and off"
         case .words: "Names the clean text should know"
         case .about: "Built, in test, not built"
-        case .settings: "Language, saving, diagnostics"
+        case .settings: "Language, saving, logs"
         case .more: "Every other part of the app"
         case .inbox: "Your memos, what came of them, and what waits for you"
         }
@@ -102,4 +102,100 @@ extension RootTab: CaseIterable, Identifiable {
         default: "VDArt-\(rawValue)"
         }
     }
+}
+
+/// A part of the app that the Advanced switch can hide (issue 061).
+enum AppPart: CaseIterable, Sendable {
+    /// Claude (developer): the Talk button, the contact and the note's menu item.
+    case claude
+    /// Inbox, Agents, the messages to and from Claude, and Claude's cards on iPad.
+    case agents
+    case play, credit, activity, lab, about, diagnostics
+    /// The vault engine's steps and counters, and Tune this screen.
+    case tools
+}
+
+/// The one rule for whether a part is shown: the "Show advanced features" switch, and whether the part is
+/// in use. Every view asks this; hiding never deletes anything.
+struct Features: Equatable, Sendable {
+    static let key = "vd.advanced"
+
+    var advanced: Bool
+    var agentsVaultChosen = false
+    /// A note has been sent, or is waiting to go, to Claude.
+    var noteToClaude = false
+    /// The downloaded local model is on the device (or on its way): Diagnostics is where it is deleted.
+    var localModel = false
+
+    func shows(_ part: AppPart) -> Bool {
+        if advanced { return true }
+        switch part {
+        case .agents: return agentsVaultChosen || noteToClaude
+        case .diagnostics: return localModel
+        case .claude, .play, .credit, .activity, .lab, .about, .tools: return false
+        }
+    }
+
+    func showsTab(_ tab: RootTab) -> Bool {
+        switch tab {
+        case .inbox, .agents: shows(.agents)
+        case .play: shows(.play)
+        case .credit: shows(.credit)
+        case .activity: shows(.activity)
+        case .lab: shows(.lab)
+        case .about: shows(.about)
+        case .record, .library, .contacts, .vaults, .guide, .identity, .words, .settings, .more: true
+        }
+    }
+
+    /// What a button that leads to a hidden part says instead.
+    static func turnOn(to what: String) -> String {
+        "Turn on Show advanced features in Settings to \(what)."
+    }
+}
+
+extension Features {
+    /// The facts as they are now. Looked at only while the switch is off.
+    @MainActor
+    static func current(advanced: Bool, store: NoteStore) -> Features {
+        if advanced { return Features(advanced: true) }
+        var downloading = false
+        if case .downloading = LocalModelHub.shared.state { downloading = true }
+        return Features(advanced: false,
+                        agentsVaultChosen: !AgentsDesk.shared.vaultId.isEmpty,
+                        noteToClaude: wentToClaude(store.notes),
+                        localModel: downloading || LocalModelHub.shared.isDownloaded)
+    }
+
+    @MainActor
+    static func wentToClaude(_ notes: [Note]) -> Bool {
+        notes.contains { note in
+            (note.sends ?? []).contains { LivePanel.isClaude($0.to) } || note.pendingSend.map { LivePanel.isClaude($0.name) } == true
+        }
+    }
+
+    /// Decides the switch once, at the first launch of a version that has it: on for an install that was
+    /// already in use (the welcome was dismissed, or there are notes), so an update takes nothing away;
+    /// off for a new one. It must run before the welcome can appear.
+    @MainActor
+    static func decideDefault(in defaults: UserDefaults = .standard, notes: URL = NoteStore.defaultRoot,
+                              key: String = Features.key, welcomedKey: String = WelcomeMemory.key) {
+        guard defaults.object(forKey: key) == nil else { return }
+        defaults.set(defaults.bool(forKey: welcomedKey) || holdsNotes(notes), forKey: key)
+    }
+
+    /// Whether the library folder holds anything. A folder that is there and cannot be listed counts as
+    /// holding notes: showing too much is the safer mistake.
+    static func holdsNotes(_ root: URL) -> Bool {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: root.path(percentEncoded: false)) else { return false }
+        guard let entries = try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil,
+                                                             options: .skipsHiddenFiles) else { return true }
+        return !entries.isEmpty
+    }
+}
+
+extension EnvironmentValues {
+    /// Set by `RootView` for every screen and sheet in it.
+    @Entry var features = Features(advanced: true)
 }

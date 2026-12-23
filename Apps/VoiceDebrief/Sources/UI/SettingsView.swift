@@ -7,6 +7,8 @@ struct SettingsView: View {
     @AppStorage("vd.localeId") private var localeId = ""
     @AppStorage(AutoSave.switchKey) private var autoSave = true
     @AppStorage(AutoSave.vaultKey) private var saveVault = ""
+    @AppStorage(Features.key) private var advanced = false
+    @Environment(\.features) private var features
 
     var body: some View {
         NavigationStack {
@@ -52,14 +54,16 @@ struct SettingsView: View {
                     Text("Your key pair, this device's key, and what links them.")
                 }
 
-                Section {
-                    NavigationLink {
-                        CreditView()
-                    } label: {
-                        LabeledContent("Credit", value: Credit.money(CreditLedger.shared.balance))
+                if features.shows(.credit) {
+                    Section {
+                        NavigationLink {
+                            CreditView()
+                        } label: {
+                            LabeledContent("Credit", value: Credit.money(CreditLedger.shared.balance))
+                        }
+                    } footer: {
+                        Text("Counts down as the app is used and may go below zero. In this test build a top-up is simulated: no money is taken.")
                     }
-                } footer: {
-                    Text("Counts down as the app is used and may go below zero. In this test build a top-up is simulated: no money is taken.")
                 }
 
                 Section {
@@ -69,23 +73,41 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink("Lab: one prompt, tools on and off") { LabView(store: session.store) }
+                    if features.shows(.lab) {
+                        NavigationLink("Lab: one prompt, tools on and off") { LabView(store: session.store) }
+                    }
                     NavigationLink("Your words") { GlossaryView() }
                 } header: {
-                    Text("Experiments")
+                    Text(features.shows(.lab) ? "Experiments" : "Words")
                 } footer: {
-                    Text("The Lab tries Apple's model on one prompt at a time. Your words help the clean text a note can be rewritten into (open a note, then Clean text).")
+                    if features.shows(.lab) {
+                        Text("The Lab tries Apple's model on one prompt at a time. Your words help the clean text a note can be rewritten into (open a note, then Clean text).")
+                    } else {
+                        Text("Your words help the clean text a note can be rewritten into (open a note, then Clean text).")
+                    }
                 }
 
-                Section("Advanced") {
-                    NavigationLink("Diagnostics") { DiagnosticsView(session: session) }
+                Section {
+                    Toggle("Show advanced features", isOn: $advanced)
+                } footer: {
+                    Text("Play, Credit, the Lab, Claude (developer) and the tools used while building the app. Off hides them and deletes nothing. Notes already waiting to be sent are still sent. A vault you gave to Claude stays given.")
+                }
+
+                Section("Logs and diagnostics") {
+                    if features.shows(.diagnostics) {
+                        NavigationLink("Diagnostics") { DiagnosticsView(session: session) }
+                    }
                     NavigationLink("Activity log and Share logs") { ActivityView() }
-                    NavigationLink("Every step the vault engine took") { TrafficView(log: book.log) }
+                    if features.shows(.tools) {
+                        NavigationLink("Every step the vault engine took") { TrafficView(log: book.log) }
+                    }
                 }
 
                 Section("About") {
                     LabeledContent("Version", value: AppInfo.versionLine())
-                    NavigationLink("What this build does") { StatusView() }
+                    if features.shows(.about) {
+                        NavigationLink("What this build does") { StatusView() }
+                    }
                 }
             }
             .readableWidth()

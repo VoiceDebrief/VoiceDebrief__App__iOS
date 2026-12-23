@@ -5,6 +5,9 @@ import SwiftUI
 struct WelcomeView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var page = 0
+    @Environment(\.features) private var features
+
+    private static let creditLine = "This is a test build: the balance at the top is test credit, and no money is taken."
 
     private struct Page: Identifiable {
         let id: Int
@@ -24,7 +27,7 @@ struct WelcomeView: View {
         Page(id: 2, symbol: "map", title: "Where things are",
              lines: ["Record: start a note. Library: every note. Vaults: keep notes encrypted, on this device or a server. Settings: language, recipients, identity.",
                      "Guide: what is new in each version, every idea and where it stands, and a picture guide to each feature.",
-                     "This is a test build: the balance at the top is test credit, and no money is taken."]),
+                     WelcomeView.creditLine]),
     ]
 
     var body: some View {
@@ -37,7 +40,7 @@ struct WelcomeView: View {
                                 .padding(.top, 48)
                             Text(p.title).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
                             VStack(alignment: .leading, spacing: 12) {
-                                ForEach(p.lines, id: \.self) { Text($0) }
+                                ForEach(p.lines.filter { features.shows(.credit) || $0 != Self.creditLine }, id: \.self) { Text($0) }
                             }
                             .frame(maxWidth: 480, alignment: .leading)
                         }

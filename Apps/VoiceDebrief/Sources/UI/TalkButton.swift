@@ -16,6 +16,7 @@ struct TalkButton: View {
     @State private var extra = ""
     @State private var pictureSender = PictureSender()
     @State private var nothingToPaste = false
+    @Environment(\.features) private var features
 
     private var recordingHere: Bool { talking && session.recordingNote != nil }
 
@@ -44,7 +45,9 @@ struct TalkButton: View {
             .disabled(localeId.isEmpty || (session.recordingNote != nil && !talking) || RecipientStore.shared.builtIn == nil)
             .accessibilityLabel(recordingHere ? "Send to Claude" : "Talk to Claude")
             .contextMenu {
-                Button("Messages to Claude", systemImage: "bubble.left.and.bubble.right") { showingMessages = true }
+                if features.shows(.agents) {
+                    Button("Messages to Claude", systemImage: "bubble.left.and.bubble.right") { showingMessages = true }
+                }
             }
         }
         .padding(.trailing, 16)
@@ -143,7 +146,8 @@ struct TalkButton: View {
                     if let image, let jpeg = PictureSender.jpeg(image) { session.store.keepPicture(jpeg, for: id) }
                     Task { await pictureSender.send(image: image, caption: line, to: claude, about: id) }
                 }
-                show("Sent to Claude when it is written up. Hold the button to see your messages.")
+                show(features.shows(.agents) ? "Sent to Claude when it is written up. Hold the button to see your messages."
+                                             : "Sent to Claude when it is written up.")
             }
         } else {
             talking = true
@@ -169,6 +173,7 @@ struct MessagesToClaudeView: View {
     let session: DebriefSession
     var book: VaultBook? = nil
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.features) private var features
     private var desk: AgentsDesk { AgentsDesk.shared }
 
     private var notes: [Note] {
@@ -194,7 +199,7 @@ struct MessagesToClaudeView: View {
             // in two sections (the owner, 16 November 2026: "break it into two").
             Section("Your messages and the answers") {
                 if notes.isEmpty {
-                    Text("Nothing sent to Claude yet. Tap the button and speak.").foregroundStyle(.secondary)
+                    Text(features.shows(.claude) ? "Nothing sent to Claude yet. Tap the button and speak." : "Nothing sent to Claude yet.").foregroundStyle(.secondary)
                 }
                 ForEach(notes) { note in
                     VStack(spacing: DS.Space.xs) {

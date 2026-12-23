@@ -8,6 +8,7 @@ import VisionKit
 struct RecipientsView: View {
     private let recipients = RecipientStore.shared
     @State private var adding = false
+    @Environment(\.features) private var features
 
     var body: some View {
         List {
@@ -45,7 +46,7 @@ struct RecipientsView: View {
                         }
                     }
                 }
-                if let builtIn = recipients.builtIn {
+                if features.shows(.claude), let builtIn = recipients.builtIn {
                     NavigationLink {
                         RecipientDetailView(recipient: builtIn)
                     } label: {
@@ -389,6 +390,7 @@ struct SendMenuItems: View {
     @Binding var confirmingBuiltIn: Bool
     @Binding var sendingAgain: Recipient?
     private let recipients = RecipientStore.shared
+    @Environment(\.features) private var features
 
     private var sending: Bool {
         if case .sending = session.sharing(for: noteId) { return true }
@@ -405,7 +407,7 @@ struct SendMenuItems: View {
             }
             .disabled(sending || recipient.lane == nil || session.queuedSends[noteId] != nil)
         }
-        if recipients.builtIn != nil {
+        if features.shows(.claude), recipients.builtIn != nil {
             Button {
                 confirmingBuiltIn = true
             } label: {

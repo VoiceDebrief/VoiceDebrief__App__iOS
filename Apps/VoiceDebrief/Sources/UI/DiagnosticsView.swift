@@ -5,6 +5,7 @@ import SwiftUI
 struct DiagnosticsView: View {
     let session: DebriefSession
     @State private var report: Diagnostics?
+    @Environment(\.features) private var features
 
     var body: some View {
         Group {
@@ -38,7 +39,7 @@ struct DiagnosticsView: View {
                 } else {
                     ProgressView()
                 }
-                if let lane = DeveloperLane.builtIn {
+                if features.shows(.claude), let lane = DeveloperLane.builtIn {
                     Section {
                         LabeledContent("Vault", value: lane.vault)
                         LabeledContent("Key", value: lane.fingerprint)

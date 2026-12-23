@@ -31,6 +31,9 @@ final class RecipientStore {
 
     var all: [Recipient] { (builtIn.map { [$0] } ?? []) + added }
 
+    /// Those a person can choose now: without the built-in one while it is hidden (issue 061).
+    func offered(_ features: Features) -> [Recipient] { features.shows(.claude) ? all : added }
+
     func isBuiltIn(_ recipient: Recipient) -> Bool { recipient.link == DeveloperLane.builtInLink }
 
     /// True if the text held a lane link and it is now a recipient.

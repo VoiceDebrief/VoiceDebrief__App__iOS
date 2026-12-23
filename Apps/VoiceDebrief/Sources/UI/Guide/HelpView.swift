@@ -12,6 +12,7 @@ struct HelpView: View {
     @State private var problem: String?
     @State private var openId: String?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.features) private var features
 
     private var matches: [HelpAnswer] { HelpBook.best(for: question) }
     private var asking: Bool { !question.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -78,7 +79,7 @@ struct HelpView: View {
             .accessibilityHint(expanded ? "Hides the answer" : "Shows the answer")
 
             if expanded || (asking && matches.contains(item)) {
-                Text(item.answer).font(.body)
+                Text(item.text(features)).font(.body)
                 HStack(spacing: DS.Space.s) {
                     Button {
                         speakingId == item.id ? stopSpeaking() : read(item)
@@ -87,11 +88,14 @@ struct HelpView: View {
                               systemImage: speakingId == item.id ? "stop.fill" : "speaker.wave.2.fill")
                     }
                     .buttonStyle(.borderedProminent)
-                    if let tab = item.opens, let label = item.opensLabel {
+                    if let tab = item.opens, let label = item.opensLabel, features.showsTab(tab) {
                         Button(label) { stopSpeaking(); go(tab) }.buttonStyle(.bordered)
                     }
                 }
                 .controlSize(.regular)
+                if let tab = item.opens, !features.showsTab(tab) {
+                    Text(Features.turnOn(to: "open \(tab.title)")).font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
         .padding(DS.Space.m)
@@ -105,7 +109,7 @@ struct HelpView: View {
         problem = nil
         speakingId = item.id
         Task { @MainActor in
-            _ = await speaker.speak("\(item.question) \(item.answer)", localeId: "en-GB")
+            _ = await speaker.speak("\(item.question) \(item.text(features))", localeId: "en-GB")
             if let why = speaker.problem { problem = why }
             if speakingId == item.id { speakingId = nil }
         }

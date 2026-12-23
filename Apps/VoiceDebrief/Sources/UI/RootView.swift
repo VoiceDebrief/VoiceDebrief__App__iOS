@@ -11,6 +11,10 @@ struct RootView: View {
     /// for it and whether it was kept (audit L8).
     @State private var recordingFor: (noteId: String, link: String?)?
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(Features.key) private var advanced = false
+
+    /// What is shown now (issue 061).
+    private var features: Features { Features.current(advanced: advanced, store: session.store) }
 
     init(core: CoreObjects) {
         self.core = core
@@ -18,8 +22,10 @@ struct RootView: View {
     }
 
     var body: some View {
-        // Every part of the app in plain sight (the owner, 14 November 2026: "every feature should be
-        // visible and linked, not hidden away"). A sidebar on iPad and Mac; on iPhone the first four are
+        let features = self.features
+        let hidden = Set(RootTab.allCases.filter { !features.showsTab($0) })
+        // With "Show advanced features" on, every part of the app is in plain sight; off, the developer-facing
+        // parts are hidden, never deleted (issue 061, which replaced "every feature visible"). A sidebar on iPad and Mac; on iPhone the first four are
         // tabs and the rest are listed by our own More tab (MoreHubView), each keeping its own navigation.
         TabView(selection: $tab) {
             Tab(RootTab.record.title, systemImage: RootTab.record.symbol, value: RootTab.record) {
@@ -38,11 +44,13 @@ struct RootView: View {
                 AgentsView(book: book).homeBack { tab = .record }.tracked("agents")
             }
             .defaultVisibility(.hidden, for: .tabBar)
+            .hidden(hidden.contains(.agents))
             // The games, out of the Lab and onto the sidebar (the owner: "brilliant; make them a top-level item").
             Tab(RootTab.play.title, systemImage: RootTab.play.symbol, value: RootTab.play) {
                 NavigationStack { GamePlayView() }.homeBack { tab = .record }.tracked("play")
             }
             .defaultVisibility(.hidden, for: .tabBar)
+            .hidden(hidden.contains(.play))
             Tab(RootTab.guide.title, systemImage: RootTab.guide.symbol, value: RootTab.guide) {
                 GuideView(go: { tab = $0 }, opening: guideOpening)
                     // Room at the bottom so the floating Talk button does not cover the last lines.
@@ -58,6 +66,7 @@ struct RootView: View {
                 }
                 .badge(AgentsDesk.shared.report?.decisions?.count ?? 0)
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(hidden.contains(.inbox))
                 Tab(RootTab.identity.title, systemImage: RootTab.identity.symbol, value: RootTab.identity) {
                     NavigationStack { IdentityView(vaults: book) }.homeBack { tab = .record }.tracked("identity")
                 }
@@ -66,16 +75,19 @@ struct RootView: View {
                     NavigationStack { CreditView() }.homeBack { tab = .record }.tracked("credit")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(hidden.contains(.credit))
                 Tab(RootTab.activity.title, systemImage: RootTab.activity.symbol, value: RootTab.activity) {
                     NavigationStack { ActivityView() }.homeBack { tab = .record }.tracked("activity")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(hidden.contains(.activity))
             }
             TabSection("Experiments") {
                 Tab(RootTab.lab.title, systemImage: RootTab.lab.symbol, value: RootTab.lab) {
                     NavigationStack { LabView(store: session.store) }.homeBack { tab = .record }.tracked("lab")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(hidden.contains(.lab))
                 Tab(RootTab.words.title, systemImage: RootTab.words.symbol, value: RootTab.words) {
                     NavigationStack { GlossaryView() }.homeBack { tab = .record }.tracked("words")
                 }
@@ -86,6 +98,7 @@ struct RootView: View {
                     NavigationStack { StatusView() }.homeBack { tab = .record }.tracked("about")
                 }
                 .defaultVisibility(.hidden, for: .tabBar)
+                .hidden(hidden.contains(.about))
                 Tab(RootTab.settings.title, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
                     launched(.settings) { SettingsView(session: session, book: book) }.homeBack { tab = .record }.tracked("settings")
                 }
@@ -106,11 +119,20 @@ struct RootView: View {
         .overlay(alignment: .bottomTrailing) {
             // Not where the screen has its own microphone button (Play, the Lab) that the floating button
             // would cover (seen in the screens session's pictures, 14 November 2026).
-            if ![.record, .play, .lab].contains(tab) { TalkButton(session: session, book: book) }
+            // With Claude (developer) hidden it stays only while a recording for Claude is running.
+            if ![.record, .play, .lab].contains(tab), features.shows(.claude) || isRecordingForClaude {
+                TalkButton(session: session, book: book)
+            }
         }
         #if DEBUG
         .overlay(alignment: .topLeading) { LaunchMarker() }
         #endif
+        .environment(\.features, features)
+        // A part can go while it is on screen (another window's switch, the last note to Claude deleted).
+        .onChange(of: features) { _, now in
+            if !now.showsTab(tab) { tab = .record }
+        }
+        .onChange(of: advanced) { _, _ in clearHiddenAddressee() }
         // Every way a recording ends (the tick on Record, a call, Discard) clears the Talk flag (audit M2).
         // A kept recording made for the contact chosen on Record (or by the Lab) puts the choice back to "Just me",
         // so the next private note does not go to that contact (audit L8). A Talk recording for Claude leaves a
@@ -127,6 +149,8 @@ struct RootView: View {
                     UserDefaults.standard.set("", forKey: AddresseeChoice.key)
                 }
                 recordingFor = nil
+                // Switched off while recording: a choice of Claude goes now that the recording has ended.
+                clearHiddenAddressee()
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -154,7 +178,9 @@ struct RootView: View {
             LabActionHost.shared.sectionNames = RootTab.allCases.map(\.rawValue)
             LabActionHost.shared.openSection = { name in
                 // Only the parts the Lab is told of: More is the iPhone's list, not a part of its own.
-                guard let found = RootTab(rawValue: name), found != .more else { return false }
+                guard let found = RootTab(rawValue: name), found != .more,
+                      Features.current(advanced: UserDefaults.standard.bool(forKey: Features.key), store: session.store).showsTab(found)
+                else { return false }
                 tab = found
                 return true
             }
@@ -164,12 +190,16 @@ struct RootView: View {
             LabActionHost.shared.isRecording = { [session] in session.recordingNote != nil }
             LabActionHost.shared.startRecording = { [session] spoken in
                 let wanted = spoken.trimmingCharacters(in: .whitespaces).lowercased()
+                let claudeShown = Features(advanced: UserDefaults.standard.bool(forKey: Features.key)).shows(.claude)
                 let all = RecipientStore.shared.all
                 let found = all.first { $0.name.lowercased() == wanted }
                     ?? (wanted == "claude" ? RecipientStore.shared.builtIn : nil)
                 guard let recipient = found else {
-                    let names = all.map(\.name).joined(separator: ", ")
+                    let names = all.filter { claudeShown || !RecipientStore.shared.isBuiltIn($0) }.map(\.name).joined(separator: ", ")
                     return (false, "Not started: there is no contact called \(spoken)." + (names.isEmpty ? "" : " Contacts: \(names)."))
+                }
+                if !claudeShown, RecipientStore.shared.isBuiltIn(recipient) {
+                    return (false, "Not started: \(Features.turnOn(to: "record for Claude (developer)"))")
                 }
                 if session.recordingNote != nil { return (false, "Not started: a recording is already running.") }
                 let localeId = UserDefaults.standard.string(forKey: "vd.localeId") ?? ""
@@ -183,6 +213,19 @@ struct RootView: View {
                 }
                 return (true, "Recording, for \(recipient.name) (sent when you finish).")
             }
+        }
+    }
+
+    private var isRecordingForClaude: Bool {
+        session.recordingNote != nil && session.recordingRecipient?.link == DeveloperLane.builtInLink
+    }
+
+    /// A chosen contact that is now hidden goes back to "Just me", never during a recording.
+    private func clearHiddenAddressee() {
+        let claudeShown = Features(advanced: UserDefaults.standard.bool(forKey: Features.key)).shows(.claude)
+        if AddresseeChoice.clearsWhenHidden(chosen: UserDefaults.standard.string(forKey: AddresseeChoice.key) ?? "",
+                                            claudeShown: claudeShown, recording: session.recordingNote != nil) {
+            UserDefaults.standard.set("", forKey: AddresseeChoice.key)
         }
     }
 
