@@ -29,8 +29,14 @@ enum OnlineDebriefFacts {
     static let providerName = "OpenRouter"
     /// Raised when the receivers or the words of the consent sheet change: everyone is asked again.
     static let consentVersion = 3
-    /// What the chunker plans for. Haiku has far more; this keeps almost every note to one request and a long one bounded.
-    static let contextSize = 16_000
+    /// The service's limits (`services/online-debrief/src/limits.mjs`): a prompt's length as JavaScript counts
+    /// it (UTF-16 units), instructions included, and the request body's size in bytes.
+    static let maxPromptChars = 40_000
+    static let maxBodyBytes = 64 * 1024
+    /// What the chunker plans for. Haiku has far more; this gives 34,500 characters of transcript a request,
+    /// which leaves room for the instructions and the times inside `maxPromptChars`. Text that takes more bytes a
+    /// character than that allows for is made shorter before it is sent (`OnlineDebrief.fitted`).
+    static let contextSize = 12_800
     static let timeoutSeconds: TimeInterval = 45
 }
 
