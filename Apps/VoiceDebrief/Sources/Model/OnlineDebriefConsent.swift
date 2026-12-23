@@ -7,6 +7,7 @@ enum OnlineDebriefConsent {
     static let enabledKey = "vd.onlineDebrief.enabled"
     static let versionKey = "vd.onlineDebrief.consentVersion"
     static let installKey = "vd.onlineDebrief.installId"
+    static let sinceKey = "vd.onlineDebrief.consentSince"
 
     /// True only when switched on and the yes was given to this version of the wording.
     static func isCurrent(_ defaults: UserDefaults = .standard) -> Bool {
@@ -18,9 +19,26 @@ enum OnlineDebriefConsent {
         defaults.bool(forKey: enabledKey) && !isCurrent(defaults)
     }
 
-    static func accept(_ defaults: UserDefaults = .standard) {
+    static func accept(_ defaults: UserDefaults = .standard, now: Date = Date()) {
+        if !isCurrent(defaults) || defaults.object(forKey: sinceKey) == nil { remember(now, in: defaults) }
         defaults.set(true, forKey: enabledKey)
         defaults.set(OnlineDebriefFacts.consentVersion, forKey: versionKey)
+    }
+
+    /// When the current yes was given: nothing made before it is sent by itself. Nil without a current yes.
+    static func since(_ defaults: UserDefaults = .standard) -> Date? {
+        guard isCurrent(defaults), defaults.object(forKey: sinceKey) != nil else { return nil }
+        return Date(timeIntervalSince1970: defaults.double(forKey: sinceKey))
+    }
+
+    /// A yes given before its time was written down counts from now: earlier notes are left alone.
+    static func stampIfMissing(_ defaults: UserDefaults = .standard, now: Date = Date()) {
+        if isCurrent(defaults), defaults.object(forKey: sinceKey) == nil { remember(now, in: defaults) }
+    }
+
+    /// Whole seconds, rounded down, as a note's own time is stored.
+    private static func remember(_ date: Date, in defaults: UserDefaults) {
+        defaults.set(date.timeIntervalSince1970.rounded(.down), forKey: sinceKey)
     }
 
     /// Switches it off. The install id stays, so switching off and on again does not reset the monthly allowance.
@@ -47,6 +65,7 @@ enum OnlineDebriefConsent {
 
     /// The consent sheet's wording, from the build's facts. The receivers are named in the order the text travels.
     static var sheetTitle: String { "Write debriefs online?" }
+    static var yesLabel: String { "Send transcripts for debriefs" }
     static var sheetMessage: String {
         "This device can make transcripts but cannot write debriefs on its own.\n\n"
         + "If you switch this on, the text of every transcript on this device is sent automatically, for each note that has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. Your recording is not sent to write the debrief.\n\n"

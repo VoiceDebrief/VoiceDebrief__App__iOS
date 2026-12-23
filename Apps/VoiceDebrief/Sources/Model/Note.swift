@@ -34,10 +34,18 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     /// has a transcript: a run that fails (no speech model offline, a language with no words found) then
     /// gives the earlier work back instead of losing it. Optional, so older notes still read.
     var earlier: EarlierRun? = nil
+    /// The title the person gave it. Optional, so older notes still read.
+    var customTitle: String? = nil
+    /// The person chose to keep this note as a transcript only: no debrief is offered or retried.
+    var transcriptOnly: Bool? = nil
+    /// A debrief that did not arrive, and what is needed to try again.
+    var debriefWait: DebriefWait? = nil
 
-    /// What a list shows: the debrief's one sentence, else the first words spoken, else when it was made.
+    /// The one title, on the note's page and in every list: the person's own, else the debrief's one
+    /// sentence made short, else the first words spoken, else what state the note is in.
     var title: String {
-        if let debrief = run.debrief, let sentence = Note.oneSentence(in: debrief) { return Note.cutAtWord(sentence) }
+        if let own = NoteTitle.tidied(customTitle) { return own }
+        if let debrief = run.debrief, let sentence = Note.oneSentence(in: debrief) { return NoteTitle.fromSentence(sentence) }
         if let first = run.transcript?.lines.first?.text {
             // Hesitation marks the speech model writes ("#um") are not words a person said.
             let all = first.split(separator: " ").filter { !Note.isHesitationMark($0) }
@@ -47,9 +55,9 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
         return processing ? "Voice note, not yet transcribed" : "Voice note with no words found"
     }
 
-    /// The longest title a row shows in two lines on an iPhone. A longer one is cut at the last whole word
-    /// and marked, so a row never ends in the middle of a word (issue 036).
-    static let titleLimit = 90
+    /// The longest title made from a note's own content. A longer one is cut at the last whole word and
+    /// marked, so a row never ends in the middle of a word (issue 036).
+    static let titleLimit = 60
 
     static func cutAtWord(_ text: String, limit: Int = titleLimit) -> String {
         guard text.count > limit else { return text }

@@ -95,6 +95,12 @@ enum DebriefPrompt {
         """
     }
 
+    private static func neverBegin(_ voice: Voice) -> String {
+        voice.language.contains("Portuguese")
+            ? "never with O orador, O utilizador, Esta nota, The speaker or This note"
+            : "never with The speaker, The user or This note"
+    }
+
     private static func rules(_ voice: Voice, source: String) -> String {
         """
         Rules:
@@ -104,7 +110,7 @@ enum DebriefPrompt {
         - This is my own voice note: I recorded it and I am the one reading the summary. Write the points as plain statements with no subject, for example: Testing the new workflow. Never write the word Speaker.
         - Under Actions, my own tasks start with [me]. When a person is named as doing a task, put that name in the brackets exactly as spoken, for example [Maria]. Add the day or time after the task only when one was said.
         - A decision is something that was settled, not discussed. Write it as a key point that starts with \(decisionWord(for: voice)). If nothing was decided, write no such point.
-        - The last line, In one sentence, is the most important: it becomes the title of the note. Start it with the outcome, not with the words This note.
+        - The last line, In one sentence, is the most important: it becomes the title of the note. Start it with the outcome or the thing itself, \(neverBegin(voice)).
         - An action is something somebody has to do later. A passing remark or a hope is not an action. If there are no actions, the only bullet under Actions is: - \(noActionsWord(for: voice))
         - Do not put quotation marks around bullets. Ignore filler words such as um and uh.
         - Keep names, numbers and technical terms exactly as spoken.

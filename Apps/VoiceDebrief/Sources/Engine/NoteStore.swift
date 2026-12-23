@@ -232,10 +232,58 @@ final class NoteStore {
     /// Replaces a note's run and whether it is still being processed, and writes it.
     func update(_ id: String, run: DebriefRun, processing: Bool) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
-        if notes[index].run.transcript != run.transcript { notes[index].clean = nil; notes[index].fixes = nil }   // made from the old words
+        if notes[index].run.transcript != run.transcript {
+            notes[index].clean = nil; notes[index].fixes = nil; notes[index].debriefWait = nil   // made from the old words
+        }
+        if run.debrief != nil { notes[index].debriefWait = nil; notes[index].transcriptOnly = nil }
         notes[index].run = run
         notes[index].processing = processing
         if !processing { notes[index].resumeAttempts = nil }
+        write(notes[index])
+    }
+
+    /// Adds a debrief written for a note's own transcript. Only the debrief's parts of the run change: the
+    /// transcript, the fixes, the clean text, the sends and the saves stay as they are. False, and nothing
+    /// changes, when there is no debrief to add or it was written from other words.
+    @discardableResult
+    func addDebrief(_ id: String, from made: DebriefRun) -> Bool {
+        guard let index = notes.firstIndex(where: { $0.id == id }), made.debrief != nil,
+              notes[index].run.transcript == made.transcript else { return false }
+        var run = notes[index].run
+        run.debrief = made.debrief
+        run.debriefHasAllSections = made.debriefHasAllSections
+        run.sections = made.sections
+        run.modelTier = made.modelTier
+        run.modelContextSize = made.modelContextSize
+        run.localStats = made.localStats
+        if let step = made.steps.last(where: { $0.name == "Debrief" }) {
+            run.steps.removeAll { $0.name == "Debrief" }
+            run.steps.append(step)
+        }
+        notes[index].run = run
+        notes[index].debriefWait = nil
+        notes[index].transcriptOnly = nil
+        return write(notes[index])
+    }
+
+    func setDebriefWait(_ id: String, _ wait: DebriefWait?) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].debriefWait = wait
+        write(notes[index])
+    }
+
+    /// "Keep transcript only", or taking that back.
+    func keepTranscriptOnly(_ id: String, _ on: Bool) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].transcriptOnly = on ? true : nil
+        if on { notes[index].debriefWait = nil }
+        write(notes[index])
+    }
+
+    /// The person's own title; nil or blank goes back to the one made from the note.
+    func setTitle(_ id: String, _ title: String?) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].customTitle = NoteTitle.tidied(title)
         write(notes[index])
     }
 

@@ -13,11 +13,11 @@ enum OnlineDebriefError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notConsented: return "The online debrief is switched off."
-        case .offline: return "No connection. The transcript is kept; run the note again when you are online."
+        case .offline: return "No connection. The transcript is kept."
         case .allowanceUsed(let limit):
             return "This device has used its \(limit.map(String.init) ?? "monthly") online debriefs for this month. The transcript is kept."
-        case .busy: return "The online debrief is busy today. Run the note again tomorrow."
-        case .switchedOff: return "The online debrief is switched off for now."
+        case .busy: return "The online debrief is busy today. The transcript is kept; try again tomorrow."
+        case .switchedOff: return "The online debrief is switched off for now. The transcript is kept."
         case .tooLong: return "This note is too long for the online debrief."
         case .failed(let why): return "The online debrief did not work: \(why)"
         }

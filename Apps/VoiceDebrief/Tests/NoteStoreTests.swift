@@ -44,7 +44,7 @@ struct NoteStoreTests {
         let found = try #require(reopened.note(note.id))
         #expect(found.run == run)
         #expect(!found.processing)
-        #expect(found.title == "A greeting.")
+        #expect(found.title == "A greeting")
         #expect(found.stateLine == "On this device")
     }
 
@@ -78,7 +78,7 @@ struct NoteTitleTests {
 
     @Test func theTitleIsTheOneSentenceThenTheFirstWordsThenAFallback() {
         let debrief = "## Key points\n- a\n\n## Actions\n- none mentioned\n\n## In one sentence\n**Testing** the workflow.\n"
-        #expect(Self.note("a", at: 0, debrief: debrief, first: "Okay so this is now").title == "Testing the workflow.")
+        #expect(Self.note("a", at: 0, debrief: debrief, first: "Okay so this is now").title == "Testing the workflow")
         #expect(Self.note("b", at: 0, debrief: "no headings here", first: "Okay so this is now").title == "Okay so this is now")
         #expect(Self.note("c", at: 0).title == "Voice note with no words found")
         #expect(Self.note("e", at: 0, processing: true).title == "Voice note, not yet transcribed")
