@@ -29,30 +29,51 @@ final class LiveTranscriber: @unchecked Sendable {
     private var results: Task<Void, Never>?
     private var tapped = false
     /// Goes up on every stop, so a start that was still waiting (for a model download, say) when
-    /// the recording stopped knows not to switch the microphone on afterwards.
+    /// the recording stopped knows not to switch the microphone on afterwards. Read and changed only
+    /// under `lock`, as is everything a stop takes apart: a start and a stop run on different threads.
     private var generation = 0
+    private let lock = NSLock()
+
+    /// What a caller that launches `start` in a task of its own reads before launching it, and hands to
+    /// `start`: a stop made before the task first runs then still counts.
+    var token: Int { lock.withLock { generation } }
+
+    /// Runs `body` only if nothing has stopped the listener since `token` was read, and holds off a stop
+    /// until it has finished. False when it was not run.
+    @discardableResult
+    func ifCurrent(_ token: Int, _ body: () throws -> Void) rethrows -> Bool {
+        try lock.withLock {
+            guard token == generation else { return false }
+            try body()
+            return true
+        }
+    }
 
     /// Starts listening. `onText` gets the settled text so far and the part that may still change.
-    func start(localeId: String, backupTo backupURL: URL? = nil, onText: @escaping @Sendable (String, String) -> Void) async throws {
-        let mine = generation
+    /// `onDownload` is called before Apple's speech model is downloaded, which can take minutes. After a
+    /// stop, a start that was still waiting returns without opening the microphone or the backup file.
+    func start(localeId: String, backupTo backupURL: URL? = nil, generation asked: Int? = nil,
+               onDownload: @Sendable () async -> Void = {},
+               onText: @escaping @Sendable (String, String) -> Void) async throws {
+        let mine = asked ?? token
+        guard mine == token else { return }
         guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: localeId)) else {
             throw Failure.unsupportedLocale
         }
         let transcriber = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            await onDownload()
             try await request.downloadAndInstall()
         }
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
             throw Failure.noFormat
         }
 
-        guard mine == generation else { return }
+        guard mine == token else { return }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
-        self.analyzer = analyzer
-        self.continuation = continuation
 
-        results = Task {
+        let results = Task {
             var settled = ""
             do {
                 for try await result in transcriber.results {
@@ -70,13 +91,30 @@ final class LiveTranscriber: @unchecked Sendable {
             }
         }
 
-        try await analyzer.start(inputSequence: stream)
-        guard mine == generation else {
-            continuation.finish()
-            await analyzer.cancelAndFinishNow()
+        let kept = ifCurrent(mine) {
+            self.analyzer = analyzer
+            self.continuation = continuation
+            self.results = results
+        }
+        guard kept else {
+            results.cancel()
             return
         }
 
+        try await analyzer.start(inputSequence: stream)
+        // Stopped while the analyser was starting: `stop` has already taken it apart.
+        let opened = try ifCurrent(mine) {
+            try openMicrophone(format: format, backupTo: backupURL, continuation: continuation)
+        }
+        if !opened {
+            continuation.finish()
+            await analyzer.cancelAndFinishNow()
+        }
+    }
+
+    /// The backup file and the tap. Only ever called inside `ifCurrent`, so never after a stop.
+    private func openMicrophone(format: AVAudioFormat, backupTo backupURL: URL?,
+                                continuation: AsyncStream<AnalyzerInput>.Continuation) throws {
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else { throw Failure.noInput }
@@ -100,18 +138,23 @@ final class LiveTranscriber: @unchecked Sendable {
     }
 
     func stop() async {
-        generation += 1
-        if tapped {
-            engine.inputNode.removeTap(onBus: 0)
-            tapped = false
+        // Everything is taken apart before the first wait, so that a later start is not undone by this stop.
+        let (analyzer, results) = lock.withLock { () -> (SpeechAnalyzer?, Task<Void, Never>?) in
+            generation += 1
+            if tapped {
+                engine.inputNode.removeTap(onBus: 0)
+                tapped = false
+            }
+            if engine.isRunning { engine.stop() }
+            continuation?.finish()
+            continuation = nil
+            let taken = (self.analyzer, self.results)
+            self.analyzer = nil
+            self.results = nil
+            return taken
         }
-        if engine.isRunning { engine.stop() }
-        continuation?.finish()
-        continuation = nil
         await analyzer?.cancelAndFinishNow()
-        analyzer = nil
         results?.cancel()
-        results = nil
     }
 }
 

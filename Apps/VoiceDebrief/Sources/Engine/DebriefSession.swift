@@ -49,7 +49,15 @@ final class DebriefSession {
     private(set) var sharing: Sharing = .idle
     /// The note the `sharing` state is about.
     private(set) var sharingNoteId: String?
-    private let recorder = VoiceRecorder()
+    /// The microphone. Replaced by tests, so that a start can be run without one.
+    @ObservationIgnored var recorder: any VoiceRecording = VoiceRecorder()
+    /// The free space a new recording has. Replaced by tests.
+    @ObservationIgnored var freeBytes: () -> Int64? = { StorageRoom.free() }
+    /// Stands in for the live words in tests; nil for Apple's speech model.
+    @ObservationIgnored var liveStarter: LiveStarter?
+    /// Tells of a model download, then gives the words as they come.
+    typealias LiveStarter = @MainActor (_ downloading: @escaping @Sendable () async -> Void,
+                                        _ onText: @escaping @Sendable (String, String) -> Void) async throws -> Void
 
     /// The note being recorded now, and the language chosen for it.
     private var recordingNoteId: String? {
@@ -102,7 +110,8 @@ final class DebriefSession {
 
     /// Says what became of a recording that was cut off. With nothing kept there is nothing to add: `failure`
     /// says that nothing was recorded.
-    private func sayInterrupted(_ stopped: String?, for recipient: Recipient?, sending: Bool) {
+    private func sayInterrupted(_ stopped: String?, for recipient: Recipient?, sending: Bool,
+                                because why: String = "The recording was interrupted (a call, or another app took the microphone).") {
         guard let stopped else { return }
         // Held back when its picture or line could not be saved.
         let goes = sending && !isHeld(stopped)
@@ -115,7 +124,7 @@ final class DebriefSession {
         } else {
             end = "."
         }
-        notice = "The recording was interrupted (a call, or another app took the microphone). What was recorded is kept and is being transcribed" + end + unsaved
+        notice = why + " What was recorded is kept and is being transcribed" + end + unsaved
     }
 
     func clearNotice() { notice = nil }
@@ -264,6 +273,17 @@ final class DebriefSession {
     private func beginRecording(localeId: String, for recipient: Recipient?) async -> Bool {
         notice = nil
         attachment = RecordingAttachment()
+        // Refused only when there is truly no room. Nothing is deleted to make any.
+        let free = freeBytes()
+        let room = StorageRoom.verdict(free: free)
+        if room == .none {
+            let why = "There is no room left on this device to record (\(ByteSize.text(free ?? 0)) free). Free some space and try again. Nothing was deleted."
+            failure = why
+            // A failure is not shown while a note is being written up; a notice is.
+            if working != nil { notice = why }
+            UsageLog.shared.action("record.start.no-room")
+            return false
+        }
         // A voice note always gets the microphone: whatever else is listening (a field's dictation, the Lab,
         // the game) is stopped first, and waited for, so that two clients never share the input. That is the
         // pattern behind the silent notes.
@@ -292,6 +312,12 @@ final class DebriefSession {
             loudestDecibels = -160
             failure = nil
             recordingSince = Date()
+            samplesNotRunning = 0
+            spaceWarning = nil
+            if room == .little {
+                spaceWarning = "There is little free space on this device (\(ByteSize.text(free ?? 0))). Keep this recording short, or free some space."
+                notice = spaceWarning
+            }
             RemoteControl.begin(title: "Recording a voice note") { [weak self] in self?.finishRequests += 1 }
             UsageLog.shared.action("record.started", detail: "locale \(localeId), input \(AVAudioSession.sharedInstance().currentRoute.inputs.map { $0.portType.rawValue }.joined(separator: ","))")
         } catch {
@@ -309,29 +335,63 @@ final class DebriefSession {
         liveCarry = ""
         paused = false
         pausedAt = nil
-        await startLive(localeId: localeId)
+        // Not waited for: the recorder is running, so the start is over, whatever the speech model needs.
+        startLive(localeId: localeId)
         return true
     }
 
-    /// The live text is a preview. If it cannot start, the recording goes on without it. After a pause the
-    /// words heard before it are carried in front of the new ones.
-    private func startLive(localeId: String) async {
+    /// The words shown in the live card while Apple's speech model is being downloaded.
+    static let downloadingWords = "Downloading Apple's speech model. The recording is being kept."
+    /// Goes up with each start of the live words, and when a recording ends: what an earlier start says late
+    /// is not shown, and cannot finish the recording.
+    private var liveRun = 0
+    /// The start of the live words, running beside the recording.
+    @ObservationIgnored private(set) var liveStart: Task<Void, Never>?
+
+    /// The live text is a preview. It starts in its own task, because it may have to download Apple's speech
+    /// model first, and Stop, Pause and Discard must not wait for that. If it cannot start, the recording goes
+    /// on without it. After a pause the words heard before it are carried in front of the new ones.
+    private func startLive(localeId: String) {
+        liveRun += 1
+        let run = liveRun
         let carry = liveCarry
-        do {
-            let backupURL = recordingNoteId.flatMap { store.audioURL(for: $0) }?
-                .deletingLastPathComponent().appending(path: "engine-backup.caf")
-            try await live.start(localeId: localeId, backupTo: backupURL) { settled, volatile in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    self.liveSettled = carry.isEmpty ? settled : (settled.isEmpty ? carry : carry + " " + settled)
-                    self.liveVolatile = volatile
-                    // "Send this now" at the end of what was said finishes the recording.
-                    self.heard(settled + " " + volatile)
-                }
+        let live = self.live
+        // Read now, not inside the task: a stop before the task first runs must still count.
+        let token = live.token
+        let starter = liveStarter
+        let backupURL = recordingNoteId.flatMap { store.audioURL(for: $0) }?
+            .deletingLastPathComponent().appending(path: "engine-backup.caf")
+        let downloading: @Sendable () async -> Void = { [weak self] in await self?.speechModelDownloading(run) }
+        let words: @Sendable (String, String) -> Void = { settled, volatile in
+            Task { @MainActor [weak self] in
+                guard let self, run == self.liveRun else { return }
+                if self.liveNote == Self.downloadingWords { self.liveNote = "" }
+                self.liveSettled = carry.isEmpty ? settled : (settled.isEmpty ? carry : carry + " " + settled)
+                self.liveVolatile = volatile
+                // "Send this now" at the end of what was said finishes the recording.
+                self.heard(settled + " " + volatile)
             }
-        } catch {
-            liveNote = "No live text: \(error.localizedDescription). The recording is still running."
         }
+        liveStart = Task { @MainActor [weak self] in
+            do {
+                if let starter {
+                    try await starter(downloading, words)
+                } else {
+                    try await live.start(localeId: localeId, backupTo: backupURL, generation: token,
+                                         onDownload: downloading, onText: words)
+                }
+                guard let self, run == self.liveRun else { return }
+                if self.liveNote == Self.downloadingWords { self.liveNote = "" }
+            } catch {
+                guard let self, run == self.liveRun, self.recordingSince != nil, !self.paused else { return }
+                self.liveNote = "No live text: \(error.localizedDescription). The recording is still running."
+            }
+        }
+    }
+
+    private func speechModelDownloading(_ run: Int) {
+        guard run == liveRun, recordingSince != nil, !paused, !liveStoppedForSilence else { return }
+        liveNote = Self.downloadingWords
     }
 
     // MARK: Pause (the owner, 15 November 2026: "a pause button and the finish button: I might want to pause,
@@ -359,20 +419,56 @@ final class DebriefSession {
         paused = true
         pausedAt = Date()
         liveCarry = (liveSettled + " " + liveVolatile).trimmingCharacters(in: .whitespaces)
+        if liveNote == Self.downloadingWords { liveNote = "" }
         await live.stop()
         UsageLog.shared.action("record.pause")
     }
 
     func resumeRecording() async {
-        guard let since = recordingSince, paused, let at = pausedAt else { return }
+        guard let since = recordingSince, paused, !recordingStopping, let at = pausedAt else { return }
         // The clock moves on by the length of the pause, so the timer shows recorded time only.
         recordingSince = since.addingTimeInterval(Date().timeIntervalSince(at))
         pausedAt = nil
         paused = false
         silentSince = nil
-        recorder.resume()
+        samplesNotRunning = 0
+        guard recorder.resume() else {
+            await recorderStopped()
+            return
+        }
         UsageLog.shared.action("record.resume")
-        await startLive(localeId: recordingLocaleId)
+        startLive(localeId: recordingLocaleId)
+    }
+
+    // MARK: A recorder that stopped by itself
+
+    /// How many readings in a row (80 ms apart, about a second) find the recorder not running before it is
+    /// taken as stopped: a call also stops it, and its own notification must get there first.
+    static let samplesBeforeStopped = 12
+    private var samplesNotRunning = 0
+    /// The finishing of a recording whose recorder stopped.
+    @ObservationIgnored private(set) var recorderStop: Task<Void, Never>?
+    private var spaceWarning: String?
+
+    /// The recorder is not writing and nobody asked it to stop (storage full, the audio session lost), or it
+    /// would not carry on after a pause. The recording is finished at once with what it has, and said so.
+    /// It is not started again: `AVAudioRecorder.record()` on a recorder that has stopped begins the file
+    /// afresh, over what was recorded, and nothing tells a stopped one from one that can carry on.
+    private func recorderStopped() async {
+        guard recordingSince != nil, !recordingStarting, !recordingStopping else { return }
+        UsageLog.shared.action("record.recorder-stopped")
+        let recipient = recordingRecipient
+        // As for a call: part of a note goes by itself only to Claude (developer).
+        let sending = recipient.map { Self.sendsWhenInterrupted($0) } ?? false
+        // The live audio may hold more than the recorder's file.
+        recorderDroppedOut = true
+        notice = nil
+        let why = "The recording stopped by itself (the device may be out of space, or the microphone was lost)."
+        if let stopped = await stopRecording(sending: sending) {
+            sayInterrupted(stopped, for: recipient, sending: sending, because: why)
+        } else {
+            notice = why + " Nothing was recorded."
+        }
     }
 
     /// The level display, calmer (the owner, twice: too sensitive, "very noisy"): room noise below a small
@@ -401,8 +497,17 @@ final class DebriefSession {
     /// The live engine has heard sound in this take (its backup has more than a very quiet room).
     private var engineHearsSound: Bool { live.backup.peak > 0.001 }
 
-    private func pushLevel() {
+    func pushLevel() {
         guard recordingSince != nil, !paused else { return }
+        if !recordingStarting, !recordingStopping {
+            if recorder.isRecording {
+                samplesNotRunning = 0
+            } else {
+                samplesNotRunning += 1
+                if samplesNotRunning == Self.samplesBeforeStopped { recorderStop = Task { await recorderStopped() } }
+                return
+            }
+        }
         let decibels = recorder.decibels()
         loudestDecibels = max(loudestDecibels, decibels)
         let raw = VoiceRecorder.level(decibels: decibels)
@@ -467,6 +572,9 @@ final class DebriefSession {
         defer { recordingStopping = false }
         meter?.cancel()
         meter = nil
+        liveRun += 1
+        // A warning about space is about the recording being made.
+        if let spaceWarning, notice == spaceWarning { notice = nil }
         await live.stop()
         recorder.stop()
         let backup = live.backup.finish()
@@ -581,8 +689,14 @@ final class DebriefSession {
     /// Throws the recording in progress away: the audio and its note. The one way a recording is
     /// lost on purpose, so the screen asks twice before calling it.
     func discardRecording() async {
+        // Nothing may carry the recording on while it is being thrown away.
+        let wasStopping = recordingStopping
+        recordingStopping = true
+        defer { recordingStopping = wasStopping }
         meter?.cancel()
         meter = nil
+        liveRun += 1
+        if let spaceWarning, notice == spaceWarning { notice = nil }
         await live.stop()
         recorder.stop()
         _ = live.backup.finish()
