@@ -125,6 +125,7 @@ struct PictureSheet: View {
 /// A picture opens `PictureSheet`, as the two picture buttons did.
 struct ImportMenu: View {
     let recipient: Recipient?
+    @AppStorage(AdvancedMode.key) private var advanced = true
     /// False when there is no language to transcribe with: the audio file item is then off.
     var canImportAudio = true
     let chooseAudio: () -> Void
@@ -139,14 +140,17 @@ struct ImportMenu: View {
         Menu {
             Button("Choose an audio file", systemImage: "waveform") { chooseAudio() }
                 .disabled(!canImportAudio)
-            Button("Paste screenshot", systemImage: "doc.on.clipboard") {
-                if let image = UIPasteboard.general.image {
-                    picked = PickedImage(image: image)
-                } else {
-                    nothingToPaste = true
+            // Sending a picture needs a recipient with a lane: advanced.
+            if advanced {
+                Button("Paste screenshot", systemImage: "doc.on.clipboard") {
+                    if let image = UIPasteboard.general.image {
+                        picked = PickedImage(image: image)
+                    } else {
+                        nothingToPaste = true
+                    }
                 }
+                Button("Choose picture", systemImage: "photo") { choosingPhoto = true }
             }
-            Button("Choose picture", systemImage: "photo") { choosingPhoto = true }
         } label: {
             Label("Import", systemImage: "square.and.arrow.down")
         }
