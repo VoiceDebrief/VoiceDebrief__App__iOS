@@ -124,7 +124,7 @@ struct Features: Equatable, Sendable {
     var agentsVaultChosen = false
     /// A note has been sent, or is waiting to go, to Claude.
     var noteToClaude = false
-    /// The downloaded local model is on the device (or on its way): Diagnostics is where it is deleted.
+    /// The local model's files are on the device, whole or in part, or on their way: Diagnostics looks after them.
     var localModel = false
 
     func shows(_ part: AppPart) -> Bool {
@@ -164,34 +164,53 @@ extension Features {
         return Features(advanced: false,
                         agentsVaultChosen: !AgentsDesk.shared.vaultId.isEmpty,
                         noteToClaude: wentToClaude(store.notes),
-                        localModel: downloading || LocalModelHub.shared.isDownloaded)
+                        localModel: downloading || LocalModelHub.shared.hasFiles)
     }
 
     @MainActor
     static func wentToClaude(_ notes: [Note]) -> Bool {
         notes.contains { note in
-            (note.sends ?? []).contains { LivePanel.isClaude($0.to) } || note.pendingSend.map { LivePanel.isClaude($0.name) } == true
+            (note.sends ?? []).contains { isToClaude($0.to) } || note.pendingSend.map { isToClaude($0.name) } == true
         }
     }
 
-    /// Decides the switch once, at the first launch of a version that has it: on for an install that was
-    /// already in use (the welcome was dismissed, or there are notes), so an update takes nothing away;
-    /// off for a new one. It must run before the welcome can appear.
+    /// The built-in contact, or the person's own Claude lane, by their exact names.
     @MainActor
-    static func decideDefault(in defaults: UserDefaults = .standard, notes: URL = NoteStore.defaultRoot,
-                              key: String = Features.key, welcomedKey: String = WelcomeMemory.key) {
-        guard defaults.object(forKey: key) == nil else { return }
-        defaults.set(defaults.bool(forKey: welcomedKey) || holdsNotes(notes), forKey: key)
+    static func isToClaude(_ name: String) -> Bool {
+        name == RecipientStore.builtInName || name == "Claude (your lane)"
     }
 
-    /// Whether the library folder holds anything. A folder that is there and cannot be listed counts as
-    /// holding notes: showing too much is the safer mistake.
-    static func holdsNotes(_ root: URL) -> Bool {
+    /// Decides the switch once, at the first launch of a version that has it: on for an install that was
+    /// already in use (the welcome was dismissed, or there is a note, a saved contact or a vault folder), so an
+    /// update takes nothing away; off for a new one. It must run before the welcome can appear. Files only: the
+    /// Keychain outlives the app and can arrive from another device, so it does not say this install was used.
+    @MainActor
+    static func decideDefault(in defaults: UserDefaults = .standard, notes: URL = NoteStore.defaultRoot,
+                              contacts: URL = RecipientStore.defaultFile, vaults: URL = VaultBook.localFolder,
+                              key: String = Features.key, welcomedKey: String = WelcomeMemory.key) {
+        guard defaults.object(forKey: key) == nil else { return }
+        let inUse = defaults.bool(forKey: welcomedKey) || holdsEntries(notes) || holdsContacts(contacts) || holdsEntries(vaults)
+        defaults.set(inUse, forKey: key)
+    }
+
+    /// Whether a folder holds anything. One that is there and cannot be listed counts as holding something:
+    /// showing too much is the safer mistake.
+    static func holdsEntries(_ folder: URL) -> Bool {
         let manager = FileManager.default
-        guard manager.fileExists(atPath: root.path(percentEncoded: false)) else { return false }
-        guard let entries = try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil,
-                                                             options: .skipsHiddenFiles) else { return true }
-        return !entries.isEmpty
+        var path = folder.path(percentEncoded: false)
+        // With a trailing slash, a file where the folder should be would read as not there at all.
+        while path.count > 1, path.hasSuffix("/") { path.removeLast() }
+        guard manager.fileExists(atPath: path) else { return false }
+        guard let names = try? manager.contentsOfDirectory(atPath: path) else { return true }
+        return names.contains { !$0.hasPrefix(".") }
+    }
+
+    /// Whether the contacts file holds anybody. One that cannot be read counts as holding somebody.
+    static func holdsContacts(_ file: URL) -> Bool {
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return false }
+        guard let data = try? Data(contentsOf: file),
+              let saved = try? JSONDecoder().decode([Recipient].self, from: data) else { return true }
+        return !saved.isEmpty
     }
 }
 

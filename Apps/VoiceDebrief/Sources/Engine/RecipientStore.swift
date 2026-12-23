@@ -17,8 +17,11 @@ final class RecipientStore {
     let file: URL
     private(set) var added: [Recipient] = []
 
-    init(file: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appending(path: "recipients.json")) {
+    nonisolated static var defaultFile: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "recipients.json")
+    }
+
+    init(file: URL = RecipientStore.defaultFile) {
         self.file = file
         if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([Recipient].self, from: data) {
             added = saved.filter { $0.lane != nil && $0.link != DeveloperLane.builtInLink }
@@ -33,6 +36,13 @@ final class RecipientStore {
 
     /// Those a person can choose now: without the built-in one while it is hidden (issue 061).
     func offered(_ features: Features) -> [Recipient] { features.shows(.claude) ? all : added }
+
+    /// Who a picture starts addressed to. With the advanced features on: the person chosen on Home, else the
+    /// first there is. Off: only the person chosen on Home, never one picked for them, even with one contact.
+    func pictureRecipient(chosen: Recipient?, _ features: Features) -> Recipient? {
+        if features.shows(.claude) { return chosen ?? all.first }
+        return chosen.flatMap { isBuiltIn($0) ? nil : $0 }
+    }
 
     func isBuiltIn(_ recipient: Recipient) -> Bool { recipient.link == DeveloperLane.builtInLink }
 

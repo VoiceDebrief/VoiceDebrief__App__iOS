@@ -7,6 +7,8 @@ import UIKit
 struct TalkButton: View {
     let session: DebriefSession
     var book: VaultBook? = nil
+    /// True from Send until the confirmation has been shown: whoever shows this button keeps it until then.
+    var confirming: Binding<Bool> = .constant(false)
     @AppStorage("vd.localeId") private var localeId = ""
     @AppStorage("vd.talking") private var talking = false
     @State private var showingMessages = false
@@ -42,7 +44,9 @@ struct TalkButton: View {
                     .symbolEffect(.pulse, isActive: recordingHere)
             }
             .buttonStyle(.plain)
-            .disabled(localeId.isEmpty || (session.recordingNote != nil && !talking) || RecipientStore.shared.builtIn == nil)
+            .disabled(localeId.isEmpty || (session.recordingNote != nil && !talking) || RecipientStore.shared.builtIn == nil
+                      // Hidden: it can finish a recording that is running, and starts none.
+                      || (!features.shows(.claude) && !recordingHere))
             .accessibilityLabel(recordingHere ? "Send to Claude" : "Talk to Claude")
             .contextMenu {
                 if features.shows(.agents) {
@@ -135,6 +139,7 @@ struct TalkButton: View {
     private func tap() async {
         guard let claude = RecipientStore.shared.builtIn else { return }
         if recordingHere {
+            confirming.wrappedValue = true
             talking = false
             UsageLog.shared.action("talk.send")
             let image = picture, line = extra
@@ -146,8 +151,11 @@ struct TalkButton: View {
                     if let image, let jpeg = PictureSender.jpeg(image) { session.store.keepPicture(jpeg, for: id) }
                     Task { await pictureSender.send(image: image, caption: line, to: claude, about: id) }
                 }
-                show(features.shows(.agents) ? "Sent to Claude when it is written up. Hold the button to see your messages."
-                                             : "Sent to Claude when it is written up.")
+                // The button cannot be held while it is disabled, so the messages are not offered then.
+                show(features.shows(.claude) ? "Sent to Claude when it is written up. Hold the button to see your messages."
+                                             : "Sent to Claude when it is written up.") { confirming.wrappedValue = false }
+            } else {
+                confirming.wrappedValue = false
             }
         } else {
             talking = true
@@ -158,11 +166,12 @@ struct TalkButton: View {
         }
     }
 
-    private func show(_ text: String) {
+    private func show(_ text: String, then done: (@MainActor () -> Void)? = nil) {
         withAnimation { said = text }
         Task {
             try? await Task.sleep(for: .seconds(4))
             withAnimation { if said == text { said = nil } }
+            done?()
         }
     }
 }

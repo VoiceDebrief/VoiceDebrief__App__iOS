@@ -11,18 +11,30 @@ struct AdvancedSwitchTests {
         let defaults = UserDefaults.standard
         let key = "test.advanced.\(UUID().uuidString)"
         let welcomedKey = "test.welcomed.\(UUID().uuidString)"
-        let notes = NoteStoreTests.temporaryRoot().appending(path: "notes", directoryHint: .isDirectory)
+        let root = NoteStoreTests.temporaryRoot()
+        var notes: URL { root.appending(path: "notes", directoryHint: .isDirectory) }
+        var contacts: URL { root.appending(path: "recipients.json") }
+        var vaults: URL { root.appending(path: "vaults", directoryHint: .isDirectory) }
 
         func decide() -> Bool? {
-            Features.decideDefault(in: defaults, notes: notes, key: key, welcomedKey: welcomedKey)
+            Features.decideDefault(in: defaults, notes: notes, contacts: contacts, vaults: vaults,
+                                   key: key, welcomedKey: welcomedKey)
             return defaults.object(forKey: key) as? Bool
         }
 
         func clean() {
             defaults.removeObject(forKey: key)
             defaults.removeObject(forKey: welcomedKey)
-            try? FileManager.default.removeItem(at: notes)
+            try? FileManager.default.removeItem(at: root)
         }
+    }
+
+    /// An invented lane that borrows the public key built into the test build.
+    private func inventedLink() throws -> String {
+        let key = try #require(DeveloperLane.builtInLink.split(separator: ".").last)
+        let token = String(repeating: "0", count: 16)
+        let link = "sgi1.mariainvented.\(token).\(key)"
+        return link
     }
 
     private func addNote(to install: Install) throws {
@@ -53,11 +65,34 @@ struct AdvancedSwitchTests {
         #expect(install.decide() == true)
     }
 
+    @Test func anInstallWithASavedContactStartsOn() throws {
+        let install = Install()
+        defer { install.clean() }
+        let store = RecipientStore(file: install.contacts)
+        let link = try inventedLink()
+        #expect(store.add(name: "Maria (invented)", text: link))
+        #expect(install.decide() == true)
+    }
+
+    @Test func anEmptyContactsFileDoesNotCountAndAVaultFolderDoes() throws {
+        let empty = Install()
+        defer { empty.clean() }
+        try FileManager.default.createDirectory(at: empty.root, withIntermediateDirectories: true)
+        try Data("[]".utf8).write(to: empty.contacts)
+        #expect(empty.decide() == false)
+
+        let withVault = Install()
+        defer { withVault.clean() }
+        try FileManager.default.createDirectory(at: withVault.vaults.appending(path: "invented", directoryHint: .isDirectory),
+                                                withIntermediateDirectories: true)
+        #expect(withVault.decide() == true)
+    }
+
     @Test func aLibraryThatCannotBeListedCountsAsInUse() throws {
         let install = Install()
         defer { install.clean() }
         // A file where the folder should be: it is there and cannot be listed.
-        try FileManager.default.createDirectory(at: install.notes.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: install.root, withIntermediateDirectories: true)
         try Data("x".utf8).write(to: install.notes)
         #expect(install.decide() == true)
     }
@@ -85,8 +120,13 @@ struct AdvancedSwitchTests {
         var note = Note(id: "invented", createdAt: Date(), run: DebriefRun(source: "Recorded here", localeId: "en-GB"),
                         audioName: nil, processing: false)
         #expect(!Features.wentToClaude([note]))
-        note.pendingSend = Recipient(name: RecipientStore.builtInName, link: DeveloperLane.builtInLink)
-        #expect(Features.wentToClaude([note]))
+        for name in [RecipientStore.builtInName, "Claude (your lane)"] {
+            note.pendingSend = Recipient(name: name, link: DeveloperLane.builtInLink)
+            #expect(Features.wentToClaude([note]))
+        }
+        // Somebody else whose name begins the same way.
+        note.pendingSend = Recipient(name: "Claudette (invented)", link: DeveloperLane.builtInLink)
+        #expect(!Features.wentToClaude([note]))
     }
 
     @Test func aChosenClaudeIsClearedWhenHiddenButNotDuringARecording() {
@@ -97,26 +137,40 @@ struct AdvancedSwitchTests {
         #expect(!AddresseeChoice.clearsWhenHidden(chosen: "someone else", claudeShown: false, recording: false))
     }
 
-    @Test func aPictureNeverFallsBackToClaudeWhenHidden() throws {
+    @Test func aPictureIsAddressedToNobodyUnlessChosenWhenHidden() throws {
         let file = NoteStoreTests.temporaryRoot().appending(path: "recipients.json")
         let recipients = RecipientStore(file: file)
         let off = Features(advanced: false)
-        #expect(recipients.offered(off).first == nil)
-        // An invented lane that borrows the public key built into the test build.
-        let key = try #require(DeveloperLane.builtInLink.split(separator: ".").last)
-        #expect(recipients.add(name: "Maria (invented)", text: "sgi1.mariainvented." + String(repeating: "0", count: 16) + "." + key))
-        #expect(recipients.offered(off).first?.name == "Maria (invented)")
-        #expect(recipients.offered(Features(advanced: true)).first == recipients.builtIn)
+        let on = Features(advanced: true)
+        #expect(recipients.pictureRecipient(chosen: nil, off) == nil)
+        let link = try inventedLink()
+        #expect(recipients.add(name: "Maria (invented)", text: link))
+        let maria = try #require(recipients.added.first)
+        // One contact, and still nobody is picked for the person.
+        #expect(recipients.pictureRecipient(chosen: nil, off) == nil)
+        #expect(recipients.pictureRecipient(chosen: maria, off) == maria)
+        #expect(recipients.pictureRecipient(chosen: recipients.builtIn, off) == nil)
+        #expect(recipients.offered(off) == [maria])
+        // On, as before: the choice, else the built-in one.
+        #expect(recipients.pictureRecipient(chosen: nil, on) == recipients.builtIn)
+        #expect(recipients.pictureRecipient(chosen: maria, on) == maria)
     }
 
     @Test func helpDoesNotSpeakOfHiddenPartsAsIfTheyWereThere() throws {
         let off = Features(advanced: false)
+        let changed = ["call", "debrief", "sendto", "claude", "reply", "ipad", "model", "lab", "diagnostics", "cost"]
+        #expect(HelpBook.all.filter { $0.part != nil }.map(\.id) == changed)
         for item in HelpBook.all { #expect((item.part == nil) == (item.plain == nil), "\(item.id)") }
-        for id in ["call", "sendto", "cost", "debrief"] {
+        // Words each shorter answer must not have, and, for those about a hidden part itself, what it must say.
+        let never = ["call": "Claude", "debrief": "local model", "sendto": "Claude", "diagnostics": "then Diagnostics", "cost": "Credit"]
+        let says = ["claude", "reply", "ipad", "model", "lab"]
+        for id in changed {
             let item = try #require(HelpBook.all.first { $0.id == id })
             let said = item.text(off)
-            #expect(!said.contains("Claude") && !said.contains("Credit") && !said.contains("local model"), "\(id)")
-            #expect(item.text(Features(advanced: true)) == item.answer)
+            #expect(said == item.plain && said != item.answer, "\(id)")
+            #expect(item.text(Features(advanced: true)) == item.answer, "\(id)")
+            if let word = never[id] { #expect(!said.contains(word), "\(id)") }
+            if says.contains(id) { #expect(said.contains("advanced features"), "\(id)") }
         }
     }
 }

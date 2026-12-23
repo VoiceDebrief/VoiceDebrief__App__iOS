@@ -1,5 +1,7 @@
 # 061: the simpler app, an Advanced switch
 
+**Idea status:** built-untried. Not tried on a device.
+
 Built, not tried on a device; see `website/built/index.md`. A switch in Settings, "Show advanced features", hides the developer-facing parts of
 VoiceDebrief. It hides and never deletes. It replaces the earlier choice to show every feature.
 
@@ -8,7 +10,8 @@ VoiceDebrief. It hides and never deletes. It replaces the earlier choice to show
 - Claude (developer) is hidden when the switch is off: the Talk to Claude button, the contact, the note menu item.
 - Play and Credit are hidden when it is off.
 - New installs start with it off. Existing installs (the welcome sheet was dismissed, or there are notes)
-  start with it on, so an update takes nothing away. Decided once, at the first launch of the new version.
+  start with it on, so an update takes nothing away. A saved contact or a vault folder on the device counts
+  too. Decided once, at the first launch of the new version.
 
 ## Always visible
 
@@ -31,7 +34,8 @@ online, library and vault saving, Identity, Recipients, Your words, Activity log
 - Waiting and retrying sends complete. Notes keep their "Sent to" line.
 - Switching off clears a chosen Claude contact, unless a recording is running.
 - Switching off does not withdraw a vault already given to Claude, and the footer does not suggest it does.
-- The picture sheet never falls back to Claude when it is hidden: it picks the person's own contact or asks for one.
+- With the switch off, the picture sheet preselects only a person chosen on Home. Otherwise nobody is chosen,
+  even with one contact, and Send waits until someone is. With the switch on it behaves as before.
 - The Lab's "Open a section" action refuses hidden parts. Guide and Help buttons that lead to a hidden part
   say to turn on advanced features in Settings.
 - Help answers and the welcome page do not mention hidden parts as if they were on screen.

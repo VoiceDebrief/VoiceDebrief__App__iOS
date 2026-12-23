@@ -12,6 +12,8 @@ struct RootView: View {
     @State private var recordingFor: (noteId: String, link: String?)?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Features.key) private var advanced = false
+    /// The Talk button is still saying that the note went, so it stays until it has.
+    @State private var talkConfirming = false
 
     /// What is shown now (issue 061).
     private var features: Features { Features.current(advanced: advanced, store: session.store) }
@@ -23,7 +25,8 @@ struct RootView: View {
 
     var body: some View {
         let features = self.features
-        let hidden = Set(RootTab.allCases.filter { !features.showsTab($0) })
+        // Never the selected one: a part that stops being in use stays until it is left.
+        let hidden = Set(RootTab.allCases.filter { !features.showsTab($0) && $0 != tab })
         // With "Show advanced features" on, every part of the app is in plain sight; off, the developer-facing
         // parts are hidden, never deleted (issue 061, which replaced "every feature visible"). A sidebar on iPad and Mac; on iPhone the first four are
         // tabs and the rest are listed by our own More tab (MoreHubView), each keeping its own navigation.
@@ -119,20 +122,21 @@ struct RootView: View {
         .overlay(alignment: .bottomTrailing) {
             // Not where the screen has its own microphone button (Play, the Lab) that the floating button
             // would cover (seen in the screens session's pictures, 14 November 2026).
-            // With Claude (developer) hidden it stays only while a recording for Claude is running.
-            if ![.record, .play, .lab].contains(tab), features.shows(.claude) || isRecordingForClaude {
-                TalkButton(session: session, book: book)
+            // With Claude (developer) hidden it stays only while a recording for Claude is running, and then
+            // until it has said that the note went.
+            if ![.record, .play, .lab].contains(tab), features.shows(.claude) || isRecordingForClaude || talkConfirming {
+                TalkButton(session: session, book: book, confirming: $talkConfirming)
             }
         }
         #if DEBUG
         .overlay(alignment: .topLeading) { LaunchMarker() }
         #endif
         .environment(\.features, features)
-        // A part can go while it is on screen (another window's switch, the last note to Claude deleted).
-        .onChange(of: features) { _, now in
-            if !now.showsTab(tab) { tab = .record }
+        .onChange(of: advanced) { _, on in
+            // Switched off, perhaps from another window, while a part it hides is on screen.
+            if !Features.current(advanced: on, store: session.store).showsTab(tab) { tab = .record }
+            clearHiddenAddressee()
         }
-        .onChange(of: advanced) { _, _ in clearHiddenAddressee() }
         // Every way a recording ends (the tick on Record, a call, Discard) clears the Talk flag (audit M2).
         // A kept recording made for the contact chosen on Record (or by the Lab) puts the choice back to "Just me",
         // so the next private note does not go to that contact (audit L8). A Talk recording for Claude leaves a
