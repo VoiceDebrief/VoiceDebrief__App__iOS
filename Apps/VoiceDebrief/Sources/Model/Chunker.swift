@@ -15,20 +15,27 @@ enum Chunker {
     }
 
     /// Consecutive lines grouped so that each group's timed text fits the budget. A single line
-    /// longer than the budget gets a group of its own rather than being cut.
-    static func chunks(_ lines: [TranscriptLine], budget: Int) -> [[TranscriptLine]] {
+    /// longer than the budget gets a group of its own rather than being cut. `byteBudget` bounds a group's
+    /// size in UTF-8 as well, for a model reached by a request with a limit in bytes: Japanese and Chinese
+    /// take three bytes a character. With one, characters are counted as such a service counts them (UTF-16).
+    static func chunks(_ lines: [TranscriptLine], budget: Int, byteBudget: Int = .max) -> [[TranscriptLine]] {
         var out: [[TranscriptLine]] = []
         var current: [TranscriptLine] = []
         var size = 0
+        var bytes = 0
         for line in lines {
-            let cost = line.text.count + 9      // "[mm:ss] " and the newline
-            if !current.isEmpty && size + cost > budget {
+            let characters = byteBudget == .max ? line.text.count : line.text.utf16.count
+            let cost = characters + 9      // "[mm:ss] " and the newline
+            let weight = line.text.utf8.count + 12      // "[h:mm:ss] " and the newline as JSON writes it
+            if !current.isEmpty && (size + cost > budget || weight > byteBudget - bytes) {
                 out.append(current)
                 current = []
                 size = 0
+                bytes = 0
             }
             current.append(line)
             size += cost
+            bytes += weight
         }
         if !current.isEmpty { out.append(current) }
         return out

@@ -168,17 +168,30 @@ final class TapBackup: @unchecked Sendable {
     private var file: AVAudioFile?
     private var format: AVAudioFormat?
     private var loudest: Float = 0
+    private var written: Int64 = 0
     private(set) var url: URL?
+
+    /// How many frames have been written to this take's file. It grows while the engine is capturing, in a
+    /// silent room as well, and stops when the engine or the disk does.
+    var frames: Int64 { lock.lock(); defer { lock.unlock() }; return written }
+
+    /// The file has been renamed while open: it goes on being written under its new name.
+    func moved(to url: URL) {
+        lock.lock(); defer { lock.unlock() }
+        self.url = url
+    }
 
     /// Opens the file for a new take, or keeps the one already open for this take (after a pause). The file
     /// is made on the first buffer, in that buffer's own format, so it always matches what the engine gives.
     func open(_ url: URL, format: AVAudioFormat) {
         lock.lock(); defer { lock.unlock() }
-        if self.url == url { return }
+        // By path: the same file under a URL written differently must not be started again.
+        if self.url?.standardizedFileURL.path == url.standardizedFileURL.path { return }
         file = nil
         self.format = nil
         self.url = url
         loudest = 0
+        written = 0
     }
 
     /// Called on the audio thread for each buffer the engine hears.
@@ -197,7 +210,12 @@ final class TapBackup: @unchecked Sendable {
             format = f
         }
         guard let file, buffer.format == format else { return }
-        try? file.write(from: buffer)
+        do {
+            try file.write(from: buffer)
+            written += Int64(buffer.frameLength)
+        } catch {
+            // Not counted: a full disk shows as a take that has stopped growing.
+        }
         if let channel = buffer.floatChannelData?[0] {
             var peak: Float = 0
             for i in 0..<Int(buffer.frameLength) { peak = max(peak, abs(channel[i])) }
@@ -211,7 +229,7 @@ final class TapBackup: @unchecked Sendable {
     /// Closes the file; returns where it is and the loudest sample, or nil if nothing was written.
     func finish() -> (url: URL, peak: Float)? {
         lock.lock(); defer { lock.unlock() }
-        defer { file = nil; format = nil; url = nil; loudest = 0 }
+        defer { file = nil; format = nil; url = nil; loudest = 0; written = 0 }
         guard let url, file != nil else { return nil }
         return (url, loudest)
     }
@@ -265,12 +283,25 @@ final class TapBackup: @unchecked Sendable {
         /// The recorder lost the microphone for part of the take and the backup is shorter (it started late,
         /// or stopped): the recorder's file stays the note's audio and the backup is kept beside it.
         case keepBeside
+        /// The recorder stopped part-way and the backup does not reach back to the start: the note's audio is
+        /// the recorder's file followed by the end of the backup, and both are kept as well.
+        case join
     }
 
     /// Decides what the backup is for once a take has stopped. A dropout part-way through used to be missed,
     /// because only the loudest reading of the whole take was looked at, and the backup was deleted.
+    ///
+    /// `takeSeconds` is given when the recorder stopped before the take did: how long the take was, without
+    /// pauses. A recorder file more than two seconds short of it lacks the end, whatever the backup's loudness
+    /// (what follows may be quiet). A backup as long as the take replaces it; a shorter one (it started late,
+    /// after a model download) is joined to it, so that neither the start nor the end is missing.
     static func keep(recorderLoudest: Double, recorderDroppedOut: Bool, backupPeak: Float,
-                     recordingSeconds: Double?, backupSeconds: Double?) -> Keep {
+                     recordingSeconds: Double?, backupSeconds: Double?, takeSeconds: Double? = nil) -> Keep {
+        if let take = takeSeconds, let recording = recordingSeconds, take - recording > 2,
+           recorderLoudest >= -100 || backupPeak <= 0.001 {
+            if let backup = backupSeconds, backup >= take - 2 { return .replaceKeepingRecording }
+            return .join
+        }
         guard backupPeak > 0.001 else { return .discard }
         if recorderLoudest < -100 { return .replace }
         guard recorderDroppedOut else { return .discard }
@@ -287,6 +318,49 @@ final class TapBackup: @unchecked Sendable {
     enum ReplaceError: LocalizedError {
         case noBuffer
         var errorDescription: String? { "the live audio could not be read" }
+    }
+
+    /// Writes `recording` followed by the last `seconds` of `backup` over `recording`, in the recording's own
+    /// rate and channels. Throws, leaving `recording` as it was, if it could not.
+    static func join(_ recording: URL, tailOf backup: URL, seconds: Double) throws {
+        let first = try AVAudioFile(forReading: recording)
+        let second = try AVAudioFile(forReading: backup)
+        let format = first.processingFormat
+        let settings: [String: Any] = [
+            AVFormatIDKey: Int(kAudioFormatLinearPCM),
+            AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: format.channelCount,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false,
+        ]
+        let temporary = recording.deletingLastPathComponent().appending(path: "audio-joined.wav")
+        try? FileManager.default.removeItem(at: temporary)
+        do {
+            let out = try AVAudioFile(forWriting: temporary, settings: settings,
+                                      commonFormat: format.commonFormat, interleaved: format.isInterleaved)
+            guard let head = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_384),
+                  let tail = AVAudioPCMBuffer(pcmFormat: second.processingFormat, frameCapacity: 16_384)
+            else { throw ReplaceError.noBuffer }
+            while first.framePosition < first.length {
+                try first.read(into: head)
+                if head.frameLength == 0 { break }
+                try out.write(from: head)
+            }
+            let wanted = AVAudioFramePosition(max(0, seconds) * second.processingFormat.sampleRate)
+            second.framePosition = max(0, second.length - wanted)
+            let converter = BufferConverter()
+            var added: AVAudioFrameCount = 0
+            while second.framePosition < second.length {
+                try second.read(into: tail)
+                if tail.frameLength == 0 { break }
+                guard let converted = converter.convert(tail, to: format) else { continue }
+                try out.write(from: converted)
+                added += converted.frameLength
+            }
+            guard added > 0 else { throw ReplaceError.noBuffer }
+        }
+        _ = try FileManager.default.replaceItemAt(recording, withItemAt: temporary)
     }
 
     /// Writes the backup as the note's audio file (16-bit PCM at the backup's own rate, its channels). Throws

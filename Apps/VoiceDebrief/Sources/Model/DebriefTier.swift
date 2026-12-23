@@ -37,6 +37,10 @@ enum OnlineDebriefFacts {
     /// which leaves room for the instructions and the times inside `maxPromptChars`. Text that takes more bytes a
     /// character than that allows for is made shorter before it is sent (`OnlineDebrief.fitted`).
     static let contextSize = 12_800
+    /// The most UTF-8 bytes of transcript in one part, which leaves room in `maxBodyBytes` for the instructions.
+    static let partBytes = 58_000
+    /// The longest answer the service asks for (`LIMIT_ANSWER_TOKENS`). An answer this long was cut off.
+    static let maxAnswerTokens = 800
     static let timeoutSeconds: TimeInterval = 45
 }
 

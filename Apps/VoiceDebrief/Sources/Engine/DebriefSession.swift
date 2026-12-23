@@ -313,6 +313,9 @@ final class DebriefSession {
             failure = nil
             recordingSince = Date()
             samplesNotRunning = 0
+            onLiveAudio = false
+            recorderEnded = false
+            recorderStop = nil
             spaceWarning = nil
             if room == .little {
                 spaceWarning = "There is little free space on this device (\(ByteSize.text(free ?? 0))). Keep this recording short, or free some space."
@@ -361,6 +364,8 @@ final class DebriefSession {
         let starter = liveStarter
         let backupURL = recordingNoteId.flatMap { store.audioURL(for: $0) }?
             .deletingLastPathComponent().appending(path: "engine-backup.caf")
+        // Carried by the live audio, the take goes on in the file that is already open, whatever it is called.
+        let writingTo = onLiveAudio ? (live.backup.url ?? backupURL) : backupURL
         let downloading: @Sendable () async -> Void = { [weak self] in await self?.speechModelDownloading(run) }
         let words: @Sendable (String, String) -> Void = { settled, volatile in
             Task { @MainActor [weak self] in
@@ -377,7 +382,7 @@ final class DebriefSession {
                 if let starter {
                     try await starter(downloading, words)
                 } else {
-                    try await live.start(localeId: localeId, backupTo: backupURL, generation: token,
+                    try await live.start(localeId: localeId, backupTo: writingTo, generation: token,
                                          onText: words, onDownload: downloading)
                 }
                 guard let self, run == self.liveRun else { return }
@@ -415,7 +420,7 @@ final class DebriefSession {
 
     func pauseRecording() async {
         guard recordingSince != nil, !paused else { return }
-        recorder.pause()
+        if !onLiveAudio { recorder.pause() }
         paused = true
         pausedAt = Date()
         liveCarry = (liveSettled + " " + liveVolatile).trimmingCharacters(in: .whitespaces)
@@ -432,9 +437,17 @@ final class DebriefSession {
         paused = false
         silentSince = nil
         samplesNotRunning = 0
-        guard recorder.resume() else {
-            await recorderStopped()
-            return
+        if onLiveAudio {
+            waitForLiveAudio()
+        } else if !recorder.resume() {
+            // The recorder's file is left alone. If the live audio was being written, it can carry on.
+            guard live.backup.frames > 0 else {
+                recorderEnded = true
+                await recorderStopped(recordingNoteId)
+                return
+            }
+            keepFromLiveAudio()
+            waitForLiveAudio()
         }
         UsageLog.shared.action("record.resume")
         startLive(localeId: recordingLocaleId)
@@ -442,25 +455,99 @@ final class DebriefSession {
 
     // MARK: A recorder that stopped by itself
 
-    /// How many readings in a row (80 ms apart, about a second) find the recorder not running before it is
-    /// taken as stopped: a call also stops it, and its own notification must get there first.
+    /// How many readings in a row (80 ms apart, about a second) find the recorder not running before anything
+    /// is done: a call also stops it, and its own notification must get there first. Also how long the live
+    /// audio may go without growing before it is taken as stopped too.
     static let samplesBeforeStopped = 12
+    /// How long the live audio has to start again after a pause (about five seconds).
+    static let samplesToStartAgain = 60
+    static let liveAudioNotice = "The recorder stopped. The recording is being kept from the live audio: finish when you are ready."
     private var samplesNotRunning = 0
+    /// The recorder has stopped and the live audio is carrying the recording.
+    private var onLiveAudio = false
+    /// The recorder stopped before the take did: what is made of the live audio at Stop depends on it.
+    private var recorderEnded = false
+    private var framesSeen: Int64 = 0
+    private var samplesWithoutFrames = 0
+    private var framesGrew = false
+    private var framePatience = 12
     /// The finishing of a recording whose recorder stopped.
     @ObservationIgnored private(set) var recorderStop: Task<Void, Never>?
     private var spaceWarning: String?
+    /// The live audio's file for the take being recorded.
+    var liveBackup: TapBackup { live.backup }
 
-    /// The recorder is not writing and nobody asked it to stop (storage full, the audio session lost), or it
-    /// would not carry on after a pause. The recording is finished at once with what it has, and said so.
-    /// It is not started again: `AVAudioRecorder.record()` on a recorder that has stopped begins the file
-    /// afresh, over what was recorded, and nothing tells a stopped one from one that can carry on.
-    private func recorderStopped() async {
-        guard recordingSince != nil, !recordingStarting, !recordingStopping else { return }
+    /// The recorder is not writing and nobody asked it to stop. While the live audio is still being written
+    /// (frames, not loudness: a silent room counts) the recording goes on, from that. It is finished when
+    /// neither is writing, or the device is full. The recorder is never started again: `record()` on a stopped
+    /// recorder begins its file afresh, over what was recorded.
+    private func watchWithoutRecorder() {
+        guard recorderStop == nil else { return }
+        let frames = live.backup.frames
+        if samplesNotRunning == 0, !onLiveAudio {
+            framesSeen = frames
+            samplesWithoutFrames = 0
+            framesGrew = false
+            framePatience = Self.samplesBeforeStopped
+        }
+        samplesNotRunning += 1
+        if frames > framesSeen {
+            framesSeen = frames
+            samplesWithoutFrames = 0
+            framesGrew = true
+            framePatience = Self.samplesBeforeStopped
+        } else {
+            samplesWithoutFrames += 1
+        }
+        guard samplesNotRunning >= Self.samplesBeforeStopped else { return }
+        // The free space is not read at every reading.
+        let full = samplesNotRunning % Self.samplesBeforeStopped == 0 && StorageRoom.verdict(free: freeBytes()) == .none
+        if onLiveAudio {
+            if full || samplesWithoutFrames >= framePatience { finishStopped() }
+        } else {
+            recorderEnded = true
+            if !full && framesGrew && samplesWithoutFrames < framePatience { keepFromLiveAudio() } else { finishStopped() }
+        }
+    }
+
+    /// The recording goes on from the live audio. Its file is renamed, so that if the app dies now the
+    /// pipeline, which may delete a leftover `engine-backup.caf`, leaves it alone.
+    private func keepFromLiveAudio() {
+        onLiveAudio = true
+        recorderEnded = true
+        recorderDroppedOut = true
+        levels = []
+        notice = Self.liveAudioNotice
+        if let from = live.backup.url, from.lastPathComponent != TapBackup.keptName {
+            // Beside it, built the same way, so that the next start of the live words finds this file open.
+            let to = from.deletingLastPathComponent().appending(path: TapBackup.keptName)
+            if (try? FileManager.default.moveItem(at: from, to: to)) != nil { live.backup.moved(to: to) }
+        }
+        UsageLog.shared.action("record.kept-from-live-audio")
+    }
+
+    /// The live words are about to start again: give them time before the recording is taken as stopped.
+    private func waitForLiveAudio() {
+        framesSeen = live.backup.frames
+        samplesWithoutFrames = 0
+        framePatience = Self.samplesToStartAgain
+    }
+
+    private func finishStopped() {
+        guard recorderStop == nil else { return }
+        let id = recordingNoteId
+        recorderStop = Task { await recorderStopped(id) }
+    }
+
+    /// Finishes the note `noteId` with what it has, and says so. Another recording is never finished.
+    private func recorderStopped(_ noteId: String?) async {
+        guard let noteId, noteId == recordingNoteId, recordingSince != nil, !recordingStarting, !recordingStopping else { return }
         UsageLog.shared.action("record.recorder-stopped")
         let recipient = recordingRecipient
         // As for a call: part of a note goes by itself only to Claude (developer).
         let sending = recipient.map { Self.sendsWhenInterrupted($0) } ?? false
         // The live audio may hold more than the recorder's file.
+        recorderEnded = true
         recorderDroppedOut = true
         notice = nil
         let why = "The recording stopped by itself (the device may be out of space, or the microphone was lost)."
@@ -500,13 +587,11 @@ final class DebriefSession {
     func pushLevel() {
         guard recordingSince != nil, !paused else { return }
         if !recordingStarting, !recordingStopping {
-            if recorder.isRecording {
-                samplesNotRunning = 0
-            } else {
-                samplesNotRunning += 1
-                if samplesNotRunning == Self.samplesBeforeStopped { recorderStop = Task { await recorderStopped() } }
+            if onLiveAudio || !recorder.isRecording {
+                watchWithoutRecorder()
                 return
             }
+            samplesNotRunning = 0
         }
         let decibels = recorder.decibels()
         loudestDecibels = max(loudestDecibels, decibels)
@@ -575,6 +660,10 @@ final class DebriefSession {
         liveRun += 1
         // A warning about space is about the recording being made.
         if let spaceWarning, notice == spaceWarning { notice = nil }
+        if notice == Self.liveAudioNotice { notice = nil }
+        // Finish pressed before the level loop had noticed that the recorder stopped.
+        if !paused, !recorder.isRecording { recorderEnded = true }
+        let takeSeconds = recorderEnded ? recordedSeconds : nil
         await live.stop()
         recorder.stop()
         let backup = live.backup.finish()
@@ -593,7 +682,7 @@ final class DebriefSession {
         var check = String(format: "recorder loudest %.0f dB", loudestDecibels)
         if let backup {
             check += String(format: "; live engine peak %.4f", backup.peak)
-            check += keepFromBackup(backup, noteId: id)
+            check += keepFromBackup(backup, noteId: id, takeSeconds: takeSeconds)
         } else {
             check += "; no live engine audio" + (liveNote.isEmpty ? "" : " (\(liveNote))")
         }
@@ -627,16 +716,34 @@ final class DebriefSession {
 
     /// Decides what the live engine's backup is for once a take has stopped (`TapBackup.keep`), does it, and
     /// says what was done, for the note's microphone check. The backup is deleted only when it adds nothing.
-    private func keepFromBackup(_ backup: (url: URL, peak: Float), noteId id: String) -> String {
+    private func keepFromBackup(_ backup: (url: URL, peak: Float), noteId id: String, takeSeconds: Double?) -> String {
         let manager = FileManager.default
         let folder = store.folderURL(for: id)
         let audio = folder.appending(path: store.note(id)?.audioName ?? "audio.wav")
         let hasAudio = manager.fileExists(atPath: audio.path)
+        // A recorder that died may not have written its lengths.
+        if hasAudio, takeSeconds != nil { WAVRepair.repair(fileAt: audio) }
         let recordingSeconds = hasAudio ? (try? TapBackup.seconds(in: audio)) : nil
         let decision = TapBackup.keep(recorderLoudest: hasAudio ? loudestDecibels : -160, recorderDroppedOut: recorderDroppedOut,
                                       backupPeak: backup.peak, recordingSeconds: recordingSeconds,
-                                      backupSeconds: try? TapBackup.seconds(in: backup.url))
+                                      backupSeconds: try? TapBackup.seconds(in: backup.url), takeSeconds: takeSeconds)
         switch decision {
+        case .join:
+            let recorderCopy = folder.appending(path: TapBackup.recorderCopyName)
+            do {
+                if manager.fileExists(atPath: recorderCopy.path) { try manager.removeItem(at: recorderCopy) }
+                try manager.copyItem(at: audio, to: recorderCopy)
+                // What the recorder's file lacks, and two seconds more: a moment said twice rather than lost.
+                let missing = (takeSeconds ?? 0) - (recordingSeconds ?? 0)
+                try TapBackup.join(audio, tailOf: backup.url, seconds: missing + 2)
+                UsageLog.shared.action("record.joined")
+                return keepBeside(backup.url, in: folder,
+                                  why: "the recorder stopped during the take: the note is its file followed by the end of the live audio, the recorder's own file kept as \(TapBackup.recorderCopyName)")
+            } catch {
+                if manager.fileExists(atPath: audio.path) { try? manager.removeItem(at: recorderCopy) }
+                return keepBeside(backup.url, in: folder,
+                                  why: "the recorder stopped during the take and the live audio could not be joined to its file (\(error.localizedDescription))")
+            }
         case .discard:
             try? manager.removeItem(at: backup.url)
             return ""
@@ -675,6 +782,8 @@ final class DebriefSession {
     /// Keeps the backup in the note's folder under a name the pipeline leaves alone, and says so.
     private func keepBeside(_ backup: URL, in folder: URL, why: String) -> String {
         let kept = folder.appending(path: TapBackup.keptName)
+        // Already there, under that name: removing it first would delete the only copy.
+        if backup.lastPathComponent == kept.lastPathComponent { return "; \(why), kept as \(TapBackup.keptName)" }
         do {
             if FileManager.default.fileExists(atPath: kept.path) { try FileManager.default.removeItem(at: kept) }
             try FileManager.default.moveItem(at: backup, to: kept)
@@ -689,14 +798,17 @@ final class DebriefSession {
     /// Throws the recording in progress away: the audio and its note. The one way a recording is
     /// lost on purpose, so the screen asks twice before calling it.
     func discardRecording() async {
+        // A recording already being finished is being kept (by Finish, a call, or a recorder that stopped):
+        // a Discard that arrives then does nothing, and never deletes the note just saved.
+        guard !recordingStopping, recordingNoteId != nil else { return }
         // Nothing may carry the recording on while it is being thrown away.
-        let wasStopping = recordingStopping
         recordingStopping = true
-        defer { recordingStopping = wasStopping }
+        defer { recordingStopping = false }
         meter?.cancel()
         meter = nil
         liveRun += 1
         if let spaceWarning, notice == spaceWarning { notice = nil }
+        if notice == Self.liveAudioNotice { notice = nil }
         await live.stop()
         recorder.stop()
         _ = live.backup.finish()
@@ -1013,11 +1125,15 @@ final class DebriefSession {
         debriefingOn = choice.tier
         var localRuns: [LocalRunStats] = []
         var onlineModel: String?
+        var shortening = 0
+        var shorteningCut = false
         if choice.tier == .local { await hub.begin() }  // waits while a test or another note holds the model
         func ask(_ prompt: String) async throws -> String {
             if choice.tier == .online {
                 let reply = try await OnlineDebrief.respond(to: prompt)
                 onlineModel = reply.model
+                shortening += reply.shorteningRequests
+                shorteningCut = shorteningCut || reply.cutOff
                 return reply.text
             }
             guard choice.tier == .local else { return try await OnDeviceModel.respond(to: prompt) }
@@ -1028,7 +1144,9 @@ final class DebriefSession {
         do {
             let voice = DebriefPrompt.voice(forLocale: transcript.localeId)
             let budget = Chunker.characterBudget(contextSize: contextSize)
-            let chunks = Chunker.chunks(transcript.lines, budget: budget)
+            // Online, the request has a size in bytes too: cut by that, rather than shorten the text later.
+            let chunks = Chunker.chunks(transcript.lines, budget: budget,
+                                        byteBudget: choice.tier == .online ? OnlineDebriefFacts.partBytes : .max)
             current.sections = chunks.count
             let debrief: String
             if chunks.count <= 1 {
@@ -1048,8 +1166,15 @@ final class DebriefSession {
             current.debrief = debrief
             CreditLedger.shared.charge(.debrief, noteId: noteId)
             current.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief)
-            var note = chunks.count > 1 ? "Read in \(chunks.count) parts" : "One request"
-            if choice.tier == .online { note += "; written online by \(onlineModel ?? OnlineDebriefFacts.modelName), only the transcript was sent" }
+            var note = OnlineDebrief.requestsText(parts: chunks.count, shortening: shortening)
+            if choice.tier == .online {
+                note += "; written online by \(onlineModel ?? OnlineDebriefFacts.modelName), only the transcript was sent"
+                note += OnlineDebrief.shorteningText(requests: shortening, cut: shorteningCut)
+                if shortening > 0 {
+                    current.onlineShortening = shortening
+                    current.onlineShorteningCut = shorteningCut
+                }
+            }
             if choice.tier == .local, let stats = LocalRunStats.combine(localRuns) {
                 current.localStats = stats
                 note += String(format: "; local model, loaded in %.1f s, ", stats.loadSeconds) + stats.speedText
@@ -1100,6 +1225,9 @@ final class DebriefSession {
         // The step's name, how it ended and how long it took: never its note, which can quote an error or a word.
         UsageLog.shared.action("step.\(run.steps[last].name.lowercased())", detail: "\(outcome.rawValue) \(String(format: "%.1f", run.steps[last].seconds))s")
     }
+
+    /// Why the last start was refused, also while a note is being written up (when `phase` does not say).
+    var startFailure: String? { failure }
 
     func clearFailure() {
         failure = nil

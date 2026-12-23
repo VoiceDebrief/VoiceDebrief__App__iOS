@@ -6,12 +6,18 @@ import Testing
 private final class LimitedTransport: OnlineTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var all: [(bytes: Int, prompt: String)] = []
+    /// The output tokens each answer reports, first to last; 100 after the list ends.
+    private var tokens: [Int]
+    init(tokens: [Int] = []) { self.tokens = tokens }
     var requests: [(bytes: Int, prompt: String)] { lock.withLock { all } }
 
     func post(_ body: Data) async throws -> (status: Int, data: Data) {
         let object = (try? JSONSerialization.jsonObject(with: body)) as? [String: String]
-        lock.withLock { all.append((body.count, object?["prompt"] ?? "")) }
-        return (200, Data(#"{"text":"- a short point"}"#.utf8))
+        let used = lock.withLock { () -> Int in
+            all.append((body.count, object?["prompt"] ?? ""))
+            return tokens.isEmpty ? 100 : tokens.removeFirst()
+        }
+        return (200, Data(#"{"text":"- a short point","outTokens":\#(used)}"#.utf8))
     }
 }
 
@@ -54,12 +60,16 @@ struct OnlineDebriefLimitTests {
         // About an hour and a half of speech.
         let lines = Self.lines(Self.scripts[index], characters: 90_000)
         let budget = Chunker.characterBudget(contextSize: OnlineDebriefFacts.contextSize)
-        let chunks = Chunker.chunks(lines, budget: budget)
+        let chunks = Chunker.chunks(lines, budget: budget, byteBudget: OnlineDebriefFacts.partBytes)
         #expect(chunks.count > 1)
+        #expect(chunks.flatMap { $0 }.count == lines.count)
         for (part, chunk) in chunks.enumerated() {
             let prompt = DebriefPrompt.notes(section: part + 1, of: chunks.count, transcript: Transcript.timedText(chunk), voice: voice)
-            _ = try await OnlineDebrief.respond(to: prompt, transport: transport, defaults: defaults)
+            let reply = try await OnlineDebrief.respond(to: prompt, transport: transport, defaults: defaults)
+            // Parts are cut by bytes as well, so none of them has to be shortened.
+            #expect(reply.shorteningRequests == 0)
         }
+        #expect(transport.requests.count == chunks.count)
         // The notes on very many parts, each as long as an answer may be.
         let answer = String(repeating: "- " + Self.scripts[index] + "\n", count: 40)
         let notes = (1...30).map { "Part \($0):\n" + answer }.joined(separator: "\n\n")
@@ -77,8 +87,10 @@ struct OnlineDebriefLimitTests {
         let transcript = Transcript.timedText(Self.lines(Self.scripts[3], characters: 30_000))
         let prompt = DebriefPrompt.debrief(transcript: transcript, voice: DebriefPrompt.voice(forLocale: "ja-JP"))
         #expect(prompt.utf16.count < OnlineDebriefFacts.maxPromptChars)
-        _ = try await OnlineDebrief.respond(to: prompt, transport: transport, defaults: defaults)
+        let reply = try await OnlineDebrief.respond(to: prompt, transport: transport, defaults: defaults)
         #expect(transport.requests.count > 1)
+        #expect(reply.shorteningRequests == transport.requests.count - 1)
+        #expect(!reply.cutOff)
         Self.expectWithinLimits(transport)
         #expect(transport.requests.last?.prompt.hasPrefix("Summarise my voice note") == true)
     }
@@ -99,6 +111,43 @@ struct OnlineDebriefLimitTests {
         }
         #expect(transport.requests.count == 2)
         Self.expectWithinLimits(transport)
+    }
+
+    @Test func aShorteningAnswerCutOffIsAskedAgainInHalvesAndSaidIfStillCut() async throws {
+        let transcript = Transcript.timedText(Self.lines(Self.scripts[3], characters: 30_000))
+        let prompt = DebriefPrompt.debrief(transcript: transcript, voice: DebriefPrompt.voice(forLocale: "ja-JP"))
+        let limit = OnlineDebriefFacts.maxAnswerTokens
+
+        // Cut off once: the halves answer in full.
+        let once = LimitedTransport(tokens: [limit])
+        let healed = try await OnlineDebrief.respond(to: prompt, transport: once, defaults: Self.consented("vd.test.onlineCutOnce"))
+        #expect(!healed.cutOff)
+        #expect(healed.shorteningRequests == once.requests.count - 1)
+        #expect(healed.shorteningRequests >= 3)
+        Self.expectWithinLimits(once)
+
+        // Cut off again in a half: kept, and said.
+        let twice = LimitedTransport(tokens: [limit, limit])
+        let cut = try await OnlineDebrief.respond(to: prompt, transport: twice, defaults: Self.consented("vd.test.onlineCutTwice"))
+        #expect(cut.cutOff)
+    }
+
+    @Test func theRunSaysTheTextWasMadeShorter() {
+        #expect(OnlineDebrief.requestsText(parts: 1, shortening: 0) == "One request")
+        #expect(OnlineDebrief.requestsText(parts: 1, shortening: 2) == "3 requests")
+        #expect(OnlineDebrief.requestsText(parts: 4, shortening: 2) == "Read in 4 parts")
+        #expect(OnlineDebrief.shorteningText(requests: 0, cut: false).isEmpty)
+        #expect(OnlineDebrief.shorteningText(requests: 2, cut: false).contains("first made shorter (2 more requests)"))
+        #expect(OnlineDebrief.shorteningText(requests: 1, cut: true).contains("cut off"))
+
+        var run = DebriefRun(source: "Recorded here", localeId: "ja-JP")
+        run.debrief = "## Key points\n- x"
+        run.modelTier = DebriefTier.online.rawValue
+        #expect(!run.markdown.contains("made shorter"))
+        run.onlineShortening = 2
+        run.onlineShorteningCut = true
+        #expect(run.markdown.contains("first made shorter"))
+        #expect(run.markdown.contains("cut off by the length limit"))
     }
 
     @Test func aLineTooLongForOneRequestIsCutNotDropped() throws {

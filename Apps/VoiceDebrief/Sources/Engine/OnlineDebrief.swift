@@ -30,6 +30,11 @@ struct OnlineReply: Equatable, Sendable {
     var provider: String?
     var used: Int?
     var of: Int?
+    var outTokens: Int? = nil
+    /// Requests made before this one to make its text shorter.
+    var shorteningRequests = 0
+    /// One of those answers was cut off at the length limit.
+    var cutOff = false
 }
 
 /// How the request reaches the service. A protocol so a test can watch whether anything is sent.
@@ -55,8 +60,30 @@ enum OnlineDebrief {
                         defaults: UserDefaults = .standard) async throws -> OnlineReply {
         guard OnlineDebriefConsent.isCurrent(defaults) else { throw OnlineDebriefError.notConsented }
         let id = OnlineDebriefConsent.installId(defaults)
-        let sendable = try await fitted(prompt, installId: id, transport: transport, defaults: defaults)
-        return try await send(sendable, installId: id, transport: transport)
+        var tally = Shortening()
+        let sendable = try await fitted(prompt, installId: id, transport: transport, defaults: defaults, tally: &tally)
+        var reply = try await send(sendable, installId: id, transport: transport)
+        reply.shorteningRequests = tally.requests
+        reply.cutOff = tally.cutOff
+        return reply
+    }
+
+    /// How a note was read, for its run: the parts, or the requests when the text had to be shortened.
+    static func requestsText(parts: Int, shortening: Int) -> String {
+        if parts > 1 { return "Read in \(parts) parts" }
+        return shortening > 0 ? "\(shortening + 1) requests" : "One request"
+    }
+
+    /// What the run says after who wrote the debrief, when the text was made shorter first.
+    static func shorteningText(requests: Int, cut: Bool) -> String {
+        guard requests > 0 else { return "" }
+        let said = "; the text was first made shorter (\(requests) more \(requests == 1 ? "request" : "requests")), so some detail may be missing"
+        return cut ? said + "; a shortened piece was cut off by the length limit" : said
+    }
+
+    private struct Shortening {
+        var requests = 0
+        var cutOff = false
     }
 
     /// The request body, as it is sent and as it is measured.
@@ -75,7 +102,7 @@ enum OnlineDebrief {
     private static let textMarkers = ["(each line starts with its time):\n", "\nNotes:\n"]
 
     static let shortenInstructions = """
-        Below is one piece of my own voice note, or of notes on it. Rewrite it much shorter, as bullets, each starting with a hyphen. Keep names, numbers, facts and decisions, and keep the word that starts a decision. Each task is a bullet starting with the word ACTION, then who does it in square brackets. Use only what is there. Write in the language of the text.
+        Below is one piece of my own voice note, or of notes on it. Rewrite it much shorter, as bullets, each starting with a hyphen. Keep names, numbers, facts and decisions, and keep the word that starts a decision. Each task is a bullet starting with the word ACTION, then who does it in square brackets. Write at most 15 short bullets, and cover the text to its end. Use only what is there. Write in the language of the text.
 
         Text:
 
@@ -85,7 +112,7 @@ enum OnlineDebrief {
     /// more bytes a character, or the notes on very many parts) keeps its instructions, and its text is sent
     /// in pieces first to be made shorter: each of those is a request of its own, within the same limits.
     private static func fitted(_ prompt: String, installId: String, transport: OnlineTransport,
-                               defaults: UserDefaults) async throws -> String {
+                               defaults: UserDefaults, tally: inout Shortening) async throws -> String {
         if fits(prompt, installId: installId) { return prompt }
         guard let marker = textMarkers.compactMap({ prompt.range(of: $0) }).min(by: { $0.lowerBound < $1.lowerBound })
         else { throw OnlineDebriefError.tooLong }
@@ -94,10 +121,8 @@ enum OnlineDebrief {
         for _ in 0..<3 {
             var shorter: [String] = []
             for piece in try pieces(of: text, after: shortenInstructions, installId: installId) {
-                try Task.checkCancellation()
-                // Switched off while the note was being read: nothing more goes.
-                guard OnlineDebriefConsent.isCurrent(defaults) else { throw OnlineDebriefError.notConsented }
-                shorter.append(try await send(shortenInstructions + piece, installId: installId, transport: transport).text)
+                shorter.append(try await shorten(piece, installId: installId, transport: transport,
+                                                 defaults: defaults, mayHalve: true, tally: &tally))
             }
             let joined = shorter.joined(separator: "\n")
             guard joined.utf8.count < text.utf8.count else { break }
@@ -105,6 +130,30 @@ enum OnlineDebrief {
             if fits(head + text, installId: installId) { return head + text }
         }
         throw OnlineDebriefError.tooLong
+    }
+
+    /// One piece made shorter. An answer that reached the length limit has lost its end, so the piece is
+    /// asked for again in two halves, once; a half that is still cut off is kept and said to be.
+    private static func shorten(_ piece: String, installId: String, transport: OnlineTransport, defaults: UserDefaults,
+                                mayHalve: Bool, tally: inout Shortening) async throws -> String {
+        try Task.checkCancellation()
+        // Switched off while the note was being read: nothing more goes.
+        guard OnlineDebriefConsent.isCurrent(defaults) else { throw OnlineDebriefError.notConsented }
+        tally.requests += 1
+        let reply = try await send(shortenInstructions + piece, installId: installId, transport: transport)
+        guard (reply.outTokens ?? 0) >= OnlineDebriefFacts.maxAnswerTokens else { return reply.text }
+        guard mayHalve, piece.count > 1 else {
+            tally.cutOff = true
+            return reply.text
+        }
+        let middle = piece.index(piece.startIndex, offsetBy: piece.count / 2)
+        let cut = piece[middle...].firstIndex(of: "\n") ?? middle
+        var halves: [String] = []
+        for half in [piece[..<cut], piece[cut...]] where !half.isEmpty {
+            halves.append(try await shorten(String(half), installId: installId, transport: transport,
+                                            defaults: defaults, mayHalve: false, tally: &tally))
+        }
+        return halves.joined(separator: "\n")
     }
 
     /// The text cut at line ends into pieces that each fit behind `instructions`; a line too long for that
@@ -179,6 +228,7 @@ enum OnlineDebrief {
             throw OnlineDebriefError.failed("an empty answer")
         }
         return OnlineReply(text: text, model: json?["model"] as? String ?? OnlineDebriefFacts.modelName,
-                           provider: json?["provider"] as? String, used: json?["used"] as? Int, of: json?["of"] as? Int)
+                           provider: json?["provider"] as? String, used: json?["used"] as? Int, of: json?["of"] as? Int,
+                           outTokens: json?["outTokens"] as? Int)
     }
 }
