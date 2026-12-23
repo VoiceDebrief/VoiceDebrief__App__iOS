@@ -1,18 +1,37 @@
 import Foundation
 
 /// Which model writes a debrief on this device (spike, issue 054). Apple's model when it is there; on a
-/// device Apple Intelligence does not support, a small open model run on the device through MLX, once
-/// the person has downloaded it; otherwise none, and the transcript stands alone, as before.
+/// device Apple Intelligence does not support, the online debrief if the person switched it on (the
+/// transcript text only goes out), then a small open model run on the device through MLX, once the
+/// person has downloaded it; otherwise none, and the transcript stands alone, as before.
 enum DebriefTier: String, Codable, Sendable {
-    case apple, local, none
+    case apple, online, local, none
 
     var label: String {
         switch self {
         case .apple: return "Apple's on-device model"
+        case .online: return "Online: \(OnlineDebriefFacts.modelName) via \(OnlineDebriefFacts.providerName)"
         case .local: return "Local model (\(LocalModelFacts.displayName), MLX)"
         case .none: return "None: transcript only"
         }
     }
+}
+
+/// The facts about the online debrief (issue 054, the opt-in text-only tier) that the consent sheet, the
+/// request and the labels all read, so the words a person agreed to can never differ from what is sent.
+enum OnlineDebriefFacts {
+    /// A Vercel function that holds the key, limits use and calls the model. Not a secret.
+    static let endpoint = URL(string: "https://voicedebrief-online-debrief.vercel.app/api/debrief")!
+    /// The first receiver: our own service, which holds the key and keeps nothing.
+    static let serviceName = "the VoiceDebrief debrief service"
+    static let modelName = "Claude Haiku 5.5"
+    static let modelMaker = "Anthropic"
+    static let providerName = "OpenRouter"
+    /// Raised when the receivers or the words of the consent sheet change: everyone is asked again.
+    static let consentVersion = 2
+    /// What the chunker plans for. Haiku has far more; this keeps almost every note to one request and a long one bounded.
+    static let contextSize = 16_000
+    static let timeoutSeconds: TimeInterval = 45
 }
 
 /// The facts about the local model that the rest of the app needs, without importing MLX.
@@ -56,10 +75,15 @@ enum DebriefTierRule {
     ///   - appleContext: Apple's model's context size when it is available, else nil.
     ///   - appleReason: Apple's status in words, used when it is not available.
     ///   - availableMemory: what iOS says this app may still use, in bytes; nil when not known.
+    ///   - onlineReady: the person switched the online debrief on and agreed to the current wording.
     static func choose(appleContext: Int?, appleReason: String, localDownloaded: Bool, localLoaded: Bool,
-                       availableMemory: Int?) -> DebriefTierChoice {
+                       availableMemory: Int?, onlineReady: Bool = false) -> DebriefTierChoice {
         if let appleContext {
             return DebriefTierChoice(tier: .apple, contextSize: appleContext, reason: "Apple's model is available.")
+        }
+        if onlineReady {
+            return DebriefTierChoice(tier: .online, contextSize: OnlineDebriefFacts.contextSize,
+                                     reason: appleReason + " Using the online debrief you switched on.")
         }
         guard localDownloaded else {
             return DebriefTierChoice(tier: .none, contextSize: nil,

@@ -2,6 +2,7 @@
 
 iPhone and iPad app: voice note in, transcript and short debrief out, results in an sgit vault the user
 owns. Read `website/built/index.md` (what exists) and `issues/open/` (what is next) at session start.
+New to this repository, or working from another account? Read `docs/start-here.md` first.
 Longer notes: `docs/agent-notes.md`. Read `website/articles/` before proposing anything large; also `website/design/`, `website/plan/`.
 
 ## Commands

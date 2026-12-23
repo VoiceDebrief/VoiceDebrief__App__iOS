@@ -1,0 +1,21 @@
+name: online debrief service
+
+# The text-only online debrief proxy (services/online-debrief, a Vercel function). Linux only, no Mac.
+on:
+  push:
+    branches: [dev, 'work/online-debrief*', 'claude/**']
+    paths: ['services/online-debrief/**', '.github/workflows/online-debrief-service.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test services/online-debrief/test/*.test.mjs
+        working-directory: .

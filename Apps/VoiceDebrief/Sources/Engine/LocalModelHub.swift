@@ -87,7 +87,7 @@ final class LocalModelHub {
     func debriefChoice() -> DebriefTierChoice {
         DebriefTierRule.choose(appleContext: OnDeviceModel.contextSize, appleReason: OnDeviceModel.status.text,
                                localDownloaded: isDownloaded, localLoaded: busy,
-                               availableMemory: DeviceMemory.available())
+                               availableMemory: DeviceMemory.available(), onlineReady: OnlineDebriefConsent.isCurrent())
     }
 
     // MARK: Download

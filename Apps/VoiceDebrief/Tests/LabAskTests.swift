@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 @testable import VoiceDebrief
@@ -322,6 +323,31 @@ struct LabAskDeskTests {
 @Suite("Lab L05: speaking takes the app's one turn")
 @MainActor
 struct LabSpeakerTests {
+    @Test func aRecordingTakesTheTurnFromTheVoiceAndTellsItsOwner() async {
+        let turn = MicrophoneTurn()
+        let speaker = LabSpeaker(host: LabActionHost(), turn: turn)
+        var told = 0
+        speaker.onTakenBack = { told += 1 }
+        #expect(speaker.begin(AVSpeechUtterance(string: "One")))
+        await turn.takeBackForRecording()
+        #expect(told == 1)
+        #expect(turn.holder == nil)
+    }
+
+    @Test func lateNewsOfAStoppedUtteranceDoesNotEndTheNewOne() {
+        let turn = MicrophoneTurn()
+        let speaker = LabSpeaker(host: LabActionHost(), turn: turn)
+        let first = AVSpeechUtterance(string: "One")
+        let second = AVSpeechUtterance(string: "Two")
+        #expect(speaker.begin(first))
+        speaker.stop()
+        #expect(speaker.begin(second))
+        speaker.ended(ObjectIdentifier(first))
+        #expect(turn.holder != nil)
+        speaker.ended(ObjectIdentifier(second))
+        #expect(turn.holder == nil)
+    }
+
     @Test func nothingIsSaidWhileSomethingElseHoldsTheTurnOrANoteIsBeingRecorded() async {
         let turn = MicrophoneTurn()
         let other = UUID()
