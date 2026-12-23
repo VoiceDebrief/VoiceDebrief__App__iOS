@@ -247,7 +247,7 @@ struct RootView: View {
         case .identity: IdentityView(vaults: book)
         case .words: GlossaryView()
         case .guide:
-            GuideView(go: { go($0) }, opening: guideOpening)
+            GuideView(go: { go($0) }, push: { settingsPath.append($0) }, opening: guideOpening)
                 // Room at the bottom so the floating Talk button does not cover the last lines.
                 .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 76) }
         case .inbox: InboxView(session: session, book: book, go: { go($0) })

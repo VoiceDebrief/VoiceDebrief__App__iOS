@@ -9,6 +9,11 @@ import SwiftUI
 struct GuideView: View {
     /// Opens a section of the app (the shell's tab), for the Try and Open buttons.
     var go: (RootTab) -> Void = { _ in }
+    /// Puts one of the Guide's own pages on top, where there is no room for two columns. It goes on the same
+    /// path as every other page in Settings, so a part opened from it lands above it and Back returns to it.
+    var push: (GuideItem) -> Void = { _ in }
+    private let opening: GuideItem?
+    @State private var opened = false
 
     private let ideas = IdeaBook.bundled()
     private let history = VersionHistory.bundled()
@@ -25,8 +30,11 @@ struct GuideView: View {
 
     /// `opening` is a seam for the screenshots (issue 016, the screens session): the item shown first.
     /// The app itself always passes nil, which is the Guide as it was.
-    init(go: @escaping (RootTab) -> Void = { _ in }, opening: GuideItem? = nil) {
+    init(go: @escaping (RootTab) -> Void = { _ in }, push: @escaping (GuideItem) -> Void = { _ in },
+         opening: GuideItem? = nil) {
         self.go = go
+        self.push = push
+        self.opening = opening
         _selection = State(initialValue: opening)
     }
 
@@ -38,11 +46,16 @@ struct GuideView: View {
                 columns
             } else {
                 home(wide: false)
-                    .navigationDestination(item: $selection) { detail($0) }
+                    .onAppear {
+                        guard let opening, !opened else { return }
+                        opened = true
+                        push(opening)
+                    }
             }
         }
         .background(DS.Palette.ground)
         .navigationTitle("Guide")
+        .navigationDestination(for: GuideItem.self) { detail($0) }
         .onAppear { WhatsNewMemory.seedIfNeeded(current: current) }
     }
 
@@ -92,8 +105,10 @@ struct GuideView: View {
     }
 
     private func home(wide: Bool) -> some View {
-        GuideHome(ideas: ideas, history: history, guides: guides, articles: articles, current: current,
-                  lastSeen: lastSeen, wide: wide, selection: $selection, go: go)
+        // In one column a choice is a page on the path, not a selection that stays.
+        let chosen = wide ? $selection : Binding<GuideItem?>(get: { nil }, set: { if let item = $0 { push(item) } })
+        return GuideHome(ideas: ideas, history: history, guides: guides, articles: articles, current: current,
+                  lastSeen: lastSeen, wide: wide, selection: chosen, go: go)
     }
 
     @ViewBuilder
