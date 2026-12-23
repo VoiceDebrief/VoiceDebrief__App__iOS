@@ -58,8 +58,22 @@ struct InterruptedStartTests {
         #expect(await session.stopRecording() == nil)
         await session.endSampleStart()
 
-        #expect(session.queuedSends == [id: "Maria"])
+        #expect(session.store.note(id)?.pendingSend?.name == "Maria")
         #expect(session.notice == nil)
+        session.cancelQueuedSend(id)
+    }
+
+    @Test func aRecordingForClaudeCutOffWhileStartingIsStillSent() async throws {
+        let (session, id) = try Self.recording()
+        // Nothing leaves: the send itself is stood in for.
+        session.deliver = { _, _, _ in }
+        session.redirectRecording(to: Recipient(name: RecipientStore.builtInName, link: DeveloperLane.builtInLink))
+        session.holdSampleStart()
+        await session.recordingWasInterrupted()
+        await session.endSampleStart()
+
+        #expect(session.store.note(id)?.pendingSend?.name == RecipientStore.builtInName)
+        #expect(session.notice?.contains("will be sent to \(RecipientStore.builtInName)") == true)
         session.cancelQueuedSend(id)
     }
 
