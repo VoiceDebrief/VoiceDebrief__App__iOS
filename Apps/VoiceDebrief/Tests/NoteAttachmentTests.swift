@@ -186,8 +186,10 @@ struct NoteAttachmentTests {
         for _ in 0..<500 where gate.started == 0 { try await Task.sleep(for: .milliseconds(10)) }
         try #require(gate.started == 1)
         session.send(noteId: second, to: maria)
-        try await Task.sleep(for: .milliseconds(100))
+        for _ in 0..<500 where !session.waitingSends.contains(second) { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(session.waitingSends.contains(second))
         session.cancelQueuedSend(second)
+        #expect(!session.waitingSends.contains(second))
         gate.open = true
         for _ in 0..<500 where session.store.note(first)?.sends == nil { try await Task.sleep(for: .milliseconds(10)) }
         try await Task.sleep(for: .milliseconds(100))

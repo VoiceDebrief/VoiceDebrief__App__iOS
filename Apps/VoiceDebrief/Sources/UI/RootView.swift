@@ -135,7 +135,10 @@ struct RootView: View {
         #endif
         .environment(\.features, features)
         .alert(OnlineDebriefConsent.sheetTitle, isPresented: $askingOnlineAgain) {
-            Button("Not now", role: .cancel) { OnlineDebriefConsent.withdraw() }
+            Button("Not now", role: .cancel) {
+                // Each iPad window may ask: an answer already given in another one stands.
+                if OnlineDebriefConsent.needsAskingAgain() { OnlineDebriefConsent.withdraw() }
+            }
             Button("Send transcripts for debriefs") { OnlineDebriefConsent.accept() }
         } message: {
             Text(OnlineDebriefConsent.sheetMessage)

@@ -131,7 +131,8 @@ final class DebriefSession {
 
     /// Puts what was added while recording into the note's folder, once, and clears it. From there it is
     /// sent only inside that note's own send, so it waits, retries and is cancelled with the note.
-    private func keepAttachment(with noteId: String) {
+    /// False when something could not be saved: the note must not then go by itself without it.
+    private func keepAttachment(with noteId: String) -> Bool {
         let added = attachment
         attachment = RecordingAttachment()
         var lost: [String] = []
@@ -139,8 +140,13 @@ final class DebriefSession {
             if !(PictureSender.jpeg(image).map { store.keepPicture($0, for: noteId) } ?? false) { lost.append("picture") }
         }
         if !added.trimmedLine.isEmpty, !store.keepLine(added.trimmedLine, for: noteId) { lost.append("line") }
-        if lost.isEmpty { store.stopExpectingAttachment(noteId) }
-        if !lost.isEmpty { notice = "The \(lost.joined(separator: " and ")) added to this recording could not be saved." }
+        guard !lost.isEmpty else {
+            store.stopExpectingAttachment(noteId)
+            return true
+        }
+        store.expectAttachment(noteId)
+        notice = "The \(lost.joined(separator: " and ")) added to this recording could not be saved."
+        return false
     }
 
     /// The run of the current note, for the diagnostics report.
@@ -472,11 +478,11 @@ final class DebriefSession {
         let to = sending ? recipient : nil
         if let to, to.lane != nil { store.setPendingSend(id, to) }
         // Before the note is put in line or sent: what goes with it is on disk by then.
-        keepAttachment(with: id)
+        let kept = keepAttachment(with: id)
         enqueue(id)
         // Sent the moment it is written up, however the recording ended (audit M3).
         if let to {
-            if store.isMissingAttachment(id) { holdSend(id) } else { send(noteId: id, to: to) }
+            if !kept || store.isMissingAttachment(id) { holdSend(id) } else { send(noteId: id, to: to) }
         }
         return id
     }
@@ -981,6 +987,12 @@ final class DebriefSession {
 
     static let missingAttachment = "the picture or line you added was not saved. To send the note without it, send it from the note"
 
+    /// Not to go by itself: something added to it was not saved. The problem written on the note counts as well
+    /// as the marker, because a full disk can refuse the marker.
+    private func isHeld(_ noteId: String) -> Bool {
+        store.isMissingAttachment(noteId) || store.note(noteId)?.sendProblem == Self.missingAttachment
+    }
+
     /// Keeps who the note was for and says why it has not gone.
     private func holdSend(_ noteId: String) {
         guard let note = store.note(noteId), let recipient = note.pendingSend, note.sendProblem == nil else { return }
@@ -1008,7 +1020,7 @@ final class DebriefSession {
             Task { await share(noteId: noteId, lane: lane, to: name) }
         } else if let waiting = store.note(noteId)?.pendingSend, let lane = waiting.lane {
             // Asked for before the app was last closed: send it now that the note is ready.
-            if store.isMissingAttachment(noteId) {
+            if isHeld(noteId) {
                 holdSend(noteId)
             } else {
                 Task { await share(noteId: noteId, lane: lane, to: waiting.name) }
@@ -1034,6 +1046,8 @@ final class DebriefSession {
     }
 
     private var outbox: [(noteId: String, lane: DeveloperLane, name: String)] = []
+    /// The notes whose send waits behind another one.
+    var waitingSends: [String] { outbox.map(\.noteId) }
     private var watchingNetwork = false
     private var tryNowAsked = false
 
@@ -1128,7 +1142,7 @@ final class DebriefSession {
         for note in store.notes where note.pendingSend != nil && !note.processing {
             // Not one that is being sent or waiting its turn already.
             guard note.id != sharingNoteId || !draining, !outbox.contains(where: { $0.noteId == note.id }) else { continue }
-            if store.isMissingAttachment(note.id) { holdSend(note.id); continue }
+            if isHeld(note.id) { holdSend(note.id); continue }
             if let recipient = note.pendingSend, let lane = recipient.lane {
                 Task { await share(noteId: note.id, lane: lane, to: recipient.name) }
             }
