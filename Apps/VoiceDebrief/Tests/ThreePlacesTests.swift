@@ -61,6 +61,17 @@ struct ThreePlacesTests {
         #expect(RootTab.allCases.filter { !$0.allowsTalkButton } == [.record, .play, .lab])
     }
 
+    @Test func backReturnsToWhereThePersonCameFrom() {
+        #expect(SettingsMove.to(.agents, open: [.inbox], fromSettings: true) == .append(.agents))
+        #expect(SettingsMove.to(.vaults, open: [.guide], fromSettings: true) == .append(.vaults))
+        #expect(SettingsMove.to(.inbox, open: [.inbox, .agents], fromSettings: true) == .popTo(.inbox))
+        #expect(SettingsMove.to(.agents, open: [.inbox, .agents], fromSettings: true) == .popTo(.agents))
+        // From Record or Notes, or with Settings showing no page, the part is the only one.
+        #expect(SettingsMove.to(.agents, open: [.inbox], fromSettings: false) == .replace(.agents))
+        #expect(SettingsMove.to(.agents, open: [], fromSettings: true) == .replace(.agents))
+        #expect(SettingsMove.to(nil, open: [.inbox], fromSettings: true) == .replace(nil))
+    }
+
     @Test func olderCardsStillNameTheirPlaces() {
         #expect(ReleaseCard.sections(in: "| WHERE    Library, then Home |") == [.library, .record])
         #expect(ReleaseCard.sections(in: "| WHERE    Notes |") == [.library])

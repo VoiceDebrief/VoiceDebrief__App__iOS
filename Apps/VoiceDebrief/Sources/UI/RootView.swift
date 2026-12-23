@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// A part open on top of Settings, and how deep in the path it is.
+private struct OpenPage {
+    let part: RootTab
+    let depth: Int
+}
+
 struct RootView: View {
     /// Made by the app, once, and shared by every window: see `CoreObjects`.
     let core: CoreObjects
@@ -8,9 +14,10 @@ struct RootView: View {
     private var book: VaultBook { core.book }
     /// The main place shown: Record, Notes or Settings.
     @State private var place: RootTab
-    /// What is open on top of Settings, and which part its first page is.
+    /// What is open on top of Settings, and which of those pages are parts, each with its depth in the path
+    /// (a part may have pages of its own between it and the next).
     @State private var settingsPath: NavigationPath
-    @State private var openPart: RootTab?
+    @State private var openPages: [OpenPage]
     /// The recording under way and the link of the contact it is for, to know whether the choice on Record was
     /// for it and whether it was kept (audit L8).
     @State private var recordingFor: (noteId: String, link: String?)?
@@ -29,26 +36,42 @@ struct RootView: View {
         let first = core.firstTab
         var path = NavigationPath()
         // A screen reached by a tap, in a sample launch, is pushed by `LaunchedScreen` instead.
-        if let page = first.settingsPage, !Self.opensPushedScreen(in: first.place) { path.append(page) }
+        var pages: [OpenPage] = []
+        if let page = first.settingsPage, !Self.opensPushedScreen(in: first.place) {
+            path.append(page)
+            pages.append(OpenPage(part: page, depth: 1))
+        }
         _place = State(initialValue: first.place)
         _settingsPath = State(initialValue: path)
-        _openPart = State(initialValue: first.settingsPage)
+        _openPages = State(initialValue: pages)
     }
 
     /// What is on screen now: a main place, or a part opened from Settings.
     private var current: RootTab {
         guard place == .settings else { return place }
-        return settingsPath.isEmpty ? .settings : openPart ?? .settings
+        return openPages.last?.part ?? .settings
     }
 
     /// Opens any part of the app. A part that is not a main place opens on top of Settings.
     private func go(_ tab: RootTab) {
+        let fromSettings = place == .settings
         place = tab.place
         guard tab.place == .settings else { return }
-        openPart = tab.settingsPage
-        var path = NavigationPath()
-        if let page = tab.settingsPage { path.append(page) }
-        settingsPath = path
+        switch SettingsMove.to(tab.settingsPage, open: openPages.map(\.part), fromSettings: fromSettings) {
+        case .replace(let part):
+            var path = NavigationPath()
+            if let part { path.append(part) }
+            openPages = part.map { [OpenPage(part: $0, depth: 1)] } ?? []
+            settingsPath = path
+        case .append(let part):
+            openPages.append(OpenPage(part: part, depth: settingsPath.count + 1))
+            settingsPath.append(part)
+        case .popTo(let part):
+            guard let index = openPages.firstIndex(where: { $0.part == part }) else { return }
+            let extra = settingsPath.count - openPages[index].depth
+            openPages.removeSubrange((index + 1)...)
+            if extra > 0 { settingsPath.removeLast(extra) }
+        }
     }
 
     var body: some View {
@@ -102,7 +125,12 @@ struct RootView: View {
         }
         .onChange(of: advanced) { _, on in
             // Switched off, perhaps from another window, while a part it hides is on screen.
-            if !Features.current(advanced: on, store: session.store).showsTab(current) { go(.settings) }
+            // Also a page left open in Settings while Record or Notes is shown; the place does not change.
+            let now = Features.current(advanced: on, store: session.store)
+            if openPages.contains(where: { !now.showsTab($0.part) }) {
+                openPages = []
+                settingsPath = NavigationPath()
+            }
             clearHiddenAddressee()
         }
         // Every way a recording ends (the tick on Record, a call, Discard) clears the Talk flag (audit M2).
@@ -199,9 +227,16 @@ struct RootView: View {
                 .navigationDestination(for: RootTab.self) { part in
                     page(part)
                         .tracked(part.rawValue)
-                        .onAppear { openPart = part }
+                        .onAppear {
+                            // A row tapped in Settings, which does not come through `go`.
+                            if !openPages.contains(where: { $0.part == part }) {
+                                openPages.append(OpenPage(part: part, depth: settingsPath.count))
+                            }
+                        }
                 }
         }
+        // Back, or a swipe back, takes pages off.
+        .onChange(of: settingsPath.count) { _, count in openPages.removeAll { $0.depth > count } }
     }
 
     @ViewBuilder

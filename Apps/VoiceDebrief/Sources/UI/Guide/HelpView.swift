@@ -54,7 +54,7 @@ struct HelpView: View {
             .frame(maxWidth: .infinity)
         }
         .background(DS.Palette.ground)
-        .navigationTitle("Help")
+        .columnTitle("Help")
         .onDisappear { stopSpeaking() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { stopSpeaking() }

@@ -1,5 +1,28 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// True inside one of two columns on a page: the page has one title, so the columns set none.
+    @Entry var isColumn = false
+}
+
+private struct ColumnTitle: ViewModifier {
+    let title: String
+    @Environment(\.isColumn) private var isColumn
+
+    func body(content: Content) -> some View {
+        if isColumn {
+            content
+        } else {
+            content.navigationTitle(title)
+        }
+    }
+}
+
+extension View {
+    /// The page's title when this view is the page, and none when it is one of its columns.
+    func columnTitle(_ title: String) -> some View { modifier(ColumnTitle(title: title)) }
+}
+
 /// A heading for a panel: a symbol, a title, an optional count and a trailing action.
 struct WideColumnHeader<Trailing: View>: View {
     let title: String

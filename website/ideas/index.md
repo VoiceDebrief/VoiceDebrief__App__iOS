@@ -97,7 +97,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Record, Note and Inbox tidy | Feature | VoiceDebrief | Library, then a note; Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
 | Calm note page | Feature | VoiceDebrief | Library, then a note; Library tab |   | [reality file](../built/index.md) |
 | Spoken help | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Send a picture chooses like Home | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
+| Send a picture chooses with chips | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |
 | Contacts, Add person and My invite | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
 | Home layout | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | A free quick summary (no longer shown on the note page; the code is kept) and a back arrow to Home (the arrow was removed on 23 December 2026) | Feature | VoiceDebrief | Library, then a note |   | [reality file](../built/index.md) |

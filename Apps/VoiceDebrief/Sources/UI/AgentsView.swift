@@ -8,7 +8,8 @@ struct AgentsView: View {
     let book: VaultBook
     private let desk = AgentsDesk.shared
     @State private var selected: String?
-    @State private var draft = ""
+    /// What is typed to each agent, kept while the page is open, whatever happens to the conversation's view.
+    @State private var drafts = AgentDrafts()
     @State private var sharing = false
     /// The shared vault opened in the web Vault: the chat and mock-ups that change without a build.
     @State private var workbench: SavedVault?
@@ -26,10 +27,12 @@ struct AgentsView: View {
                 HStack(spacing: 0) {
                     list.frame(width: 340)
                     Divider()
-                    agentPane.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    agentPane(selected)
+                        .environment(\.isColumn, true)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                list.navigationDestination(item: $selected) { _ in agentPane }
+                list.navigationDestination(item: $selected) { id in agentPane(id) }
             }
         }
         .navigationTitle("Agents")
@@ -87,9 +90,10 @@ struct AgentsView: View {
 
     /// The chosen agent, or the overview picture, or what to do first.
     @ViewBuilder
-    private var agentPane: some View {
-        if let report = desk.report, let id = selected, let agent = report.agents.first(where: { $0.id == id }) {
-            detail(agent, report: report)
+    private func agentPane(_ id: String?) -> some View {
+        if let id, desk.report?.agents.contains(where: { $0.id == id }) == true {
+            AgentConversation(id: id, drafts: drafts)
+                .id(id)
                 .toolbar {
                     // Back to the overview picture (the owner: "how do I close that and go back?").
                     ToolbarItem(placement: .topBarTrailing) {
@@ -216,68 +220,93 @@ struct AgentsView: View {
             if !done { content().padding(.leading, 28) }
         }
     }
+}
 
-    private func detail(_ agent: AgentsReport.Agent, report: AgentsReport) -> some View {
-        VStack(spacing: 0) {
-            List {
-                Section {
-                    SendRoute(from: MyLook.shared.subject(id: "me"), to: [AvatarSubject(agent: agent)], size: 52)
-                        .padding(.vertical, DS.Space.xs)
-                }
-                Section {
-                    LabeledContent("Role", value: agent.role)
-                    LabeledContent("Status", value: agent.status)
-                    Text(agent.doing)
-                    if let waiting = agent.waitingFor { Label("Waiting for: \(waiting)", systemImage: "hourglass").foregroundStyle(.orange) }
-                    if let last = agent.lastActive { LabeledContent("Last active", value: last.formatted(date: .abbreviated, time: .shortened)) }
-                    let related = report.links.filter { $0.from == agent.id || $0.to == agent.id }
-                    ForEach(Array(related.enumerated()), id: \.offset) { _, link in
-                        Text("\(link.from == agent.id ? "→" : "←") \(link.from == agent.id ? link.to : link.from): \(link.label)").font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                Section("Conversation, newest first") {
-                    let messages = desk.conversation(with: agent.id)
-                    if messages.isEmpty { Text("No messages yet.").foregroundStyle(.secondary) }
-                    ForEach(messages) { m in
-                        HStack {
-                            if m.from == "you" { Spacer(minLength: 40) }
-                            VStack(alignment: .leading, spacing: 4) {
-                                if let quote = m.quote, !quote.isEmpty {
-                                    // What you said, then the answer (the owner: "also show my message").
-                                    Text("You: \u{201C}\(quote)\u{201D}")
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                        .padding(8)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-                                }
-                                Text(m.text)
-                                Text(m.at.formatted(date: .omitted, time: .shortened)).font(.caption2).foregroundStyle(.secondary)
-                            }
-                            .padding(10)
-                            .background(m.from == "you" ? Color.accentColor.opacity(0.15) : Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 12))
-                            if m.from != "you" { Spacer(minLength: 40) }
-                        }
-                        .listRowSeparator(.hidden)
-                    }
-                }
-            }
-            HStack {
-                TextField(agent.lane == nil ? "Message (passed on by the conductor)" : "Message", text: $draft, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .voiceInput($draft)
-                Button {
-                    let text = draft
-                    draft = ""
-                    Task { await desk.send(text, to: agent) }
-                } label: { Image(systemName: "paperplane.fill") }
-                .keyboardShortcut(.return, modifiers: .command)
-                .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty || desk.sending)
-            }
-            .padding()
-            .background(.bar)
+/// What is typed to each agent and not yet sent.
+@MainActor
+@Observable
+private final class AgentDrafts {
+    var text: [String: String] = [:]
+}
+
+/// One agent: what it is, the conversation with it and the box to write to it. A view of its own, so that the
+/// page pushed on a narrow screen follows what is typed and what arrives.
+private struct AgentConversation: View {
+    let id: String
+    let drafts: AgentDrafts
+    private var desk: AgentsDesk { AgentsDesk.shared }
+
+    private var draft: Binding<String> {
+        Binding(get: { drafts.text[id] ?? "" }, set: { drafts.text[id] = $0 })
+    }
+
+    var body: some View {
+        if let report = desk.report, let agent = report.agents.first(where: { $0.id == id }) {
+            conversation(agent, report: report)
         }
-        .navigationTitle(agent.name)
+    }
+
+    private func conversation(_ agent: AgentsReport.Agent, report: AgentsReport) -> some View {
+            VStack(spacing: 0) {
+                List {
+                    Section {
+                        SendRoute(from: MyLook.shared.subject(id: "me"), to: [AvatarSubject(agent: agent)], size: 52)
+                            .padding(.vertical, DS.Space.xs)
+                    }
+                    Section {
+                        LabeledContent("Role", value: agent.role)
+                        LabeledContent("Status", value: agent.status)
+                        Text(agent.doing)
+                        if let waiting = agent.waitingFor { Label("Waiting for: \(waiting)", systemImage: "hourglass").foregroundStyle(.orange) }
+                        if let last = agent.lastActive { LabeledContent("Last active", value: last.formatted(date: .abbreviated, time: .shortened)) }
+                        let related = report.links.filter { $0.from == agent.id || $0.to == agent.id }
+                        ForEach(Array(related.enumerated()), id: \.offset) { _, link in
+                            Text("\(link.from == agent.id ? "→" : "←") \(link.from == agent.id ? link.to : link.from): \(link.label)").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    Section("Conversation, newest first") {
+                        let messages = desk.conversation(with: agent.id)
+                        if messages.isEmpty { Text("No messages yet.").foregroundStyle(.secondary) }
+                        ForEach(messages) { m in
+                            HStack {
+                                if m.from == "you" { Spacer(minLength: 40) }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    if let quote = m.quote, !quote.isEmpty {
+                                        // What you said, then the answer (the owner: "also show my message").
+                                        Text("You: \u{201C}\(quote)\u{201D}")
+                                            .font(.footnote)
+                                            .foregroundStyle(.secondary)
+                                            .padding(8)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                            .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                                    }
+                                    Text(m.text)
+                                    Text(m.at.formatted(date: .omitted, time: .shortened)).font(.caption2).foregroundStyle(.secondary)
+                                }
+                                .padding(10)
+                                .background(m.from == "you" ? Color.accentColor.opacity(0.15) : Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+                                if m.from != "you" { Spacer(minLength: 40) }
+                            }
+                            .listRowSeparator(.hidden)
+                        }
+                    }
+                }
+                HStack {
+                    TextField(agent.lane == nil ? "Message (passed on by the conductor)" : "Message", text: draft, axis: .vertical)
+                        .textFieldStyle(.roundedBorder)
+                        .voiceInput(draft)
+                    Button {
+                        let text = draft.wrappedValue
+                        draft.wrappedValue = ""
+                        Task { await desk.send(text, to: agent) }
+                    } label: { Image(systemName: "paperplane.fill") }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(draft.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty || desk.sending)
+                }
+                .padding()
+                .background(.bar)
+            }
+            .columnTitle(agent.name)
     }
 }
 

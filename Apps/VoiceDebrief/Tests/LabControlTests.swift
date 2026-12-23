@@ -290,6 +290,7 @@ struct LabControlActionTests {
 
     @Test func aSectionIsNamedByTheFirstWordThatIsOne() {
         #expect(LabSections.name(in: "library") == "library")
+        #expect(LabSections.name(in: "my Notes") == "library")
         #expect(LabSections.name(in: "the Settings, please") == "settings")
         #expect(LabSections.name(in: "office") == nil)
         #expect(LabSections.name(in: "library", names: ["record"]) == nil)

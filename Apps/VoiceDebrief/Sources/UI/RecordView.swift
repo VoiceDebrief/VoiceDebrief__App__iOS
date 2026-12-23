@@ -71,6 +71,11 @@ struct RecordView: View {
     @State private var clipboardHasPicture = false
     @State private var path: [String] = []
 
+    /// Only with the agents part in use, on a wide screen, with Record itself in front and the app active.
+    private var watchesAgents: Bool {
+        features.shows(.agents) && wide && onScreen && path.isEmpty && scenePhase == .active
+    }
+
     private var isRecording: Bool {
         if case .recording = session.phase { return true }
         return false
@@ -161,6 +166,14 @@ struct RecordView: View {
             }
             // The shared vault's report says whether a newer build is waiting, and carries Claude's replies.
             .task { await AgentsDesk.shared.refresh(book: book) }
+            .task(id: watchesAgents) {
+                // The iPad and Mac look at the agents vault every ten seconds while Record is in front, so
+                // that replies and the decisions badge arrive without a visit to Settings.
+                while watchesAgents, !Task.isCancelled {
+                    if !AgentsDesk.shared.vaultId.isEmpty { await AgentsDesk.shared.refresh(book: book) }
+                    try? await Task.sleep(for: .seconds(10))
+                }
+            }
             .sheet(isPresented: $tuning) { tunePanel }
             .sheet(isPresented: $showingMessages) {
                 NavigationStack { MessagesToClaudeView(session: session, book: book) }

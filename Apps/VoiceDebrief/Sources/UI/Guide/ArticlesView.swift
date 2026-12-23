@@ -107,7 +107,7 @@ struct ArticlesView: View {
             if results.isEmpty { ContentUnavailableView.search(text: query) }
         }
         .searchable(text: $query, prompt: "Search the articles")
-        .navigationTitle("Articles")
+        .columnTitle("Articles")
     }
 }
 

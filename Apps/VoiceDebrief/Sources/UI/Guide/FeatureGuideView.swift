@@ -58,7 +58,7 @@ struct FeatureGuideView: View {
             }
         }
         .background(DS.Palette.ground)
-        .navigationTitle(guide.title)
+        .columnTitle(guide.title)
         .navigationBarTitleDisplayMode(.inline)
     }
 

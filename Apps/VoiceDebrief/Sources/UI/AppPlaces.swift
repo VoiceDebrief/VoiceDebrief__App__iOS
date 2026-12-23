@@ -39,3 +39,20 @@ enum SettingsLayout {
         part == .activity && !features.showsTab(.activity) ? "Activity log and Share logs" : part.title
     }
 }
+
+/// How going to a part changes what is open on top of Settings, so that Back returns to where the person was.
+enum SettingsMove: Equatable {
+    /// Start again: Settings, with this part on it, or Settings alone.
+    case replace(RootTab?)
+    /// Put the part on top of what is open.
+    case append(RootTab)
+    /// It is open already, lower down: go back to it.
+    case popTo(RootTab)
+
+    /// `open` is the parts already on top of Settings, lowest first. `fromSettings` is false when the person
+    /// comes from Record or Notes, where what was left open in Settings is not where they came from.
+    static func to(_ part: RootTab?, open: [RootTab], fromSettings: Bool) -> SettingsMove {
+        guard let part, fromSettings, !open.isEmpty else { return .replace(part) }
+        return open.contains(part) ? .popTo(part) : .append(part)
+    }
+}

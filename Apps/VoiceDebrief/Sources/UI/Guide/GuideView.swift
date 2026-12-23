@@ -49,10 +49,12 @@ struct GuideView: View {
     private var columns: some View {
         HStack(spacing: 0) {
             home(wide: true)
+                .environment(\.isColumn, true)
                 .frame(width: 340)
             Divider()
             detail(selection ?? .latestCard)
                 .id(selection ?? .latestCard)
+                .environment(\.isColumn, true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .toolbar {
@@ -200,7 +202,7 @@ struct GuideHome: View {
             .frame(maxWidth: .infinity)
         }
         .background(DS.Palette.ground)
-        .navigationTitle("Guide")
+        .columnTitle("Guide")
     }
 
     private func choice(_ item: GuideItem, symbol: String, title: String, line: String, badge: Bool) -> some View {
@@ -251,8 +253,8 @@ struct StartHere: View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
             DSSectionHeader(title: "Start here", symbol: "flag")
             VStack(alignment: .leading, spacing: DS.Space.xs) {
-                line("1", "Record. Press the big button on the Record screen and talk. It is saved as you speak.")
-                line("2", "Choose who it is for. Under \"Send to\", pick Just me to keep it on this device, or \(whoFor) to send it when you stop.")
+                line("1", "Record. Press the big button on Record and talk. It is saved as you speak.")
+                line("2", "Choose who it is for. In the For menu under the record button, pick Just me to keep it on this device, or \(whoFor) to send it when you stop.")
                 line("3", "Find it again. Every note is in Notes, newest first. Open one to read the transcript and the debrief.")
             }
             .padding(DS.Space.m)
@@ -355,7 +357,7 @@ struct ReleaseCardDetail: View {
             .frame(maxWidth: .infinity)
         }
         .background(DS.Palette.ground)
-        .navigationTitle("What's new")
+        .columnTitle("What's new")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

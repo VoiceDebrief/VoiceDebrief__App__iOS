@@ -65,7 +65,7 @@ struct WhatsNewView: View {
                                        description: Text("Every version's notes are on the project's site."))
             }
         }
-        .navigationTitle("What is new")
+        .columnTitle("What is new")
         .onAppear {
             if unseen == nil { unseen = fresh }
             lastSeen = current

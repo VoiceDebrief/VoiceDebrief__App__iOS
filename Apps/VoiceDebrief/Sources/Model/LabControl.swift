@@ -73,9 +73,12 @@ enum LabSections {
     static let names = ["record", "library", "contacts", "vaults", "agents", "guide", "identity", "credit",
                         "activity", "lab", "words", "about", "settings"]
 
+    /// What a person says for a section whose name here is another: Notes was the Library.
+    private static let said = ["notes": "library"]
+
     /// The section an argument names: the first of its words that is a section.
     static func name(in argument: String, names: [String] = LabSections.names) -> String? {
-        LabTriggerMatcher.words(argument).first { names.contains($0) }
+        LabTriggerMatcher.words(argument).lazy.map { Self.said[$0] ?? $0 }.first { names.contains($0) }
     }
 }
 

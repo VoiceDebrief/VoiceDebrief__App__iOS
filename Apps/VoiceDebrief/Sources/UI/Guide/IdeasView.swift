@@ -62,7 +62,8 @@ struct IdeasView: View {
                 if !rows.isEmpty {
                     Section {
                         ForEach(rows) { idea in
-                            NavigationLink(value: idea) { IdeaRow(idea: idea, status: s) }
+                            // A destination link, not a value: this page is pushed inside Settings' stack.
+                            NavigationLink { IdeaDetailView(idea: idea, book: book) } label: { IdeaRow(idea: idea, status: s) }
                         }
                     } header: {
                         Label("\(s.label) (\(rows.count))", systemImage: IdeaStyle.symbol(s.id))
@@ -84,8 +85,7 @@ struct IdeasView: View {
             }
         }
         .searchable(text: $query, prompt: "Search ideas, screens, issue numbers")
-        .navigationTitle("Ideas")
-        .navigationDestination(for: Idea.self) { IdeaDetailView(idea: $0, book: book) }
+        .columnTitle("Ideas")
     }
 
     private var filters: some View {

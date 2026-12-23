@@ -572,7 +572,7 @@ struct SaveToVaultSection: View {
         } header: {
             Text("Save to vault")
         } footer: {
-            Text("The note is already kept on this device. Saving also writes it, encrypted, into your vault as one signed commit. A vault on this device needs no network; pushing it to a server is done on the Vaults tab.")
+            Text("The note is already kept on this device. Saving also writes it, encrypted, into your vault as one signed commit. A vault on this device needs no network; pushing it to a server is done in Settings, Vaults.")
         }
         .onAppear {
             if !writable.contains(where: { $0.id == chosen }) { chosen = writable.first?.id ?? "" }
