@@ -10,9 +10,11 @@ enum RecordingLayout {
     /// True when only the buttons (and the silent-microphone bar) should be pinned. A height of 0 is one not
     /// yet measured.
     static func cramped(pageHeight: CGFloat, typing: Bool, accessibilitySize: Bool, compactHeight: Bool,
-                        largeText: Bool, silent: Bool) -> Bool {
+                        largeText: Bool, silent: Bool, paused: Bool = false) -> Bool {
         if typing || accessibilitySize || compactHeight { return true }
         let needed = roomNeeded + (largeText ? 80 : 0) + (silent ? 110 : 0)
+            // Paused: a second row of buttons, and the sentence saying nothing is being recorded.
+            + (paused ? 100 : 0)
         return pageHeight > 0 && pageHeight < needed
     }
 }

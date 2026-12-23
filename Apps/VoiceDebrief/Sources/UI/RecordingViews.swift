@@ -116,6 +116,32 @@ struct RecordingHeader: View {
     }
 }
 
+/// The state and the time on one line, pinned where the whole header has to scroll with the page. VoiceOver is
+/// not given it: the header in the page says both.
+struct RecordingLine: View {
+    let session: DebriefSession
+
+    var body: some View {
+        if case .recording(let since) = session.phase {
+            TimelineView(.periodic(from: since, by: 1)) { context in
+                let seconds = session.paused ? session.recordedSeconds : context.date.timeIntervalSince(since) + 0.05
+                let words = RecordingText.status(paused: session.paused, silent: session.microphoneSilent)
+                Label("\(words) · \(RecordingText.timer(seconds))",
+                      systemImage: session.paused ? "pause.fill" : "circle.fill")
+                    .font(.headline)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .foregroundStyle(session.paused ? Color.orange : Color.red)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 /// Nothing at all is reaching the microphone. A filled red bar that stays on screen while the page scrolls.
 struct SilentMicrophoneBanner: View {
     static let reason = "Another app (a call, FaceTime, Siri, the car) may be using it, or the microphone is covered."

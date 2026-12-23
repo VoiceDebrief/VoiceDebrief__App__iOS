@@ -26,9 +26,10 @@ struct RecordingScreenTests {
 
     @Test func withLittleRoomOnlyTheButtonsStayPinned() {
         func cramped(_ height: CGFloat, typing: Bool = false, accessibility: Bool = false, compact: Bool = false,
-                     large: Bool = false, silent: Bool = false) -> Bool {
+                     large: Bool = false, silent: Bool = false, paused: Bool = false) -> Bool {
             RecordingLayout.cramped(pageHeight: height, typing: typing, accessibilitySize: accessibility,
-                                    compactHeight: compact, largeText: large, silent: silent)
+                                    compactHeight: compact, largeText: large, silent: silent,
+                                    paused: paused)
         }
         #expect(!cramped(0))
         #expect(!cramped(660))
@@ -38,6 +39,8 @@ struct RecordingScreenTests {
         #expect(cramped(900, compact: true))
         #expect(cramped(660, large: true))
         #expect(cramped(660, silent: true))
+        #expect(cramped(660, paused: true))
+        #expect(!cramped(720, paused: true))
         #expect(!cramped(1_000, large: true, silent: true))
     }
 

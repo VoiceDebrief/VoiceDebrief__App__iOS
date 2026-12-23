@@ -237,9 +237,10 @@ struct RecordView: View {
                     proxy.scrollTo(typingLine ? Self.attachId : Self.wordsId, anchor: .bottom)
                 }
             }
-            .onScrollPhaseChange { _, phase in
-                // Only a finger makes `.interacting`: our own scrolling is `.animating`.
-                if phase == .interacting { follow.dragged() }
+            .onScrollPhaseChange { _, phase, context in
+                // Only a finger makes `.interacting`: our own scrolling is `.animating`. The height rules out
+                // the sideways row of "Finish and send" buttons, which is inside this page when room is short.
+                if phase == .interacting, context.geometry.contentSize.height > 150 { follow.dragged() }
                 if phase == .idle { follow.settled() }
             }
             .onChange(of: typingLine) { _, typing in
@@ -273,7 +274,7 @@ struct RecordView: View {
     private var cramped: Bool {
         RecordingLayout.cramped(pageHeight: pageHeight, typing: typingLine,
                                 accessibilitySize: typeSize.isAccessibilitySize, compactHeight: heightClass == .compact,
-                                largeText: typeSize >= .xxLarge, silent: session.microphoneSilent)
+                                largeText: typeSize >= .xxLarge, silent: session.microphoneSilent, paused: session.paused)
     }
 
     private var recordingHeader: some View {
@@ -283,13 +284,16 @@ struct RecordView: View {
                         tune: features.shows(.tools) ? { tuning = true } : nil)
     }
 
-    /// Pinned at the top: a silent microphone always, and the time where there is room for it.
+    /// Pinned at the top: a silent microphone always, and the whole header where there is room for it, else one
+    /// line of it (not while typing, when the keyboard needs the space).
     private var recordingTop: some View {
         VStack(spacing: 0) {
             if session.microphoneSilent { SilentMicrophoneBanner(showsReason: !cramped) }
             if !cramped {
                 recordingHeader.padding(.vertical, 8)
                 Divider().frame(maxWidth: 620).padding(.horizontal, 20)
+            } else if !typingLine {
+                RecordingLine(session: session)
             }
         }
         .frame(maxWidth: .infinity)
@@ -325,6 +329,8 @@ struct RecordView: View {
             // when they fit, stacked at the larger text sizes.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { pauseButton; if session.paused { discardButton }; stopButton }
+                // Paused on a phone: Stop on its own row and the other two under it, not three rows.
+                VStack(spacing: 10) { stopButton; HStack(spacing: 12) { pauseButton; if session.paused { discardButton } } }
                 VStack(spacing: 10) { stopButton; pauseButton; if session.paused { discardButton } }
             }
             .padding(.horizontal, 16)
@@ -347,7 +353,10 @@ struct RecordView: View {
     /// A picture on the clipboard is offered beside the buttons, where it is seen wherever the page is scrolled.
     /// The clipboard is not read until the tap; the card below shows the picture once added.
     @ViewBuilder private var clipboardOffer: some View {
-        if session.attachment.picture != nil {
+        if typingLine {
+            // The keyboard needs the room; "Paste picture" is in the card being typed in.
+            EmptyView()
+        } else if session.attachment.picture != nil {
             Label("A picture is added to this note", systemImage: "photo")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
