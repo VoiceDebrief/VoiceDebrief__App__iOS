@@ -1,6 +1,6 @@
 # Open a note: listen, send, save
 
-A note opens with its one sentence as the heading, then what has happened to it, the recording, the transcript and the debrief. Everything you can do with it is on this screen.
+A note opens with its title, where it is kept and its debrief, then the recording and the transcript in paragraphs. Share and the three dots menu are at the top. The pictures here show an earlier layout.
 
 [Every guide](../index.md) · [Ideas and where they stand](../../ideas/index.md)
 
@@ -10,15 +10,15 @@ A note opens on its one-sentence summary, then what has happened to it. This is 
 
 ![The top of a finished note. Numbered arrows mark the parts described below.](../img/note-1.jpg)
 
-1. The note in one sentence, written by Apple's model on this device.
+1. The note in one sentence, from its debrief.
 2. What happened to it: kept on this device, sent to whom and when, saved to which vault.
-3. Play the recording. Tapping a line of the transcript plays from that moment.
+3. Play the recording. Tapping a phrase of the transcript plays from that moment.
 4. Share or save the recording, for example to Files. It leaves the device unencrypted.
 5. Send it: one button per recipient, encrypted to their key on this device.
 
 ## 2. The end of the same note.
 
-Further down are the things you do less often: the clean-text experiment, saving to a particular vault, running the note again in another language, and deleting it.
+The things you do less often are now in the three dots menu at the top: the clean-text experiment, saving to a vault, running the note again in another language, and deleting it.
 
 ![The end of the same note. Numbered arrows mark the parts described below.](../img/note-2.jpg)
 
