@@ -1436,6 +1436,44 @@ final class DebriefSession {
         if store.addDebrief(noteId, from: made) { onNoteReady?(noteId) }
     }
 
+    /// Once a note is finished, its WAV recording is replaced by a small .m4a. The WAV stays if that fails.
+    private func compressAudio(of noteId: String) {
+        guard let wav = store.audioURL(for: noteId), wav.pathExtension.lowercased() == "wav" else {
+            noteReady(noteId)
+            return
+        }
+        let m4a = store.folderURL(for: noteId).appending(path: "audio.m4a")
+        compressing.insert(noteId)
+        Task {
+            let done = await Task.detached(priority: .utility) { () -> Bool in
+                (try? AudioCompressor.compress(wav: wav, to: m4a)) != nil
+            }.value
+            // A debrief being written from the words does not read the audio.
+            if done, !isBusyWith(noteId) || debriefJobs[noteId] != nil { store.replaceAudio(noteId, with: "audio.m4a") }
+            compressing.remove(noteId)
+            noteReady(noteId)
+        }
+    }
+
+    /// True while this note is the one being recorded or processed: its audio must not be swapped then.
+    private func isBusyWith(_ noteId: String) -> Bool {
+        noteId == recordingNoteId || (noteId == currentNoteId && working != nil) || waiting.contains(noteId)
+    }
+
+    private func setWorking(_ text: String) {
+        if working != nil { working = text }
+    }
+
+    private func finish(_ run: inout DebriefRun, outcome: StepRecord.Outcome, since: Date, note: String) {
+        guard !run.steps.isEmpty else { return }
+        let last = run.steps.count - 1
+        run.steps[last].outcome = outcome
+        run.steps[last].seconds = Date().timeIntervalSince(since)
+        run.steps[last].note = note
+        // The step's name, how it ended and how long it took: never its note, which can quote an error or a word.
+        UsageLog.shared.action("step.\(run.steps[last].name.lowercased())", detail: "\(outcome.rawValue) \(String(format: "%.1f", run.steps[last].seconds))s")
+    }
+
     /// Why the last start was refused, also while a note is being written up (when `phase` does not say).
     var startFailure: String? { failure }
 
