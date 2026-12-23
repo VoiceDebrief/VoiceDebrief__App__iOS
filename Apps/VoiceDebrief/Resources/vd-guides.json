@@ -87,7 +87,7 @@
    "app": "VoiceDebrief",
    "open": "library",
    "pictures": "VoiceDebrief: iPhone, light, from screens.yml run 43606968488 on work/sherpa at 0f2e6f8 (the same tree as dev, v0.1.74, 14 November 2026), after the design session's restyle.",
-   "intro": "A note opens with its one sentence as the heading, then what has happened to it, the recording, the transcript and the debrief. Everything you can do with it is on this screen.",
+   "intro": "A note opens with its title, where it is kept and its debrief, then the recording and the transcript in paragraphs. Share and the three dots menu are at the top. The pictures here show an earlier layout.",
    "ideas": [
     "issue-029",
     "issue-034",
@@ -104,7 +104,7 @@
      "callouts": [
       {
        "n": 1,
-       "text": "The note in one sentence, written by Apple's model on this device."
+       "text": "The note in one sentence, from its debrief."
       },
       {
        "n": 2,
@@ -112,7 +112,7 @@
       },
       {
        "n": 3,
-       "text": "Play the recording. Tapping a line of the transcript plays from that moment."
+       "text": "Play the recording. Tapping a phrase of the transcript plays from that moment."
       },
       {
        "n": 4,
@@ -127,7 +127,7 @@
     {
      "screen": "note.finished-end",
      "caption": "The end of the same note.",
-     "lead": "Further down are the things you do less often: the clean-text experiment, saving to a particular vault, running the note again in another language, and deleting it.",
+     "lead": "The things you do less often are now in the three dots menu at the top: the clean-text experiment, saving to a vault, running the note again in another language, and deleting it.",
      "image": "vd-guide-note-2",
      "callouts": [
       {

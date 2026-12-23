@@ -130,7 +130,7 @@ struct OnlineDebriefTests {
         #expect(message.contains(OnlineDebriefFacts.modelName))
         #expect(message.contains(OnlineDebriefFacts.providerName))
         #expect(message.contains(OnlineDebriefFacts.serviceName))
-        #expect(message.contains("every transcript"))
+        #expect(message.contains("each new note") && message.contains("only when you press its button"))
         #expect(message.contains("recording is not sent to write the debrief"))
         #expect(!message.contains("never leaves"))
     }

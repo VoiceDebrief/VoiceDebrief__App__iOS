@@ -185,7 +185,7 @@
     "issue-043",
     "issue-022"
    ],
-   "intro": "A note opens with its one sentence as the heading, then what has happened to it, the recording, the transcript and the debrief. Everything you can do with it is on this screen.",
+   "intro": "A note opens with its title, where it is kept and its debrief, then the recording and the transcript in paragraphs. Share and the three dots menu are at the top. The pictures here show an earlier layout.",
    "steps": [
     {
      "screen": "note.finished",
@@ -201,7 +201,7 @@
         0.94,
         0.16
        ],
-       "text": "The note in one sentence, written by Apple's model on this device."
+       "text": "The note in one sentence, from its debrief."
       },
       {
        "n": 2,
@@ -225,7 +225,7 @@
         0.06,
         0.52
        ],
-       "text": "Play the recording. Tapping a line of the transcript plays from that moment."
+       "text": "Play the recording. Tapping a phrase of the transcript plays from that moment."
       },
       {
        "n": 4,
@@ -319,7 +319,7 @@
        "text": "Delete the note from this device. It asks first."
       }
      ],
-     "lead": "Further down are the things you do less often: the clean-text experiment, saving to a particular vault, running the note again in another language, and deleting it."
+     "lead": "The things you do less often are now in the three dots menu at the top: the clean-text experiment, saving to a vault, running the note again in another language, and deleting it."
     }
    ],
    "open": "library"

@@ -108,7 +108,7 @@ struct DeveloperLane: Equatable, Sendable {
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        let runJSON = try encoder.encode(run)
+        let runJSON = try encoder.encode(run.leaving)
         let header = Header(kind: Header.runKind, note: noteId, part: 1, of: 1, name: "run.json",
                             size: runJSON.count, sha256: sha256Hex(runJSON), app: app, sentAt: sentAt)
         out.append(try message(header: header, body: runJSON))

@@ -38,8 +38,8 @@ struct TextStyleTests {
                                                               TranscriptLine(startMs: 900, endMs: 1800, text: "see you")])
         var note = Note(id: "n", createdAt: Date(timeIntervalSince1970: 0), run: run, audioName: nil, processing: false)
         note.fixes = ["vote": "Voxt"]
-        #expect(note.transcriptText(style: .quick) == "hello voxt\nsee you")
-        #expect(note.transcriptText(style: .work) == "Hello Voxt.\nSee you.")
+        #expect(note.transcriptText(style: .quick) == "hello voxt see you")
+        #expect(note.transcriptText(style: .work) == "Hello Voxt see you.")
         #expect(note.run.transcript?.lines.first?.text == "#um hello vote")
     }
 }

@@ -5,7 +5,7 @@ A page per feature, with pictures of the screens and numbered arrows. The same g
 | Guide | App | What it covers |
 |---|---|---|
 | [Record a voice note](record/index.md) | VoiceDebrief | Choose who the note is for, then one button records. |
-| [Open a note: listen, send, save](note/index.md) | VoiceDebrief | A note opens with its one sentence as the heading, then what has happened to it, the recording, the transcript and the debrief. |
+| [Open a note: listen, send, save](note/index.md) | VoiceDebrief | A note opens with its title, where it is kept and its debrief, then the recording and the transcript in paragraphs. |
 | [Notes: every note, and what each one is doing](library/index.md) | VoiceDebrief | Every note kept on this device, newest first, by day. |
 | [Vaults: your notes, encrypted, on the device first](vaults/index.md) | VoiceDebrief | A vault is an encrypted, version-controlled folder you own. |
 | [Contacts: send a note to somebody](recipients/index.md) | VoiceDebrief | A contact is a person, another device or an agent session that has given you their link. |

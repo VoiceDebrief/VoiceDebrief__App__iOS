@@ -110,6 +110,7 @@ struct KeepEveryNoteTests {
         store.keepEarlierRun(before.id)
         var fresh = DebriefRun(source: before.run.source, localeId: "en-US")
         fresh.transcript = Self.transcript("Ring the plumber on Friday, please.", locale: "en-US")
+        fresh.debrief = "## Key points\n- Friday."
         store.update(before.id, run: fresh, processing: false)
         store.settleEarlierRun(before.id)
         let after = try #require(store.note(before.id))

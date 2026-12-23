@@ -49,6 +49,21 @@ final class DebriefSession {
     private(set) var sharing: Sharing = .idle
     /// The note the `sharing` state is about.
     private(set) var sharingNoteId: String?
+
+    // What a debrief is written with. Properties so that tests can answer for the device and the service.
+    var onlineTransport: any OnlineTransport = URLSessionTransport()
+    var consentDefaults: UserDefaults = .standard
+    var debriefChoice: @MainActor () -> DebriefTierChoice = { LocalModelHub.shared.debriefChoice() }
+    var isOnline: @MainActor () -> Bool = { NetworkWatch.shared.online }
+    var transcribe: @Sendable (URL, String, @escaping @Sendable (String) -> Void) async throws -> Transcript = { url, localeId, onStatus in
+        try await SpeechFileTranscriber.transcribe(url: url, localeId: localeId, onStatus: onStatus)
+    }
+    /// The next try of a debrief that is waiting for its gap to pass.
+    private var retryLater: Task<Void, Never>?
+    /// Notes in line for a debrief only, from the transcript they already have.
+    private var debriefJobs: [String: DebriefJob] = [:]
+    /// Notes the person asked to have run again, and when, for as long as that run lasts.
+    private var askedRuns: [String: Date] = [:]
     private let recorder = VoiceRecorder()
 
     /// The note being recorded now, and the language chosen for it.
@@ -71,6 +86,7 @@ final class DebriefSession {
 
     init(store: NoteStore) {
         self.store = store
+        OnlineDebriefConsent.stampIfMissing()
         // Sends asked for before the app was closed, on notes that are already finished, go now.
         Task { @MainActor [weak self] in self?.resumePendingSends() }
         // A phone call, or another app taking the microphone, ends the recording. Keep what there is.
@@ -254,6 +270,7 @@ final class DebriefSession {
             recordingNoteId = note.id
             recordingLocaleId = localeId
             recordingRecipient = recipient
+            store.setHeldFor(note.id, recipient?.name)
             liveSettled = ""
             liveVolatile = ""
             liveNote = ""
@@ -418,6 +435,7 @@ final class DebriefSession {
     func redirectRecording(to recipient: Recipient) {
         guard recordingNoteId != nil else { return }
         recordingRecipient = recipient
+        if let id = recordingNoteId { store.setHeldFor(id, recipient.name) }
     }
 
     /// Stops the recording and starts the transcript and debrief. The note has been in the library
@@ -472,6 +490,8 @@ final class DebriefSession {
             failure = attachment.isEmpty ? "Nothing was recorded."
                 : "Nothing was recorded, so the picture or line added to it was not kept."
             attachment = RecordingAttachment()
+            // Anything that waited for the recording to end takes its turn.
+            startNext()
             return nil
         }
         // Written down before the picture is encoded: if the app is killed in between, who it was for is kept,
@@ -565,6 +585,7 @@ final class DebriefSession {
         recordingSince = nil
         attachment = RecordingAttachment()
         RemoteControl.end()
+        startNext()
     }
 
     // MARK: Importing
@@ -643,8 +664,9 @@ final class DebriefSession {
 
     /// Transcribes and debriefs a note again from its kept audio: for a note that was interrupted,
     /// or after changing the language or switching Apple Intelligence on.
-    func reprocess(_ noteId: String, localeId: String) {
+    func reprocess(_ noteId: String, localeId: String, asked: Bool = true) {
         guard noteId != recordingNoteId, !isBusyWith(noteId), var run = store.note(noteId)?.run else { return }
+        if asked { askedRuns[noteId] = Date() }
         // What the note holds now is kept until the new run has words (NoteStore.keepEarlierRun).
         store.keepEarlierRun(noteId)
         run = DebriefRun(source: run.source, localeId: localeId)
@@ -661,7 +683,12 @@ final class DebriefSession {
         for id in ids where id != recordingNoteId && !isBusyWith(id) {
             guard let note = store.note(id) else { continue }
             store.markResumeAttempt(id)
-            reprocess(id, localeId: note.run.localeId)
+            reprocess(id, localeId: note.run.localeId, asked: false)
+        }
+        // Debriefs that waited for a connection, once the network watcher has had time to say there is one.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            self?.retryOnlineDebriefs()
         }
     }
 
@@ -674,22 +701,28 @@ final class DebriefSession {
     /// Puts a note in line for the pipeline, and starts it if nothing is being written up.
     private func enqueue(_ noteId: String) {
         guard !waiting.contains(noteId), !(noteId == currentNoteId && working != nil) else { return }
-        waiting.append(noteId)
+        if isAutomatic(noteId) {
+            waiting.append(noteId)
+        } else {
+            waiting.insert(noteId, at: waiting.firstIndex(where: { isAutomatic($0) }) ?? waiting.endIndex)
+        }
         startNext()
     }
 
     private func startNext() {
-        guard working == nil, !waiting.isEmpty else { return }
+        guard working == nil, let first = waiting.first else { return }
+        // A debrief tried by itself does not start while a recording is made: that note's transcript comes first.
+        if isAutomatic(first), recordingNoteId != nil { return }
         let next = waiting.removeFirst()
         currentNoteId = next
-        working = "Transcribing"
+        working = debriefJobs[next] != nil ? "Writing the debrief" : "Transcribing"
         Task { await process(noteId: next) }
     }
 
     /// The pipeline has finished with the current note: take the next one waiting.
     private func doneProcessing() {
         // A note that was run again keeps its earlier work if the new run found no words.
-        if let id = currentNoteId { store.settleEarlierRun(id) }
+        if let id = currentNoteId { store.settleEarlierRun(id); askedRuns[id] = nil }
         working = nil
         debriefingOn = nil
         startNext()
@@ -698,6 +731,10 @@ final class DebriefSession {
     // MARK: The pipeline
 
     private func process(noteId: String) async {
+        if let job = debriefJobs[noteId] {
+            await writeDebriefOnly(noteId: noteId, job: job)
+            return
+        }
         guard let original = store.note(noteId) else {
             doneProcessing()
             return
@@ -818,7 +855,7 @@ final class DebriefSession {
         UsageLog.shared.action("step.transcript.start", detail: "locale \(localeId), audio \(String(format: "%.1f", current.audioSeconds ?? 0))s")
         publish()
         do {
-            let transcript = try await SpeechFileTranscriber.transcribe(url: url, localeId: localeId) { status in
+            let transcript = try await transcribe(url, localeId) { status in
                 Task { @MainActor [weak self] in self?.setWorking(status) }
             }
             current.transcript = transcript
@@ -859,26 +896,69 @@ final class DebriefSession {
             return
         }
         // Apple's model when it is there; else the local model, if the person downloaded it (issue 054).
-        let hub = LocalModelHub.shared
-        let choice = hub.debriefChoice()
+        let choice = debriefChoice()
         current.modelTier = choice.tier.rawValue
         guard let contextSize = choice.contextSize else {
             finish(&current, outcome: .degraded, since: started, note: choice.reason)
             publish(finished: true)
             return
         }
+        // Nothing goes online that the consent sheet says does not. Read from the store now, not earlier.
+        let askedAt = askedRuns[noteId]
+        if choice.tier == .online, let why = onlineRefusal(noteId, askedAt: askedAt) {
+            finish(&current, outcome: .degraded, since: started, note: why)
+            publish(finished: true)
+            return
+        }
         current.modelContextSize = contextSize
-        debriefingOn = choice.tier
+        let written = await composeDebrief(of: transcript, tier: choice.tier, contextSize: contextSize,
+                                           noteId: noteId, askedAt: askedAt)
+        apply(written, tier: choice.tier, to: &current, since: started, noteId: noteId)
+        publish(finished: true)
+        if choice.tier == .online, let error = written.error, !(error is OnlineRefusal) {
+            store.setDebriefWait(noteId, DebriefWait(message: error.localizedDescription, offline: Self.isOffline(error),
+                                                     askedAt: askedAt))
+        }
+    }
+
+    private struct OnlineRefusal: LocalizedError {
+        let why: String
+        var errorDescription: String? { why }
+    }
+
+    /// Why this note's words may not go online now (`OnlineRule`), from the note as it is this moment.
+    private func onlineRefusal(_ noteId: String, askedAt: Date?) -> String? {
+        guard let note = store.note(noteId) else { return "Not written: the note is no longer on this device." }
+        return OnlineRule.refusal(note, askedAt: askedAt, consentSince: OnlineDebriefConsent.since(consentDefaults))
+    }
+
+    /// What asking for a debrief gave: the text, or why there is none.
+    private struct Written {
+        var sections = 0
+        var text: String?
+        var error: (any Error)?
+        var onlineModel: String?
+        var localStats: LocalRunStats?
+    }
+
+    /// Asks the chosen model for the debrief of a transcript, in parts when it is long.
+    private func composeDebrief(of transcript: Transcript, tier: DebriefTier, contextSize: Int,
+                                noteId: String, askedAt: Date?) async -> Written {
+        var written = Written()
+        debriefingOn = tier
+        let hub = LocalModelHub.shared
         var localRuns: [LocalRunStats] = []
         var onlineModel: String?
-        if choice.tier == .local { await hub.begin() }  // waits while a test or another note holds the model
+        if tier == .local { await hub.begin() }  // waits while a test or another note holds the model
         func ask(_ prompt: String) async throws -> String {
-            if choice.tier == .online {
-                let reply = try await OnlineDebrief.respond(to: prompt)
+            if tier == .online {
+                // Before every request, so that a note sent to someone between two parts stops there.
+                if let why = onlineRefusal(noteId, askedAt: askedAt) { throw OnlineRefusal(why: why) }
+                let reply = try await OnlineDebrief.respond(to: prompt, transport: onlineTransport, defaults: consentDefaults)
                 onlineModel = reply.model
                 return reply.text
             }
-            guard choice.tier == .local else { return try await OnDeviceModel.respond(to: prompt) }
+            guard tier == .local else { return try await OnDeviceModel.respond(to: prompt) }
             let reply = try await hub.respond(to: prompt)
             localRuns.append(reply.stats)
             return reply.text
@@ -887,10 +967,9 @@ final class DebriefSession {
             let voice = DebriefPrompt.voice(forLocale: transcript.localeId)
             let budget = Chunker.characterBudget(contextSize: contextSize)
             let chunks = Chunker.chunks(transcript.lines, budget: budget)
-            current.sections = chunks.count
-            let debrief: String
+            written.sections = chunks.count
             if chunks.count <= 1 {
-                debrief = try await ask(DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
+                written.text = try await ask(DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
             } else {
                 var notes: [String] = []
                 for (index, chunk) in chunks.enumerated() {
@@ -901,66 +980,161 @@ final class DebriefSession {
                     notes.append("Part \(index + 1):\n" + part)
                 }
                 setWorking("Writing the debrief")
-                debrief = try await ask(DebriefPrompt.merge(notes: notes.joined(separator: "\n\n"), voice: voice))
+                written.text = try await ask(DebriefPrompt.merge(notes: notes.joined(separator: "\n\n"), voice: voice))
             }
-            current.debrief = debrief
-            CreditLedger.shared.charge(.debrief, noteId: noteId)
-            current.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief)
-            var note = chunks.count > 1 ? "Read in \(chunks.count) parts" : "One request"
-            if choice.tier == .online { note += "; written online by \(onlineModel ?? OnlineDebriefFacts.modelName), only the transcript was sent" }
-            if choice.tier == .local, let stats = LocalRunStats.combine(localRuns) {
-                current.localStats = stats
-                note += String(format: "; local model, loaded in %.1f s, ", stats.loadSeconds) + stats.speedText
-            }
-            finish(&current, outcome: current.debriefHasAllSections ? .done : .degraded, since: started,
-                   note: current.debriefHasAllSections ? note : note + "; the model did not keep the three headings")
         } catch {
-            current.localStats = LocalRunStats.combine(localRuns)
-            finish(&current, outcome: .degraded, since: started, note: error.localizedDescription)
+            written.error = error
         }
-        if choice.tier == .local { await hub.finished() }
-        publish(finished: true)
+        written.onlineModel = onlineModel
+        written.localStats = LocalRunStats.combine(localRuns)
+        if tier == .local { await hub.finished() }
+        return written
     }
 
-    /// Once a note is finished, its WAV recording is replaced by a small .m4a. The WAV stays if that fails.
-    private func compressAudio(of noteId: String) {
-        guard let wav = store.audioURL(for: noteId), wav.pathExtension.lowercased() == "wav" else {
-            noteReady(noteId)
+    /// Puts what was written, or why nothing was, into the run whose last step is the debrief.
+    private func apply(_ written: Written, tier: DebriefTier, to run: inout DebriefRun, since started: Date, noteId: String) {
+        run.sections = written.sections
+        guard let debrief = written.text else {
+            run.localStats = written.localStats
+            finish(&run, outcome: .degraded, since: started, note: written.error?.localizedDescription ?? "No answer.")
             return
         }
-        let m4a = store.folderURL(for: noteId).appending(path: "audio.m4a")
-        compressing.insert(noteId)
-        Task {
-            let done = await Task.detached(priority: .utility) { () -> Bool in
-                (try? AudioCompressor.compress(wav: wav, to: m4a)) != nil
-            }.value
-            if done, !isBusyWith(noteId) { store.replaceAudio(noteId, with: "audio.m4a") }
-            compressing.remove(noteId)
-            noteReady(noteId)
+        run.debrief = debrief
+        CreditLedger.shared.charge(.debrief, noteId: noteId)
+        run.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief)
+        var note = written.sections > 1 ? "Read in \(written.sections) parts" : "One request"
+        if tier == .online { note += "; written online by \(written.onlineModel ?? OnlineDebriefFacts.modelName), only the transcript was sent" }
+        if tier == .local, let stats = written.localStats {
+            run.localStats = stats
+            note += String(format: "; local model, loaded in %.1f s, ", stats.loadSeconds) + stats.speedText
         }
+        finish(&run, outcome: run.debriefHasAllSections ? .done : .degraded, since: started,
+               note: run.debriefHasAllSections ? note : note + "; the model did not keep the three headings")
     }
 
-    /// True while this note is the one being recorded or processed: its audio must not be swapped then.
-    private func isBusyWith(_ noteId: String) -> Bool {
-        noteId == recordingNoteId || (noteId == currentNoteId && working != nil) || waiting.contains(noteId)
+    nonisolated static func isOffline(_ error: any Error) -> Bool {
+        (error as? OnlineDebriefError) == .offline
     }
 
-    private func setWorking(_ text: String) {
-        if working != nil { working = text }
+    // MARK: A debrief for a note that already has its words
+
+    private struct DebriefJob {
+        var askedAt: Date?
+        /// Tried by itself, not pressed for.
+        var automatic: Bool
+        /// When the try was asked for.
+        var at: Date
     }
 
-    private func finish(_ run: inout DebriefRun, outcome: StepRecord.Outcome, since: Date, note: String) {
-        guard !run.steps.isEmpty else { return }
-        let last = run.steps.count - 1
-        run.steps[last].outcome = outcome
-        run.steps[last].seconds = Date().timeIntervalSince(since)
-        run.steps[last].note = note
-        // The step's name, how it ended and how long it took: never its note, which can quote an error or a word.
-        UsageLog.shared.action("step.\(run.steps[last].name.lowercased())", detail: "\(outcome.rawValue) \(String(format: "%.1f", run.steps[last].seconds))s")
+    private func isAutomatic(_ noteId: String) -> Bool { debriefJobs[noteId]?.automatic == true }
+
+    /// True while a note is only having its debrief written: the rest of its page stays as it is.
+    func isWritingOnlyTheDebrief(_ noteId: String) -> Bool { debriefJobs[noteId] != nil }
+
+    /// Writes a debrief from the transcript the note has, without transcribing again. It takes its turn in
+    /// the same line as every other note. A debrief the note has is replaced only when the new one arrives.
+    /// Only ever called from a button the person pressed.
+    @discardableResult
+    func writeDebrief(_ noteId: String) -> Bool {
+        guard let note = store.note(noteId), !note.processing, !isBusyWith(noteId), note.hasEnoughWordsForDebrief else { return false }
+        // A note for a person is not debriefed online; Apple's model and the local model may still write it.
+        if note.isForAPerson, debriefChoice().tier == .online { return false }
+        store.keepTranscriptOnly(noteId, false)
+        debriefJobs[noteId] = DebriefJob(askedAt: Date(), automatic: false, at: Date())
+        enqueue(noteId)
+        return true
     }
 
-    func clearFailure() {
-        failure = nil
+    /// Debriefs that failed for want of a connection, tried again (`DebriefRetry`), oldest first, behind
+    /// anything else in line. Called when the network comes back and after the app is opened.
+    func retryOnlineDebriefs(now: Date = Date()) {
+        retryLater?.cancel()
+        retryLater = nil
+        guard isOnline(), let since = OnlineDebriefConsent.since(consentDefaults), debriefChoice().tier == .online else { return }
+        var next: Date?
+        for note in store.notes.sorted(by: { $0.createdAt < $1.createdAt })
+        where DebriefRetry.isEligible(note, consentSince: since) && !isBusyWith(note.id) {
+            guard DebriefRetry.isDue(note, consentSince: since, now: now) else {
+                if let due = note.debriefWait?.lastTry?.addingTimeInterval(DebriefRetry.gap) { next = min(next ?? due, due) }
+                continue
+            }
+            debriefJobs[note.id] = DebriefJob(askedAt: note.debriefWait?.askedAt, automatic: true, at: now)
+            enqueue(note.id)
+        }
+        if let next {
+            let seconds = max(1, next.timeIntervalSince(now))
+            retryLater = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard !Task.isCancelled else { return }
+                self?.retryOnlineDebriefs()
+            }
+        }
+        startNext()
+    }
+
+    /// The connection is not back after all: the other tries made by themselves leave the line uncounted.
+    private func dropAutomaticJobs() {
+        let dropped = waiting.filter { isAutomatic($0) }
+        waiting.removeAll { dropped.contains($0) }
+        for id in dropped { debriefJobs[id] = nil }
+    }
+
+    private func writeDebriefOnly(noteId: String, job: DebriefJob) async {
+        defer {
+            debriefJobs[noteId] = nil
+            doneProcessing()
+        }
+        guard let note = store.note(noteId), let transcript = note.run.transcript else { return }
+        working = "Writing the debrief"
+        let choice = debriefChoice()
+        var tries = 0
+        var lastTry: Date?
+        if job.automatic {
+            // Only ever online, only while still eligible, and counted before anything is sent.
+            guard choice.tier == .online,
+                  DebriefRetry.isEligible(note, consentSince: OnlineDebriefConsent.since(consentDefaults)),
+                  var wait = note.debriefWait else { return }
+            wait.tries += 1
+            wait.lastTry = job.at
+            store.setDebriefWait(noteId, wait)
+            tries = wait.tries
+            lastTry = job.at
+        }
+        func keepReason(_ message: String, offline: Bool) {
+            store.setDebriefWait(noteId, DebriefWait(message: message, offline: offline, tries: tries,
+                                                     askedAt: job.askedAt, lastTry: lastTry))
+        }
+        if choice.tier == .online, let why = onlineRefusal(noteId, askedAt: job.askedAt) {
+            keepReason(why, offline: false)
+            return
+        }
+        guard let contextSize = choice.contextSize else {
+            keepReason(choice.reason, offline: false)
+            return
+        }
+        // The words as the person corrected them: names matter to a debrief. The stored transcript is not touched.
+        let fixes = note.fixes ?? [:]
+        let asRead = Transcript(localeId: transcript.localeId, lines: transcript.lines.map {
+            TranscriptLine(startMs: $0.startMs, endMs: $0.endMs, text: Corrections.apply($0.text, fixes: fixes))
+        })
+        var made = note.run
+        made.debrief = nil
+        made.localStats = nil
+        made.modelTier = choice.tier.rawValue
+        made.modelContextSize = contextSize
+        made.steps = [StepRecord(name: "Debrief", outcome: .running, seconds: 0, note: "")]
+        let started = Date()
+        UsageLog.shared.action("step.debrief.start", detail: job.automatic ? "from the transcript, try \(tries)" : "from the transcript")
+        let written = await composeDebrief(of: asRead, tier: choice.tier, contextSize: contextSize,
+                                           noteId: noteId, askedAt: job.askedAt)
+        apply(written, tier: choice.tier, to: &made, since: started, noteId: noteId)
+        if let error = written.error {
+            keepReason(error.localizedDescription, offline: Self.isOffline(error))
+            if job.automatic, Self.isOffline(error) { dropAutomaticJobs() }
+            return
+        }
+        // Saved to a vault as a run again is: as a new copy, if automatic saving is on.
+        if store.addDebrief(noteId, from: made) { onNoteReady?(noteId) }
     }
 
     // MARK: Sending
@@ -979,7 +1153,8 @@ final class DebriefSession {
         // Asked for by the person, who has been told if something added to the note was not saved.
         store.stopExpectingAttachment(noteId)
         store.setPendingSend(noteId, recipient)
-        if note.processing || isBusyWith(noteId) || compressing.contains(noteId) {
+        // A note that is only having its debrief written is finished: it goes now, with what it has.
+        if note.processing || (isBusyWith(noteId) && debriefJobs[noteId] == nil) || compressing.contains(noteId) {
             queuedLanes[noteId] = lane
             queuedSends[noteId] = recipient.name
         } else {
@@ -1005,6 +1180,7 @@ final class DebriefSession {
     func cancelQueuedSend(_ noteId: String) {
         cancelled.insert(noteId)
         store.setPendingSend(noteId, nil)
+        store.setHeldFor(noteId, nil)
         queuedLanes[noteId] = nil
         queuedSends[noteId] = nil
         // A send already waiting behind another one is taken out of the line.
@@ -1139,7 +1315,10 @@ final class DebriefSession {
     private func resumePendingSends() {
         if !watchingNetwork {
             watchingNetwork = true
-            NetworkWatch.shared.onBackOnline.append { [weak self] in self?.resumePendingSends() }
+            NetworkWatch.shared.onBackOnline.append { [weak self] in
+                self?.resumePendingSends()
+                self?.retryOnlineDebriefs()
+            }
         }
         for note in store.notes where note.pendingSend != nil && !note.processing {
             // Not one that is being sent or waiting its turn already.

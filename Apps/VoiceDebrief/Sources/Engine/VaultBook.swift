@@ -709,7 +709,8 @@ final class VaultBook {
         let two = { (n: Int?) -> String in let v = n ?? 0; return v < 10 ? "0\(v)" : "\(v)" }
         let folder = "debriefs/\(parts.year ?? 0)/\(two(parts.month))/\(two(parts.day))/\(id)"
         var out: [String: Data] = [:]
-        if let debrief = run.debrief {
+        let told = run.leaving
+        if let debrief = told.debrief {
             out["\(folder)/debrief.md"] = Data((debrief.trimmingCharacters(in: .whitespacesAndNewlines) + "\n").utf8)
         }
         if let transcript = run.transcript, !transcript.isEmpty {
@@ -717,7 +718,7 @@ final class VaultBook {
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if let json = try? encoder.encode(run) { out["\(folder)/run.json"] = json }
+        if let json = try? encoder.encode(told) { out["\(folder)/run.json"] = json }
         if let audio, let audioName {
             let ext = audioName.split(separator: ".").last.map { String($0).lowercased() } ?? "bin"
             out["\(folder)/audio.\(ext)"] = audio
