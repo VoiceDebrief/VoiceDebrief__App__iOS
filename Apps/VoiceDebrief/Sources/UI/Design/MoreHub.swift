@@ -23,7 +23,7 @@ struct MoreHubView: View {
     ]
 
     /// The groups with the parts the switch hides taken out, and any group left empty.
-    static func groups(advanced: Bool) -> [Group] {
+    static func visibleGroups(advanced: Bool) -> [Group] {
         groups.compactMap { group in
             let shown = group.tabs.filter { !AdvancedMode.hides($0, advanced: advanced) }
             return shown.isEmpty ? nil : Group(title: group.title, tabs: shown)
@@ -36,7 +36,7 @@ struct MoreHubView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(Self.groups(advanced: advanced)) { group in
+                ForEach(Self.visibleGroups(advanced: advanced)) { group in
                     Section {
                         ForEach(group.tabs) { tab in
                             Button {

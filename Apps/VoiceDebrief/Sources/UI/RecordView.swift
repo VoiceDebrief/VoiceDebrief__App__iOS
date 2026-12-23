@@ -506,7 +506,7 @@ struct RecordView: View {
                         Spacer()
                         Button("Remove", role: .destructive) { self.attached = nil }.font(.footnote)
                     }
-                } else if clipboardHasPicture {
+                } else if advanced, clipboardHasPicture {
                     Button {
                         if let image = UIPasteboard.general.image { attached = image }
                         clipboardHasPicture = false

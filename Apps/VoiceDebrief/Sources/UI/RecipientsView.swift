@@ -6,6 +6,8 @@ import VisionKit
 /// Contacts: people who get your notes, encrypted so only they can read them. One sentence says what a
 /// contact is, one button adds one, your own invite is one row away.
 struct RecipientsView: View {
+    /// Read so the list redraws when the Claude (developer) row is shown or hidden.
+    @AppStorage(AdvancedMode.key) private var advanced = true
     private let recipients = RecipientStore.shared
     @State private var adding = false
 
@@ -384,6 +386,7 @@ struct SendStatusView: View {
 /// The send choices in a note's ⋯ menu: one entry per contact you added, then Claude (developer), which asks
 /// first. A note that is not finished yet is sent the moment it is.
 struct SendMenuItems: View {
+    @AppStorage(AdvancedMode.key) private var advanced = true
     let noteId: String
     let session: DebriefSession
     @Binding var confirmingBuiltIn: Bool

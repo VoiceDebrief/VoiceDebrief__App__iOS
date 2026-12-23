@@ -47,7 +47,9 @@ struct SettingsView: View {
                 } header: {
                     Text("Library")
                 } footer: {
-                    Text("Every recording is kept on this device as you speak, with its transcript and debrief. With the switch on, a finished note is also written, encrypted, into the vault as one signed commit. Sending to a recipient happens only when you ask. An interrupted recording is always kept on this device; it goes to the vault once it has been transcribed.")
+                    Text(advanced || !book.vaults.isEmpty
+                         ? "Every recording is kept on this device as you speak, with its transcript and debrief. With the switch on, a finished note is also written, encrypted, into the vault as one signed commit. Sending to a recipient happens only when you ask. An interrupted recording is always kept on this device; it goes to the vault once it has been transcribed."
+                         : "Every recording is kept on this device as you speak, with its transcript and debrief. Sending to a person happens only when you ask. An interrupted recording is always kept on this device.")
                 }
 
                 if advanced {

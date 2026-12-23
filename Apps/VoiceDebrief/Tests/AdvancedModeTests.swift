@@ -42,8 +42,8 @@ struct AdvancedModeTests {
     }
 
     @Test func moreListLeavesOutEmptyGroups() {
-        let off = MoreHubView.groups(advanced: false).flatMap(\.tabs)
+        let off = MoreHubView.visibleGroups(advanced: false).flatMap(\.tabs)
         #expect(off == [.guide, .settings])
-        #expect(MoreHubView.groups(advanced: true).flatMap(\.tabs) == MoreHubView.tabs)
+        #expect(MoreHubView.visibleGroups(advanced: true).flatMap(\.tabs) == MoreHubView.tabs)
     }
 }
