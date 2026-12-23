@@ -2,7 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Merged with the keys generated from the build settings. WhatsApp's voice notes as audio types. -->
+	<!-- Merged with the keys generated from the build settings. -->
+	<!-- Recording goes on with the screen locked. Declared here: the build setting INFOPLIST_KEY_UIBackgroundModes
+	     was never shown to reach the built app. BackgroundAudioTests reads it back from the built app. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<!-- WhatsApp's voice notes as audio types. -->
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>
