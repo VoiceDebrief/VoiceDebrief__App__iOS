@@ -381,7 +381,7 @@
    ],
    "statusLine": "Status: open. Asked for by the owner in a voice note, 13 November 2026 (6 min 44 s, recorded on an iPad).",
    "places": [
-    "Library, then a note",
+    "Notes, then a note",
     "Settings: Recipients",
     "The repository: tools/conductor"
    ],
@@ -525,7 +525,7 @@
    ],
    "statusLine": "Status: open. Asked for by the owner in a voice note, 13 November 2026 (build 0.1.9).",
    "places": [
-    "Library tab",
+    "Notes tab",
     "Record tab: the briefing card",
     "The version badge in the top bar"
    ],
@@ -552,7 +552,7 @@
    ],
    "statusLine": "Status: open. Asked for by the owner in a voice note, 13 November 2026 (build 0.1.9): \"When I record a voice memo, I am going to send it to somebody. That is the point.\"",
    "places": [
-    "Library, then a note",
+    "Notes, then a note",
     "Record tab",
     "Settings: Recipients"
    ],
@@ -640,7 +640,7 @@
    "owner": "the main session (SendBar in RecipientsView",
    "places": [
     "A note: the send bar",
-    "Library, then a note",
+    "Notes, then a note",
     "Settings: Recipients"
    ],
    "versions": [],
@@ -726,8 +726,8 @@
    "statusLine": "Status: open. From review round 1 (13 November 2026, website/reviews/round-1/index.md). Owner: the main session for the shell and the note, library and settings screens; the vaults session for VaultsView.",
    "owner": "the main session for the shell and the note, library and settings screens; the vaults session for VaultsView",
    "places": [
-    "Library, then a note",
-    "Library tab",
+    "Notes, then a note",
+    "Notes tab",
     "Record tab"
    ],
    "versions": [],
@@ -758,8 +758,8 @@
    "statusLine": "Status: open. From review round 1 (13 November 2026, website/reviews/round-1/index.md). Owner: the main session (NoteRow, RecordView, SettingsView, DiagnosticsView).",
    "owner": "the main session (NoteRow, RecordView, SettingsView, DiagnosticsView)",
    "places": [
-    "Library, then a note",
-    "Library tab",
+    "Notes, then a note",
+    "Notes tab",
     "Record tab"
    ],
    "versions": [
@@ -817,8 +817,8 @@
    "statusLine": "Status: open. From review round 1 (13 November 2026, website/reviews/round-1/index.md). Owner: the screens session (work/screens: UITests/ScreensTests.swift, App/LaunchSample.swift).",
    "owner": "the screens session (work/screens: UITests/ScreensTests",
    "places": [
-    "Library, then a note",
-    "Library tab",
+    "Notes, then a note",
+    "Notes tab",
     "Record tab"
    ],
    "versions": [],
@@ -845,7 +845,7 @@
    "statusLine": "Status: open. From review round 2 (14 November 2026, website/reviews/round-2/index.md). Owner: the main session (the note screen); the vaults session for what a vault on a server adds.",
    "owner": "the main session (the note screen); the vaults session for what a vault on a server adds",
    "places": [
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "versions": [
     "v0.1.29"
@@ -876,7 +876,7 @@
    "owner": "the main session (NoteDetailView, RecordView, SendBar)",
    "places": [
     "A note: the send bar",
-    "Library, then a note",
+    "Notes, then a note",
     "Record tab"
    ],
    "versions": [
@@ -937,8 +937,8 @@
    "owner": "the main session (RecordView, SendBar, DebriefSession, NoteRow, Briefing)",
    "places": [
     "A note: the send bar",
-    "Library, then a note",
-    "Library tab"
+    "Notes, then a note",
+    "Notes tab"
    ],
    "versions": [
     "v0.1.40"
@@ -969,7 +969,7 @@
    "statusLine": "Status: open. From review round 3 (14 November 2026, website/reviews/round-3/index.md). Owner: the main session (RecordView, LibraryView, VersionBadge); the credit session (CreditCounter).",
    "owner": "the main session (RecordView, LibraryView, VersionBadge); the credit session (CreditCounter)",
    "places": [
-    "Library tab",
+    "Notes tab",
     "Record tab",
     "The balance in the top bar"
    ],
@@ -1001,7 +1001,7 @@
    "statusLine": "Status: open. Asked for by the owner, 14 November 2026, through the Sherpa brief: \"an empty state for every screen that says what to do next\". From the Sherpa session's reading of the empty pictures (screens.yml run 39, sgit-app-screens.yml run 19). Owner: each screen's own session; the Sherpa session writes the words.",
    "owner": "each screen's own session; the Sherpa session writes the words",
    "places": [
-    "Library tab",
+    "Notes tab",
     "Settings: Identity",
     "Settings: Recipients"
    ],
@@ -1144,7 +1144,7 @@
    "statusLine": "Status: open, an exploration. No code. From the owner's note of 15 November 2026, 11:54, relayed by the parent session. Written by the Lab session from what it knows of these platforms; nothing here was checked against the providers' current terms or documentation on the day, and each point that a decision would rest on is marked \"to check\".",
    "places": [
     "A note: the player",
-    "Library tab",
+    "Notes tab",
     "Settings: Recipients"
    ],
    "versions": [
@@ -1202,7 +1202,7 @@
    ],
    "statusLine": "Status: open: built on work/share, waiting for the owner's identifiers and a device. Asked for by the owner on 17 November 2026: forward a voice note from WhatsApp into VoiceDebrief through the iOS share sheet. The relaunch article promises it (\"notes received from the share sheet, WhatsApp voice notes too\").",
    "places": [
-    "Library tab",
+    "Notes tab",
     "Settings: Save to a vault",
     "The repository: CI"
    ],
@@ -2238,7 +2238,7 @@
    "owner": "the main session (NoteDetailView, NoteParts)",
    "places": [
     "A note: the player",
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "versions": [],
    "features": [
@@ -2296,7 +2296,7 @@
    "places": [
     "A note: Clean text",
     "A note: the send bar",
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "versions": [],
    "features": [
@@ -3076,7 +3076,7 @@
     "Unit tests: the note exists before the audio, a cut-off WAV is repaired on reopen, the repair's arithmetic, the compressed copy taking the recording's place. On 13 November 2026, build 0.1.7 (12): two notes of 76 and 67 seconds, one of them on an iPad, were recorded, processed, compressed (about 4.4 KB a second) and sent over the lane with their hashes intact. The ordinary path works. The crash, the interruption and the locked screen have not been tried"
    ],
    "places": [
-    "Library tab"
+    "Notes tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3096,8 +3096,8 @@
     "Unit tests: the store survives a reopen, titles, states and grouping. Notes made in build 0.1.7 on two devices were kept and opened; reopening after a restart, running again and deleting have not been reported"
    ],
    "places": [
-    "Library, then a note",
-    "Library tab"
+    "Notes, then a note",
+    "Notes tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3140,7 +3140,7 @@
    ],
    "places": [
     "A note: Clean text",
-    "Library tab"
+    "Notes tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3156,8 +3156,8 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving...",
    "detail": [
-    "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving nothing shows a filled red bar pinned at the top and a VoiceOver announcement; the note that the recording is being kept from the live audio now shows beside live words too. With little room (a short phone such as 375 by 667, a phone on its side, large text, the keyboard up for the line) only the buttons and the silent-microphone bar are pinned and the header scrolls; the page follows the newest words, or the line while it is typed. VoiceOver is given the time in ten-second steps; with Reduce...",
-    "Unit tests (RecordingScreenTests): the timer's text, the spoken time, the state words, when the header stops being pinned. Not compiled and not tried on a device"
+    "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving nothing shows a filled red bar pinned at the top and a VoiceOver announcement; the note that the recording is being kept from the live audio now shows beside live words too. With little room (a short phone such as 375 by 667, a phone on its side, large text, the keyboard up for the line) only the buttons and the silent-microphone bar are pinned and the header scrolls; the page follows the newest words until it is scrolled by hand, and again once their end is scrolled back into view (or at the next...",
+    "Unit tests (RecordingScreenTests): the timer's text, the spoken time, the state words, when the header stops being pinned, when the page follows the words. Not compiled and not tried on a device"
    ],
    "places": [
     "Record tab"
@@ -3198,7 +3198,7 @@
     "Unit test: CoreObjectsTests (views built from one set work on that set). That the system now builds nothing twice is not tested. Not run on a device; two windows side by side are untried"
    ],
    "places": [
-    "Library tab"
+    "Notes tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3319,7 +3319,7 @@
    ],
    "places": [
     "A note: the send bar",
-    "Library, then a note",
+    "Notes, then a note",
     "Record tab"
    ],
    "issues": [],
@@ -3340,7 +3340,7 @@
     "Unit tests: the model's reasons read back from a note, and each row's words. Not yet seen on a device"
    ],
    "places": [
-    "Library, then a note",
+    "Notes, then a note",
     "Record tab"
    ],
    "issues": [],
@@ -3417,7 +3417,7 @@
     "Unit tests: the messages, parts and text. Not run on a device"
    ],
    "places": [
-    "Library tab",
+    "Notes tab",
     "Record tab"
    ],
    "issues": [],
@@ -3496,7 +3496,7 @@
     "Unit tests: the Inbox status, including that \"Waiting for Claude's reply\" is said only for a note sent to Claude (developer) with no reply, and the note's one status line. Not run on a device. The ScreensTests that tap Discard, developer and Delete now follow the new places (Pause then Discard; the ⋯ menu), unconfirmed until the screens workflow runs"
    ],
    "places": [
-    "Library, then a note",
+    "Notes, then a note",
     "Record tab",
     "Settings: Recipients"
    ],
@@ -3518,8 +3518,8 @@
     "Not run on a device; layout unjudged"
    ],
    "places": [
-    "Library, then a note",
-    "Library tab"
+    "Notes, then a note",
+    "Notes tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3557,7 +3557,7 @@
     "Not run on a device"
    ],
    "places": [
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3619,7 +3619,7 @@
     "Unit tests: QuickSummaryTests (short note, sentences taken from the note, order kept, dates and numbers in English and Portuguese, a date not counted as a number). Not run on a device; the quality of the sentences is unjudged"
    ],
    "places": [
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3657,8 +3657,8 @@
     "Not run on a device; no new unit tests"
    ],
    "places": [
-    "Library, then a note",
-    "Library tab",
+    "Notes, then a note",
+    "Notes tab",
     "Record tab"
    ],
    "issues": [],
@@ -3679,7 +3679,7 @@
     "Unit tests: the three targets and the same-language rule. Not run on a device; the pack prompt and speed are unseen"
    ],
    "places": [
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3699,7 +3699,7 @@
     "Unit tests (DebriefResultTests): the decision and none words per language, the example keeps the three headings, tasks read from Actions in English and Portuguese, the decision split, the waiting words. The model's output with the new prompt has never been seen: whether Apple's model follows it, keeps names in [Name] and writes good European Portuguese needs a run on a device with Apple Intelligence. Not run on a device"
    ],
    "places": [
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3720,7 +3720,7 @@
    ],
    "places": [
     "A note: Clean text",
-    "Library, then a note",
+    "Notes, then a note",
     "Settings: Experiments, Your words"
    ],
    "issues": [],
@@ -3760,7 +3760,7 @@
    ],
    "places": [
     "A note: Clean text",
-    "Library tab",
+    "Notes tab",
     "Settings: Experiments, the Lab"
    ],
    "issues": [],
@@ -4116,7 +4116,7 @@
     "Unit tests: the bundled data decodes, every status is known and explained, search, version order, since you last looked, every guide's pictures are in the app. The generator is checked by validate.mjs. Not reachable from the shell until it is given a place in the sidebar; not run on a device"
    ],
    "places": [
-    "Library tab",
+    "Notes tab",
     "Record tab: the briefing card"
    ],
    "issues": [],
@@ -4455,7 +4455,7 @@
     "Not run on a device; no test"
    ],
    "places": [
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -4476,7 +4476,7 @@
    ],
    "places": [
     "A note: the send bar",
-    "Library, then a note",
+    "Notes, then a note",
     "Settings: Recipients"
    ],
    "issues": [],
@@ -4714,7 +4714,7 @@
    ],
    "places": [
     "A note: Clean text",
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "issues": [
     "024"
@@ -5519,7 +5519,7 @@
     "ShareInboxTests: a kept file waiting with its record, half-written and unreadable parcels left alone, oldest first, safe names, a parcel taken into the library as a note and removed only then, a parcel whose note cannot be written staying. The extension itself has no test (a UI test cannot launch one): never run on a device"
    ],
    "places": [
-    "Library tab"
+    "Notes tab"
    ],
    "issues": [
     "053"
@@ -5710,7 +5710,7 @@
    "summary": "",
    "detail": [],
    "places": [
-    "Library, then a note"
+    "Notes, then a note"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

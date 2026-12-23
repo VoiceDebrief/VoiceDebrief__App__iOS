@@ -17,6 +17,35 @@ enum RecordingLayout {
     }
 }
 
+/// Whether the page follows the newest words. It does until the person scrolls by hand, and again once they
+/// bring the end of the words back into view. The page's own scrolling changes nothing.
+struct LiveFollow: Equatable {
+    private(set) var following = true
+    private var endInView = true
+    /// The end of the words has been out of view since the person took over: seeing it again is coming back.
+    private var lostSight = false
+
+    /// The person is dragging the page.
+    mutating func dragged() {
+        following = false
+        if !endInView { lostSight = true }
+    }
+
+    /// The end of the words came into view or left it.
+    mutating func endOfWords(inView: Bool) {
+        endInView = inView
+        if !inView, !following { lostSight = true }
+    }
+
+    /// The page has come to rest. A small drag that never lost the end of the words does not count as coming
+    /// back, or the next word would pull the page from where the person put it.
+    mutating func settled() {
+        guard !following, lostSight, endInView else { return }
+        following = true
+        lostSight = false
+    }
+}
+
 /// The words and numbers on the recording screen.
 enum RecordingText {
     /// The large timer: "00:42", and "1:02:03" from an hour up. Seconds actually recorded, not counting pauses.

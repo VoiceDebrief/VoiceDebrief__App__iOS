@@ -41,6 +41,30 @@ struct RecordingScreenTests {
         #expect(!cramped(1_000, large: true, silent: true))
     }
 
+    @Test func thePageFollowsTheWordsUntilItIsScrolledByHand() {
+        var follow = LiveFollow()
+        // The page's own scrolling comes to rest, and words leave view: still following.
+        follow.endOfWords(inView: false)
+        follow.settled()
+        #expect(follow.following)
+        follow.endOfWords(inView: true)
+
+        // A drag to the card that keeps the words in view stays where it was put.
+        follow.dragged()
+        follow.settled()
+        #expect(!follow.following)
+
+        // New words go out of sight; scrolling back to them takes up following again.
+        follow.endOfWords(inView: false)
+        follow.dragged()
+        follow.settled()
+        #expect(!follow.following)
+        follow.dragged()
+        follow.endOfWords(inView: true)
+        follow.settled()
+        #expect(follow.following)
+    }
+
     @Test func aPageLeavesRoomForTheTalkButton() {
         // Raised over a tab bar: the bar is already outside the page.
         #expect(TalkButtonPlace.room(height: 148, raised: true) == 107)

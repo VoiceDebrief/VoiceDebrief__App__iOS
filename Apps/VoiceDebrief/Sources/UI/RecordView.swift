@@ -91,6 +91,8 @@ struct RecordView: View {
     /// The height of the page between the bars and above any keyboard. Measured outside the pinned parts, so
     /// that what is pinned cannot change it.
     @State private var pageHeight: CGFloat = 0
+    /// Off once the person scrolls by hand while recording.
+    @State private var follow = LiveFollow()
     @State private var confirmingDiscard = false
     /// The recipient the last note was finished and sent to with one press, to say so on this screen.
     @State private var queuedFor: String?
@@ -178,6 +180,7 @@ struct RecordView: View {
                     }
                 }
             }
+            .onChange(of: session.recordingNote) { _, _ in follow = LiveFollow() }
             .onChange(of: isRecording) { _, recording in
                 // Keep the screen awake while recording: the recording stops if the app leaves the front.
                 Task { @MainActor in UIApplication.shared.isIdleTimerDisabled = recording }
@@ -229,9 +232,15 @@ struct RecordView: View {
             .onChange(of: session.liveSettled.count + session.liveVolatile.count) { _, _ in
                 guard isRecording else { return }
                 // The newest words stay in view; while a line is typed, the field does.
+                guard typingLine || follow.following else { return }
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                     proxy.scrollTo(typingLine ? Self.attachId : Self.wordsId, anchor: .bottom)
                 }
+            }
+            .onScrollPhaseChange { _, phase in
+                // Only a finger makes `.interacting`: our own scrolling is `.animating`.
+                if phase == .interacting { follow.dragged() }
+                if phase == .idle { follow.settled() }
             }
             .onChange(of: typingLine) { _, typing in
                 guard typing else { return }
@@ -307,6 +316,7 @@ struct RecordView: View {
     /// Pause and Stop (and Discard once paused), with the words that finish and the other ways to finish.
     private var recordingBar: some View {
         VStack(spacing: 10) {
+            clipboardOffer
             if !cramped {
                 finishAndSend
                 spokenHint
@@ -331,6 +341,28 @@ struct RecordView: View {
             Button("Keep recording", role: .cancel) {}
         } message: {
             Text("The \(Self.spoken(session.recordedSeconds)) you have recorded\(session.attachment.isEmpty ? "" : ", and the picture or line added to it,") will be deleted from this \(deviceWord). It cannot be brought back.")
+        }
+    }
+
+    /// A picture on the clipboard is offered beside the buttons, where it is seen wherever the page is scrolled.
+    /// The clipboard is not read until the tap; the card below shows the picture once added.
+    @ViewBuilder private var clipboardOffer: some View {
+        if session.attachment.picture != nil {
+            Label("A picture is added to this note", systemImage: "photo")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } else if clipboardHasPicture {
+            Button {
+                if let image = UIPasteboard.general.image { session.attach(picture: image) }
+                clipboardHasPicture = false
+            } label: {
+                Label("A picture is on the clipboard: add it", systemImage: "doc.on.clipboard.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .frame(minHeight: 32)
+            }
+            .buttonStyle(.bordered)
+            .padding(.horizontal, 16)
         }
     }
 
@@ -544,15 +576,6 @@ struct RecordView: View {
                         Spacer()
                         Button("Remove", role: .destructive) { session.attach(picture: nil) }.font(.footnote)
                     }
-                } else if clipboardHasPicture {
-                    Button {
-                        if let image = UIPasteboard.general.image { session.attach(picture: image) }
-                        clipboardHasPicture = false
-                    } label: {
-                        Label("A picture is on the clipboard: add it to this note", systemImage: "doc.on.clipboard.fill")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.borderedProminent)
                 }
                 TextField("Add a line (optional)", text: Binding(get: { session.attachment.line }, set: { session.attach(line: $0) }), axis: .vertical)
                     .lineLimit(1...3)
@@ -598,6 +621,11 @@ struct RecordView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The end of the words: seeing it again after scrolling away takes up following.
+        .overlay(alignment: .bottom) {
+            Color.clear.frame(height: 1)
+                .onScrollVisibilityChange(threshold: 0.5) { follow.endOfWords(inView: $0) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Live transcript")
     }
