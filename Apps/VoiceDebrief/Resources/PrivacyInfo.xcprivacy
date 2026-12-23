@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
 <!-- VoiceDebrief: Data Not Collected, no tracking, no third-party SDKs.
-     Required-reason APIs the code reaches: UserDefaults (the app's own settings) and file timestamps (its own files). -->
+     Required-reason APIs the code reaches: UserDefaults (the app's own settings) and file timestamps (its own files)
+     and free disk space (checked before a recording starts, and shown to the person when there is little). -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -26,6 +27,15 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
+				<string>85F4.1</string>
 			</array>
 		</dict>
 	</array>

@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 161,
+  "built-untried": 162,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3289,7 +3289,7 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, the service in services/online-debrief (a Vercel function): off by default; switching it on shows a sheet naming who receives the transcript text (Anthropic's Claude Haiku 5.5 via OpenRouter, zero-data-retention routing, nothing stored by us). When Apple's model is not...",
    "detail": [
-    "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, the service in services/online-debrief (a Vercel function): off by default; switching it on shows a sheet naming who receives the transcript text (Anthropic's Claude Haiku 5.5 via OpenRouter, zero-data-retention routing, nothing stored by us). When Apple's model is not there and it is on, the debrief prompt (the transcript text) is sent to the service and the answer is kept with the note, which says it was written online. Never the recording. 30 debriefs a device a month and 500 a day overall, changed on the service. A device is told apart by a random install id only (no App Attest yet), so the daily ceiling and the key's spend limit are the hard stops. The sheet says each new note is sent, an older note only when its button is pressed, a note sent to a person...",
+    "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, the service in services/online-debrief (a Vercel function): off by default; switching it on shows a sheet naming who receives the transcript text (Anthropic's Claude Haiku 5.5 via OpenRouter, zero-data-retention routing, nothing stored by us). When Apple's model is not there and it is on, the debrief prompt (the transcript text) is sent to the service and the answer is kept with the note, which says it was written online. Never the recording. A long note is read in parts, cut by characters and by bytes, and every request is kept within the service's limits (40,000 characters of prompt, 64 KB of body): the notes on very many parts are first made shorter in further requests, each of which counts towards the monthly number. The note then says so under its debrief...",
     "Unit tests (app): tier order, consent off by default and stale when the words change, nothing sent without consent, only the id and prompt sent, the service's reasons as plain errors. Service tests (Node, recorded real answers): forced model and zero data retention, limits, refusals, no content in logs. Seen once on a device: one 59 second English note on the owner's iPad without Apple Intelligence (v0.1.201, 23 December 2026), where the transcript and the debrief appeared. Other languages, long notes, no connection and the limits not tried"
    ],
    "places": [
@@ -3790,6 +3790,24 @@
    "versions": []
   },
   {
+   "id": "feature.stopping.while.the.speech.model.downloads.a.recorder.that.st",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Stopping while the speech model downloads; a recorder that stopped; a full device",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Engine/DebriefSession.swift, Engine/LiveTranscriber.swift, Engine/VoiceRecorder.swift, UI/TalkButton.swift: a recording's start is over once the recorder runs. The live words start separately, so Stop, Pause, Discard and a call work while Apple's speech model is being downloaded (the live card says it is downloading and the recording is being kept), and a start that answers late opens neither the...",
+   "detail": [
+    "Engine/DebriefSession.swift, Engine/LiveTranscriber.swift, Engine/VoiceRecorder.swift, UI/TalkButton.swift: a recording's start is over once the recorder runs. The live words start separately, so Stop, Pause, Discard and a call work while Apple's speech model is being downloaded (the live card says it is downloading and the recording is being kept), and a start that answers late opens neither the microphone nor its backup file. Everything from here on about a stopped recorder acts only once the recorder has been found not writing, or will not carry on after a pause; a recording whose recorder keeps running is stopped and rescued as it was before. Found not writing for about a second while the screen says Recording: while the live audio is still being written (counted in frames, so a quiet room counts) the recording goes on from it and says so; when that stops too, or the device is full...",
+    "Unit tests (RecordingStartTests, RecorderStoppedRescueTests) with a stand-in recorder and speech model and invented tones, not compiled or run yet; nothing tests the run of a note after a kill, only the joining it uses. Never tried on a device: a real download, a real full device, a recorder stopped by iOS"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
    "id": "feature.from.the.owner.s.ipad.test.of.18.december.2026",
    "kind": "feature",
    "app": "VoiceDebrief",
@@ -3838,7 +3856,7 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "DebriefSession.resumeInterrupted, InterruptedNotes and Note.resumeAttempts in Model/Note.swift, called from RootView at launch (never with sample data): a note still marked as being written up when the app opens is put back in line once; the try is written down before it starts, so a note that crashes the app is not tried again at the next launch, and the count is cleared when it finishes. At the...",
    "detail": [
-    "DebriefSession.resumeInterrupted, InterruptedNotes and Note.resumeAttempts in Model/Note.swift, called from RootView at launch (never with sample data): a note still marked as being written up when the app opens is put back in line once; the try is written down before it starts, so a note that crashes the app is not tried again at the next launch, and the count is cleared when it finishes. At the start of the pipeline, an engine-backup.caf left by a take that was cut off replaces a silent audio.wav (TapBackup.loudest, shouldRescue); the backup is deleted only when the rescue worked, it is silent, or it is no longer than a recording that has sound, and kept when it is longer (it may hold a tail the recorder never wrote) or reading or replacing fails (the same now in stopRecording)",
+    "DebriefSession.resumeInterrupted, InterruptedNotes and Note.resumeAttempts in Model/Note.swift, called from RootView at launch (never with sample data): a note still marked as being written up when the app opens is put back in line once; the try is written down before it starts, so a note that crashes the app is not tried again at the next launch, and the count is cleared when it finishes. At the start of the pipeline, an engine-backup.caf left by a take that was cut off replaces a silent audio.wav (TapBackup.loudest, shouldRescue); the backup is deleted only when the rescue worked, it is silent, or it is no longer than a recording that has sound, and kept when reading or replacing fails (the same now in stopRecording). One more than a second longer than a recording that has sound is joined to its end (TapBackup.recover): some speech may be repeated, and both originals are kept",
     "Unit tests: which notes are picked, the count on disk and cleared, an older note without the field, the rescue decision on generated audio. Not run on a device"
    ],
    "places": [],
@@ -3856,8 +3874,8 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "DebriefSession.recordingRecipient, startRecording(localeId:for:), redirectRecording(to:): a recording started for a contact (Record), for Claude (the Talk button) or by the Lab is sent by the session when it stops (the tick, a spoken finish, a headphone button); when a call or Siri cuts it off, only a recording for Claude (developer) is sent by itself, and one for a contact is kept with a notice...",
    "detail": [
-    "DebriefSession.recordingRecipient, startRecording(localeId:for:), redirectRecording(to:): a recording started for a contact (Record), for Claude (the Talk button) or by the Lab is sent by the session when it stops (the tick, a spoken finish, a headphone button); when a call or Siri cuts it off, only a recording for Claude (developer) is sent by itself, and one for a contact is kept with a notice to send it from the note (sendsWhenInterrupted); the Talk flag is cleared whenever a recording ends; a note being recorded, written up, waiting or compressed cannot be deleted (canDelete). A picture or line added in the screen still goes only on the tick",
-    "Unit tests: the delete guard, a send on an unfinished note queued and kept on disk. Not run on a device"
+    "DebriefSession.recordingRecipient, startRecording(localeId:for:), redirectRecording(to:): a recording started for a contact (Record), for Claude (the Talk button) or by the Lab is sent by the session when it stops (the tick, a spoken finish, a headphone button); when a call or Siri cuts it off, only a recording for Claude (developer) is sent by itself, and one for a contact is kept with a notice to send it from the note (sendsWhenInterrupted); the Talk flag is cleared whenever a recording ends; a note being recorded, written up, waiting or compressed cannot be deleted (canDelete). An interruption while the recording is still starting keeps the same rule, and its notice is written only once a note has been kept",
+    "Unit tests: the delete guard, an interruption during the start (InterruptedStartTests), a send on an unfinished note queued and kept on disk. Not run on a device"
    ],
    "places": [
     "Settings: Recipients",
@@ -5708,12 +5726,12 @@
    "id": "feature.recording.with.the.screen.locked.or.the.app.in.the.backgroun",
    "kind": "feature",
    "app": "VoiceDebrief",
-   "title": "Recording with the screen locked or the app in the background: the audio background mode is declared",
+   "title": "Recording with the screen locked or the app in the background",
    "status": "built-untried",
    "why": "The reality file, Not built: unverified: written, not yet proven by a run.",
-   "summary": ": never tried",
+   "summary": ": never tried on a device. The audio background mode was only a build setting, which was not shown to reach the built app; it is now in VoiceDebrief-Info.plist, and a unit test reads it back from the built app (not compiled or run yet)",
    "detail": [
-    ": never tried"
+    ": never tried on a device. The audio background mode was only a build setting, which was not shown to reach the built app; it is now in VoiceDebrief-Info.plist, and a unit test reads it back from the built app (not compiled or run yet)"
    ],
    "places": [],
    "issues": [],

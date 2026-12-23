@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 161 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 162 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -111,6 +111,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Text styles and fixed words | Feature | VoiceDebrief | A note: Clean text; Notes, then a note; Settings: Experiments, Your words |   | [reality file](../built/index.md) |
 | Rescue of silent recordings | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Keeping every note (review of 18 December 2026) | Feature | VoiceDebrief | A note: Clean text; Notes tab; Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
+| Stopping while the speech model downloads; a recorder that stopped; a full device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | From the owner's iPad test of 18 December 2026 | Feature | VoiceDebrief | The repository: pictures of every screen |   | [reality file](../built/index.md) |
 | The speech language from the preferred languages | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | An interrupted note picked up again | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -191,7 +192,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | SGit Vaults, link control (11 December 2026, released in v0.1.181) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the freeze on send fixed (12 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the dashboard after the owner's first good sends (12 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Recording with the screen locked or the app in the background: the audio background mode is declared | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| Recording with the screen locked or the app in the background | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The access key on the Create screen | Feature | SGit Vaults | SGit Vaults: the Create sheet |   | [reality file](../sgit-app/built/index.md) |
 | Drag and drop | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 | A folder tree on a wide screen | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |

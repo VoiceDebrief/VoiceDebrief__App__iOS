@@ -115,7 +115,8 @@ struct DebriefSection: View {
                     .font(.footnote)
                     .foregroundStyle(DS.Palette.amber)
             }
-            if let author = DebriefAuthor.line(modelTier: run.modelTier, device: device) {
+            if let author = DebriefAuthor.line(modelTier: run.modelTier, device: device,
+                                               shortened: run.onlineShortening != nil) {
                 Text(author)
             }
             Text(DebriefAuthor.warning)

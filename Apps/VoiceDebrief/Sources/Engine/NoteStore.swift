@@ -263,6 +263,8 @@ final class NoteStore {
         run.modelTier = made.modelTier
         run.modelContextSize = made.modelContextSize
         run.localStats = made.localStats
+        run.onlineShortening = made.onlineShortening
+        run.onlineShorteningCut = made.onlineShorteningCut
         if let step = made.steps.last(where: { $0.name == "Debrief" }) {
             run.steps.removeAll { $0.name == "Debrief" }
             run.steps.append(step)

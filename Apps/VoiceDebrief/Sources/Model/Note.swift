@@ -154,6 +154,8 @@ struct EarlierRun: Codable, Equatable, Sendable {
             run.modelTier = earlier.run.modelTier
             run.modelContextSize = earlier.run.modelContextSize
             run.localStats = earlier.run.localStats
+            run.onlineShortening = earlier.run.onlineShortening
+            run.onlineShorteningCut = earlier.run.onlineShorteningCut
             let step = new.steps.last { $0.name == "Debrief" }
             let why = step?.note ?? ""
             run.steps.removeAll { $0.name == "Debrief" }

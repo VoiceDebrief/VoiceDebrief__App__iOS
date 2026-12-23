@@ -137,11 +137,13 @@ enum DebriefAuthor {
     static let warning = "A model wrote this. Check what matters against the audio."
 
     /// Nil for a note from before the tier was recorded: it claims nothing.
-    static func line(modelTier: String?, device: String) -> String? {
+    static func line(modelTier: String?, device: String, shortened: Bool = false) -> String? {
         guard let tier = modelTier.flatMap(DebriefTier.init(rawValue:)) else { return nil }
         switch tier {
         case .apple: return "Written on this \(device) by Apple's model."
-        case .online: return "Written online by \(OnlineDebriefFacts.modelName). Only the transcript text was sent."
+        case .online:
+            let line = "Written online by \(OnlineDebriefFacts.modelName). Only the transcript text was sent."
+            return shortened ? line + " The text was too long, so it was shortened first. Some detail may be missing." : line
         case .local: return "Written on this \(device) by the local model (\(LocalModelFacts.displayName))."
         case .none: return nil
         }

@@ -13,11 +13,99 @@ enum RecorderError: LocalizedError {
     }
 }
 
+/// What the session needs from a recorder, so that tests can stand one in.
+@MainActor
+protocol VoiceRecording: AnyObject {
+    var isRecording: Bool { get }
+    func start(writingTo file: URL) async throws
+    func decibels() -> Double
+    func pause()
+    /// False when it could not carry on: nothing more is being written.
+    func resume() -> Bool
+    func stop()
+}
+
+/// How much room there is for a recording. About 2 MB a minute for the recording, and about 6 MB a minute
+/// more for the live audio kept beside it while it is being made.
+enum StorageRoom {
+    /// Less than this is no room at all: a recording is not started.
+    static let noRoomBytes: Int64 = 20_000_000
+    /// Less than this is little (about an hour): the recording starts, with a warning.
+    static let littleBytes: Int64 = 500_000_000
+
+    enum Verdict: Equatable { case enough, little, none }
+
+    /// Unknown is not a reason to refuse a recording.
+    static func verdict(free: Int64?) -> Verdict {
+        guard let free else { return .enough }
+        if free < noRoomBytes { return .none }
+        return free < littleBytes ? .little : .enough
+    }
+
+    /// The free space iOS would give this app for something the person asked for, or nil when not known.
+    static func free() -> Int64? {
+        let keys: Set<URLResourceKey> = [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey]
+        guard let values = try? URL.documentsDirectory.resourceValues(forKeys: keys) else { return nil }
+        // The larger of the two: some volumes answer zero for the first.
+        return [values.volumeAvailableCapacityForImportantUsage, values.volumeAvailableCapacity.map { Int64($0) }]
+            .compactMap { $0 }.max()
+    }
+}
+
+/// A copy of the recorder's file, set aside just before a paused recording carries on. `AVAudioRecorder.record()`
+/// on a recorder that stopped while paused begins its file again, over what was recorded. The copy is looked
+/// at straight afterwards and goes unless the file has become shorter. It takes no extra space (APFS).
+enum RecorderFile {
+    static let asideName = "recorder-before-resume.wav"
+    /// A file that began again, kept beside the one put back.
+    static let afreshName = "recorder-after-resume.wav"
+
+    static func aside(for file: URL) -> URL { file.deletingLastPathComponent().appending(path: asideName) }
+
+    static func setAside(_ file: URL) {
+        try? FileManager.default.copyItem(at: file, to: aside(for: file))
+    }
+
+    static func isShorterThanAside(_ file: URL) -> Bool {
+        guard let kept = size(of: aside(for: file)) else { return false }
+        return (size(of: file) ?? 0) < kept
+    }
+
+    /// Puts the copy back when the file is shorter than it, keeping the shorter one beside it, and says true.
+    /// Otherwise removes the copy.
+    @discardableResult
+    static func settle(_ file: URL) -> Bool {
+        let manager = FileManager.default
+        let copy = aside(for: file)
+        guard isShorterThanAside(file) else {
+            try? manager.removeItem(at: copy)
+            return false
+        }
+        do {
+            if manager.fileExists(atPath: file.path) {
+                try manager.moveItem(at: file, to: file.deletingLastPathComponent().appending(path: afreshName))
+            }
+            try manager.moveItem(at: copy, to: file)
+            WAVRepair.repair(fileAt: file)
+        } catch {
+            // Both stay where they are.
+        }
+        return true
+    }
+
+    private static func size(of url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int
+    }
+}
+
 /// Records a voice note straight into its place in the library, as 16 kHz mono WAV: a form that
 /// can be recovered if the app dies before the file is closed (see WAVRepair).
 @MainActor
-final class VoiceRecorder {
+final class VoiceRecorder: VoiceRecording {
     private var recorder: AVAudioRecorder?
+    private var file: URL?
+    /// The recorder's time when it was paused; zero if it gave none.
+    private var pausedAt: TimeInterval = 0
 
     var isRecording: Bool { recorder?.isRecording ?? false }
 
@@ -44,6 +132,8 @@ final class VoiceRecorder {
             made.isMeteringEnabled = true
             guard made.record() else { throw RecorderError.failed }
             recorder = made
+            self.file = file
+            pausedAt = 0
         } catch {
             // Nothing is recording: let go of the flag and the audio session, or playback, dictation and the
             // Lab would go on refusing ("Finish the recording first") until the next recording that worked.
@@ -73,14 +163,29 @@ final class VoiceRecorder {
     }
 
     /// Pauses writing; the file stays open and resume carries on in the same file.
-    func pause() { recorder?.pause() }
-    /// Carries on writing after a pause.
-    func resume() { _ = recorder?.record() }
+    func pause() {
+        recorder?.pause()
+        pausedAt = recorder?.currentTime ?? 0
+    }
+
+    /// Carries on writing after a pause; false when it could not, leaving what was recorded as it was.
+    func resume() -> Bool {
+        guard let recorder, let file else { return false }
+        // A recorder stopped while paused has lost its time: `record()` would begin its file again.
+        if pausedAt > 0, recorder.currentTime < pausedAt - 0.5 { return false }
+        RecorderFile.setAside(file)
+        let carried = recorder.record()
+        // Closed before the copy goes back, so that nothing more is written over it.
+        if RecorderFile.isShorterThanAside(file) { recorder.stop() }
+        let putBack = RecorderFile.settle(file)
+        return carried && !putBack
+    }
 
     /// Stops and closes the file.
     func stop() {
         recorder?.stop()
         recorder = nil
+        file = nil
         Self.noteRecording = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }

@@ -157,7 +157,12 @@ struct TalkButton: View {
             talking = true
             UsageLog.shared.action("talk.start")
             await session.startRecording(localeId: localeId, for: claude)
-            if session.recordingNote == nil { talking = false }
+            guard session.recordingNote != nil else {
+                // Refused: never "Listening", or a person would speak into nothing.
+                talking = false
+                show(session.startFailure ?? "Not recording.")
+                return
+            }
             show("Listening. Tap again, or say \"send this now\".")
         }
     }

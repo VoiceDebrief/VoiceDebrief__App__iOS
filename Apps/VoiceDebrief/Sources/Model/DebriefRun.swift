@@ -35,6 +35,10 @@ struct DebriefRun: Codable, Equatable, Sendable {
     var modelTier: String? = nil
     /// How the local model did, when it wrote the debrief.
     var localStats: LocalRunStats? = nil
+    /// Requests made to shorten the text before the online debrief was written from it; nil when none.
+    var onlineShortening: Int? = nil
+    /// One of those answers reached the length limit, so the end of a piece may be missing.
+    var onlineShorteningCut: Bool? = nil
 
     init(source: String, localeId: String) {
         self.source = source
@@ -56,6 +60,12 @@ struct DebriefRun: Codable, Equatable, Sendable {
             out += "Transcribed on this device by Apple's speech model. Written by a model, not a stenographer: check anything that matters against the audio.\n"
         } else if modelTier == DebriefTier.online.rawValue {
             out += "Transcribed on this device by Apple's speech model. The debrief was written online by \(OnlineDebriefFacts.modelName), through \(OnlineDebriefFacts.providerName); only the transcript text was sent. Written by a model, not a stenographer: check anything that matters against the audio.\n"
+            if onlineShortening != nil {
+                out += "The text was too long to send as it was, so it was first made shorter: some detail may be missing.\n"
+            }
+            if onlineShorteningCut == true {
+                out += "A shortened piece was cut off by the length limit: something near its end may be missing.\n"
+            }
         } else if modelTier == DebriefTier.local.rawValue {
             out += "Transcribed on this device by Apple's speech model and summarised on this device by \(LocalModelFacts.displayName), an open model run through MLX. Written by a model, not a stenographer: check anything that matters against the audio.\n"
         } else {
