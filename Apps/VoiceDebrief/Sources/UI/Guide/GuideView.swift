@@ -334,6 +334,7 @@ struct TryButtons: View {
                     }
                 }
             }
+                .contentMargins(.bottom, 0, for: .scrollContent)
         }
     }
 }
@@ -436,6 +437,7 @@ struct InProgressNow: View {
                     }
                 }
             }
+                .contentMargins(.bottom, 0, for: .scrollContent)
             if !now.isEmpty {
                 Text("In progress now").font(DS.TypeScale.heading).padding(.top, DS.Space.xxs)
                 VStack(spacing: 0) {

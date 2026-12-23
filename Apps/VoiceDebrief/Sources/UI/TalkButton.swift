@@ -15,6 +15,8 @@ struct TalkButton: View {
     @State private var said: String?
     @State private var nothingToPaste = false
     @Environment(\.features) private var features
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.verticalSizeClass) private var heightClass
 
     private var recordingHere: Bool { talking && session.recordingNote != nil }
 
@@ -51,7 +53,7 @@ struct TalkButton: View {
             }
         }
         .padding(.trailing, 16)
-        .padding(.bottom, 90)
+        .padding(.bottom, TalkButtonPlace.bottomPadding(raised: !(widthClass == .regular && heightClass == .regular)))
         .animation(.snappy, value: recordingHere)
         .alert("There is no picture on the clipboard", isPresented: $nothingToPaste) {
             Button("OK", role: .cancel) {}

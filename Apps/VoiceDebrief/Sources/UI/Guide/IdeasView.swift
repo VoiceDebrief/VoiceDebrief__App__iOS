@@ -98,6 +98,7 @@ struct IdeasView: View {
                     }
                 }
             }
+                .contentMargins(.bottom, 0, for: .scrollContent)
             Picker("App", selection: $app) {
                 Text("Both apps").tag(String?.none)
                 Text("VoiceDebrief").tag(String?.some("VoiceDebrief"))

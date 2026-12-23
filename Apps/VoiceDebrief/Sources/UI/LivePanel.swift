@@ -353,6 +353,7 @@ struct SequenceDiagram: View {
                 }
                 .padding(.vertical, 4)
             }
+                .contentMargins(.bottom, 0, for: .scrollContent)
             Text("From the first word to the answer on this screen: \(Waterfall.format(total))")
                 .font(.subheadline.weight(.semibold))
         }

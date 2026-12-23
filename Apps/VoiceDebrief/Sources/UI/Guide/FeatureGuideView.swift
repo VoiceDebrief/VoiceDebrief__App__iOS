@@ -37,6 +37,7 @@ struct FeatureGuideView: View {
                                     }
                                 }
                             }
+                                .contentMargins(.bottom, 0, for: .scrollContent)
                         }
                     }
                     ForEach(Array(guide.steps.enumerated()), id: \.offset) { index, step in

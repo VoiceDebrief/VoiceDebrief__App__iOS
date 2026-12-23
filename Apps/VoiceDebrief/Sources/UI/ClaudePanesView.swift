@@ -164,6 +164,7 @@ private struct UpdatesTab: View {
                         }
                     }
                 }
+                    .contentMargins(.bottom, 0, for: .scrollContent)
             }
             if desk.vaultId.isEmpty {
                 Text("Give Claude a vault on the Agents screen, and its updates appear here.")
@@ -246,6 +247,7 @@ private struct AgentsTab: View {
                         ForEach(order, id: \.self) { name in chip(name, count: groups[name]?.count ?? 0, tint: .accentColor) }
                     }
                 }
+                    .contentMargins(.bottom, 0, for: .scrollContent)
                 if shown.isEmpty {
                     Text(topic == Self.waiting ? "Nobody is waiting for you." : "No agents here.")
                         .font(.callout).foregroundStyle(.secondary)
