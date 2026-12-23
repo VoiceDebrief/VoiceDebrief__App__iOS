@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 158,
+  "built-untried": 160,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3127,6 +3127,47 @@
    "versions": []
   },
   {
+   "id": "feature.search.in.notes",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Search in Notes",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it...",
+   "detail": [
+    "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it; otherwise \"No notes match\". The search runs on the device, away from the main thread, after a short pause in typing; the activity log counts that a search was made, never the words",
+    "Unit tests (NoteSearchTests): case and accents, several words, no match, long text and the line shown, fixed words, an old note, 300 long notes and the added line. Not compiled and not tried on a device; speed on a device is unmeasured"
+   ],
+   "places": [
+    "A note: Clean text",
+    "Library tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.the.recording.screen",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "The recording screen",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving...",
+   "detail": [
+    "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving nothing shows a filled red bar pinned at the top and a VoiceOver announcement; the note that the recording is being kept from the live audio now shows beside live words too. At the largest text sizes and on a phone on its side only the buttons (and the silent-microphone bar) are pinned. VoiceOver is given the time in ten-second steps; with Reduce Motion the bars and the scrolling do not glide. How a recording starts, pauses, stops and is sent is unchanged",
+    "Unit tests (RecordingScreenTests): the timer's text, the spoken time, the state words. Not compiled and not tried on a device"
+   ],
+   "places": [
+    "Record tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
    "id": "feature.the.shell",
    "kind": "feature",
    "app": "VoiceDebrief",
@@ -3271,9 +3312,9 @@
    "title": "Record and Note controls",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/RecordView.swift, UI/NoteDetailView.swift, UI/SendProgressCard.swift: \"Start recording\" button with words; while recording labelled \"Pause\" and \"Stop and debrief/transcribe/send to X\" buttons (stacked when text is large); haptic before the microphone opens and after it closes, none while open; VoiceOver labels, a spoken timer and an announcement after stopping; one send bar on a note, with...",
+   "summary": "UI/RecordView.swift, UI/NoteDetailView.swift, UI/SendProgressCard.swift: \"Start recording\" button with words; while recording labelled \"Pause\" and \"Stop and debrief/transcribe/send to X\" buttons pinned at the bottom (stacked when text is large); haptic before the microphone opens and after it closes, none while open; VoiceOver labels, a spoken timer and an announcement after stopping; one send bar...",
    "detail": [
-    "UI/RecordView.swift, UI/NoteDetailView.swift, UI/SendProgressCard.swift: \"Start recording\" button with words; while recording labelled \"Pause\" and \"Stop and debrief/transcribe/send to X\" buttons (stacked when text is large); haptic before the microphone opens and after it closes, none while open; VoiceOver labels, a spoken timer and an announcement after stopping; one send bar on a note, with \"Export a copy\" in a ⋯ menu",
+    "UI/RecordView.swift, UI/NoteDetailView.swift, UI/SendProgressCard.swift: \"Start recording\" button with words; while recording labelled \"Pause\" and \"Stop and debrief/transcribe/send to X\" buttons pinned at the bottom (stacked when text is large); haptic before the microphone opens and after it closes, none while open; VoiceOver labels, a spoken timer and an announcement after stopping; one send bar on a note, with \"Export a copy\" in a ⋯ menu",
     "Not run on a device. Nothing tests the haptics or VoiceOver output"
    ],
    "places": [
@@ -4204,9 +4245,9 @@
    "title": "Talk to Claude",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/TalkButton.swift: a button on every screen but Record, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
+   "summary": "UI/TalkButton.swift: a button on every screen but Record, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. While it shows, every scrolling page leaves room at its end so that the last rows scroll...",
    "detail": [
-    "UI/TalkButton.swift: a button on every screen but Record, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. No replies yet: they need the app's own inbox",
+    "UI/TalkButton.swift: a button on every screen but Record, Play and the Lab while advanced features are shown (switched off, only until a Talk recording already running has been sent); tap to record, tap (or say the phrase) to send to Claude (developer); hold for Messages to Claude, with each note's state. While it shows, every scrolling page leaves room at its end so that the last rows scroll above it (RootView, TalkButtonPlace); on an iPad or Mac window of full width it sits in the bottom corner, lower than on a phone. No replies yet: they need the app's own inbox",
     "No test; not run on a device"
    ],
    "places": [

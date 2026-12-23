@@ -6,7 +6,7 @@ Every note kept on this device, newest first, by day. Each row says what the not
 
 ## 1. Notes. The picture shows the earlier layout.
 
-Every note on this device, newest first, by day. Each row says what the note is doing right now or what you can do with it, so you can see at a glance whether anything needs you.
+Every note on this device, newest first, by day. Each row says what the note is doing right now or what you can do with it, so you can see at a glance whether anything needs you. Type in Search your notes to find a note by any word in it or by who it was sent to.
 
 ![Notes. The picture shows the earlier layout. Numbered arrows mark the parts described below.](../img/library-1.jpg)
 

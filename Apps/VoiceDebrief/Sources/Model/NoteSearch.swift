@@ -1,0 +1,142 @@
+import Foundation
+
+/// Search in Notes: every word asked for must be somewhere in the note (its title, the line added to it, its
+/// debrief, clean text, transcript or who it was sent to), ignoring case and accents. It runs on the device;
+/// the words asked for are never written down.
+enum NoteSearch {
+    enum Place: Equatable, Sendable { case title, line, debrief, clean, transcript, sentTo }
+
+    /// One part of a note: as shown (on one line), and folded for comparing.
+    struct Field: Sendable {
+        let place: Place
+        let text: String
+        let folded: String
+
+        init?(_ place: Place, _ raw: String) {
+            let flat = NoteSearch.flat(raw)
+            guard !flat.isEmpty else { return nil }
+            self.place = place
+            self.text = flat
+            self.folded = NoteSearch.fold(flat)
+        }
+    }
+
+    struct Match: Equatable, Sendable {
+        /// The words around the first one that is not in the title; nil when the title says it all.
+        var snippet: String?
+    }
+
+    private static var comparing: String.CompareOptions { [.caseInsensitive, .diacriticInsensitive, .widthInsensitive] }
+
+    static func fold(_ text: String) -> String {
+        text.folding(options: comparing, locale: nil)
+    }
+
+    /// One line, single spaces, and one kind of apostrophe, so that what is typed meets what was written.
+    static func flat(_ text: String) -> String {
+        text.replacingOccurrences(of: "’", with: "'")
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+    }
+
+    /// The words asked for, folded, each once, without the punctuation around them.
+    static func words(in query: String) -> [String] {
+        var seen: Set<String> = []
+        var out: [String] = []
+        for piece in fold(flat(query)).split(separator: " ") {
+            let trimmed = String(piece).trimmingCharacters(in: .punctuationCharacters)
+            let word = trimmed.isEmpty ? String(piece) : trimmed
+            if seen.insert(word).inserted { out.append(word) }
+        }
+        return out
+    }
+
+    /// The parts of a note, in the order a matching line is taken from them. The added line is not part of the
+    /// note's own record, so the caller gives it. The debrief's headings are left out: every debrief has them.
+    static func fields(of note: Note, line: String?) -> [Field] {
+        var out: [Field?] = [Field(.title, note.title)]
+        if let line { out.append(Field(.line, line)) }
+        if let debrief = note.run.debrief {
+            let body = DebriefMarkdown.blocks(debrief).compactMap { block -> String? in
+                switch block {
+                case .heading: return nil
+                case .bullet(let text), .paragraph(let text): return text
+                }
+            }
+            out.append(Field(.debrief, body.joined(separator: " ")))
+        }
+        if let clean = note.clean { out.append(Field(.clean, clean.text)) }
+        if let lines = note.run.transcript?.lines {
+            let fixes = note.fixes ?? [:]
+            let heard = lines.map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) }
+            out.append(Field(.transcript, heard.joined(separator: " ")))
+        }
+        var names: Set<String> = []
+        for send in note.sends ?? [] where names.insert(send.to).inserted {
+            out.append(Field(.sentTo, send.to))
+        }
+        return out.compactMap { $0 }
+    }
+
+    /// Nil unless every word is in one of the fields. `words` come from `words(in:)`.
+    static func match(_ fields: [Field], words: [String]) -> Match? {
+        var snippet: String?
+        for word in words {
+            guard let found = fields.first(where: { $0.folded.range(of: word, options: .literal) != nil }) else { return nil }
+            if snippet == nil, found.place != .title { snippet = line(from: found, word: word) }
+        }
+        return Match(snippet: snippet)
+    }
+
+    private static func line(from field: Field, word: String) -> String {
+        if field.place == .sentTo { return "Sent to \(field.text)" }
+        let range = field.text.range(of: word, options: comparing)
+            ?? field.text.startIndex..<field.text.startIndex
+        return snippet(of: field.text, around: range)
+    }
+
+    /// The words either side of what was found, cut between words, with a mark where text is left out.
+    static func snippet(of text: String, around range: Range<String.Index>, before: Int = 30, after: Int = 60) -> String {
+        var start = text.index(range.lowerBound, offsetBy: -before, limitedBy: text.startIndex) ?? text.startIndex
+        var end = text.index(range.upperBound, offsetBy: after, limitedBy: text.endIndex) ?? text.endIndex
+        if start > text.startIndex, let space = text[start..<range.lowerBound].firstIndex(of: " ") {
+            start = text.index(after: space)
+        }
+        if end < text.endIndex, let space = text[range.upperBound..<end].lastIndex(of: " ") {
+            end = space
+        }
+        var out = String(text[start..<end])
+        if start > text.startIndex { out = "…" + out }
+        if end < text.endIndex { out += "…" }
+        return out
+    }
+}
+
+/// Searches away from the main thread, so that typing is never held up, and keeps each note's folded text
+/// until the note changes.
+actor NoteSearcher {
+    private var cache: [String: (note: Note, fields: [NoteSearch.Field])] = [:]
+
+    /// The notes that match, by id. Nil if a newer search cancelled this one. `root` is the library's folder:
+    /// the added line is read from the note's own folder each time, because it can be removed.
+    func search(_ words: [String], in notes: [Note], root: URL) -> [String: NoteSearch.Match]? {
+        var out: [String: NoteSearch.Match] = [:]
+        for note in notes {
+            if Task.isCancelled { return nil }
+            var fields: [NoteSearch.Field]
+            if let kept = cache[note.id], kept.note == note {
+                fields = kept.fields
+            } else {
+                fields = NoteSearch.fields(of: note, line: nil)
+                cache[note.id] = (note, fields)
+            }
+            let file = root.appending(path: note.id, directoryHint: .isDirectory).appending(path: "line.txt")
+            if let data = try? Data(contentsOf: file),
+               let line = NoteSearch.Field(.line, String(decoding: data, as: UTF8.self)) {
+                fields.insert(line, at: min(1, fields.count))
+            }
+            if let match = NoteSearch.match(fields, words: words) { out[note.id] = match }
+        }
+        return out
+    }
+}

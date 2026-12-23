@@ -50,7 +50,7 @@
     {
      "screen": "record.recording",
      "caption": "While recording.",
-     "lead": "Once you tap the button the recording is already being written into the note, so nothing is lost if a call comes in or the app is closed. You can finish with the button, with your voice, or from your headphones.",
+     "lead": "Once you tap the button the recording is already being written into the note, so nothing is lost if a call comes in or the app is closed. You can finish with the button, with your voice, or from your headphones. This picture shows the earlier layout: the time is now large at the top with the words under it, and Pause and Stop are at the bottom.",
      "image": "vd-guide-record-2",
      "callouts": [
       {
@@ -169,7 +169,7 @@
     {
      "screen": "library",
      "caption": "Notes. The picture shows the earlier layout.",
-     "lead": "Every note on this device, newest first, by day. Each row says what the note is doing right now or what you can do with it, so you can see at a glance whether anything needs you.",
+     "lead": "Every note on this device, newest first, by day. Each row says what the note is doing right now or what you can do with it, so you can see at a glance whether anything needs you. Type in Search your notes to find a note by any word in it or by who it was sent to.",
      "image": "vd-guide-library-1",
      "callouts": [
       {
