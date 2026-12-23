@@ -12,8 +12,13 @@ struct LibraryView: View {
     @State private var deleting: String?
     @State private var query = ""
     @State private var searcher = NoteSearcher()
-    /// The last search's result, by note id; nil when nothing is being searched for.
-    @State private var matches: [String: NoteSearch.Match]?
+    /// The last search's words and result; nil when nothing is being searched for.
+    @State private var searched: Searched?
+
+    private struct Searched {
+        let words: [String]
+        let matches: [String: NoteSearch.Match]
+    }
 
     /// A search is made again when the words change, or a note does.
     private struct Asked: Equatable {
@@ -25,14 +30,16 @@ struct LibraryView: View {
 
     /// All the notes, or those the search found.
     private var shown: [Note] {
-        guard !words.isEmpty, let matches else { return session.store.notes }
-        return session.store.notes.filter { matches[$0.id] != nil }
+        guard !words.isEmpty, let searched else { return session.store.notes }
+        return session.store.notes.filter { searched.matches[$0.id] != nil }
     }
 
     private func search() async {
         let words = self.words
         guard !words.isEmpty else {
-            matches = nil
+            searched = nil
+            // Nothing is being searched for: let go of the notes' text.
+            searcher = NoteSearcher()
             return
         }
         // Wait for a pause in the typing; the next letter cancels this.
@@ -40,7 +47,7 @@ struct LibraryView: View {
         guard !Task.isCancelled else { return }
         let found = await searcher.search(words, in: session.store.notes, root: session.store.root)
         guard !Task.isCancelled, let found else { return }
-        matches = found
+        searched = Searched(words: words, matches: found)
     }
 
     /// Over an empty list: what to do first, or that the search found nothing.
@@ -60,7 +67,7 @@ struct LibraryView: View {
                 }
                 .buttonStyle(.borderedProminent)
             }
-        } else if !words.isEmpty, matches != nil, shown.isEmpty {
+        } else if NoteSearch.saysNoMatch(words: words, searched: searched?.words, found: shown.count) {
             ContentUnavailableView("No notes match", systemImage: "magnifyingglass",
                                    description: Text("Search looks in titles, transcripts, debriefs, clean text, added lines and who a note was sent to. Try fewer words."))
         }
@@ -74,7 +81,7 @@ struct LibraryView: View {
                         ForEach(group.notes) { note in
                             NavigationLink(value: note.id) {
                                 NoteRow(note: note, working: session.workingText(for: note.id),
-                                        match: words.isEmpty ? nil : matches?[note.id]?.snippet)
+                                        match: words.isEmpty ? nil : searched?.matches[note.id]?.snippet)
                             }
                             // Not while it is being recorded, written up or compressed (audit M1).
                             .deleteDisabled(!session.canDelete(note.id))

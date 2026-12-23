@@ -89,6 +89,24 @@ struct NoteSearchTests {
         #expect(NoteSearch.words(in: "   ").isEmpty)
     }
 
+    @Test func noMatchIsSaidOnlyOfTheWordsSearched() {
+        #expect(NoteSearch.saysNoMatch(words: ["paint"], searched: ["paint"], found: 0))
+        #expect(!NoteSearch.saysNoMatch(words: ["paints"], searched: ["paint"], found: 0))
+        #expect(!NoteSearch.saysNoMatch(words: ["paint"], searched: nil, found: 0))
+        #expect(!NoteSearch.saysNoMatch(words: ["paint"], searched: ["paint"], found: 2))
+        #expect(!NoteSearch.saysNoMatch(words: [], searched: [], found: 0))
+    }
+
+    @Test func aDeletedNotesTextIsNotKept() async {
+        let searcher = NoteSearcher()
+        let root = FileManager.default.temporaryDirectory
+        let both = [note(said: ["One."], id: "a"), note(said: ["Two."], id: "b")]
+        _ = await searcher.search(["one"], in: both, root: root)
+        #expect(await searcher.cachedIds == ["a", "b"])
+        _ = await searcher.search(["one"], in: [both[0]], root: root)
+        #expect(await searcher.cachedIds == ["a"])
+    }
+
     /// A note written by an early build has none of the later fields.
     @Test func anOldNoteIsStillFound() throws {
         let json = """

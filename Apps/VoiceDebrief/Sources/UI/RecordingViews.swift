@@ -98,6 +98,7 @@ struct RecordingHeader: View {
                 .foregroundStyle(session.paused ? Color.secondary : Color.primary)
                 .accessibilityLabel("Time recorded")
                 .accessibilityValue(RecordView.spoken(spoken))
+                .accessibilityAddTraits(.updatesFrequently)
         }
     }
 

@@ -66,7 +66,8 @@ struct RootView: View {
     /// Room at the end of every scrolling page, so that nothing stays under the floating button.
     private var talkRoom: CGFloat? {
         guard showsTalkButton else { return nil }
-        return TalkButtonPlace.room(height: talkHeight, raised: !(widthClass == .regular && heightClass == .regular))
+        return TalkButtonPlace.room(height: talkHeight, raised: !(widthClass == .regular && heightClass == .regular),
+                                    shortBar: heightClass == .compact)
     }
 
     /// Opens any part of the app. A part that is not a main place opens on top of Settings.

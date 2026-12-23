@@ -26,6 +26,11 @@ enum NoteSearch {
         var snippet: String?
     }
 
+    /// "No notes match" is said only of the words that were searched, never of the ones being typed.
+    static func saysNoMatch(words: [String], searched: [String]?, found: Int) -> Bool {
+        !words.isEmpty && words == searched && found == 0
+    }
+
     private static var comparing: String.CompareOptions { [.caseInsensitive, .diacriticInsensitive, .widthInsensitive] }
 
     static func fold(_ text: String) -> String {
@@ -117,9 +122,15 @@ enum NoteSearch {
 actor NoteSearcher {
     private var cache: [String: (note: Note, fields: [NoteSearch.Field])] = [:]
 
+    /// The notes whose text is held.
+    var cachedIds: Set<String> { Set(cache.keys) }
+
     /// The notes that match, by id. Nil if a newer search cancelled this one. `root` is the library's folder:
     /// the added line is read from the note's own folder each time, because it can be removed.
     func search(_ words: [String], in notes: [Note], root: URL) -> [String: NoteSearch.Match]? {
+        // A deleted note's text is not kept.
+        let present = Set(notes.map(\.id))
+        cache = cache.filter { present.contains($0.key) }
         var out: [String: NoteSearch.Match] = [:]
         for note in notes {
             if Task.isCancelled { return nil }

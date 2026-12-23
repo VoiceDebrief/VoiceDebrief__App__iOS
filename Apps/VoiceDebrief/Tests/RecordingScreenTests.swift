@@ -24,9 +24,27 @@ struct RecordingScreenTests {
         #expect(RecordingText.status(paused: true, silent: true) == "Paused")
     }
 
+    @Test func withLittleRoomOnlyTheButtonsStayPinned() {
+        func cramped(_ height: CGFloat, typing: Bool = false, accessibility: Bool = false, compact: Bool = false,
+                     large: Bool = false, silent: Bool = false) -> Bool {
+            RecordingLayout.cramped(pageHeight: height, typing: typing, accessibilitySize: accessibility,
+                                    compactHeight: compact, largeText: large, silent: silent)
+        }
+        #expect(!cramped(0))
+        #expect(!cramped(660))
+        #expect(cramped(554))
+        #expect(cramped(660, typing: true))
+        #expect(cramped(900, accessibility: true))
+        #expect(cramped(900, compact: true))
+        #expect(cramped(660, large: true))
+        #expect(cramped(660, silent: true))
+        #expect(!cramped(1_000, large: true, silent: true))
+    }
+
     @Test func aPageLeavesRoomForTheTalkButton() {
         // Raised over a tab bar: the bar is already outside the page.
         #expect(TalkButtonPlace.room(height: 148, raised: true) == 107)
+        #expect(TalkButtonPlace.room(height: 148, raised: true, shortBar: true) == 124)
         #expect(TalkButtonPlace.room(height: 74, raised: false) == 82)
         #expect(TalkButtonPlace.room(height: 0, raised: true) == 8)
         #expect(TalkButtonPlace.bottomPadding(raised: true) > TalkButtonPlace.bottomPadding(raised: false))

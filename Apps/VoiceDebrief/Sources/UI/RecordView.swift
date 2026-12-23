@@ -84,7 +84,13 @@ struct RecordView: View {
         return false
     }
 
-    private static let bottomId = "record-bottom"
+    private static let wordsId = "record-words"
+    private static let attachId = "record-attach"
+    /// True while the line for the note is being typed: the keyboard then takes half the screen.
+    @FocusState private var typingLine: Bool
+    /// The height of the page between the bars and above any keyboard. Measured outside the pinned parts, so
+    /// that what is pinned cannot change it.
+    @State private var pageHeight: CGFloat = 0
     @State private var confirmingDiscard = false
     /// The recipient the last note was finished and sent to with one press, to say so on this screen.
     @State private var queuedFor: String?
@@ -214,8 +220,6 @@ struct RecordView: View {
                         controls
                         content
                     }
-                    // The live words grow downwards: this is what the screen follows while recording.
-                    Color.clear.frame(height: 1).id(Self.bottomId)
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 20)
@@ -224,7 +228,18 @@ struct RecordView: View {
             }
             .onChange(of: session.liveSettled.count + session.liveVolatile.count) { _, _ in
                 guard isRecording else { return }
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomId, anchor: .bottom) }
+                // The newest words stay in view; while a line is typed, the field does.
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                    proxy.scrollTo(typingLine ? Self.attachId : Self.wordsId, anchor: .bottom)
+                }
+            }
+            .onChange(of: typingLine) { _, typing in
+                guard typing else { return }
+                // Once the keyboard is up and the header has moved into the page.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    if typingLine { proxy.scrollTo(Self.attachId, anchor: .bottom) }
+                }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -234,6 +249,7 @@ struct RecordView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if isRecording { recordingBar }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
         .onChange(of: session.microphoneSilent) { _, silent in
             if silent, isRecording {
                 AccessibilityNotification.Announcement("No sound is reaching the microphone").post()
@@ -243,9 +259,13 @@ struct RecordView: View {
 
     // MARK: While recording
 
-    /// At the largest text sizes, and on a phone on its side, only the buttons are pinned: the rest scrolls,
-    /// so that nothing pushes Stop off the screen.
-    private var cramped: Bool { typeSize.isAccessibilitySize || heightClass == .compact }
+    /// With little room (a short phone, a phone on its side, large text, the keyboard up) only the buttons and
+    /// the silent-microphone bar stay pinned: the rest scrolls.
+    private var cramped: Bool {
+        RecordingLayout.cramped(pageHeight: pageHeight, typing: typingLine,
+                                accessibilitySize: typeSize.isAccessibilitySize, compactHeight: heightClass == .compact,
+                                largeText: typeSize >= .xxLarge, silent: session.microphoneSilent)
+    }
 
     private var recordingHeader: some View {
         RecordingHeader(session: session, language: LocaleNames.name(localeId), device: deviceWord,
@@ -267,8 +287,9 @@ struct RecordView: View {
         .background(Color(.systemBackground))
     }
 
-    /// The page under the header. The newest words are last, so that following the bottom keeps them in view;
-    /// at the usual sizes the card for a picture or a line sits just under them.
+    /// The page under the header. The card for a picture or a line keeps its own place in this list whatever
+    /// `cramped` says, so that it is not rebuilt (which would drop the keyboard and close a preview): the words
+    /// go above it when there is room, and below it when there is not.
     @ViewBuilder private var recordingContent: some View {
         if cramped {
             recordingHeader
@@ -277,12 +298,10 @@ struct RecordView: View {
             }
             finishAndSend
             spokenHint
-            attachCard
-            liveWords
-        } else {
-            liveWords
-            attachCard
         }
+        if !cramped { liveWords.id(Self.wordsId) }
+        attachCard.id(Self.attachId)
+        if cramped { liveWords.id(Self.wordsId) }
     }
 
     /// Pause and Stop (and Discard once paused), with the words that finish and the other ways to finish.
@@ -538,6 +557,7 @@ struct RecordView: View {
                 TextField("Add a line (optional)", text: Binding(get: { session.attachment.line }, set: { session.attach(line: $0) }), axis: .vertical)
                     .lineLimit(1...3)
                     .textFieldStyle(.roundedBorder)
+                    .focused($typingLine)
                 HStack(spacing: 10) {
                     Button {
                         if let image = UIPasteboard.general.image { session.attach(picture: image) }
