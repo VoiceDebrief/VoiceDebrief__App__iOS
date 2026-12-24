@@ -61,6 +61,11 @@ final class DebriefSession {
     /// Whether the app is in front, and whether it has gone to the background. Replaced by tests.
     var appIsInFront: @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }
     var appIsAway: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
+    /// Says aloud, with a tap, what a person who is not looking would miss. Replaced by tests.
+    @ObservationIgnored var sayAloud: @MainActor (String) -> Void = { words in
+        UIAccessibility.post(notification: .announcement, argument: words)
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    }
     /// Time asked of iOS while a note is being written up, saved or sent (`workChanged`).
     let hold = BackgroundHold()
     /// Keeps the screen on while the note just asked about is written up, for no longer than `awakeLimit`.
@@ -247,6 +252,7 @@ final class DebriefSession {
             end = "."
         }
         notice = why + " What was recorded is kept and is being transcribed" + end + unsaved
+        sayAloud(why + " What was recorded is kept.")
     }
 
     func clearNotice() { notice = nil }
@@ -680,6 +686,7 @@ final class DebriefSession {
             sayInterrupted(stopped, for: recipient, sending: sending, because: why)
         } else {
             notice = why + " Nothing was recorded."
+            sayAloud(why + " Nothing was recorded.")
         }
     }
 

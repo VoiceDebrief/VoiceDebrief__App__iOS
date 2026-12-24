@@ -30,6 +30,19 @@ private actor Gate {
     func release() { open = true }
 }
 
+@MainActor
+private final class QuietRecorder: VoiceRecording {
+    var isRecording = false
+    func start(writingTo file: URL) async throws {
+        try Data([1, 2, 3, 4]).write(to: file)
+        isRecording = true
+    }
+    func decibels() -> Double { -30 }
+    func pause() { isRecording = false }
+    func resume() -> Bool { isRecording = true; return true }
+    func stop() { isRecording = false }
+}
+
 @Suite("Going on after the app is left")
 @MainActor
 struct BackgroundHoldTests {
@@ -143,6 +156,20 @@ struct BackgroundHoldTests {
         await gate.release()
         try await Self.until { session.store.note(note.id)?.processing == false && !session.hold.isHeld }
         #expect(session.notice == nil)
+    }
+
+    @Test func aRecordingThatStopsByItselfIsSaidAloud() async {
+        let session = Self.session(FakeBackgroundTime(), gate: Gate())
+        session.recorder = QuietRecorder()
+        session.freeBytes = { nil }
+        session.liveStarter = { _, _ in }
+        var said: [String] = []
+        session.sayAloud = { said.append($0) }
+        await session.startRecording(localeId: "en-GB")
+        #expect(said.isEmpty)
+        await session.recordingWasInterrupted()
+        #expect(said.count == 1)
+        #expect(said.first?.hasPrefix("The recording was interrupted") == true)
     }
 
     @Test func aFailureWhileTheAppWasAwayIsTriedOnceWhenItIsBack() async throws {
