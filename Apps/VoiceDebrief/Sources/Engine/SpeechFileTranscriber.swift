@@ -57,6 +57,10 @@ enum LocalePick {
 enum SpeechFileTranscriber {
     static var isAvailable: Bool { SpeechTranscriber.isAvailable }
 
+    /// What the screens go by. A sample launch is shown as a device that can: the simulator the pictures are
+    /// taken on has no speech model.
+    static var canTranscribe: Bool { LaunchOptions.sampleSet() != nil || isAvailable }
+
     /// Every locale the speech model can transcribe, as BCP 47 identifiers, sorted.
     static func supportedLocaleIds() async -> [String] {
         await SpeechTranscriber.supportedLocales.map { $0.identifier(.bcp47) }.sorted()

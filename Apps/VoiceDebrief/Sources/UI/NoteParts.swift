@@ -553,7 +553,8 @@ struct WhereWorkHappens: View {
     private var tier: DebriefTier? { session.currentNoteId.flatMap { session.debriefTier(for: $0) } }
 
     fileprivate var onDevice: String? {
-        WorkPlaceText.onDevice(recording: session.recordingNote != nil, working: working, tier: tier)
+        WorkPlaceText.onDevice(recording: session.recordingNote != nil, working: working, tier: tier,
+                               canTranscribe: session.canTranscribe())
     }
 
     fileprivate var network: String? {

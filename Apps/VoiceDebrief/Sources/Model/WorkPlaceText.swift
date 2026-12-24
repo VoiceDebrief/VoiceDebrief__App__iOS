@@ -21,7 +21,8 @@ enum WorkPlaceText {
     }
 
     /// What happens to a recording once it stops, for the screens with no notes yet.
-    static func afterStop(_ reach: DebriefReach) -> String {
+    static func afterStop(_ reach: DebriefReach, canTranscribe: Bool = true) -> String {
+        if !canTranscribe { return "Saved as you speak and kept as audio. It cannot be transcribed on this device." }
         if reach == .online { return "Saved as you speak, then transcribed on this device. The transcript text is sent to write the debrief online." }
         return reach.canDebrief
             ? "Saved as you speak, then transcribed and debriefed on this device."
@@ -30,8 +31,8 @@ enum WorkPlaceText {
 
     /// The "This device" line, or nil when no model or recording is running here. `working` is what the
     /// pipeline says it is doing, `tier` who writes the debrief once that is chosen.
-    static func onDevice(recording: Bool, working: String?, tier: DebriefTier?) -> String? {
-        if recording { return "Listening and writing the words as you speak" }
+    static func onDevice(recording: Bool, working: String?, tier: DebriefTier?, canTranscribe: Bool = true) -> String? {
+        if recording { return canTranscribe ? "Listening and writing the words as you speak" : "Recording the audio" }
         guard let working, !working.hasPrefix("Downloading") else { return nil }
         let doing = working.lowercased()
         switch tier {

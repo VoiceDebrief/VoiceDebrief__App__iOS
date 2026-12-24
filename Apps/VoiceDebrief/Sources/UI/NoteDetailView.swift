@@ -308,7 +308,13 @@ struct NoteDetailView: View {
             Label("Not transcribed: \(why)", systemImage: Icon.warning)
                 .font(.callout)
                 .foregroundStyle(DS.Palette.amber)
-            if session.store.audioURL(for: noteId) != nil {
+            if !SpeechFileTranscriber.canTranscribe {
+                if session.store.audioURL(for: noteId) != nil {
+                    Text(SpeechReach.noteLine(device: deviceWord))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } else if session.store.audioURL(for: noteId) != nil {
                 Button("Transcribe now") {
                     session.transcribeNow(noteId, localeId: localeId.isEmpty ? note.run.localeId : localeId)
                 }
@@ -358,8 +364,10 @@ struct NoteDetailView: View {
     private func moreMenu(_ note: Note) -> some View {
         let hasWords = note.run.transcript?.isEmpty == false
         return Menu {
-            Button(rerunTitle(note)) { confirmingRerun = true }
-                .disabled(session.isBusy || localeId.isEmpty || note.processing)
+            if SpeechFileTranscriber.canTranscribe {
+                Button(rerunTitle(note)) { confirmingRerun = true }
+                    .disabled(session.isBusy || localeId.isEmpty || note.processing)
+            }
             if note.run.debrief != nil, note.hasEnoughWordsForDebrief, reach.canDebrief, !(reach == .online && note.isForAPerson) {
                 Button(reach == .online ? "Write the debrief again online" : "Write the debrief again") { session.writeDebrief(noteId) }
                     .disabled(note.processing || session.workingText(for: noteId) != nil)

@@ -56,7 +56,7 @@ struct LibraryView: View {
             // What this place is for, then the one thing to do (issue 046).
             VStack(spacing: DS.Space.s) {
                 ContentUnavailableView("No notes yet", systemImage: "waveform",
-                                       description: Text("Record one on Record. " + WorkPlaceText.afterStop(DebriefReach.current)))
+                                       description: Text("Record one on Record. " + WorkPlaceText.afterStop(DebriefReach.current, canTranscribe: SpeechFileTranscriber.canTranscribe)))
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     go(.record)

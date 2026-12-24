@@ -16,7 +16,19 @@ struct WelcomeView: View {
         let lines: [String]
     }
 
-    private let pages = [
+    /// On a device without Apple's speech model the lines about transcripts are replaced, not left standing.
+    private var pages: [Page] {
+        guard !SpeechFileTranscriber.canTranscribe else { return Self.allPages }
+        let kept = "This device cannot transcribe: Apple's speech model is not available on it. Notes are kept as audio, with no transcript or debrief. A note goes to a person only when you choose one."
+        return [
+            Page(id: 0, symbol: "waveform", title: "A voice note, kept", lines: [Self.allPages[0].lines[0], kept]),
+            Page(id: 1, symbol: "mic.circle", title: "Try this first",
+                 lines: ["Tap the green button, speak for ten seconds, and stop.", "The note opens. You can play it there."]),
+            Self.allPages[2],
+        ]
+    }
+
+    private static let allPages = [
         Page(id: 0, symbol: "waveform", title: "A voice note in, a debrief out",
              lines: ["Record a note. It is saved as you speak, so nothing is lost if you are interrupted.",
                      "When you finish, it is transcribed on this device by Apple's speech model. With Apple Intelligence a debrief is written here too. Without it you get the transcript, unless you switch on online debriefs, which send the transcript text, not the recording, or download a local model. A note goes to a person only when you send it."]),

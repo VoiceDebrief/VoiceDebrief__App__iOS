@@ -234,7 +234,9 @@ struct RootView: View {
                 }
                 if session.recordingNote != nil { return (false, "Not started: a recording is already running.") }
                 let localeId = UserDefaults.standard.string(forKey: "vd.localeId") ?? ""
-                if localeId.isEmpty { return (false, "Not started: choose a language on Record first.") }
+                if !SpeechReach.canRecord(localeId: localeId, canTranscribe: SpeechFileTranscriber.canTranscribe) {
+                    return (false, "Not started: choose a language on Record first.")
+                }
                 UserDefaults.standard.set(recipient.link, forKey: AddresseeChoice.key)
                 go(.record)
                 await session.startRecording(localeId: localeId, for: recipient)

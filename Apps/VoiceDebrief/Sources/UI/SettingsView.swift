@@ -23,15 +23,21 @@ struct SettingsView: View {
             }
 
             Section {
-                LabeledContent("Language spoken") {
-                    LanguageMenu()
+                if SpeechFileTranscriber.canTranscribe {
+                    LabeledContent("Language spoken") {
+                        LanguageMenu()
+                    }
+                } else {
+                    Text("Apple's speech model is not available on this device, so notes are kept as audio with no transcript.")
                 }
             } footer: {
-                Text("Apple's speech model needs to know the language before it listens. The debrief is written in the same language.")
+                if SpeechFileTranscriber.canTranscribe {
+                    Text("Apple's speech model needs to know the language before it listens. The debrief is written in the same language.")
+                }
             }
 
             // Also shown with Apple's model here once a note's button has switched it on, so it can be switched off.
-            if DebriefReach.appleReach != .ready || onlineOn { OnlineDebriefSection() }
+            if (DebriefReach.appleReach != .ready && SpeechFileTranscriber.canTranscribe) || onlineOn { OnlineDebriefSection() }
 
             savingSection
 

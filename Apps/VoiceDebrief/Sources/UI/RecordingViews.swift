@@ -49,7 +49,7 @@ struct RecordingHeader: View {
     /// Who this recording is for, said once: just me, or a recipient (with the copy kept here).
     private var destination: some View {
         VStack(spacing: 2) {
-            Text("For: \(session.recordingRecipient?.name ?? "Just me") · \(language)")
+            Text("For: \(session.recordingRecipient?.name ?? "Just me")" + (session.canTranscribe() ? " · \(language)" : ""))
                 .font(.subheadline.weight(.semibold))
             if let to = session.recordingRecipient {
                 Text("Sent to \(to.name) when you finish. A copy stays on this \(device).")
@@ -104,8 +104,10 @@ struct RecordingHeader: View {
 
     private var counter: some View {
         HStack(spacing: 10) {
-            Text("\(session.wordsHeard) words")
-                .monospacedDigit()
+            if session.canTranscribe() {
+                Text("\(session.wordsHeard) words")
+                    .monospacedDigit()
+            }
             if let tune {
                 Button(action: tune) { Image(systemName: "slider.horizontal.3") }
                     .accessibilityLabel("Tune this screen")

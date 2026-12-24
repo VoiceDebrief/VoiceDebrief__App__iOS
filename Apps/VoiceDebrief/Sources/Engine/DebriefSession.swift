@@ -92,6 +92,9 @@ final class DebriefSession {
     @ObservationIgnored var freeBytes: () -> Int64? = { StorageRoom.free() }
     /// Stands in for the live words in tests; nil for Apple's speech model.
     @ObservationIgnored var liveStarter: LiveStarter?
+    /// Whether this device has Apple's speech model. Replaced by tests.
+    @ObservationIgnored var canTranscribe: @MainActor () -> Bool = { SpeechFileTranscriber.canTranscribe }
+    private var hasLiveWords: Bool { liveStarter != nil || canTranscribe() }
     /// Tells of a model download, then gives the words as they come.
     typealias LiveStarter = @MainActor (_ downloading: @escaping @Sendable () async -> Void,
                                         _ onText: @escaping @Sendable (String, String) -> Void) async throws -> Void
@@ -245,13 +248,16 @@ final class DebriefSession {
         // A picture or line that could not be kept, said after the rest.
         let unsaved = notice.map { " " + $0 } ?? ""
         let end: String
+        // Where nothing can be transcribed, a note goes as soon as its audio is ready.
+        let transcribes = canTranscribe()
         if let recipient {
-            end = goes ? ", and will be sent to \(recipient.name) once it is written up."
+            end = goes && !transcribes ? ", and will be sent to \(recipient.name)."
+                : goes ? ", and will be sent to \(recipient.name) once it is written up."
                        : ". It has not been sent to \(recipient.name): open the note to send it."
         } else {
             end = "."
         }
-        notice = why + " What was recorded is kept and is being transcribed" + end + unsaved
+        notice = why + " What was recorded is kept" + (transcribes ? " and is being transcribed" : "") + end + unsaved
         sayAloud(why + " What was recorded is kept.")
     }
 
@@ -486,6 +492,10 @@ final class DebriefSession {
         liveRun += 1
         let run = liveRun
         let carry = liveCarry
+        guard hasLiveWords else {
+            liveNote = SpeechReach.noLiveWords
+            return
+        }
         let live = self.live
         // Read now, not inside the task: a stop before the task first runs must still count.
         let token = live.token
@@ -750,7 +760,7 @@ final class DebriefSession {
             // The recording matters more than the preview. Every silent note so far was made while the live
             // words were running (en-US, the owner's iPhone): the preview's audio engine may hold the input
             // the recorder needs. Stop the preview and keep recording; if sound comes back, the warning goes.
-            if !liveStoppedForSilence {
+            if !liveStoppedForSilence, hasLiveWords {
                 liveStoppedForSilence = true
                 Task { [live] in await live.stop() }
                 liveNote = "Live words stopped so that the recording gets the microphone."
@@ -1025,7 +1035,10 @@ final class DebriefSession {
             enqueue(note.id)
             made.append(note.id)
         }
-        if !made.isEmpty {
+        if !made.isEmpty, !canTranscribe() {
+            notice = (made.count == 1 ? "A voice note" : "\(made.count) voice notes")
+                + " shared from another app \(made.count == 1 ? "is" : "are") in the library, kept as audio."
+        } else if !made.isEmpty {
             notice = made.count == 1
                 ? "A voice note shared from another app is in the library and is being debriefed."
                 : "\(made.count) voice notes shared from other apps are in the library and are being debriefed."

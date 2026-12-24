@@ -79,6 +79,11 @@ struct RecordView: View {
         features.shows(.agents) && wide && onScreen && path.isEmpty && scenePhase == .active
     }
 
+    /// False on a device without Apple's speech model: it records and keeps the audio, no more.
+    private var canTranscribe: Bool { SpeechFileTranscriber.canTranscribe }
+    private var canRecord: Bool { SpeechReach.canRecord(localeId: localeId, canTranscribe: canTranscribe) }
+    private var sendsTranscript: Bool { canTranscribe && reach == .online }
+
     private var isRecording: Bool {
         if case .recording = session.phase { return true }
         return false
@@ -150,7 +155,7 @@ struct RecordView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         // An audio file, a screenshot or a picture: one menu, so the microphone stands alone.
-                        ImportMenu(recipient: addresseeRecipient, canImportAudio: !localeId.isEmpty) { importing = true }
+                        ImportMenu(recipient: addresseeRecipient, canImportAudio: canRecord) { importing = true }
                     }
                 }
             }
@@ -279,7 +284,7 @@ struct RecordView: View {
 
     private var recordingHeader: some View {
         RecordingHeader(session: session, language: LocaleNames.name(localeId), device: deviceWord,
-                        sendsTranscript: reach == .online, wide: wide, compactHeight: heightClass == .compact,
+                        sendsTranscript: sendsTranscript, wide: wide, compactHeight: heightClass == .compact,
                         barHeight: barHeight, sensitivity: sensitivity,
                         tune: features.shows(.tools) ? { tuning = true } : nil)
     }
@@ -388,7 +393,9 @@ struct RecordView: View {
 
     /// The words that act, in plain sight (the owner: "if I had a list of the keywords").
     private var spokenHint: some View {
-        Text("Say \"send this now\" or \"stop recording\" at the end, then pause. Headphone play/pause also finishes.")
+        // The spoken words are heard by the speech model; without it only the button does this.
+        Text(canTranscribe ? "Say \"send this now\" or \"stop recording\" at the end, then pause. Headphone play/pause also finishes."
+             : "Headphone play/pause also finishes.")
             .font(.caption2)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
@@ -413,7 +420,7 @@ struct RecordView: View {
         if !isRecording {
             if session.store.notes.isEmpty {
                 // The first visit: below the control, what happens, in one line.
-                Text(WorkPlaceText.afterStop(reach))
+                Text(WorkPlaceText.afterStop(reach, canTranscribe: canTranscribe))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -477,7 +484,19 @@ struct RecordView: View {
                     Button("Dismiss") { session.clearNotice() }
                 }
             }
-            if localeId.isEmpty {
+            if !canTranscribe {
+                card {
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(SpeechReach.headline(device: deviceWord)).font(.callout.weight(.semibold))
+                            Text(SpeechReach.message(device: deviceWord)).font(.callout).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "waveform").foregroundStyle(DS.Palette.amber)
+                    }
+                }
+                .accessibilityElement(children: .contain)
+            } else if localeId.isEmpty {
                 card {
                     Label("Apple's speech model reports no language on this device, so there is nothing to transcribe with.",
                           systemImage: "exclamationmark.triangle.fill")
@@ -506,8 +525,8 @@ struct RecordView: View {
 
     private var banner: Banner? {
         if case .failed = session.phase { return nil }
-        if queuedFor != nil || session.notice != nil || localeId.isEmpty { return nil }
-        if !reach.canDebrief, reachSeen != "\(reach)" { return .reach }
+        if queuedFor != nil || session.notice != nil || !canRecord { return nil }
+        if canTranscribe, !reach.canDebrief, reachSeen != "\(reach)" { return .reach }
         if let briefing, !briefing.isEmpty { return .briefing }
         if newerBuild != nil { return .update }
         return nil
@@ -725,17 +744,22 @@ struct RecordView: View {
         .accessibilityLabel("Who it is for: \(addresseeRecipient?.name ?? "just me")")
     }
 
+    /// No language to choose where nothing is transcribed.
+    @ViewBuilder private var languagePill: some View {
+        if canTranscribe { LanguageMenu(pill: true).disabled(session.isBusy) }
+    }
+
     /// Who and which language, side by side when they fit, one above the other at the larger text sizes.
     private var pills: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { recipientPill; LanguageMenu(pill: true).disabled(session.isBusy) }
-            VStack(spacing: 8) { recipientPill; LanguageMenu(pill: true).disabled(session.isBusy) }
+            HStack(spacing: 8) { recipientPill; languagePill }
+            VStack(spacing: 8) { recipientPill; languagePill }
         }
     }
 
     /// Where the note goes: one line that follows the choice.
     private var addresseeCaption: String {
-        guard let recipient = addresseeRecipient else { return OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: reach == .online) }
+        guard let recipient = addresseeRecipient else { return OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: sendsTranscript) }
         return recipient.name == RecipientStore.builtInName
             ? "Sent to Claude (developer) when you stop. A copy stays on this \(deviceWord)."
             : "Sent to \(recipient.name) when you stop. A copy stays on this \(deviceWord)."
@@ -773,7 +797,7 @@ struct RecordView: View {
             VStack(spacing: 10) {
                 ZStack {
                     Circle()
-                        .fill(localeId.isEmpty ? Color.gray : tunedColour)
+                        .fill(canRecord ? tunedColour : Color.gray)
                         .frame(width: size, height: size)
                     Circle()
                         .strokeBorder(tunedColour.opacity(0.18), lineWidth: 8)
@@ -792,7 +816,7 @@ struct RecordView: View {
         .buttonStyle(.plain)
         // Live whatever the pipeline is doing: a thought that arrives while the last note is being
         // written up is recorded, and waits its turn (issue 030).
-        .disabled(localeId.isEmpty || starting)
+        .disabled(!canRecord || starting)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(addresseeRecipient.map { "Start recording for \($0.name)" } ?? "Start recording")
         .accessibilityHint(addresseeRecipient.map { "Kept on this \(deviceWord) and sent to \($0.name) when you stop" }
@@ -837,6 +861,7 @@ struct RecordView: View {
     /// What finishing does, said on the button: kept, then written up, and sent if a person was chosen.
     private var stopTitle: String {
         if let to = session.recordingRecipient { return "Stop and send to \(to.name)" }
+        if !canTranscribe { return "Stop and keep" }
         return reach.canDebrief ? "Stop and debrief" : "Stop and transcribe"
     }
 
@@ -910,7 +935,7 @@ struct RecordView: View {
             return "You can record now. The last note is being written up\(more)."
         }
         if let to = addresseeRecipient { return "Saved on this \(deviceWord) as you speak, and sent to \(to.name) when you stop." }
-        return reach == .online ? "Saved on this \(deviceWord) as you speak. To write the debrief online, the transcript text, not the recording, is sent." : "Saved on this \(deviceWord) as you speak. Not sent to a person unless you choose one."
+        return sendsTranscript ? "Saved on this \(deviceWord) as you speak. To write the debrief online, the transcript text, not the recording, is sent." : "Saved on this \(deviceWord) as you speak. Not sent to a person unless you choose one."
     }
 
     private func toggle() async {
