@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 162,
+  "built-untried": 164,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3802,6 +3802,46 @@
     "Unit tests (RecordingStartTests, RecorderStoppedRescueTests) with a stand-in recorder and speech model and invented tones, not compiled or run yet; nothing tests the run of a note after a kill, only the joining it uses. Never tried on a device: a real download, a real full device, a recorder stopped by iOS"
    ],
    "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.finishing.after.stop.and.leaving.the.app",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Finishing after Stop, and leaving the app",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Engine/BackgroundHold.swift, Engine/DebriefSession.swift: while a note is being written up, saved or sent, one background task is held (beginBackgroundTask), ended once when the work is done or when iOS says the time is up. iOS decides how long that is: what is not finished waits and goes on when the app is open again, as before, and a line on Record says so. Something that fails because the app...",
+   "detail": [
+    "Engine/BackgroundHold.swift, Engine/DebriefSession.swift: while a note is being written up, saved or sent, one background task is held (beginBackgroundTask), ended once when the work is done or when iOS says the time is up. iOS decides how long that is: what is not finished waits and goes on when the app is open again, as before, and a line on Record says so. Something that fails because the app was away (the transcript, Apple's model) is tried once more when it is back; the local model waits for the app to be in front. An online debrief request is marked on the note until something comes back, and one never answered is not sent again unless the person presses for it. The screen stays on for up to three minutes while the note just recorded or asked about is written up",
+    "Unit tests with a stand-in for the time iOS gives. Not tried on a device"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.failed.transcript.and.what.a.vault.copy.holds",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A failed transcript, and what a vault copy holds",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/Note.swift, Model/NoteMark.swift, Engine/AutoSave.swift, Engine/VaultBook.swift, UI/NoteDetailView.swift: a note whose transcript failed (the speech model could not be had, a language it does not support, a file that could not be read) says Not transcribed with the reason, stays in Recent and has Transcribe now; a recording with no words reads as before. A save that leaves the recording out...",
+   "detail": [
+    "Model/Note.swift, Model/NoteMark.swift, Engine/AutoSave.swift, Engine/VaultBook.swift, UI/NoteDetailView.swift: a note whose transcript failed (the speech model could not be had, a language it does not support, a file that could not be read) says Not transcribed with the reason, stays in Recent and has Transcribe now; a recording with no words reads as before. A save that leaves the recording out for its size (over 3.8 MB) is kept as such and says \"Saved without the recording: it is too large\". A save by hand is recorded like an automatic one. An automatic save that did not succeed is tried up to three more times, into the same folder, at launch, when the network returns or when a vault can be written. A recording that stops by itself is announced to VoiceOver, with a haptic",
+    "Unit tests. Not tried on a device"
+   ],
+   "places": [
+    "Notes, then a note",
+    "Vaults tab",
+    "Settings: Save to a vault"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",

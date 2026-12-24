@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 162 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 164 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -112,6 +112,8 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Rescue of silent recordings | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Keeping every note (review of 18 December 2026) | Feature | VoiceDebrief | A note: Clean text; Notes tab; Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
 | Stopping while the speech model downloads; a recorder that stopped; a full device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| Finishing after Stop, and leaving the app | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| A failed transcript, and what a vault copy holds | Feature | VoiceDebrief | Notes, then a note; Vaults tab; Settings: Save to a vault |   | [reality file](../built/index.md) |
 | From the owner's iPad test of 18 December 2026 | Feature | VoiceDebrief | The repository: pictures of every screen |   | [reality file](../built/index.md) |
 | The speech language from the preferred languages | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | An interrupted note picked up again | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |

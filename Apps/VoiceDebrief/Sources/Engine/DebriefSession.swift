@@ -1481,6 +1481,7 @@ final class DebriefSession {
         store.keepTranscriptOnly(noteId, false)
         debriefJobs[noteId] = DebriefJob(askedAt: Date(), automatic: false, at: Date())
         enqueue(noteId)
+        keepScreenAwake(for: noteId)
         return true
     }
 

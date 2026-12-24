@@ -19,6 +19,12 @@ private final class FakeBackgroundTime: BackgroundTime {
     func expire(_ task: Int) { handlers[task]?() }
 }
 
+/// What was said or asked, in order.
+@MainActor
+private final class Heard<Item> {
+    var all: [Item] = []
+}
+
 /// Holds a transcription until the test lets it go.
 private actor Gate {
     private var open = false
@@ -64,12 +70,12 @@ struct BackgroundHoldTests {
         let time = FakeBackgroundTime()
         let hold = BackgroundHold()
         hold.time = time
-        var told = 0
-        hold.onRanOut = { told += 1 }
+        let told = Heard<Int>()
+        hold.onRanOut = { told.all.append(1) }
         hold.work(true)
         time.expire(1)
         #expect(time.ended == [1])
-        #expect(told == 1)
+        #expect(told.all.count == 1)
         hold.work(true)
         #expect(time.begun == 1)
         hold.work(false)
@@ -112,30 +118,30 @@ struct BackgroundHoldTests {
         let time = FakeBackgroundTime()
         let gate = Gate()
         let session = Self.session(time, gate: gate)
-        var awake: [Bool] = []
-        session.keepScreenOn = { awake.append($0) }
+        let awake = Heard<Bool>()
+        session.keepScreenOn = { awake.all.append($0) }
         let note = try Self.note(in: session.store)
         session.reprocess(note.id, localeId: "en-GB")
         #expect(time.begun == 1)
         #expect(time.ended.isEmpty)
-        #expect(awake == [true])
+        #expect(awake.all == [true])
         await gate.release()
         try await Self.until { !time.ended.isEmpty && !session.isProcessing }
         #expect(time.ended == Array(1...time.begun))
         #expect(!session.hold.isHeld)
-        #expect(awake == [true, false])
+        #expect(awake.all == [true, false])
     }
 
     @Test func theScreenIsNotKeptOnForEver() async throws {
         let time = FakeBackgroundTime()
         let gate = Gate()
         let session = Self.session(time, gate: gate)
-        var awake: [Bool] = []
-        session.keepScreenOn = { awake.append($0) }
+        let awake = Heard<Bool>()
+        session.keepScreenOn = { awake.all.append($0) }
         session.awakeLimit = .milliseconds(20)
         let note = try Self.note(in: session.store)
         session.reprocess(note.id, localeId: "en-GB")
-        try await Self.until { awake == [true, false] }
+        try await Self.until { awake.all == [true, false] }
         #expect(session.isProcessing)
         await gate.release()
         try await Self.until { !session.isProcessing }
@@ -163,13 +169,13 @@ struct BackgroundHoldTests {
         session.recorder = QuietRecorder()
         session.freeBytes = { nil }
         session.liveStarter = { _, _ in }
-        var said: [String] = []
-        session.sayAloud = { said.append($0) }
+        let said = Heard<String>()
+        session.sayAloud = { said.all.append($0) }
         await session.startRecording(localeId: "en-GB")
-        #expect(said.isEmpty)
+        #expect(said.all.isEmpty)
         await session.recordingWasInterrupted()
-        #expect(said.count == 1)
-        #expect(said.first?.hasPrefix("The recording was interrupted") == true)
+        #expect(said.all.count == 1)
+        #expect(said.all.first?.hasPrefix("The recording was interrupted") == true)
     }
 
     @Test func aFailureWhileTheAppWasAwayIsTriedOnceWhenItIsBack() async throws {
@@ -283,7 +289,8 @@ struct VaultCopyTests {
         #expect(note.saveAttempt == nil)
         #expect(NoteMark.of(note, working: nil) == .inVault("Home", withoutRecording: true))
         #expect(NoteDetailView.statusLine(note, deviceWord: "iPhone").hasSuffix("Saved to Home without the recording: it is too large"))
-        #expect(try await book.contents(of: vault).files.contains { $0.path.hasSuffix("audio.m4a") } == false)
+        let files = try await book.contents(of: vault).files
+        #expect(!files.contains(where: { $0.path.hasSuffix("audio.m4a") }))
         // Kept on disk.
         #expect(NoteStore(root: store.root).note(id)?.saves?.last?.audioLeftOut == true)
     }
