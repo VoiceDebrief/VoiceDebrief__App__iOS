@@ -597,9 +597,9 @@ final class DebriefSession {
     private var framesGrew = false
     /// How far into the live audio the recorder was found to have stopped.
     private var secondsWhenStopped = 0.0
-    /// Said of a note whose live audio is not in its audio: on the screen, and in the note's run.
     /// The step that says live audio is kept with the note and is not in its transcript.
     static let audioStep = "Audio"
+    /// Said of a note whose live audio is not in its audio: on the screen, and in the note's run.
     static let keptApart = "Some audio is kept with this note but is not in the transcript."
     private var framePatience = 12
     /// The finishing of a recording whose recorder stopped.

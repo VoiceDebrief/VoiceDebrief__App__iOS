@@ -186,7 +186,7 @@ enum HelpBook {
                    "A folder of your own, kept encrypted, where notes can be saved. It lives on this device first, and a server, if you add one, only stores the scrambled copy.",
                    words: ["sgit", "folder", "encrypted", "storage", "backup", "save"], opens: .vaults, label: "Open Vaults"),
         HelpAnswer("savevault", "How do I save a note to a vault?",
-                   "On the note page, open the three dots, press Save to vault and choose one. An encrypted copy is stored there and is not shared with anyone else. The note then shows Saved to the vault. A recording too large for a vault is left out, and the note says so; it stays on this device.",
+                   "On the note page, open the three dots, press Save to vault and choose one. An encrypted copy is stored there, shared with nobody. The note then shows Saved to the vault. A recording too large is left out, stays on this device, and the note says so.",
                    words: ["store", "keep", "backup", "copy", "archive"], opens: .vaults, label: "Open Vaults"),
         HelpAnswer("createvault", "How do I create a vault?",
                    "Open Vaults, in Settings, and press the create button. A vault on this device needs no account or token. A token is only needed to push it to a server.",

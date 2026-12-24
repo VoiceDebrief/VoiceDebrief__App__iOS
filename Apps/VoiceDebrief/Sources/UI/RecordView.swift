@@ -296,11 +296,11 @@ struct RecordView: View {
                 RecordingLine(session: session)
             }
             // Pinned: the page follows the words, so a warning inside it would scroll out of sight.
-            if let notice = session.notice, !typingLine {
+            if let notice = session.notice {
                 Text(notice)
                     .font(.footnote)
                     .foregroundStyle(.orange)
-                    .lineLimit(4)
+                    .lineLimit(typingLine ? 2 : 4)
                     .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
