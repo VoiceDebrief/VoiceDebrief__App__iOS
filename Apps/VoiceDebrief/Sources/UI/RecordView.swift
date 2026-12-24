@@ -295,6 +295,17 @@ struct RecordView: View {
             } else if !typingLine {
                 RecordingLine(session: session)
             }
+            // Pinned: the page follows the words, so a warning inside it would scroll out of sight.
+            if let notice = session.notice, !typingLine {
+                Text(notice)
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .lineLimit(4)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 6)
+            }
         }
         .frame(maxWidth: .infinity)
         .background(Color(.systemBackground))
@@ -568,9 +579,6 @@ struct RecordView: View {
     private var attachCard: some View {
         card {
             VStack(alignment: .leading, spacing: 10) {
-                if let notice = session.notice {
-                    Text(notice).font(.footnote).foregroundStyle(.orange)
-                }
                 if let attached = session.attachment.picture {
                     HStack(spacing: 10) {
                         Button { previewingPicture = true } label: {

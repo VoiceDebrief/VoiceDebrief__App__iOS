@@ -598,6 +598,8 @@ final class DebriefSession {
     /// How far into the live audio the recorder was found to have stopped.
     private var secondsWhenStopped = 0.0
     /// Said of a note whose live audio is not in its audio: on the screen, and in the note's run.
+    /// The step that says live audio is kept with the note and is not in its transcript.
+    static let audioStep = "Audio"
     static let keptApart = "Some audio is kept with this note but is not in the transcript."
     private var framePatience = 12
     /// The finishing of a recording whose recorder stopped.
@@ -648,6 +650,9 @@ final class DebriefSession {
     private func keepFromLiveAudio(from seconds: Double) {
         onLiveAudio = true
         levels = []
+        // The level is no longer read from the recorder, so its silence is not what is being kept.
+        microphoneSilent = false
+        silentSince = nil
         notice = Self.liveAudioNotice
         if let from = live.backup.url, from.lastPathComponent != TapBackup.keptName {
             // Beside it, built the same way, so that the next start of the live words finds this file open.
@@ -1191,7 +1196,7 @@ final class DebriefSession {
         var current = DebriefRun(source: note.run.source, localeId: localeId)
         current.microphoneCheck = note.run.microphoneCheck   // measured while recording; the pipeline keeps it
         if current.microphoneCheck?.contains(Self.keptApart) == true {
-            current.steps.append(StepRecord(name: "Audio", outcome: .degraded, seconds: 0, note: Self.keptApart))
+            current.steps.append(StepRecord(name: Self.audioStep, outcome: .degraded, seconds: 0, note: Self.keptApart))
         }
 
         // 0. Reading the file (AudioIntake): what it is, from its bytes. WhatsApp's Ogg Opus is decoded on the

@@ -278,6 +278,12 @@ struct NoteDetailView: View {
             .foregroundStyle(sent == nil ? Color.secondary : DS.Palette.green)
             .onTapGesture { if note.saves?.last != nil { explainingSave = true } }
             .accessibilityHint(note.saves?.last == nil ? "" : "Says what saved to a vault means")
+        // Not only in Details: the person would otherwise take the transcript for all that was said.
+        if let apart = note.run.steps.last(where: { $0.name == DebriefSession.audioStep }), !apart.note.isEmpty {
+            Label(apart.note, systemImage: Icon.warning)
+                .font(.footnote)
+                .foregroundStyle(DS.Palette.amber)
+        }
         if let why = note.saveProblem {
             Label("Not saved to a vault: \(why)", systemImage: Icon.failed)
                 .font(.footnote)
