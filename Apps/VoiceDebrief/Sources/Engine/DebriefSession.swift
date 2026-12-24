@@ -1242,8 +1242,6 @@ final class DebriefSession {
                 onlineModel = reply.model
                 written.shortening += reply.shorteningRequests
                 written.shorteningCut = written.shorteningCut || reply.cutOff
-                shortening += reply.shorteningRequests
-                shorteningCut = shorteningCut || reply.cutOff
                 return reply.text
             }
             guard tier == .local else { return try await OnDeviceModel.respond(to: prompt) }
