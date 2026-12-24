@@ -48,6 +48,14 @@ struct LiveFollow: Equatable {
     }
 }
 
+/// Whether the live words are to be started again after iOS stopped the engine that hears them. Only ever the
+/// words: the recorder is not touched.
+enum LiveRestart {
+    static func wanted(recording: Bool, paused: Bool, stopping: Bool, silenced: Bool, engineStopped: Bool) -> Bool {
+        engineStopped && recording && !paused && !stopping && !silenced
+    }
+}
+
 /// The words and numbers on the recording screen.
 enum RecordingText {
     /// The large timer: "00:42", and "1:02:03" from an hour up. Seconds actually recorded, not counting pauses.

@@ -38,6 +38,10 @@ final class LiveTranscriber: @unchecked Sendable {
     /// `start`: a stop made before the task first runs then still counts.
     var token: Int { lock.withLock { generation } }
 
+    /// True when the microphone was opened and the engine is no longer running, with nothing having stopped it
+    /// here: iOS stops an `AVAudioEngine` by itself when the audio hardware changes (headphones in or out).
+    var stoppedByItself: Bool { lock.withLock { tapped && !engine.isRunning } }
+
     /// Runs `body` only if nothing has stopped the listener since `token` was read, and holds off a stop
     /// until it has finished. False when it was not run.
     @discardableResult
@@ -169,6 +173,8 @@ final class TapBackup: @unchecked Sendable {
     private var format: AVAudioFormat?
     private var loudest: Float = 0
     private var written: Int64 = 0
+    /// For buffers in another format than the file's, after the microphone changes during a take.
+    private let converter = BufferConverter()
     private(set) var url: URL?
 
     /// How many frames have been written to this take's file. It grows while the engine is capturing, in a
@@ -215,7 +221,7 @@ final class TapBackup: @unchecked Sendable {
             file = try? AVAudioFile(forWriting: url, settings: settings, commonFormat: f.commonFormat, interleaved: f.isInterleaved)
             format = f
         }
-        guard let file, buffer.format == format else { return }
+        guard let file, let format, let buffer = converter.convert(buffer, to: format) else { return }
         do {
             try file.write(from: buffer)
             written += Int64(buffer.frameLength)

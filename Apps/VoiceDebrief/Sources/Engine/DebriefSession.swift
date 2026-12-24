@@ -128,6 +128,11 @@ final class DebriefSession {
                   AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
             Task { @MainActor [weak self] in await self?.recordingWasInterrupted() }
         }
+        // Headphones in or out, or another microphone: iOS stops the engine behind the live words. Delivered
+        // on whatever thread posts it, and handed on, so that the engine is not asked anything from inside it.
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] _ in
+            Task { @MainActor [weak self] in await self?.audioEngineChanged() }
+        }
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.appLeft() }
         }
@@ -530,6 +535,33 @@ final class DebriefSession {
                 self.liveNote = "No live text: \(error.localizedDescription). The recording is still running."
             }
         }
+    }
+
+    private func audioEngineChanged() async {
+        guard LiveRestart.wanted(recording: recordingSince != nil, paused: paused, stopping: recordingStopping,
+                                 silenced: liveStoppedForSilence, engineStopped: live.stoppedByItself) else { return }
+        await restartLiveWords()
+    }
+
+    /// Starts the live words, and with them the live audio, again after the microphone changed. The words heard
+    /// so far stay in front. The recorder is left alone, and nothing here ends or cuts the recording.
+    func restartLiveWords() async {
+        guard recordingSince != nil, !paused, !recordingStopping else { return }
+        liveCarry = (liveSettled + " " + liveVolatile).trimmingCharacters(in: .whitespaces)
+        liveSettled = liveCarry
+        liveVolatile = ""
+        liveRun += 1
+        let run = liveRun
+        // Where the live audio is the recording, it is given time to start before it counts as stopped.
+        if onLiveAudio { waitForLiveAudio() }
+        await live.stop()
+        // A moment for the new microphone to be there.
+        try? await Task.sleep(for: .milliseconds(300))
+        // A stop, a pause or a carry on in the meantime has dealt with the live words itself.
+        guard run == liveRun, recordingSince != nil, !paused, !recordingStopping else { return }
+        if liveNote.hasPrefix("No live text") { liveNote = "" }
+        UsageLog.shared.action("record.live-restarted")
+        startLive(localeId: recordingLocaleId)
     }
 
     private func speechModelDownloading(_ run: Int) {
