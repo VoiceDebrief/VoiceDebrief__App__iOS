@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(AutoSave.switchKey) private var autoSave = true
     @AppStorage(AutoSave.vaultKey) private var saveVault = ""
     @AppStorage(Features.key) private var advanced = false
+    @AppStorage(OnlineDebriefConsent.enabledKey) private var onlineOn = false
     @Environment(\.features) private var features
 
     var body: some View {
@@ -29,7 +30,8 @@ struct SettingsView: View {
                 Text("Apple's speech model needs to know the language before it listens. The debrief is written in the same language.")
             }
 
-            if DebriefReach.appleReach != .ready { OnlineDebriefSection() }
+            // Also shown with Apple's model here once a note's button has switched it on, so it can be switched off.
+            if DebriefReach.appleReach != .ready || onlineOn { OnlineDebriefSection() }
 
             savingSection
 
@@ -119,7 +121,7 @@ struct SettingsView: View {
     }
 }
 
-/// The opt-in online debrief, for a device without Apple Intelligence: off until the person says yes on a
+/// The opt-in online debrief, for a device without Apple Intelligence and for a note Apple's model cannot write: off until the person says yes on a
 /// sheet that names who receives the transcript text. The recording is not sent to write it.
 private struct OnlineDebriefSection: View {
     @AppStorage(OnlineDebriefConsent.enabledKey) private var enabled = false
@@ -127,6 +129,16 @@ private struct OnlineDebriefSection: View {
     @State private var asking = false
 
     private var isOn: Bool { enabled && version == OnlineDebriefFacts.consentVersion }
+
+    private var footer: String {
+        if DebriefReach.appleReach == .ready {
+            return "Apple's model writes debriefs on this device, so nothing is sent by itself. A note it cannot write has a button that sends that note's transcript text to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName). If Apple's model stops being available while this is on, each new note's transcript text is sent automatically."
+        }
+        if isOn {
+            return "On. The text of each new note's transcript is sent automatically (an older note's only when you press its button) to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. About 30 notes a month; a long note counts for more."
+        }
+        return "This device has no Apple Intelligence, so notes get a transcript and no debrief. You can choose to have the transcript text sent online to write one. Off by default."
+    }
 
     var body: some View {
         Section {
@@ -144,9 +156,7 @@ private struct OnlineDebriefSection: View {
         } header: {
             Text("Debriefs")
         } footer: {
-            Text(isOn
-                 ? "On. The text of each new note's transcript is sent automatically (an older note's only when you press its button) to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. About 30 notes a month; a long note counts for more."
-                 : "This device has no Apple Intelligence, so notes get a transcript and no debrief. You can choose to have the transcript text sent online to write one. Off by default.")
+            Text(footer)
         }
     }
 }

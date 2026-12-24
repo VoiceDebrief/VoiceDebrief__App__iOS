@@ -21,6 +21,7 @@ enum ModelError: LocalizedError {
     case unavailable(String)
     case declined
     case tooLong
+    case unsupportedLanguage
     case failed(String)
 
     var errorDescription: String? {
@@ -28,9 +29,14 @@ enum ModelError: LocalizedError {
         case .unavailable(let why): return why
         case .declined: return "Apple's model declined to summarise this."
         case .tooLong: return "This was too long for Apple's on-device model in one request."
+        case .unsupportedLanguage: return "Apple's model does not support the language of this note."
         case .failed(let why): return why
         }
     }
+
+    /// The words of the two failures that asking Apple's model again will not mend. They are kept with the
+    /// note's debrief, so they are how its card knows them (`DebriefOffer`).
+    static var cannotWrite: [String] { [ModelError.declined, ModelError.unsupportedLanguage].compactMap(\.errorDescription) }
 }
 
 /// Apple's Foundation Models framework, on the device. One fresh session per request, so nothing
@@ -98,6 +104,8 @@ enum OnDeviceModel {
                 throw ModelError.declined
             case .exceededContextWindowSize:
                 throw ModelError.tooLong
+            case .unsupportedLanguageOrLocale:
+                throw ModelError.unsupportedLanguage
             default:
                 throw ModelError.failed(error.localizedDescription)
             }

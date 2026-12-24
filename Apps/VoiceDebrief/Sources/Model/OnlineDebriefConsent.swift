@@ -76,4 +76,16 @@ enum OnlineDebriefConsent {
         + "The service keeps no copy of the text and is set to use providers that do not keep or train on it. The debrief comes back and is kept with the note. A note you send to a person is not debriefed.\n\n"
         + "You can switch this off at any time in Settings."
     }
+
+    /// The same question asked from a note that Apple's model cannot write, on a device that has Apple
+    /// Intelligence. The yes is the same one, so these words say what it covers here: this note now, nothing
+    /// by itself while Apple's model is available, and new notes if it stops being. The consent version is not
+    /// raised: an earlier yes sends nothing more because of these words.
+    static var appleCannotSheetMessage: String {
+        "Apple's model did not write a debrief for this note.\n\n"
+        + "If you agree, the text of this note's transcript is sent now to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. Your recording is not sent to write it.\n\n"
+        + "This also switches online debriefs on. While Apple's model is available here, nothing is sent by itself: a note it cannot write has a button. If Apple's model stops being available on this device, the text of each new note's transcript is sent automatically, when the note has no debrief.\n\n"
+        + "The service keeps no copy of the text and is set to use providers that do not keep or train on it. A note you send to a person is not debriefed.\n\n"
+        + "You can switch this off at any time in Settings."
+    }
 }

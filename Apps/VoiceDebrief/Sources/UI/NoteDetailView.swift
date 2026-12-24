@@ -17,6 +17,8 @@ struct NoteDetailView: View {
     @State private var player = NotePlayer()
     @State private var fixingLine: String?
     @State private var askingOnline = false
+    /// The question was asked for this one note, which Apple's model cannot write.
+    @State private var askingForThisNote = false
     @State private var editingTitle = false
     @State private var titleDraft = ""
     @AppStorage(OnlineDebriefConsent.enabledKey) private var onlineOn = false
@@ -114,7 +116,16 @@ struct NoteDetailView: View {
             NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since()),
                              device: deviceWord, working: writing,
                              write: { session.writeDebrief(noteId) },
-                             writeOnline: { askingOnline = true },
+                             writeOnline: { askingForThisNote = false; askingOnline = true },
+                             writeThisOnline: {
+                                 if OnlineDebriefConsent.isCurrent() {
+                                     session.writeDebrief(noteId, online: true)
+                                 } else {
+                                     askingForThisNote = true
+                                     askingOnline = true
+                                 }
+                             },
+                             agreed: onlineOn && onlineVersion == OnlineDebriefFacts.consentVersion,
                              keepOnly: { session.store.keepTranscriptOnly(noteId, $0) })
         }
     }
@@ -131,10 +142,10 @@ struct NoteDetailView: View {
                 Button("Not now", role: .cancel) {}
                 Button(OnlineDebriefConsent.yesLabel) {
                     OnlineDebriefConsent.accept()
-                    session.writeDebrief(noteId)
+                    session.writeDebrief(noteId, online: askingForThisNote)
                 }
             } message: {
-                Text(OnlineDebriefConsent.sheetMessage)
+                Text(askingForThisNote ? OnlineDebriefConsent.appleCannotSheetMessage : OnlineDebriefConsent.sheetMessage)
             }
             .alert("Title", isPresented: $editingTitle) {
                 TextField("Title", text: $titleDraft)

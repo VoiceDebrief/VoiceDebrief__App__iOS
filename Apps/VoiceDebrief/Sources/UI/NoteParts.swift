@@ -135,6 +135,10 @@ struct NoDebriefSection: View {
     var working: String? = nil
     let write: () -> Void
     let writeOnline: () -> Void
+    /// The online debrief for this one note, when Apple's model cannot write it.
+    let writeThisOnline: () -> Void
+    /// Whether the person's yes to the online debrief is current, so that the press sends.
+    let agreed: Bool
     let keepOnly: (Bool) -> Void
 
     var body: some View {
@@ -176,6 +180,13 @@ struct NoDebriefSection: View {
             if online {
                 small("Written online by \(OnlineDebriefFacts.modelName). The transcript text is sent, not the recording.")
             }
+        case .appleCannot(let failure):
+            title("No debrief from Apple's model")
+            Text("Your words are all here.")
+            problem(failure)
+            wide("Write this debrief online", action: writeThisOnline)
+            small("Sends this note's transcript text, not the recording, through \(OnlineDebriefFacts.serviceName) and \(OnlineDebriefFacts.providerName) to \(OnlineDebriefFacts.modelName). Nothing is sent unless you press this\(agreed ? "." : " and agree.")")
+            wide("Try Apple's model again", action: write)
         case .choose(let failure):
             title("No debrief on this \(device)")
             Text("It does not have Apple Intelligence. Your words are all here.")

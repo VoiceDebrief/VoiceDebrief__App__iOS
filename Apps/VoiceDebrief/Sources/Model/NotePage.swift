@@ -101,6 +101,9 @@ enum DebriefOffer: Equatable, Sendable {
     case forAPerson(String)
     /// This device can write one. `triedAgain` is true when it will also be tried by itself.
     case write(online: Bool, failure: String?, triedAgain: Bool)
+    /// Apple Intelligence is here and its model refused this note or does not support its language: the online
+    /// debrief is offered for this one note, and only its button sends it.
+    case appleCannot(failure: String)
     /// No Apple Intelligence, and the online debrief is off: keep the transcript, or switch it on.
     case choose(failure: String?)
     /// Apple's model could write one, but not now.
@@ -112,12 +115,23 @@ enum DebriefOffer: Equatable, Sendable {
         if reach == .online || reach == .notOnThisDevice, let line = OnlineRule.forAPersonLine(note) { return .forAPerson(line) }
         if note.transcriptOnly == true { return .keptOnly }
         let failure = failureText(note)
+        if reach == .ready, !note.isForAPerson, let why = appleCannotReason(note) {
+            // The newest reason is shown: after a try online that failed, that one.
+            return .appleCannot(failure: failure ?? why)
+        }
         if reach.canDebrief {
             return .write(online: reach == .online, failure: failure,
                           triedAgain: reach == .online && DebriefRetry.isEligible(note, consentSince: consentSince))
         }
         if reach == .notOnThisDevice { return .choose(failure: failure) }
         return .unavailable(reach)
+    }
+
+    /// Apple's refusal of this note, or of its language, if it was the last thing it said: on the debrief
+    /// step, or from a button pressed since. A try online that failed leaves the step saying it.
+    static func appleCannotReason(_ note: Note) -> String? {
+        let step = note.run.steps.last(where: { $0.name == "Debrief" })?.note
+        return [note.debriefWait?.message, step].compactMap { $0 }.first { ModelError.cannotWrite.contains($0) }
     }
 
     /// Why the last try did not give a debrief. "No model on this device" is not a failure: the card's

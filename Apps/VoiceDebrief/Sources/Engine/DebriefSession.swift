@@ -1468,6 +1468,8 @@ final class DebriefSession {
         var automatic: Bool
         /// When the try was asked for.
         var at: Date
+        /// The person asked for this note to be written online although Apple's model is here.
+        var online = false
     }
 
     private func isAutomatic(_ noteId: String) -> Bool { debriefJobs[noteId]?.automatic == true }
@@ -1477,14 +1479,16 @@ final class DebriefSession {
 
     /// Writes a debrief from the transcript the note has, without transcribing again. It takes its turn in
     /// the same line as every other note. A debrief the note has is replaced only when the new one arrives.
-    /// Only ever called from a button the person pressed.
+    /// Only ever called from a button the person pressed. `online` is that button on a note Apple's model
+    /// cannot write: it needs a current yes to the online debrief, and is never set by the app itself.
     @discardableResult
-    func writeDebrief(_ noteId: String) -> Bool {
+    func writeDebrief(_ noteId: String, online: Bool = false) -> Bool {
         guard let note = store.note(noteId), !note.processing, !isBusyWith(noteId), note.hasEnoughWordsForDebrief else { return false }
         // A note for a person is not debriefed online; Apple's model and the local model may still write it.
-        if note.isForAPerson, debriefChoice().tier == .online { return false }
+        if note.isForAPerson, online || debriefChoice().tier == .online { return false }
+        if online, !OnlineDebriefConsent.isCurrent(consentDefaults) { return false }
         store.keepTranscriptOnly(noteId, false)
-        debriefJobs[noteId] = DebriefJob(askedAt: Date(), automatic: false, at: Date())
+        debriefJobs[noteId] = DebriefJob(askedAt: Date(), automatic: false, at: Date(), online: online)
         enqueue(noteId)
         keepScreenAwake(for: noteId)
         return true
@@ -1531,7 +1535,9 @@ final class DebriefSession {
         }
         guard let note = store.note(noteId), let transcript = note.run.transcript else { return }
         working = "Writing the debrief"
-        let choice = debriefChoice()
+        let choice = job.online
+            ? DebriefTierChoice(tier: .online, contextSize: OnlineDebriefFacts.contextSize, reason: "Asked for on the note.")
+            : debriefChoice()
         var tries = 0
         var lastTry: Date?
         if job.automatic {
