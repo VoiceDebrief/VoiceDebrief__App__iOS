@@ -43,6 +43,9 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     var transcriptOnly: Bool? = nil
     /// A debrief that did not arrive, and what is needed to try again.
     var debriefWait: DebriefWait? = nil
+    /// An online debrief was asked for and nothing has come back: one that may have been counted is not asked
+    /// for again by itself. Optional, so older notes still read.
+    var onlineUnanswered: Bool? = nil
 
     /// The one title, on the note's page and in every list: the person's own, else the debrief's one
     /// sentence made short, else the first words spoken, else what state the note is in.

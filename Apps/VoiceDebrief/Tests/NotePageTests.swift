@@ -152,6 +152,41 @@ struct DebriefFromTranscriptTests {
         #expect(desk.store.note(id)?.debriefWait == nil)
     }
 
+    @Test func anOnlineRequestIsMarkedUntilSomethingComesBack() async throws {
+        let desk = Desk()
+        let id = try desk.note()
+        let store = desk.store
+        desk.service.afterPost = {
+            await MainActor.run { #expect(store.note(id)?.onlineUnanswered == true) }
+        }
+        #expect(desk.session.writeDebrief(id))
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
+        #expect(desk.store.note(id)?.onlineUnanswered == nil)
+    }
+
+    @Test func aRequestCutOffByTheAppClosingIsNotSentAgainByItself() async throws {
+        let desk = Desk()
+        let id = try desk.note()
+        // What is on disk when the app is closed while the request is out.
+        var run = try #require(desk.store.note(id)).run
+        run.debrief = nil
+        desk.store.update(id, run: run, processing: true)
+        desk.store.setOnlineUnanswered(id, true)
+        desk.session.transcribe = { _, _, _ in run.transcript ?? Transcript(localeId: "en-GB", lines: []) }
+
+        desk.session.resumeInterrupted()
+        try await desk.finished()
+        #expect(desk.service.sent.isEmpty)
+        #expect(desk.store.note(id)?.run.steps.last?.note == DebriefSession.notAskedAgain)
+
+        // Pressing for it is the person's own choice.
+        #expect(desk.session.writeDebrief(id))
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
+        #expect(desk.store.note(id)?.onlineUnanswered == nil)
+    }
+
     @Test func nothingIsSentWithoutACurrentYes() async throws {
         let desk = Desk(consented: nil)
         let id = try desk.note()

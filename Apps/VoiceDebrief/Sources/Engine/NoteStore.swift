@@ -281,6 +281,13 @@ final class NoteStore {
         write(notes[index])
     }
 
+    /// Written before an online debrief is asked for, and taken off when anything at all comes back.
+    func setOnlineUnanswered(_ id: String, _ on: Bool) {
+        guard let index = notes.firstIndex(where: { $0.id == id }), notes[index].onlineUnanswered != (on ? true : nil) else { return }
+        notes[index].onlineUnanswered = on ? true : nil
+        write(notes[index])
+    }
+
     /// "Keep transcript only", or taking that back.
     func keepTranscriptOnly(_ id: String, _ on: Bool) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }

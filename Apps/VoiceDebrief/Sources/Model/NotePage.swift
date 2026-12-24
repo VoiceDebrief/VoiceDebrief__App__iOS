@@ -28,7 +28,7 @@ enum DebriefRetry {
     /// alone, unless the person pressed for its debrief since. A note for a person is never tried.
     static func isEligible(_ note: Note, consentSince: Date?) -> Bool {
         guard let since = consentSince, let wait = note.debriefWait, wait.offline, wait.tries < automaticTries,
-              !note.processing, note.run.debrief == nil, note.transcriptOnly != true, !note.isForAPerson,
+              !note.processing, note.onlineUnanswered != true, note.run.debrief == nil, note.transcriptOnly != true, !note.isForAPerson,
               note.hasEnoughWordsForDebrief else { return false }
         return (wait.askedAt ?? note.createdAt) >= since
     }

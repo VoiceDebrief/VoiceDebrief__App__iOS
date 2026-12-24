@@ -180,8 +180,8 @@ final class LocalModelHub {
             throw ModelError.failed("Not enough free memory for the local model (\(ByteSize.text(Int64(free))) free, \(ByteSize.text(Int64(needed))) needed). Close other apps and run the note again.")
         }
         // The screen stays on while the model works, so auto-lock cannot send the app to the background.
-        UIApplication.shared.isIdleTimerDisabled = true
-        defer { UIApplication.shared.isIdleTimerDisabled = false }
+        ScreenAwake.set("localModel", true)
+        defer { ScreenAwake.set("localModel", false) }
         do {
             let loadSeconds = try await llm.load()
             let reply = try await llm.respond(to: prompt, maxTokens: LocalModelFacts.maxAnswerTokens,

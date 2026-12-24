@@ -189,8 +189,13 @@ struct RootView: View {
                 UserDefaults.standard.set("", forKey: AddresseeChoice.key)
             }
             // Finishing a note saves it to the chosen vault, unless that is switched off (issue 022).
-            session.onNoteReady = { [store, book] id in
-                Task { await AutoSave.run(noteId: id, store: store, book: book) }
+            session.onNoteReady = { [weak session, store, book] id in
+                // The save has the same time asked of iOS as the writing up.
+                let done = session?.keepGoing()
+                Task {
+                    await AutoSave.run(noteId: id, store: store, book: book)
+                    done?()
+                }
             }
             // Notes cut off by the app closing while they were written up are tried again, once (audit M4).
             // Never in a sample launch: invented notes are not processed.

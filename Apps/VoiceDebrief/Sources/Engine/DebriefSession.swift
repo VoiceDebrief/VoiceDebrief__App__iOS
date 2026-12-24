@@ -58,6 +58,23 @@ final class DebriefSession {
     var transcribe: @Sendable (URL, String, @escaping @Sendable (String) -> Void) async throws -> Transcript = { url, localeId, onStatus in
         try await SpeechFileTranscriber.transcribe(url: url, localeId: localeId, onStatus: onStatus)
     }
+    /// Whether the app is in front, and whether it has gone to the background. Replaced by tests.
+    var appIsInFront: @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }
+    var appIsAway: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
+    /// Time asked of iOS while a note is being written up, saved or sent (`workChanged`).
+    @ObservationIgnored let hold = BackgroundHold()
+    /// Keeps the screen on while the note just asked about is written up, for no longer than `awakeLimit`.
+    @ObservationIgnored var keepScreenOn: @MainActor (Bool) -> Void = { ScreenAwake.set("writing", $0) }
+    @ObservationIgnored var awakeLimit: Duration = .seconds(180)
+    @ObservationIgnored private var awakeFor: String?
+    @ObservationIgnored private var awakeTimeout: Task<Void, Never>?
+    /// Times the app has gone to the background.
+    @ObservationIgnored private var timesLeft = 0
+    /// Sends asked for and not yet in line, and work of others (a save to a vault) that needs the time too.
+    @ObservationIgnored private var sendsStarting = 0
+    @ObservationIgnored private var otherWork = 0
+    /// Said when iOS stopped giving time before the work was done.
+    static let ranOutOfTime = "VoiceDebrief was put to sleep before this was finished. It goes on when the app is open."
     /// The next try of a debrief that is waiting for its gap to pass.
     private var retryLater: Task<Void, Never>?
     /// Notes in line for a debrief only, from the transcript they already have.
@@ -102,6 +119,95 @@ final class DebriefSession {
             guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
             Task { @MainActor [weak self] in await self?.recordingWasInterrupted() }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appLeft() }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appCameBack() }
+        }
+        hold.onRanOut = { [weak self] in self?.ranOutOfTime() }
+    }
+
+    // MARK: Going on after the app is left
+
+    func appLeft() { timesLeft += 1 }
+
+    func appCameBack() {
+        hold.appIsBack()
+        workChanged()
+    }
+
+    private func ranOutOfTime() {
+        UsageLog.shared.action("background.ran-out")
+        if notice == nil { notice = Self.ranOutOfTime }
+    }
+
+    /// The pipeline has a note, a send is under way, a recording is being compressed, or a save is being made.
+    private var hasWork: Bool {
+        working != nil || draining || sendsStarting > 0 || !compressing.isEmpty || otherWork > 0
+    }
+
+    /// Called wherever work starts or ends.
+    private func workChanged() {
+        if let id = awakeFor, !isBusyWith(id), !compressing.contains(id) { letScreenSleep() }
+        hold.work(hasWork)
+        if !hasWork, notice == Self.ranOutOfTime { notice = nil }
+    }
+
+    /// For work outside the session that should have the time too. Call what it returns when that is done.
+    func keepGoing() -> @MainActor () -> Void {
+        otherWork += 1
+        workChanged()
+        return { [weak self] in
+            guard let self else { return }
+            self.otherWork -= 1
+            self.workChanged()
+        }
+    }
+
+    /// For the note the person has just finished or asked about, while it waits or is written up.
+    private func keepScreenAwake(for noteId: String) {
+        guard isBusyWith(noteId) else { return }
+        awakeFor = noteId
+        keepScreenOn(true)
+        awakeTimeout?.cancel()
+        let limit = awakeLimit
+        awakeTimeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: limit)
+            guard !Task.isCancelled else { return }
+            self?.letScreenSleep()
+        }
+    }
+
+    private func letScreenSleep() {
+        guard awakeFor != nil else { return }
+        awakeFor = nil
+        awakeTimeout?.cancel()
+        awakeTimeout = nil
+        keepScreenOn(false)
+    }
+
+    /// Asks again, once, for something that failed while the app was not in front, after it is back: leaving
+    /// the app must not turn a wait into a failure. Never used for a request the online service may count.
+    private func againIfLeft<T: Sendable>(_ work: @MainActor () async throws -> T) async throws -> T {
+        let before = timesLeft
+        do {
+            return try await work()
+        } catch {
+            guard !(error is CancellationError), timesLeft != before || appIsAway() else { throw error }
+            while appIsAway() { try await Task.sleep(for: .seconds(1)) }
+            return try await work()
+        }
+    }
+
+    private func startShare(noteId: String, lane: DeveloperLane, to name: String) {
+        sendsStarting += 1
+        workChanged()
+        Task {
+            sendsStarting -= 1
+            await share(noteId: noteId, lane: lane, to: name)
+            workChanged()
         }
     }
 
@@ -728,6 +834,7 @@ final class DebriefSession {
         // Before the note is put in line or sent: what goes with it is on disk by then.
         let kept = keepAttachment(with: id)
         enqueue(id)
+        keepScreenAwake(for: id)
         // Sent the moment it is written up, however the recording ended (audit M3).
         if let to {
             if !kept || store.isMissingAttachment(id) { holdSend(id) } else { send(noteId: id, to: to) }
@@ -935,6 +1042,14 @@ final class DebriefSession {
         run.microphoneCheck = store.note(noteId)?.run.microphoneCheck
         store.update(noteId, run: run, processing: true)
         enqueue(noteId)
+        if asked { keepScreenAwake(for: noteId) }
+    }
+
+    /// "Transcribe now" on a note whose transcript failed. It is run as a note just made would be, so nothing
+    /// goes online that would not have then.
+    func transcribeNow(_ noteId: String, localeId: String) {
+        reprocess(noteId, localeId: localeId, asked: false)
+        keepScreenAwake(for: noteId)
     }
 
     /// Notes cut off by the app closing or dying while they were being written up are put back in line,
@@ -978,6 +1093,7 @@ final class DebriefSession {
         let next = waiting.removeFirst()
         currentNoteId = next
         working = debriefJobs[next] != nil ? "Writing the debrief" : "Transcribing"
+        workChanged()
         Task { await process(noteId: next) }
     }
 
@@ -988,6 +1104,7 @@ final class DebriefSession {
         working = nil
         debriefingOn = nil
         startNext()
+        workChanged()
     }
 
     // MARK: The pipeline
@@ -1134,8 +1251,10 @@ final class DebriefSession {
         UsageLog.shared.action("step.transcript.start", detail: "locale \(localeId), audio \(String(format: "%.1f", current.audioSeconds ?? 0))s")
         publish()
         do {
-            let transcript = try await transcribe(url, localeId) { status in
-                Task { @MainActor [weak self] in self?.setWorking(status) }
+            let transcript = try await againIfLeft {
+                try await transcribe(url, localeId) { status in
+                    Task { @MainActor [weak self] in self?.setWorking(status) }
+                }
             }
             current.transcript = transcript
             let note = transcript.isEmpty ? "No speech was found." : (transcript.lines.count == 1 ? "1 line" : "\(transcript.lines.count) lines")
@@ -1190,8 +1309,18 @@ final class DebriefSession {
             return
         }
         current.modelContextSize = contextSize
+        if choice.tier == .online {
+            // Asked before and never heard back (the app was closed or put to sleep): it may have been counted.
+            if askedAt == nil, store.note(noteId)?.onlineUnanswered == true {
+                finish(&current, outcome: .degraded, since: started, note: Self.notAskedAgain)
+                publish(finished: true)
+                return
+            }
+            store.setOnlineUnanswered(noteId, true)
+        }
         let written = await composeDebrief(of: transcript, tier: choice.tier, contextSize: contextSize,
                                            noteId: noteId, askedAt: askedAt)
+        if choice.tier == .online { store.setOnlineUnanswered(noteId, false) }
         apply(written, tier: choice.tier, to: &current, since: started, noteId: noteId)
         publish(finished: true)
         if choice.tier == .online, let error = written.error, !(error is OnlineRefusal) {
@@ -1199,6 +1328,8 @@ final class DebriefSession {
                                                      askedAt: askedAt))
         }
     }
+
+    static let notAskedAgain = "Not written online again by itself: the app was closed or put to sleep before an answer came, so the request may have been counted."
 
     private struct OnlineRefusal: LocalizedError {
         let why: String
@@ -1234,6 +1365,8 @@ final class DebriefSession {
         if tier == .local { await hub.begin() }  // waits while a test or another note holds the model
         func ask(_ prompt: String) async throws -> String {
             if tier == .online {
+                // Not started when iOS is about to put the app to sleep: it could be counted and never heard.
+                while hold.ranOut && appIsAway() { try await Task.sleep(for: .seconds(1)) }
                 // Before every request, so that a note sent to someone between two parts stops there.
                 // `respond` may make several (a long text is shortened first), so it asks before each of them.
                 let reply = try await OnlineDebrief.respond(to: prompt, transport: onlineTransport, defaults: consentDefaults) { @MainActor in
@@ -1244,7 +1377,9 @@ final class DebriefSession {
                 written.shorteningCut = written.shorteningCut || reply.cutOff
                 return reply.text
             }
-            guard tier == .local else { return try await OnDeviceModel.respond(to: prompt) }
+            guard tier == .local else { return try await againIfLeft { try await OnDeviceModel.respond(to: prompt) } }
+            // The local model cannot run away from the screen: it waits for the app to be back in front.
+            while !appIsInFront() { try await Task.sleep(for: .seconds(1)) }
             let reply = try await hub.respond(to: prompt)
             localRuns.append(reply.stats)
             return reply.text
@@ -1422,8 +1557,10 @@ final class DebriefSession {
         made.steps = [StepRecord(name: "Debrief", outcome: .running, seconds: 0, note: "")]
         let started = Date()
         UsageLog.shared.action("step.debrief.start", detail: job.automatic ? "from the transcript, try \(tries)" : "from the transcript")
+        if choice.tier == .online { store.setOnlineUnanswered(noteId, true) }
         let written = await composeDebrief(of: asRead, tier: choice.tier, contextSize: contextSize,
                                            noteId: noteId, askedAt: job.askedAt)
+        if choice.tier == .online { store.setOnlineUnanswered(noteId, false) }
         apply(written, tier: choice.tier, to: &made, since: started, noteId: noteId)
         if let error = written.error {
             keepReason(error.localizedDescription, offline: Self.isOffline(error))
@@ -1450,6 +1587,7 @@ final class DebriefSession {
             if done, !isBusyWith(noteId) || debriefJobs[noteId] != nil { store.replaceAudio(noteId, with: "audio.m4a") }
             compressing.remove(noteId)
             noteReady(noteId)
+            workChanged()
         }
     }
 
@@ -1500,7 +1638,7 @@ final class DebriefSession {
             queuedLanes[noteId] = lane
             queuedSends[noteId] = recipient.name
         } else {
-            Task { await share(noteId: noteId, lane: lane, to: recipient.name) }
+            startShare(noteId: noteId, lane: lane, to: recipient.name)
         }
     }
 
@@ -1537,13 +1675,13 @@ final class DebriefSession {
     private func noteReady(_ noteId: String) {
         let name = queuedSends.removeValue(forKey: noteId) ?? ""
         if let lane = queuedLanes.removeValue(forKey: noteId) {
-            Task { await share(noteId: noteId, lane: lane, to: name) }
+            startShare(noteId: noteId, lane: lane, to: name)
         } else if let waiting = store.note(noteId)?.pendingSend, let lane = waiting.lane {
             // Asked for before the app was last closed: send it now that the note is ready.
             if isHeld(noteId) {
                 holdSend(noteId)
             } else {
-                Task { await share(noteId: noteId, lane: lane, to: waiting.name) }
+                startShare(noteId: noteId, lane: lane, to: waiting.name)
             }
         }
         onNoteReady?(noteId)
@@ -1558,11 +1696,13 @@ final class DebriefSession {
         outbox.append((noteId, lane, name))
         guard !draining else { return }
         draining = true
+        workChanged()
         while !outbox.isEmpty {
             let job = outbox.removeFirst()
             await sendNow(noteId: job.noteId, lane: job.lane, name: job.name)
         }
         draining = false
+        workChanged()
     }
 
     private var outbox: [(noteId: String, lane: DeveloperLane, name: String)] = []
@@ -1667,7 +1807,7 @@ final class DebriefSession {
             guard note.id != sharingNoteId || !draining, !outbox.contains(where: { $0.noteId == note.id }) else { continue }
             if isHeld(note.id) { holdSend(note.id); continue }
             if let recipient = note.pendingSend, let lane = recipient.lane {
-                Task { await share(noteId: note.id, lane: lane, to: recipient.name) }
+                startShare(noteId: note.id, lane: lane, to: recipient.name)
             }
         }
     }

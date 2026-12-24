@@ -183,7 +183,7 @@ struct RecordView: View {
             .onChange(of: session.recordingNote) { _, _ in follow = LiveFollow() }
             .onChange(of: isRecording) { _, recording in
                 // Keep the screen awake while recording: the recording stops if the app leaves the front.
-                Task { @MainActor in UIApplication.shared.isIdleTimerDisabled = recording }
+                Task { @MainActor in ScreenAwake.set("recording", recording) }
             }
             .sensoryFeedback(.start, trigger: startTick)
             .sensoryFeedback(.stop, trigger: stopTick)
