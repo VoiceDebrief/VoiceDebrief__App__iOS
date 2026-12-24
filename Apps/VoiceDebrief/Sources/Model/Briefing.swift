@@ -34,6 +34,11 @@ struct Briefing: Equatable, Sendable {
         let saved = notes.flatMap { $0.saves ?? [] }.filter { $0.at > lastOpened }
         if !saved.isEmpty {
             lines.append("Saved \(saved.count == 1 ? "1 note" : "\(saved.count) notes") to your vault.")
+            let leftOut = saved.filter { $0.audioLeftOut == true }.count
+            if leftOut > 0 {
+                lines.append(leftOut == 1 ? "1 was saved without its recording: it is too large."
+                                          : "\(leftOut) were saved without their recordings: they are too large.")
+            }
         }
         let unsent = notes.filter { $0.sendProblem != nil }
         if !unsent.isEmpty {

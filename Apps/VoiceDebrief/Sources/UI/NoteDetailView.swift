@@ -149,7 +149,7 @@ struct NoteDetailView: View {
             .sheet(isPresented: $savingToVault) {
                 NavigationStack {
                     List {
-                        SaveToVaultSection(note: note, audioURL: session.store.audioURL(for: noteId), book: book)
+                        SaveToVaultSection(note: note, audioURL: session.store.audioURL(for: noteId), store: session.store, book: book)
                     }
                     .navigationTitle("Save to a vault")
                     .navigationBarTitleDisplayMode(.inline)
@@ -185,7 +185,7 @@ struct NoteDetailView: View {
             .alert("Saved to \(note.saves?.last?.vaultName ?? "a vault")", isPresented: $explainingSave) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(NoteMark.savedExplanation)
+                Text(NoteMark.explanation(withoutRecording: note.saves?.last?.audioLeftOut == true))
             }
             .alert("Delete this note from this device?", isPresented: $confirmingDelete) {
                 Button("Delete the note and its recording", role: .destructive) {
@@ -316,7 +316,7 @@ struct NoteDetailView: View {
             parts.append("Sent to \(sent.to), \(sent.at.formatted(date: .omitted, time: .shortened))")
         }
         parts.append("Kept on this \(deviceWord)")
-        if let last = note.saves?.last { parts.append("Saved to \(last.vaultName)") }
+        if let last = note.saves?.last { parts.append(last.words) }
         return parts.joined(separator: " · ")
     }
 

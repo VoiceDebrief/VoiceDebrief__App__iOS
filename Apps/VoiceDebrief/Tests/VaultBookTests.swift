@@ -116,7 +116,7 @@ struct VaultBookTests {
         #expect(empty.head.commitId == vault.localHead)
 
         let said = try await book.save(run: Self.run(), audioURL: nil, to: vault)
-        #expect(said.contains("on this device"))
+        #expect(said.message.contains("on this device"))
         let after = try await book.contents(of: vault)
         #expect(after.files.count == 3)
         #expect(after.history.count == 2)
@@ -219,7 +219,7 @@ struct VaultBookTests {
 
         // A second note: ahead of the server until pushed.
         let said = try await book.save(run: Self.run("Second."), audioURL: nil, to: vault)
-        #expect(said.contains("Not yet on Test server"))
+        #expect(said.message.contains("Not yet on Test server"))
         #expect(book.status(of: vault) == "Ahead of Test server: changes here have not been pushed")
         #expect(try await other.book.contents(of: added).files.count == 3)
         await book.push(vault)
@@ -364,7 +364,7 @@ struct VaultBookTests {
         // It opens, and a note is saved straight to the server, as before.
         #expect(try await book.contents(of: vault).head.commitId == created.commitId)
         let said = try await book.save(run: Self.run(), audioURL: nil, to: vault)
-        #expect(said.contains("on dev.send.sgraph.ai"))
+        #expect(said.message.contains("on dev.send.sgraph.ai"))
         #expect(try await book.contents(of: vault).files.count == 3)
         #expect(!FileManager.default.fileExists(atPath: book.folder(of: vault.id).path))
 

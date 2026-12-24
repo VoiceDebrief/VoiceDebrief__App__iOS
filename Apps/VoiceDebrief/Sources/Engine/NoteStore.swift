@@ -358,8 +358,18 @@ final class NoteStore {
     /// Records that a note was saved into a vault, or why it was not.
     func recordSave(_ id: String, save: NoteSave?, problem: String?) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
-        if let save { notes[index].saves = (notes[index].saves ?? []) + [save] }
+        if let save {
+            notes[index].saves = (notes[index].saves ?? []) + [save]
+            notes[index].saveAttempt = nil
+        }
         notes[index].saveProblem = problem
+        write(notes[index])
+    }
+
+    /// The automatic save about to be tried.
+    func setSaveAttempt(_ id: String, _ attempt: SaveAttempt) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].saveAttempt = attempt
         write(notes[index])
     }
 

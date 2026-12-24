@@ -170,6 +170,10 @@ struct RootView: View {
                 clearHiddenAddressee()
             }
         }
+        // A save that failed is tried again when its vault can be written: the network is back, or a vault or
+        // a server's token has arrived.
+        .onChange(of: NetworkWatch.shared.backOnlineAt) { _, _ in retrySaves() }
+        .onChange(of: writableVaults) { _, _ in retrySaves() }
         .onChange(of: scenePhase) { _, phase in
             // Voice notes shared from another app (WhatsApp) while VoiceDebrief was in the background.
             if phase == .active, !isSampleLaunch { ShareIntake.shared.takeWaiting() }
@@ -200,6 +204,8 @@ struct RootView: View {
             // Notes cut off by the app closing while they were written up are tried again, once (audit M4).
             // Never in a sample launch: invented notes are not processed.
             if !isSampleLaunch { session.resumeInterrupted() }
+            // Saves to a vault that did not succeed last time.
+            retrySaves()
             // Lab L02 may open a section by voice (issue 047): the names are the tabs' own.
             LabActionHost.shared.sectionNames = RootTab.allCases.map(\.rawValue)
             LabActionHost.shared.openSection = { name in
@@ -238,6 +244,23 @@ struct RootView: View {
                 }
                 return (true, "Recording, for \(recipient.name) (sent when you finish).")
             }
+        }
+    }
+
+    /// The vaults that could be written to now, and whether each server's token is here.
+    private var writableVaults: [String] {
+        book.vaults.filter(\.canWrite).map { vault in
+            vault.id + (book.remote(vault.remoteId).map { book.hasToken($0) ? "+" : "-" } ?? "")
+        }
+    }
+
+    private func retrySaves() {
+        // Never in a sample launch, and no time is asked of iOS when there is nothing to try.
+        guard !isSampleLaunch, store.notes.contains(where: { $0.saveAttempt != nil }) else { return }
+        let done = session.keepGoing()
+        Task {
+            await AutoSave.retry(store: store, book: book, online: NetworkWatch.shared.online)
+            done()
         }
     }
 

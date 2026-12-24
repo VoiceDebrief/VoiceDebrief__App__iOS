@@ -227,3 +227,85 @@ struct NotTranscribedTests {
         #expect(session.store.note(id)?.run.transcript?.lines.first?.text == "Water the plants")
     }
 }
+
+@Suite("What is said about a vault copy")
+@MainActor
+struct VaultCopyTests {
+    private static func library(words: String = "Water the plants", audioBytes: Int? = nil) throws -> (NoteStore, String) {
+        let store = NoteStore(root: NoteStoreTests.temporaryRoot())
+        let audio = try NoteStoreTests.audioFile([UInt8](repeating: 1, count: audioBytes ?? 4))
+        let made = try #require(store.create(audioAt: audio, source: "Recorded here", localeId: "en-GB"))
+        var run = made.run
+        run.transcript = Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 900, text: words)])
+        store.update(made.id, run: run, processing: false)
+        return (store, made.id)
+    }
+
+    private static func vault() async throws -> (VaultBook, SavedVault) {
+        let book = Device(server: nil).book
+        await book.create(name: "Home")
+        return (book, try #require(book.vaults.first))
+    }
+
+    @Test func aRecordingLeftOutIsKeptOnTheSaveAndSaid() async throws {
+        let (store, id) = try Self.library(audioBytes: VaultBook.largestAudio + 1)
+        let (book, vault) = try await Self.vault()
+        await AutoSave.run(noteId: id, store: store, book: book)
+        let note = try #require(store.note(id))
+        #expect(note.saves?.last?.audioLeftOut == true)
+        #expect(note.saveAttempt == nil)
+        #expect(NoteMark.of(note, working: nil) == .inVault("Home", withoutRecording: true))
+        #expect(NoteDetailView.statusLine(note, deviceWord: "iPhone").hasSuffix("Saved to Home without the recording: it is too large"))
+        #expect(try await book.contents(of: vault).files.contains { $0.path.hasSuffix("audio.m4a") } == false)
+        // Kept on disk.
+        #expect(NoteStore(root: store.root).note(id)?.saves?.last?.audioLeftOut == true)
+    }
+
+    @Test func aSaveFromBeforeTheFieldStillReads() throws {
+        let old = Data(#"{"vaultId":"v","vaultName":"Home","at":0}"#.utf8)
+        let save = try JSONDecoder().decode(NoteSave.self, from: old)
+        #expect(save.audioLeftOut == nil)
+        #expect(save.words == "Saved to Home")
+    }
+
+    @Test func aSaveByHandClearsAnEarlierFailure() async throws {
+        let (store, id) = try Self.library()
+        let (book, vault) = try await Self.vault()
+        store.setSaveAttempt(id, SaveAttempt(vaultId: vault.id, folder: "abcd1234", at: Date()))
+        store.recordSave(id, save: nil, problem: "No network")
+        let note = try #require(store.note(id))
+        _ = try await AutoSave.byHand(noteId: id, run: note.run, audioURL: store.audioURL(for: id), to: vault,
+                                      store: store, book: book)
+        let saved = try #require(store.note(id))
+        #expect(saved.saveProblem == nil)
+        #expect(saved.saveAttempt == nil)
+        #expect(saved.saves?.count == 1)
+    }
+
+    @Test func aFailedSaveIsTriedAgainIntoTheSameFolderOnce() async throws {
+        let (store, id) = try Self.library()
+        let (book, vault) = try await Self.vault()
+        let attempt = SaveAttempt(vaultId: vault.id, folder: "abcd1234", at: Date())
+        // As if the save arrived and the app was closed before it heard.
+        let note = try #require(store.note(id))
+        _ = try await book.save(run: note.run, audioURL: store.audioURL(for: id), to: vault,
+                                folder: attempt.folder, date: attempt.at)
+        let files = try await book.contents(of: vault).files.count
+        store.setSaveAttempt(id, attempt)
+
+        await AutoSave.retry(store: store, book: book, online: false)
+        await AutoSave.retry(store: store, book: book, online: false)
+        #expect(try await book.contents(of: vault).files.count == files)
+        #expect(store.note(id)?.saves?.count == 1)
+        #expect(store.note(id)?.saveAttempt == nil)
+    }
+
+    @Test func theTriesRunOut() async throws {
+        let (store, id) = try Self.library()
+        let (book, vault) = try await Self.vault()
+        store.setSaveAttempt(id, SaveAttempt(vaultId: vault.id, folder: "abcd1234", at: Date(), retried: AutoSave.retries))
+        await AutoSave.retry(store: store, book: book, online: true)
+        #expect(store.note(id)?.saves == nil)
+        #expect(store.note(id)?.saveAttempt?.retried == AutoSave.retries)
+    }
+}

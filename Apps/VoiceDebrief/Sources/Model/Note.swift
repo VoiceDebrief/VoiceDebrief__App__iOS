@@ -30,6 +30,8 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     func wasSent(to name: String) -> Bool { sends?.contains { $0.to == name } ?? false }
     /// Why the last automatic save did not happen, in plain words.
     var saveProblem: String? = nil
+    /// The automatic save still to succeed, if there is one. Optional, so older notes still read.
+    var saveAttempt: SaveAttempt? = nil
     /// The run, clean text and fixes from before the note was run again, kept on disk until the new run
     /// has a transcript: a run that fails (no speech model offline, a language with no words found) then
     /// gives the earlier work back instead of losing it. Optional, so older notes still read.
@@ -200,6 +202,23 @@ struct NoteSave: Codable, Equatable, Sendable {
     let vaultId: String
     let vaultName: String
     let at: Date
+    /// The recording was too large to go with the save. Optional, so older notes still read.
+    var audioLeftOut: Bool? = nil
+
+    static let withoutRecordingWords = "Saved without the recording: it is too large"
+    /// "Saved to Home", and what is not in it.
+    var words: String {
+        audioLeftOut == true ? "Saved to \(vaultName) without the recording: it is too large" : "Saved to \(vaultName)"
+    }
+}
+
+/// An automatic save that has been started and has not succeeded: where it was going, so that trying again
+/// writes the same folder.
+struct SaveAttempt: Codable, Equatable, Sendable {
+    let vaultId: String
+    let folder: String
+    let at: Date
+    var retried = 0
 }
 
 enum NoteGrouping {

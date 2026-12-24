@@ -348,7 +348,8 @@ struct RunDetailsSection: View {
                 detail("Audio", Timecode.format(ms: Int((seconds * 1000).rounded())))
             }
             ForEach(saves.indices, id: \.self) { index in
-                detail("Saved to", saves[index].vaultName + " vault (an encrypted copy, not shared with anyone else)")
+                detail("Saved to", saves[index].vaultName + " vault (an encrypted copy, not shared with anyone else)"
+                       + (saves[index].audioLeftOut == true ? ". \(NoteSave.withoutRecordingWords)" : ""))
             }
             ForEach(run.steps) { step in
                 VStack(alignment: .leading, spacing: 2) {

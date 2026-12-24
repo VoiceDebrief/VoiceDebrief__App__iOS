@@ -88,6 +88,13 @@ extension SavedVault {
     }
 }
 
+/// What one save of a debrief did.
+struct SavedDebrief: Sendable {
+    let message: String
+    /// The recording is over the size limit and is not in the vault.
+    let audioLeftOut: Bool
+}
+
 /// What a vault holds now, as the screens show it.
 struct VaultContents: Equatable, Sendable {
     var head: VaultCommit
@@ -730,9 +737,14 @@ final class VaultBook {
     /// upload that sgit uses over 4 MB.
     static let largestAudio = 3_800_000
 
-    /// Saves a debrief as one signed commit on the vault's `current` branch. Returns what was written.
+    static func newFolderId() -> String { String(UUID().uuidString.lowercased().prefix(8)) }
+
+    /// Saves a debrief as one signed commit on the vault's `current` branch. Returns what was written, and
+    /// whether the recording was left out. `folder` and `date` name the debrief's folder: a save tried again
+    /// gives the ones of the try before.
     /// Into a vault on this device that needs no network and no token; pushing is a separate step.
-    func save(run: DebriefRun, audioURL: URL?, to vault: SavedVault) async throws -> String {
+    func save(run: DebriefRun, audioURL: URL?, to vault: SavedVault,
+              folder: String? = nil, date: Date = Date()) async throws -> SavedDebrief {
         let now = current(vault)
         let key = try await key(for: now)
         guard let writeKey = key.writeKey else { throw VaultBookError.readOnly }
@@ -750,11 +762,13 @@ final class VaultBook {
         }
         var audio: Data?
         var note = ""
+        var leftOut = false
         if let audioURL, let data = try? Data(contentsOf: audioURL) {
-            if data.count <= Self.largestAudio { audio = data } else { note = " The audio was too large to save with it." }
+            if data.count <= Self.largestAudio { audio = data } else { leftOut = true }
         }
-        let id = String(UUID().uuidString.lowercased().prefix(8))
-        let files = Self.files(for: run, audio: audio, audioName: audioURL?.lastPathComponent, id: id, date: Date())
+        if leftOut { note = " \(NoteSave.withoutRecordingWords)." }
+        let id = folder ?? Self.newFolderId()
+        let files = Self.files(for: run, audio: audio, audioName: audioURL?.lastPathComponent, id: id, date: date)
         let changes: [String: Data?] = Dictionary(uniqueKeysWithValues: files.map { ($0.key, Optional($0.value)) })
         let handle = try await open(now)
         let result = try await handle.commit(changes, message: "Debrief \(id)", branch: "current", signer: try commitSigner(),
@@ -766,11 +780,15 @@ final class VaultBook {
         CreditLedger.shared.charge(.saveToVault, quantity: Double(files.count))
         let bytes = result.bytesUploaded.vaultByteString
         let written = "Saved \(files.count) files in one signed commit (\(result.objectsUploaded) objects, \(bytes))"
-        if let server { return "\(written) on \(server.name)." + note }
-        if let remote = remote(now.remoteId) {
-            return "\(written) on this device. Not yet on \(remote.name): push it from Settings, Vaults." + note
+        let message: String
+        if let server {
+            message = "\(written) on \(server.name)."
+        } else if let remote = remote(now.remoteId) {
+            message = "\(written) on this device. Not yet on \(remote.name): push it from Settings, Vaults."
+        } else {
+            message = "\(written) on this device."
         }
-        return "\(written) on this device." + note
+        return SavedDebrief(message: message + note, audioLeftOut: leftOut)
     }
 
     static func describe(_ error: Error) -> String {

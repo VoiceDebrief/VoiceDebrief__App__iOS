@@ -530,6 +530,7 @@ struct TrafficView: View {
 struct SaveToVaultSection: View {
     let note: Note
     let audioURL: URL?
+    let store: NoteStore
     let book: VaultBook
     @AppStorage("vd.saveVault") private var chosen = ""
     @State private var saving = false
@@ -586,7 +587,8 @@ struct SaveToVaultSection: View {
         problem = nil
         defer { saving = false }
         do {
-            result = try await book.save(run: note.run, audioURL: audioURL, to: vault)
+            result = try await AutoSave.byHand(noteId: note.id, run: note.run, audioURL: audioURL, to: vault,
+                                               store: store, book: book)
         } catch {
             problem = VaultBook.describe(error)
         }
