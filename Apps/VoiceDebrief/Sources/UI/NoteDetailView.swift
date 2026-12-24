@@ -475,7 +475,10 @@ struct NoteDetailView: View {
     /// words in it; not for one that was interrupted or has no transcript (review round 1, issue 031).
     private func offersSend(_ note: Note) -> Bool {
         if session.workingText(for: noteId) != nil { return true }
-        return !note.processing && note.run.transcript?.isEmpty == false
+        guard !note.processing else { return false }
+        if note.run.transcript?.isEmpty == false { return true }
+        // Where nothing can be transcribed the recording is the whole note, and a send does not need words.
+        return !SpeechFileTranscriber.canTranscribe && session.store.audioURL(for: noteId) != nil
     }
 }
 

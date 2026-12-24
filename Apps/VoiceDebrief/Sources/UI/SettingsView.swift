@@ -37,7 +37,8 @@ struct SettingsView: View {
             }
 
             // Also shown with Apple's model here once a note's button has switched it on, so it can be switched off.
-            if (DebriefReach.appleReach != .ready && SpeechFileTranscriber.canTranscribe) || onlineOn { OnlineDebriefSection() }
+            if (DebriefReach.appleReach != .ready && SpeechFileTranscriber.canTranscribe)
+                || (onlineOn && OnlineDebriefConsent.isCurrent()) { OnlineDebriefSection() }
 
             savingSection
 

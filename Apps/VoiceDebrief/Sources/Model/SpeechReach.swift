@@ -11,7 +11,7 @@ enum SpeechReach {
     static func headline(device: String) -> String { "This \(device) cannot transcribe" }
 
     static func message(device: String) -> String {
-        "Apple's speech model is not available on it. Recordings are kept here as audio, with no transcript and no debrief, and are not saved to a vault by themselves."
+        "Apple's speech model is not available on it. Recordings are kept here as audio, with no transcript and no debrief, and cannot be saved to a vault."
     }
 
     /// Where the live words would be.

@@ -28,6 +28,9 @@ final class LiveTranscriber: @unchecked Sendable {
     private var analyzer: SpeechAnalyzer?
     private var results: Task<Void, Never>?
     private var tapped = false
+    /// The microphone was asked for and nothing has stopped it here since, whether or not it opened: a restart
+    /// that came before a Bluetooth microphone was ready is tried again at the next change.
+    private var wanted = false
     /// Goes up on every stop, so a start that was still waiting (for a model download, say) when
     /// the recording stopped knows not to switch the microphone on afterwards. Read and changed only
     /// under `lock`, as is everything a stop takes apart: a start and a stop run on different threads.
@@ -38,9 +41,9 @@ final class LiveTranscriber: @unchecked Sendable {
     /// `start`: a stop made before the task first runs then still counts.
     var token: Int { lock.withLock { generation } }
 
-    /// True when the microphone was opened and the engine is no longer running, with nothing having stopped it
+    /// True when the microphone was asked for and the engine is not running, with nothing having stopped it
     /// here: iOS stops an `AVAudioEngine` by itself when the audio hardware changes (headphones in or out).
-    var stoppedByItself: Bool { lock.withLock { tapped && !engine.isRunning } }
+    var stoppedByItself: Bool { lock.withLock { wanted && !engine.isRunning } }
 
     /// Runs `body` only if nothing has stopped the listener since `token` was read, and holds off a stop
     /// until it has finished. False when it was not run.
@@ -119,6 +122,7 @@ final class LiveTranscriber: @unchecked Sendable {
     /// The backup file and the tap. Only ever called inside `ifCurrent`, so never after a stop.
     private func openMicrophone(format: AVAudioFormat, backupTo backupURL: URL?,
                                 continuation: AsyncStream<AnalyzerInput>.Continuation) throws {
+        wanted = true
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else { throw Failure.noInput }
@@ -145,6 +149,7 @@ final class LiveTranscriber: @unchecked Sendable {
         // Everything is taken apart before the first wait, so that a later start is not undone by this stop.
         let (analyzer, results) = lock.withLock { () -> (SpeechAnalyzer?, Task<Void, Never>?) in
             generation += 1
+            wanted = false
             if tapped {
                 engine.inputNode.removeTap(onBus: 0)
                 tapped = false
