@@ -168,9 +168,12 @@ struct DebriefFromTranscriptTests {
     @Test func aRequestCutOffByTheAppClosingIsNotSentAgainByItself() async throws {
         let desk = Desk()
         let id = try desk.note()
-        // What is on disk when the app is closed while the request is out.
-        var run = try #require(desk.store.note(id)).run
-        run.debrief = nil
+        // What is on disk when the app is closed while the request is out, with audio the pipeline can read.
+        let url = FileManager.default.temporaryDirectory.appending(path: "rec-\(UUID().uuidString).wav")
+        try SampleData.silence(seconds: 1).write(to: url)
+        try FileManager.default.copyItem(at: url, to: desk.store.folderURL(for: id).appending(path: "audio.wav"))
+        desk.store.replaceAudio(id, with: "audio.wav")
+        let run = try #require(desk.store.note(id)).run
         desk.store.update(id, run: run, processing: true)
         desk.store.setOnlineUnanswered(id, true)
         desk.session.transcribe = { _, _, _ in run.transcript ?? Transcript(localeId: "en-GB", lines: []) }

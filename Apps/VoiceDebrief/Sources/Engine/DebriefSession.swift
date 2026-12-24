@@ -62,7 +62,7 @@ final class DebriefSession {
     var appIsInFront: @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }
     var appIsAway: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
     /// Time asked of iOS while a note is being written up, saved or sent (`workChanged`).
-    @ObservationIgnored let hold = BackgroundHold()
+    let hold = BackgroundHold()
     /// Keeps the screen on while the note just asked about is written up, for no longer than `awakeLimit`.
     @ObservationIgnored var keepScreenOn: @MainActor (Bool) -> Void = { ScreenAwake.set("writing", $0) }
     @ObservationIgnored var awakeLimit: Duration = .seconds(180)
@@ -126,7 +126,7 @@ final class DebriefSession {
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.appCameBack() }
         }
-        hold.onRanOut = { [weak self] in self?.ranOutOfTime() }
+        hold.onRanOut = { [weak self] in self?.timeRanOut() }
     }
 
     // MARK: Going on after the app is left
@@ -138,7 +138,7 @@ final class DebriefSession {
         workChanged()
     }
 
-    private func ranOutOfTime() {
+    private func timeRanOut() {
         UsageLog.shared.action("background.ran-out")
         if notice == nil { notice = Self.ranOutOfTime }
     }
@@ -156,7 +156,7 @@ final class DebriefSession {
     }
 
     /// For work outside the session that should have the time too. Call what it returns when that is done.
-    func keepGoing() -> @MainActor () -> Void {
+    func keepGoing() -> @MainActor @Sendable () -> Void {
         otherWork += 1
         workChanged()
         return { [weak self] in

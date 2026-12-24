@@ -80,7 +80,14 @@ struct BackgroundHoldTests {
         return session
     }
 
-    private static func until(_ what: () async -> Bool) async throws {
+    /// A note whose audio the pipeline reads as it is.
+    static func note(in store: NoteStore) throws -> Note {
+        let url = FileManager.default.temporaryDirectory.appending(path: "rec-\(UUID().uuidString).wav")
+        try SampleData.silence(seconds: 1).write(to: url)
+        return try #require(store.create(audioAt: url, source: "Recorded here", localeId: "en-GB"))
+    }
+
+    private static func until(_ what: @MainActor () async -> Bool) async throws {
         for _ in 0..<600 {
             if await what() { return }
             try await Task.sleep(for: .milliseconds(10))
@@ -94,7 +101,7 @@ struct BackgroundHoldTests {
         let session = Self.session(time, gate: gate)
         var awake: [Bool] = []
         session.keepScreenOn = { awake.append($0) }
-        let note = try #require(session.store.create(audioAt: try NoteStoreTests.audioFile(), source: "Recorded here", localeId: "en-GB"))
+        let note = try Self.note(in: session.store)
         session.reprocess(note.id, localeId: "en-GB")
         #expect(time.begun == 1)
         #expect(time.ended.isEmpty)
@@ -113,7 +120,7 @@ struct BackgroundHoldTests {
         var awake: [Bool] = []
         session.keepScreenOn = { awake.append($0) }
         session.awakeLimit = .milliseconds(20)
-        let note = try #require(session.store.create(audioAt: try NoteStoreTests.audioFile(), source: "Recorded here", localeId: "en-GB"))
+        let note = try Self.note(in: session.store)
         session.reprocess(note.id, localeId: "en-GB")
         try await Self.until { awake == [true, false] }
         #expect(session.isProcessing)
@@ -125,7 +132,7 @@ struct BackgroundHoldTests {
         let time = FakeBackgroundTime()
         let gate = Gate()
         let session = Self.session(time, gate: gate)
-        let note = try #require(session.store.create(audioAt: try NoteStoreTests.audioFile(), source: "Recorded here", localeId: "en-GB"))
+        let note = try Self.note(in: session.store)
         session.reprocess(note.id, localeId: "en-GB")
         time.expire(1)
         #expect(time.ended == [1])
@@ -152,7 +159,7 @@ struct BackgroundHoldTests {
             }
             return Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 900, text: "Water the plants")])
         }
-        let note = try #require(session.store.create(audioAt: try NoteStoreTests.audioFile(), source: "Recorded here", localeId: "en-GB"))
+        let note = try Self.note(in: session.store)
         session.reprocess(note.id, localeId: "en-GB")
         try await Self.until { session.store.note(note.id)?.processing == false }
         #expect(count.value == 2)
