@@ -5,7 +5,7 @@ import Foundation
 enum NoteMark: Equatable, Sendable {
     /// Being transcribed, debriefed or sent now.
     case working(String)
-    /// Kept, but not finished: interrupted, or no words found.
+    /// Kept, but not finished: interrupted, not transcribed, or no words found.
     case degraded(String)
     /// Something the person asked for did not happen: a send or a save to a vault.
     case failed(String)
@@ -22,6 +22,7 @@ enum NoteMark: Equatable, Sendable {
         if note.sendProblem != nil { return .failed(note.pendingSend.map { "Not sent to \($0.name)" } ?? "Not sent") }
         if note.saveProblem != nil { return .failed("Not saved to the vault") }
         if note.processing { return .degraded("Interrupted") }
+        if note.transcriptFailure != nil { return .degraded("Not transcribed") }
         if note.run.transcript == nil || note.run.transcript?.isEmpty == true { return .degraded("No words found") }
         if let save = note.saves?.last { return .inVault(save.vaultName) }
         return .none

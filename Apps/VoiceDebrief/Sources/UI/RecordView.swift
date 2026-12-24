@@ -642,7 +642,8 @@ struct RecordView: View {
     @ViewBuilder
     private var recent: some View {
         // A finished recording with no words in it (silence, a tap by mistake) stays in the library, with its
-        // audio, but does not crowd Recent. Anything still being made, and anything with words, shows.
+        // audio, but does not crowd Recent. Anything still being made, anything with words, and anything whose
+        // transcript failed, shows.
         let notes = Array(session.store.notes.filter { !Self.isEmptyRecording($0, session: session) }.prefix(5))
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
@@ -682,6 +683,7 @@ struct RecordView: View {
     static func isEmptyRecording(_ note: Note, session: DebriefSession) -> Bool {
         !note.processing
             && note.run.transcript?.isEmpty != false
+            && note.transcriptFailure == nil
             && session.workingText(for: note.id) == nil
             && session.canDelete(note.id)
             && session.store.pictureURL(for: note.id) == nil && session.store.line(for: note.id) == nil

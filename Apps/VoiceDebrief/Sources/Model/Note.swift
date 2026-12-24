@@ -62,7 +62,18 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
             let words = all.prefix(12).joined(separator: " ")
             if !words.isEmpty { return Note.cutAtWord(all.count > 12 ? words + "…" : words) }
         }
-        return processing ? "Voice note, not yet transcribed" : "Voice note with no words found"
+        if processing { return "Voice note, not yet transcribed" }
+        return transcriptFailure != nil ? "Voice note, not transcribed" : "Voice note with no words found"
+    }
+
+    /// Why there is no transcript, when making one failed: the file could not be read, or the speech model
+    /// could not be had or does not support the language. Nil for a note that has words, is still being worked
+    /// on, or was read and truly has none. Read from the run's steps, so older notes say it too.
+    var transcriptFailure: String? {
+        guard !processing, run.transcript?.isEmpty != false,
+              let step = run.steps.last(where: { ($0.name == "Transcript" || $0.name == "File") && $0.outcome == .failed })
+        else { return nil }
+        return step.note.isEmpty ? "No reason was given." : step.note
     }
 
     /// The longest title made from a note's own content. A longer one is cut at the last whole word and
@@ -112,6 +123,7 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     /// "On this device", or the plain reason the note is not finished.
     var stateLine: String {
         if processing { return "Interrupted: open it to run it again" }
+        if transcriptFailure != nil { return "Not transcribed" }
         if run.transcript == nil || run.transcript?.isEmpty == true { return "No words found" }
         if run.debrief == nil {
             let why = run.steps.last(where: { $0.name == "Debrief" })?.note ?? ""

@@ -243,6 +243,7 @@ struct NoteDetailView: View {
                         .font(.callout)
                 } else {
                     whereKept(note)
+                    notTranscribed(note)
                 }
                 SendStatusView(noteId: noteId, session: session)
                 if let problem = session.store.problem {
@@ -281,6 +282,24 @@ struct NoteDetailView: View {
             Label("Not saved to a vault: \(why)", systemImage: Icon.failed)
                 .font(.footnote)
                 .foregroundStyle(DS.Palette.red)
+        }
+    }
+
+    /// A transcript that failed: why, and the way to try again.
+    @ViewBuilder private func notTranscribed(_ note: Note) -> some View {
+        if let why = note.transcriptFailure {
+            Label("Not transcribed: \(why)", systemImage: Icon.warning)
+                .font(.callout)
+                .foregroundStyle(DS.Palette.amber)
+            if session.store.audioURL(for: noteId) != nil {
+                Button("Transcribe now") {
+                    session.transcribeNow(noteId, localeId: localeId.isEmpty ? note.run.localeId : localeId)
+                }
+                .buttonStyle(.bordered)
+                Text("The recording is kept. It uses the language chosen on Record.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 

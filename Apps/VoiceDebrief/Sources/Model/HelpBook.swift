@@ -148,7 +148,7 @@ enum HelpBook {
                    "Open the note and press Delete note at the bottom, or swipe a note in Notes. The app asks first. A copy you saved to a vault stays in the vault.",
                    words: ["remove", "erase", "bin", "trash", "get rid"], opens: .library, label: "Open Notes"),
         HelpAnswer("hiddenempty", "Why did a note disappear from Record?",
-                   "Recordings with no words are left out of Recent on Record. They are not deleted: the audio is still in Notes.",
+                   "Recordings with no words are left out of Recent on Record. They are not deleted: the audio is still in Notes. One that could not be transcribed stays, marked Not transcribed: open it and press Transcribe now.",
                    words: ["missing", "vanished", "gone", "empty", "recent"], opens: .library, label: "Open Notes"),
         // Sending and sharing
         HelpAnswer("sendto", "How do I choose who a note is for?",

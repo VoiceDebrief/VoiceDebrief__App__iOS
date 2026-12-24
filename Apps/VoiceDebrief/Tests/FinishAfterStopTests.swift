@@ -87,7 +87,7 @@ struct BackgroundHoldTests {
         return try #require(store.create(audioAt: url, source: "Recorded here", localeId: "en-GB"))
     }
 
-    private static func until(_ what: @MainActor () async -> Bool) async throws {
+    static func until(_ what: @MainActor () async -> Bool) async throws {
         for _ in 0..<600 {
             if await what() { return }
             try await Task.sleep(for: .milliseconds(10))
@@ -164,5 +164,66 @@ struct BackgroundHoldTests {
         try await Self.until { session.store.note(note.id)?.processing == false }
         #expect(count.value == 2)
         #expect(session.store.note(note.id)?.run.transcript?.isEmpty == false)
+    }
+}
+
+@Suite("A transcript that failed is not a note with no words")
+@MainActor
+struct NotTranscribedTests {
+    private static func note(_ steps: [StepRecord], words: [String] = [], processing: Bool = false) -> Note {
+        var run = DebriefRun(source: "Recorded here", localeId: "en-GB")
+        run.transcript = words.isEmpty ? nil : Transcript(localeId: "en-GB", lines: words.map { TranscriptLine(startMs: 0, endMs: 900, text: $0) })
+        run.steps = steps
+        return Note(id: "n", createdAt: Date(timeIntervalSince1970: 0), run: run, audioName: "audio.m4a", processing: processing)
+    }
+
+    private static func step(_ name: String, _ outcome: StepRecord.Outcome, _ why: String) -> StepRecord {
+        StepRecord(name: name, outcome: outcome, seconds: 0, note: why)
+    }
+
+    @Test func aFailedStepSaysSoWithItsReason() {
+        for name in ["Transcript", "File"] {
+            let note = Self.note([Self.step(name, .failed, "A reason.")])
+            #expect(note.transcriptFailure == "A reason.")
+            #expect(note.stateLine == "Not transcribed")
+            #expect(note.title == "Voice note, not transcribed")
+            #expect(NoteMark.of(note, working: nil) == .degraded("Not transcribed"))
+        }
+    }
+
+    @Test func aNoteThatTrulyHasNoWordsKeepsItsWords() {
+        let note = Self.note([Self.step("Transcript", .degraded, "No speech was found.")])
+        #expect(note.transcriptFailure == nil)
+        #expect(note.stateLine == "No words found")
+        #expect(note.title == "Voice note with no words found")
+        #expect(NoteMark.of(note, working: nil) == .degraded("No words found"))
+    }
+
+    @Test func aNoteWithWordsOrStillBeingMadeHasNoFailure() {
+        let failed = Self.step("Transcript", .failed, "A reason.")
+        #expect(Self.note([failed], words: ["Water the plants"]).transcriptFailure == nil)
+        #expect(Self.note([failed], processing: true).transcriptFailure == nil)
+    }
+
+    @Test func itStaysInRecentAndCanBeTranscribedNow() async throws {
+        struct NoModel: LocalizedError { var errorDescription: String? { "The speech model could not be had." } }
+        let session = DebriefSession(store: NoteStore(root: NoteStoreTests.temporaryRoot()))
+        session.keepScreenOn = { _ in }
+        session.debriefChoice = { DebriefTierChoice(tier: .none, contextSize: nil, reason: "test") }
+        session.transcribe = { _, _, _ in throw NoModel() }
+        let id = try BackgroundHoldTests.note(in: session.store).id
+        session.reprocess(id, localeId: "en-GB", asked: false)
+        try await BackgroundHoldTests.until { session.store.note(id)?.processing == false && !session.isProcessing }
+        let failed = try #require(session.store.note(id))
+        #expect(failed.transcriptFailure == "The speech model could not be had.")
+        #expect(!RecordView.isEmptyRecording(failed, session: session))
+
+        session.transcribe = { _, _, _ in
+            Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 900, text: "Water the plants")])
+        }
+        session.transcribeNow(id, localeId: "en-GB")
+        try await BackgroundHoldTests.until { session.store.note(id)?.processing == false && !session.isProcessing }
+        #expect(session.store.note(id)?.transcriptFailure == nil)
+        #expect(session.store.note(id)?.run.transcript?.lines.first?.text == "Water the plants")
     }
 }
