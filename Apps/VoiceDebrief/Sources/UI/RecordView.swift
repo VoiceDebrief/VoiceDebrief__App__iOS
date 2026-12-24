@@ -339,7 +339,13 @@ struct RecordView: View {
             // Words on every button (the design: every user stumbled on an unlabelled icon). Side by side
             // when they fit, stacked at the larger text sizes.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { pauseButton; if session.paused { discardButton }; stopButton }
+                // Pause and Discard keep the width of their words, and Stop takes what is left: with a layout
+                // priority on Stop they were squeezed to bare icons (seen on an iPad, 24 December 2026).
+                HStack(spacing: 12) {
+                    pauseButton.fixedSize(horizontal: true, vertical: false)
+                    if session.paused { discardButton.fixedSize(horizontal: true, vertical: false) }
+                    stopButton
+                }
                 // Paused on a phone: Stop on its own row and the other two under it, not three rows.
                 VStack(spacing: 10) { stopButton; HStack(spacing: 12) { pauseButton; if session.paused { discardButton } } }
                 VStack(spacing: 10) { stopButton; pauseButton; if session.paused { discardButton } }
@@ -855,7 +861,6 @@ struct RecordView: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .layoutPriority(1)
         .accessibilityLabel(stopTitle)
         .accessibilityHint("The recording is kept either way")
     }

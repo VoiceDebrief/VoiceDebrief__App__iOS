@@ -241,6 +241,8 @@ struct NoteDetailView: View {
                           : "This note was interrupted and has no recording.", systemImage: Icon.warning)
                         .foregroundStyle(DS.Palette.amber)
                         .font(.callout)
+                    // An interrupted note is put back in line once by itself; after that it is up to the person.
+                    if !isRecording(noteId) { transcribeNowButton(note) }
                 } else {
                     whereKept(note)
                     notTranscribed(note)
@@ -297,15 +299,19 @@ struct NoteDetailView: View {
             Label("Not transcribed: \(why)", systemImage: Icon.warning)
                 .font(.callout)
                 .foregroundStyle(DS.Palette.amber)
-            if session.store.audioURL(for: noteId) != nil {
-                Button("Transcribe now") {
-                    session.transcribeNow(noteId, localeId: localeId.isEmpty ? note.run.localeId : localeId)
-                }
-                .buttonStyle(.bordered)
-                Text("The recording is kept. It uses the language chosen on Record.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            transcribeNowButton(note)
+        }
+    }
+
+    @ViewBuilder private func transcribeNowButton(_ note: Note) -> some View {
+        if session.store.audioURL(for: noteId) != nil {
+            Button("Transcribe now") {
+                session.transcribeNow(noteId, localeId: localeId.isEmpty ? note.run.localeId : localeId)
             }
+            .buttonStyle(.bordered)
+            Text("The recording is kept. It uses the language chosen on Record.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 

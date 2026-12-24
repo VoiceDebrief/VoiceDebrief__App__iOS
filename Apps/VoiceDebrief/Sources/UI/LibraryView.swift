@@ -94,6 +94,9 @@ struct LibraryView: View {
                     }
                 }
             }
+            // An empty list has a plain white ground of its own, a band down the middle of an iPad.
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
             .readableWidth()
             .overlay { emptyState }
             .alert("Delete this note from this device?", isPresented: Binding(
