@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What changed in VoiceDebrief for iOS v0.1.204</title>
+<meta name="description" content="The release notes for v0.1.204: what changed in the app and the repository.">
+<link rel="canonical" href="https://ios.app.voicedebrief.ai/versions/v0.1.204/index.html">
+<meta property="og:url" content="https://ios.app.voicedebrief.ai/versions/v0.1.204/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VoiceDebrief for iOS">
+<meta property="og:title" content="What changed in VoiceDebrief for iOS v0.1.204">
+<meta property="og:description" content="The release notes for v0.1.204: what changed in the app and the repository.">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as markdown">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vd-tokens.css">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+
+<nav class="site"><div class="row">
+  <a class="brand" href="../../index.html">Voice<em>Debrief</em> <span>iOS</span></a>
+  <span class="beta" title="In development: there is nothing to install yet">IN DEVELOPMENT</span>
+  <a class="parent" href="https://voicedebrief.ai" title="A VoiceDebrief product">&#8599; part of <b>voicedebrief.ai</b></a>
+  <a class="ver" href="../../versions/index.html" title="Release history">dev</a>
+  <a class="nl" href="../../built/index.html">Built</a>
+  <a class="nl" href="../../architecture/index.html">How it works</a>
+  <a class="nl" href="../../design/index.html">Design</a>
+  <a class="nl" href="../../plan/index.html">Plan</a>
+  <a class="nl" href="../../articles/index.html">Articles</a>
+  <a class="nl" href="../../develop/index.html">Build</a>
+  <a class="nl" href="../../ideas/index.html">Ideas</a>
+  <a class="nl" href="../../guides/index.html">Guides</a>
+  <a class="gh" href="https://github.com/VoiceDebrief/VoiceDebrief__App__iOS">&#9733; GitHub</a>
+</div></nav>
+
+<main class="doc">
+<div class="crumb"><a href="../../index.html">VoiceDebrief iOS</a> / versions / v0.1.204</div>
+<h1 id="what-changed-in-v0-1-204">What changed in v0.1.204</h1>
+<p>Released 25 December 2026. Every push to the repository's <code>dev</code> branch is a release; this page was written by CI from the notes that came with it. <a href="../index.html">Every version</a> · <a href="../../built/index.html">What is built</a></p>
+<p>The app now has three main places, Record, Notes (what was the Library) and Settings, as a tab bar on iPhone and a sidebar on iPad and Mac. Contacts, Vaults, Identity, your words, the Guide and, behind &quot;Show advanced features&quot;, everything else are rows in Settings. Record is one column: the microphone, who it is for, the language, where the note goes, then recent notes, with Import at the top. The green Home bar, the tiles and the picture banners are gone. Nothing is deleted. A note page now opens with a short title you can change, then the debrief in one card that says who wrote it, the recording and the transcript in paragraphs, with Share at the top and the rest under the three dots. A note with words and no debrief can have one written from those words, without transcribing again; without Apple Intelligence it offers to keep the transcript only or to switch on the online debrief, after the same sheet. An online debrief that had no connection is tried again, at most five times, only while your yes stands. A note sent to a person is never sent to the online debrief, running a note again keeps its debrief when no new one is written, and the sheet now says older notes are sent only when you press their button. Notes has a search field: it finds words in titles, transcripts, debriefs, clean text, added lines and who a note was sent to, ignoring case and accents. While recording, a large timer sits under &quot;Recording&quot;, the live words gather below and Pause and Stop are at the bottom; a silent microphone shows a red bar that stays on screen. The floating Talk to Claude button now has room under the last row of every page, and sits lower on an iPad. Recording safety: the audio background mode, for recording with the screen locked, is now in the app's Info.plist (locked recording has still not been tried on a device). Stop, Pause and Discard work at once while Apple's speech model is downloading, and the screen says it is downloading. A recorder that stops by itself is noticed: the recording goes on from the live audio while that is being written, and is otherwise finished with what it has, and you are told. With no room on the device a recording is refused, and with little room you are warned; nothing is deleted. A long note now stays within the online debrief's limits, and says so if its text had to be made shorter first. After Stop the app asks iOS for time to finish the transcript, the debrief and a promised send; iOS decides how long, and what is not finished goes on when the app is open again. The screen stays on for up to three minutes while the note just recorded is written up. An online debrief that was asked for and never answered is not asked for again by itself. A transcript that failed now says Not transcribed, with the reason, stays in Recent and has a Transcribe now button. A vault copy left without its recording because it is too large says so wherever it says Saved; saving by hand clears an earlier Not saved; a save that did not succeed is tried up to three more times. A recording that stops by itself is announced to VoiceOver, with a haptic. Not yet tried on a device. A note that was interrupted has a Transcribe now button; before, it said to run it again and nothing on the page could.</p>
+<p>Pictures of the screens are added to this page when the screens workflow has taken them for this version.</p>
+</main>
+
+<footer class="site"><div class="cols">
+  <div>
+    <div class="brandline">Voice<em>Debrief</em> <span>iOS</span></div>
+    <p>The VoiceDebrief transcript and debrief as a native iPhone and iPad app, on Apple's own models, with the results in a vault you own. In development: there is nothing to install yet. Content CC BY 4.0; code Apache 2.0.</p>
+    <p class="partnote">This site is static and has no analytics.</p>
+    <p class="verline">site dev · <a href="index.md">this page as markdown</a> · <a href="../../llms.txt">llms.txt</a></p>
+  </div>
+  <div>
+    <h4>The app</h4>
+    <a href="../../built/index.html">What is built</a>
+    <a href="../../plan/index.html">The plan</a>
+    <a href="../../develop/index.html">Build and test</a>
+    <a href="../../versions/index.html">Release history</a>
+    <a href="https://github.com/VoiceDebrief/VoiceDebrief__App__iOS">GitHub</a>
+  </div>
+  <div>
+    <h4>VoiceDebrief</h4>
+    <a href="https://voicedebrief.ai">voicedebrief.ai</a>
+    <a href="https://meetscribe.chrome-extension.voicedebrief.ai">MeetScribe for Google Meet</a>
+  </div>
+  <div>
+    <h4>Built on</h4>
+    <a href="https://sgit.ai">sgit.ai</a>
+    <a href="https://pki.sgit.ai">pki.sgit.ai</a>
+    <a href="https://sgit.ai/security/index.html">The vault security model</a>
+  </div>
+</div></footer>
+</body>
+</html>
