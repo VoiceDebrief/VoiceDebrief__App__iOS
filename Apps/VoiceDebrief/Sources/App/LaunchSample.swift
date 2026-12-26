@@ -255,6 +255,18 @@ struct LaunchedScreen: View {
                     ShareSheetView(form: SampleWorld.sampleShare)
                         .overlay(alignment: .topLeading) { LaunchMarker() }
                 }
+        case .noteTranslated:
+            // Somebody's voice note read in Portuguese. The translation is typed by hand, not a device's.
+            NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book,
+                           sample: SampleReading(languageId: "pt", answers: SampleData.portuguese))
+        case .noteSendIn:
+            NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+                .sheet(isPresented: .constant(true)) {
+                    EmailSheet(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session,
+                               person: EmailPerson(name: SampleData.recipientName, address: "maria@example.com"),
+                               mailReady: true, languageId: "pt", sampleAnswers: SampleData.portuguese)
+                        .overlay(alignment: .topLeading) { LaunchMarker() }
+                }
         case .noteEmail:
             // The note with its Email sheet open, for an invented person. Nothing is opened or sent from it.
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)

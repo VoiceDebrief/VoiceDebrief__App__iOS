@@ -113,6 +113,35 @@ enum SampleData {
         return sample
     }
 
+    /// Made-up translations of the two notes above, typed by hand for pictures: no device translated them.
+    /// Kept by the English they stand for; a text not here is shown as it is.
+    static var portuguese: [String: String] {
+        let subject = NoteTitle.fromSentence(Note.oneSentence(in: finished.run.debrief ?? "") ?? "")
+        return [
+            subject: "Exemplo inventado: feltro novo no telhado do barracão",
+            "Invented sample note, made up for screenshots.": "Nota de exemplo inventada, feita para as imagens.",
+            "The shed roof leaks in two places and will not last another winter.": "O telhado do barracão mete água em dois sítios e não aguenta outro inverno.",
+            "Agreed to replace the felt before the first frost, with a budget of £240.": "Ficou acordado trocar o feltro antes da primeira geada, com um orçamento de 240 £.",
+            "Plots 9 and 12 share one water butt until the spring.": "Os talhões 9 e 12 partilham um depósito de água até à primavera.",
+            "Next meeting: 4 December at 7, in the village hall.": "Próxima reunião: 4 de dezembro às 19h, no salão da aldeia.",
+            "Ask Priya for a roofer's quote by Monday.": "Pedir a Priya o orçamento de um telhador até segunda-feira.",
+            "Invented sample: the allotment shed gets new roof felt before the first frost, on a budget of £240.":
+                "Exemplo inventado: o barracão da horta leva feltro novo antes da primeira geada, por 240 £.",
+            "Invented sample, made up for screenshots.": "Exemplo inventado, feito para as imagens.",
+            "The van on Saturday can only come at 9.30, not at 8.": "No sábado a carrinha só pode vir às 9h30, e não às 8.",
+            "They have paid the hire.": "Já pagaram o aluguer.",
+            "Say by Thursday whether someone can open the lane gate.": "Dizer até quinta-feira se alguém pode abrir o portão do caminho.",
+            "Pay half of the £60 hire when you can.": "Pagar metade do aluguer de 60 £ quando puder.",
+            "Saturday, 9.30: the van": "Sábado, 9h30: a carrinha",
+            "Thursday: answer about the gate": "Quinta-feira: resposta sobre o portão",
+            "£60: the hire": "60 £: o aluguer",
+            "Thanks, noted that the van comes at 9.30. I will let you know about the gate by Thursday.":
+                "Obrigado, fica registado que a carrinha vem às 9h30. Digo alguma coisa sobre o portão até quinta-feira.",
+            "Invented sample: the van moves to 9.30 on Saturday and they need to know about the gate.":
+                "Exemplo inventado: a carrinha passa para as 9h30 de sábado e é preciso responder sobre o portão.",
+        ]
+    }
+
     /// A note too short to summarise: the transcript is the whole note, as the pipeline leaves it.
     static var transcriptOnly: Sample {
         var run = DebriefRun(source: source, localeId: localeId)
@@ -187,7 +216,7 @@ enum SampleData {
         case .noteInfographicPlan: out.append(infographicSample(.plan))
         case .noteInfographicMeeting: out.append(infographicSample(.meeting))
         case .noteInfographicIdeas: out.append(infographicSample(.ideas))
-        case .noteReceived, .libraryReceived: out.append(received)
+        case .noteReceived, .libraryReceived, .noteTranslated: out.append(received)
         default: break
         }
         return out
@@ -196,9 +225,9 @@ enum SampleData {
     /// The note a note screen opens.
     static func kind(for screen: LaunchScreen) -> Kind? {
         switch screen {
-        case .noteFinished, .noteEmail: return .finished
+        case .noteFinished, .noteEmail, .noteSendIn: return .finished
         case .noteTranscript: return .transcriptOnly
-        case .noteReceived: return .received
+        case .noteReceived, .noteTranslated: return .received
         case .noteInterrupted: return .interrupted
         case .noteWorking, .noteQueued: return .working
         case .noteInfographicNumbers: return .infographicNumbers

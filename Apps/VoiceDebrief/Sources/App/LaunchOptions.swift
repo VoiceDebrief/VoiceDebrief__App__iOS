@@ -79,6 +79,9 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case noteWorking = "note.working"
     case noteQueued = "note.queued"
     case noteEmail = "note.email"
+    /// A debrief read in another language, and the Email sheet with a language chosen. Invented translations.
+    case noteTranslated = "note.translated"
+    case noteSendIn = "note.send-in"
     /// A voice note from another app, and Notes showing only those.
     case noteReceived = "note.received"
     case libraryReceived = "library.received"
@@ -110,7 +113,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
-        case .library, .libraryTalking, .libraryReceived, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived: return .library
+        case .library, .libraryTalking, .libraryReceived, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived, .noteTranslated, .noteSendIn: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
