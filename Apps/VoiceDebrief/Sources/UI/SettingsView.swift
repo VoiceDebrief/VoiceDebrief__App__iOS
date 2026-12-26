@@ -40,6 +40,8 @@ struct SettingsView: View {
 
             savingSection
 
+            ReceivedSettingsSection()
+
             Section("Help and logs") {
                 ForEach(SettingsLayout.help(features)) { part in row(part) }
                 LabeledContent("Version", value: AppInfo.versionLine())

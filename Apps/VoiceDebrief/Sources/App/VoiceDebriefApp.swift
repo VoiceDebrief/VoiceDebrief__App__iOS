@@ -7,7 +7,10 @@ struct VoiceDebriefApp: App {
     init() {
         // Before any window, so before the welcome can appear or be marked as seen (issue 061). A sample
         // launch says what it wants by launch argument and stores nothing.
-        if LaunchOptions.sampleSet() == nil { Features.decideDefault() }
+        if LaunchOptions.sampleSet() == nil {
+            Features.decideDefault()
+            ReadyNotice.shared.listen()
+        }
     }
 
     var body: some Scene {

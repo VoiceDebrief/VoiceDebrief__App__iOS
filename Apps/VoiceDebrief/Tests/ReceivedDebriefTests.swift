@@ -52,3 +52,22 @@ struct ReceivedDebriefTests {
         #expect(DebriefPrompt.receivedMerge(notes: "", voice: voice).utf16.count < room - 1000)
     }
 }
+
+@Suite("Ready notices and the help page for other apps")
+struct ReceivedNoticeTests {
+    @Test func theNoticeIsOnlyForAReceivedDebriefWhenAskedAndNotLooking() {
+        var note = Note(id: "a", createdAt: Date(), run: DebriefRun(source: "Shared: invented.opus", localeId: "en-GB"),
+                        audioName: nil, processing: false)
+        #expect(!ReadyNotice.shouldTell(note, on: true, appInFront: false))
+        note.run.debrief = "## In one sentence\nInvented."
+        #expect(ReadyNotice.shouldTell(note, on: true, appInFront: false))
+        #expect(!ReadyNotice.shouldTell(note, on: false, appInFront: false))
+        #expect(!ReadyNotice.shouldTell(note, on: true, appInFront: true))
+        note.run.source = "Recorded here"
+        #expect(!ReadyNotice.shouldTell(note, on: true, appInFront: false))
+    }
+
+    @Test func thePageHasItsFourAnswers() {
+        #expect(OtherAppsHelp.answers.map(\.id) == OtherAppsHelp.ids)
+    }
+}

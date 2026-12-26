@@ -11,6 +11,7 @@ struct LibraryView: View {
     /// because the recording goes with it.
     @State private var deleting: String?
     @State private var query = ""
+    @State private var path: [String] = []
     /// Only the voice notes from other apps. A screenshots launch may open with it on.
     @State private var receivedOnly = LaunchOptions.screen() == .libraryReceived
     @State private var searcher = NoteSearcher()
@@ -79,7 +80,7 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 if hasReceived {
                     Picker("Show", selection: $receivedOnly) {
@@ -130,6 +131,11 @@ struct LibraryView: View {
                 Text("A copy saved to a vault stays in the vault.")
             }
             .navigationTitle("Notes")
+            .onChange(of: NoteOpener.shared.noteId, initial: true) { _, id in
+                guard let id else { return }
+                path = [id]
+                NoteOpener.shared.noteId = nil
+            }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your notes")
             .task(id: Asked(words: words, notes: session.store.notes)) { await search() }
             // A count of searches, never the words.

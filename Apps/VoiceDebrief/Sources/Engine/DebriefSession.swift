@@ -29,6 +29,10 @@ final class DebriefSession {
     let store: NoteStore
     /// Called once a note is finished and its audio is in its final form: the moment to save it elsewhere.
     var onNoteReady: ((String) -> Void)?
+    /// Tells a person who is not looking that a debrief is ready (`ReadyNotice`). Replaced by tests.
+    @ObservationIgnored var tellReady: @MainActor (Note, Bool) -> Void = { note, inFront in
+        ReadyNotice.shared.noteReady(note, appInFront: inFront)
+    }
     /// What the record screen shows. Recording and processing are kept apart, so that a recording can
     /// start while the last note is still being written up (review round 1, issue 030); a recording in
     /// progress is what the screen shows first.
@@ -1632,7 +1636,10 @@ final class DebriefSession {
             return
         }
         // Saved to a vault as a run again is: as a new copy, if automatic saving is on.
-        if store.addDebrief(noteId, from: made) { onNoteReady?(noteId) }
+        if store.addDebrief(noteId, from: made) {
+            if let note = store.note(noteId) { tellReady(note, appIsInFront()) }
+            onNoteReady?(noteId)
+        }
     }
 
     /// Once a note is finished, its WAV recording is replaced by a small .m4a. The WAV stays if that fails.
@@ -1748,6 +1755,7 @@ final class DebriefSession {
                 startShare(noteId: noteId, lane: lane, to: waiting.name)
             }
         }
+        if let note = store.note(noteId) { tellReady(note, appIsInFront()) }
         onNoteReady?(noteId)
     }
 

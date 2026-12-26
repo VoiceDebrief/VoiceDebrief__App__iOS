@@ -12,6 +12,8 @@ struct ReceivedSection: View {
     @State private var languages: [String] = []
     /// The language chosen, waiting for the answer.
     @State private var rerunIn: String?
+    @AppStorage(ReadyNotice.answeredKey) private var noticeAnswered = false
+    @State private var notAllowed = false
 
     var body: some View {
         if let note = session.store.note(noteId) {
@@ -23,6 +25,12 @@ struct ReceivedSection: View {
                         .foregroundStyle(.secondary)
                 }
                 languageMenu(note)
+                if !noticeAnswered { noticeOffer }
+                if notAllowed {
+                    Text("Notifications are off for VoiceDebrief in the Settings app, so it cannot tell you.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             .alert("Who is it from?", isPresented: $typing) {
                 TextField("Name", text: $typed)
@@ -38,6 +46,22 @@ struct ReceivedSection: View {
                 Text(rerunMessage(note))
             }
             .task { await load() }
+        }
+    }
+
+    /// Offered until it is answered once; after that it is a switch in Settings.
+    private var noticeOffer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("A notification can say when the debrief of a voice note like this is ready.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Button("Tell me when it is ready") { Task { notAllowed = await !ReadyNotice.shared.switchOn() } }
+                    .buttonStyle(.bordered)
+                Button("Not now") { ReadyNotice.shared.switchOff() }
+                    .buttonStyle(.borderless)
+            }
+            .controlSize(.small)
         }
     }
 

@@ -126,6 +126,10 @@ struct RootView: View {
         .overlay(alignment: .topLeading) { LaunchMarker() }
         #endif
         .environment(\.features, features)
+        // A tap on "Your debrief is ready": Notes opens it.
+        .onChange(of: NoteOpener.shared.noteId, initial: true) { _, id in
+            if id != nil { place = .library }
+        }
         .onChange(of: advanced) { _, on in
             // Switched off, perhaps from another window, while a part it hides is on screen.
             // Also a page left open in Settings while Record or Notes is shown; the place does not change.
