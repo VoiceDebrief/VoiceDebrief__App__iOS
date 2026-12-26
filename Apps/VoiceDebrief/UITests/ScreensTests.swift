@@ -26,6 +26,7 @@ final class ScreensTests: XCTestCase {
         "note.queued", "note.finished-send", "note.finished-delete", "record.recording-discard",
         "record.sending", "record-briefing",
         "guide", "guide.feature", "guide.card", "play", "play.game",
+        "library.talking", "online.page",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -78,6 +79,9 @@ final class ScreensTests: XCTestCase {
     @MainActor func test38_guide_card() { shoot("guide.card", wait: 5) }
     @MainActor func test39_play() { shoot("play", wait: 5) }
     @MainActor func test40_play_game() { shoot("play.game", wait: 5) }
+    // Talking from the floating button, and the page that asks about the online debrief.
+    @MainActor func test45_library_talking() { shoot("library.talking", extra: ["-vd.lastOpened", "0", "-vd.talking", "YES"]) }
+    @MainActor func test46_online_page() { shoot("online.page") }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -99,7 +103,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 40)
+        XCTAssertEqual(Self.shots.count, 42)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 

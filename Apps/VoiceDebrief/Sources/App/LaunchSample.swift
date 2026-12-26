@@ -61,7 +61,7 @@ final class SampleWorld {
 
         if set == .full {
             switch screen {
-            case .recordRecording:
+            case .recordRecording, .libraryTalking:
                 session.showSample(phase: .recording(since: now.addingTimeInterval(-SampleData.recordingSeconds)),
                                    recordingNote: ids[.recording],
                                    liveSettled: SampleData.liveSettled, liveVolatile: SampleData.liveVolatile,
@@ -105,6 +105,10 @@ final class SampleWorld {
         guard set == .full, let key = DeveloperLane.builtInLink.split(separator: ".").last else { return }
         let link = "sgi1.mariainvented." + String(repeating: "0", count: 16) + "." + key
         RecipientStore.shared.add(name: SampleData.recipientName, text: link)
+        // The card shows who the recording is for: the invented recipient.
+        if screen == .libraryTalking {
+            session.showSample(receiver: RecipientStore.shared.added.first { $0.name == SampleData.recipientName })
+        }
     }
 
     func noteId(for screen: LaunchScreen) -> String? {

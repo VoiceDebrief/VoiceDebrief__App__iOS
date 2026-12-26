@@ -154,7 +154,8 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
                 }
             }
             .onAppear {
-                // Never over the pictures of the screens: a sample launch is not a first launch.
+                if LaunchOptions.screen() == .onlinePage { showing = .ask }
+                // Never over the pictures of the other screens: a sample launch is not a first launch.
                 guard showing == nil, LaunchOptions.sampleSet() == nil else { return }
                 let asks = OnlineDebriefConsent.needsPage(reach: DebriefReach.appleReach)
                 if !welcomed {

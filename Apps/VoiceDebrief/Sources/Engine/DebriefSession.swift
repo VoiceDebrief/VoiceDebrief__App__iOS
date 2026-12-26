@@ -1861,6 +1861,8 @@ extension DebriefSession {
         await stopIfAsked(started: true)
     }
 
+    func showSample(receiver: Recipient?) { recordingRecipient = receiver }
+
     func showSample(phase: Phase, noteId: String? = nil, waiting: [String] = [], recordingNote: String? = nil,
                     sendingTo: String? = nil,
                     liveSettled: String = "", liveVolatile: String = "", levels: [Double] = []) {

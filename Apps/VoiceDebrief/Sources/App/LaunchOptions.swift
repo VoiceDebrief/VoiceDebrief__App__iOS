@@ -69,6 +69,10 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case recordWorking = "record.working"
     case recordSending = "record.sending"
     case library
+    /// Talking from the floating button, over Notes: the card with who it goes to.
+    case libraryTalking = "library.talking"
+    /// The one page that asks about the online debrief.
+    case onlinePage = "online.page"
     case noteFinished = "note.finished"
     case noteTranscript = "note.transcript"
     case noteInterrupted = "note.interrupted"
@@ -95,8 +99,8 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     var tab: RootTab {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
-        case .record, .recordRecording, .recordWorking, .recordSending, .noteWorking, .noteQueued: return .record
-        case .library, .noteFinished, .noteTranscript, .noteInterrupted: return .library
+        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued: return .record
+        case .library, .libraryTalking, .noteFinished, .noteTranscript, .noteInterrupted: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
         case .play, .playGame: return .play
@@ -108,7 +112,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// on a stand-in for that first screen, so the tab bar and the back button are the real ones.
     var isPushed: Bool {
         switch self {
-        case .record, .recordRecording, .recordWorking, .recordSending, .library, .vaults, .settings: return false
+        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .vaults, .settings: return false
         // The Guide and Play are their own tabs, shown as they are: the Guide opens its own item.
         case .guide, .guideFeature, .guideCard, .play, .playGame: return false
         default: return true
