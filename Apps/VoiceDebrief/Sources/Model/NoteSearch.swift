@@ -4,7 +4,7 @@ import Foundation
 /// debrief, clean text, transcript or who it was sent to), ignoring case and accents. It runs on the device;
 /// the words asked for are never written down.
 enum NoteSearch {
-    enum Place: Equatable, Sendable { case title, line, debrief, clean, transcript, sentTo }
+    enum Place: Equatable, Sendable { case title, line, from, debrief, clean, transcript, sentTo }
 
     /// One part of a note: as shown (on one line), and folded for comparing.
     struct Field: Sendable {
@@ -61,6 +61,7 @@ enum NoteSearch {
     static func fields(of note: Note, line: String?) -> [Field] {
         var out: [Field?] = [Field(.title, note.title)]
         if let line { out.append(Field(.line, line)) }
+        if let name = note.fromName { out.append(Field(.from, name)) }
         if let debrief = note.run.debrief {
             let body = DebriefMarkdown.blocks(debrief).compactMap { block -> String? in
                 switch block {
@@ -95,6 +96,7 @@ enum NoteSearch {
 
     private static func line(from field: Field, word: String) -> String {
         if field.place == .sentTo { return "Sent to \(field.text)" }
+        if field.place == .from { return "From \(field.text)" }
         let range = field.text.range(of: word, options: comparing)
             ?? field.text.startIndex..<field.text.startIndex
         return snippet(of: field.text, around: range)

@@ -313,6 +313,13 @@ final class NoteStore {
         write(notes[index])
     }
 
+    /// Marks a note as one from another app. For the sample notes.
+    func setReceived(_ id: String, _ received: ReceivedNote) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].received = received
+        write(notes[index])
+    }
+
     /// Who a voice note from another app is from; nil or blank takes the name off.
     func setSender(_ id: String, _ name: String?) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }

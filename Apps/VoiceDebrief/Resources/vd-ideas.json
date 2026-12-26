@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 169,
+  "built-untried": 170,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -5700,6 +5700,26 @@
     "ReceivedDebriefTests: the headings are read as before, the suggested reply, the prompts' endings and size. No model has been asked with these prompts"
    ],
    "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.received.voice.note.on.its.page.and.in.notes",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A received voice note on its page and in Notes",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/ReceivedSection.swift, UI/LibraryView.swift, Model/Received.swift: From and a name, added, changed or taken off on the note (never counted as who a note is sent to); the date in a WhatsApp file name, shown as the file name's date and not as when it was sent; \"Wrong language\", which runs it again in another; an All or Received filter in Notes once there is one, and search finds the name. The app...",
+   "detail": [
+    "UI/ReceivedSection.swift, UI/LibraryView.swift, Model/Received.swift: From and a name, added, changed or taken off on the note (never counted as who a note is sent to); the date in a WhatsApp file name, shown as the file name's date and not as when it was sent; \"Wrong language\", which runs it again in another; an All or Received filter in Notes once there is one, and search finds the name. The app is not told which app a note came from and does not say. No automatic language detection",
+    "ReceivedNoteTests, SampleDataTests; pictures note.received, library.received and share.sheet (the sheet's view shown in the app, not the extension)"
+   ],
+   "places": [
+    "Notes tab"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",

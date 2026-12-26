@@ -44,6 +44,7 @@ struct NoteDetailView: View {
         let audio = session.store.audioURL(for: noteId)
         return List {
             headerSection(note, making: making)
+            if note.isReceived { ReceivedSection(noteId: noteId, session: session) }
             debriefSections(note, making: making)
             if !making { InfographicSection(noteId: noteId, session: session, player: player, audio: audio) }
 
@@ -124,7 +125,7 @@ struct NoteDetailView: View {
     private func dialogs(_ note: Note, _ content: some View) -> some View {
         content
             .confirmationDialog(rerunTitle(note) + "?", isPresented: $confirmingRerun, titleVisibility: .visible) {
-                Button(rerunTitle(note)) { session.reprocess(noteId, localeId: localeId) }
+                Button(rerunTitle(note)) { session.reprocess(noteId, localeId: rerunLocale(note)) }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(rerunFooter(note))
@@ -312,10 +313,11 @@ struct NoteDetailView: View {
     @ViewBuilder private func transcribeNowButton(_ note: Note) -> some View {
         if session.store.audioURL(for: noteId) != nil {
             Button("Transcribe now") {
-                session.transcribeNow(noteId, localeId: localeId.isEmpty ? note.run.localeId : localeId)
+                session.transcribeNow(noteId, localeId: note.isReceived || localeId.isEmpty ? note.run.localeId : localeId)
             }
             .buttonStyle(.bordered)
-            Text("The recording is kept. It uses the language chosen on Record.")
+            Text(note.isReceived ? "The recording is kept. It uses this voice note's own language."
+                                 : "The recording is kept. It uses the language chosen on Record.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -438,10 +440,15 @@ struct NoteDetailView: View {
         }
     }
 
+    /// A voice note from another app keeps its own language; any other takes Record's.
+    private func rerunLocale(_ note: Note) -> String { note.isReceived ? note.run.localeId : localeId }
+
     /// What running it does: it replaces only what the note already has (issue 036: no "replaces this
     /// note's transcript" on a note that has none).
     private func rerunFooter(_ note: Note) -> String {
-        var text = "Uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId)))"
+        var text = note.isReceived
+            ? "Uses this voice note's language (\(LocaleNames.name(note.run.localeId)))"
+            : "Uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId)))"
         if note.run.transcript?.isEmpty == false {
             text += note.run.debrief != nil
                 ? " and replaces this note's transcript. The debrief is replaced only if a new one can be written."

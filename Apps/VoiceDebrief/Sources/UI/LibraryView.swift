@@ -11,6 +11,8 @@ struct LibraryView: View {
     /// because the recording goes with it.
     @State private var deleting: String?
     @State private var query = ""
+    /// Only the voice notes from other apps. A screenshots launch may open with it on.
+    @State private var receivedOnly = LaunchOptions.screen() == .libraryReceived
     @State private var searcher = NoteSearcher()
     /// The last search's words and result; nil when nothing is being searched for.
     @State private var searched: Searched?
@@ -28,10 +30,13 @@ struct LibraryView: View {
 
     private var words: [String] { NoteSearch.words(in: query) }
 
-    /// All the notes, or those the search found.
+    private var hasReceived: Bool { session.store.notes.contains(where: \.isReceived) }
+
+    /// All the notes, or those the search found; only received ones with that filter on.
     private var shown: [Note] {
-        guard !words.isEmpty, let searched else { return session.store.notes }
-        return session.store.notes.filter { searched.matches[$0.id] != nil }
+        let notes = receivedOnly && hasReceived ? session.store.notes.filter(\.isReceived) : session.store.notes
+        guard !words.isEmpty, let searched else { return notes }
+        return notes.filter { searched.matches[$0.id] != nil }
     }
 
     private func search() async {
@@ -69,13 +74,22 @@ struct LibraryView: View {
             }
         } else if NoteSearch.saysNoMatch(words: words, searched: searched?.words, found: shown.count) {
             ContentUnavailableView("No notes match", systemImage: "magnifyingglass",
-                                   description: Text("Search looks in titles, transcripts, debriefs, clean text, added lines and who a note was sent to. Try fewer words."))
+                                   description: Text("Search looks in titles, transcripts, debriefs, clean text, added lines, who a note is from and who it was sent to. Try fewer words."))
         }
     }
 
     var body: some View {
         NavigationStack {
             List {
+                if hasReceived {
+                    Picker("Show", selection: $receivedOnly) {
+                        Text("All").tag(false)
+                        Text("Received").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
                 ForEach(NoteGrouping.byDay(shown), id: \.label) { group in
                     Section(group.label) {
                         ForEach(group.notes) { note in
