@@ -154,7 +154,12 @@ struct WeekPageTests {
         var note = Made.note("a", on: Made.day(2026, 3, 10), said: ["call"],
                              debrief: Made.debrief(tasks: ["[me] Call tomorrow"]))
         note.run.source = source
+        // The person's own voice: somebody else's would not be on the page at all.
+        if source.hasPrefix(Received.sourcePrefix) {
+            note.received = ReceivedNote(sharedAt: note.createdAt, onlineByItself: false, mine: true)
+        }
         #expect(Made.page([note]).tasks.map(\.due) == [nil])
+        note.received = nil
         note.run.source = "Recorded here"
         #expect(Made.page([note]).tasks.first?.due != nil)
     }
