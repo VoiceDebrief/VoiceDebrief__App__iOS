@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 164,
+  "built-untried": 165,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3022,6 +3022,24 @@
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/secrets/index.html",
    "source": "A secrets manager made of people and vaults"
+  },
+  {
+   "id": "feature.infographic.facts.and.their.check",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Infographic facts and their check",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/Infographic.swift, Model/InfographicDraft.swift, Model/InfographicCheck.swift, Model/SpokenNumbers.swift: the structured data of an infographic and the check of a model's answer against the transcript. On no screen yet in this commit",
+   "detail": [
+    "Model/Infographic.swift, Model/InfographicDraft.swift, Model/InfographicCheck.swift, Model/SpokenNumbers.swift: the structured data of an infographic and the check of a model's answer against the transcript. On no screen yet in this commit",
+    "Not compiled or run"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
   },
   {
    "id": "feature.the.app.skeleton",

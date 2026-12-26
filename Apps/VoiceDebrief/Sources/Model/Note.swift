@@ -48,6 +48,8 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     /// An online debrief was asked for and nothing has come back: one that may have been counted is not asked
     /// for again by itself. Optional, so older notes still read.
     var onlineUnanswered: Bool? = nil
+    /// The infographic made on the person's press. It stays on this device: not in vaults or sends.
+    var infographic: Infographic? = nil
 
     /// The one title, on the note's page and in every list: the person's own, else the debrief's one
     /// sentence made short, else the first words spoken, else what state the note is in.
