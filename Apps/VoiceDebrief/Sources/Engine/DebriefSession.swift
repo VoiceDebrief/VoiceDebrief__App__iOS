@@ -1040,12 +1040,14 @@ final class DebriefSession {
                 continue
             }
             let source = AudioSniffer.sourceLine(name: parcel.originalName, container: AudioSniffer.sniff(fileAt: copy), prefix: Received.sourcePrefix)
-            let from = ShareAppRecord.tidy(parcel.from)
+            let mine = parcel.mine == true
+            let from = mine ? nil : ShareAppRecord.tidy(parcel.from)
             // The sheet's choice, else the one remembered for this name, else Record's.
             let remembered = from.flatMap { shelf?.read()?.sender(named: $0)?.localeId }
             let language = parcel.localeId ?? remembered ?? localeId
             let told = parcel.told.flatMap(ShareTold.init(rawValue:))
-            let received = ReceivedNote(sharedAt: parcel.receivedAt, from: from, onlineByItself: told?.mayGoOnline == true)
+            let received = ReceivedNote(sharedAt: parcel.receivedAt, from: from, onlineByItself: told?.mayGoOnline == true,
+                                        mine: mine ? true : nil)
             // A second apart, so that the library keeps the order they were shared in.
             let created = now.addingTimeInterval(Double(index - (waiting.count - 1)))
             guard let note = store.create(audioAt: copy, source: source, localeId: language, now: created,
@@ -1442,7 +1444,7 @@ final class DebriefSession {
             localRuns.append(reply.stats)
             return reply.text
         }
-        // A voice note from another app is somebody else's words, and is asked about differently.
+        // A voice note from another person is somebody else's words, and is asked about differently.
         let received = store.note(noteId)?.isReceived == true
         do {
             let voice = DebriefPrompt.voice(forLocale: transcript.localeId)

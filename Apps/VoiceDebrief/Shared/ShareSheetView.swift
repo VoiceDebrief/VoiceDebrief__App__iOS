@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The share sheet: the files' names and lengths, who they are from, their language, where the debrief is
+/// The share sheet: the files' names and lengths, whose voice they are, who they are from, their language, where the debrief is
 /// written, "Debrief in VoiceDebrief" and Cancel.
 struct ShareSheetView: View {
     @Bindable var form: ShareForm
@@ -64,17 +64,25 @@ struct ShareSheetView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                TextField("Who is it from? (optional)", text: $form.from)
-                    .textFieldStyle(.roundedBorder)
-                    .textContentType(.name)
-                    .submitLabel(.done)
-                    .onChange(of: form.from) { _, _ in form.nameChanged() }
-                if !form.record.senders.isEmpty {
-                    ScrollView(.horizontal) {
-                        HStack {
-                            ForEach(form.record.senders, id: \.name) { sender in
-                                Button(sender.name) { form.from = sender.name }
-                                    .buttonStyle(.bordered)
+                Text("Whose voice is it?")
+                Picker("Whose voice is it?", selection: $form.mine) {
+                    Text("Someone else").tag(false)
+                    Text("Mine").tag(true)
+                }
+                .pickerStyle(.segmented)
+                if !form.mine {
+                    TextField("Who is it from? (optional)", text: $form.from)
+                        .textFieldStyle(.roundedBorder)
+                        .textContentType(.name)
+                        .submitLabel(.done)
+                        .onChange(of: form.from) { _, _ in form.nameChanged() }
+                    if !form.record.senders.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack {
+                                ForEach(form.record.senders, id: \.name) { sender in
+                                    Button(sender.name) { form.from = sender.name }
+                                        .buttonStyle(.bordered)
+                                }
                             }
                         }
                     }
@@ -91,13 +99,13 @@ struct ShareSheetView: View {
                     }
                 }
                 if form.usable.count > 1 {
-                    Text("The name and language are for all \(form.usable.count).")
+                    Text(form.mine ? "The language is for all \(form.usable.count)." : "The name and language are for all \(form.usable.count).")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
 
-            Text(form.told.words(receivers: form.record.receivers))
+            Text(form.told.words(receivers: form.record.receivers, mine: form.mine))
                 .font(.footnote)
                 .foregroundStyle(form.told == .online ? Color.primary : Color.secondary)
 

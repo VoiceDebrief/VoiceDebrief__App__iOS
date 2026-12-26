@@ -34,6 +34,8 @@ struct ShareParcel: Codable, Equatable, Sendable {
     var told: String? = nil
     /// Its place among the files shared together.
     var order: Int? = nil
+    /// The person's own voice (a Voice Memo of theirs); nil for somebody else's.
+    var mine: Bool? = nil
 }
 
 /// What the person chose on the share sheet, for one file.
@@ -43,6 +45,7 @@ struct ShareDetails: Equatable, Sendable {
     var transcriptOnly = false
     var told: ShareTold? = nil
     var order: Int? = nil
+    var mine = false
 }
 
 struct ShareInbox: Sendable {
@@ -108,6 +111,7 @@ struct ShareInbox: Sendable {
             parcel.transcriptOnly = details.transcriptOnly ? true : nil
             parcel.told = details.told?.rawValue
             parcel.order = details.order
+            parcel.mine = details.mine ? true : nil
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

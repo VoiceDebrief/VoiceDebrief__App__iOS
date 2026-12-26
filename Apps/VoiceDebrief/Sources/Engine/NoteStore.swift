@@ -330,6 +330,16 @@ final class NoteStore {
         write(notes[index])
     }
 
+    /// Marks a shared voice note as the person's own, or somebody else's. Nothing is run by this.
+    func setMine(_ id: String, _ mine: Bool) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        var received = notes[index].received
+            ?? ReceivedNote(sharedAt: notes[index].createdAt, onlineByItself: false)
+        received.mine = mine ? true : nil
+        notes[index].received = received
+        write(notes[index])
+    }
+
     /// Keeps a note's run, clean text and fixes aside before it is run again, if it has any to keep. Only
     /// once: a run cut off and picked up again keeps the copy from before the first try.
     func keepEarlierRun(_ id: String) {

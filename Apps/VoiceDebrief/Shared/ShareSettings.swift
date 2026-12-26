@@ -104,8 +104,10 @@ enum ShareTold: String, Sendable {
 
     var mayGoOnline: Bool { self == .online || self == .unknown }
 
-    /// The words under the button, true for what the app last wrote down.
-    func words(receivers: String?) -> String {
+    /// The words under the button, true for what the app last wrote down. The person's own voice is treated as
+    /// a note recorded in the app, so nothing is promised about it that is not promised of those.
+    func words(receivers: String?, mine: Bool = false) -> String {
+        if mine { return ownWords(receivers: receivers) }
         switch self {
         case .onDevice:
             return "The transcript and the debrief are made on this device, the next time VoiceDebrief is open. This voice note is not sent online by itself to be debriefed."
@@ -116,6 +118,22 @@ enum ShareTold: String, Sendable {
             return "The transcript is made on this device, the next time VoiceDebrief is open. When VoiceDebrief was last open it could not write debriefs here, so this voice note is not sent online by itself."
         case .unknown:
             return "The transcript is made on this device, the next time VoiceDebrief is open. The debrief follows VoiceDebrief's settings: if online debriefs are switched on, the transcript text, which is somebody else's words, goes online to be debriefed."
+        }
+    }
+
+    private func ownWords(receivers: String?) -> String {
+        let start = "The transcript is made on this device, the next time VoiceDebrief is open. "
+        let same = " It is treated like a note you record in VoiceDebrief."
+        switch self {
+        case .onDevice:
+            return start + "As VoiceDebrief was last set, the debrief is written on this device." + same
+        case .online:
+            let to = receivers ?? "the VoiceDebrief debrief service and a model run by another company"
+            return start + "Then its text, not the recording, goes online to be debriefed, to \(to)." + same
+        case .cannot:
+            return start + "When VoiceDebrief was last open it could not write debriefs here." + same
+        case .unknown:
+            return start + "The debrief follows VoiceDebrief's settings: if online debriefs are switched on, the transcript text goes online to be debriefed." + same
         }
     }
 }

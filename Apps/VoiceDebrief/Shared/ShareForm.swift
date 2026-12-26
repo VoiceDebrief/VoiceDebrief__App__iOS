@@ -41,6 +41,9 @@ final class ShareForm {
     /// Empty: the app decides (the language remembered for the name, or Record's).
     var localeId = ""
     var transcriptOnly = false
+    /// "Whose voice is it?": the person's own. Never remembered, so that each share starts at somebody else's
+    /// and nobody's message is taken for one's own by accident.
+    var mine = false
     private(set) var told: ShareTold = .unknown
     private(set) var record = ShareAppRecord()
 
@@ -67,7 +70,7 @@ final class ShareForm {
     static func name(_ id: String) -> String { Locale.current.localizedString(forIdentifier: id) ?? id }
 
     func details(order: Int) -> ShareDetails {
-        ShareDetails(from: ShareAppRecord.tidy(from), localeId: localeId.isEmpty ? nil : localeId,
-                     transcriptOnly: told.mayGoOnline && transcriptOnly, told: told, order: order)
+        ShareDetails(from: mine ? nil : ShareAppRecord.tidy(from), localeId: localeId.isEmpty ? nil : localeId,
+                     transcriptOnly: told.mayGoOnline && transcriptOnly, told: told, order: order, mine: mine)
     }
 }

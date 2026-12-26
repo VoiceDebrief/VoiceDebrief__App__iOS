@@ -9,6 +9,8 @@ struct ReceivedNote: Codable, Equatable, Sendable {
     var from: String? = nil
     /// The share sheet said its text goes, or could go, online. Without that it is not sent by itself.
     var onlineByItself: Bool
+    /// The person's own voice, shared from another app: a note of their own in every way but that.
+    var mine: Bool? = nil
 }
 
 enum Received {
@@ -47,8 +49,25 @@ enum Received {
 }
 
 extension Note {
-    var isReceived: Bool { received != nil || run.source.hasPrefix(Received.sourcePrefix) }
+    /// It came through the share sheet, whoever's voice it is.
+    var cameFromShare: Bool { received != nil || run.source.hasPrefix(Received.sourcePrefix) }
+    /// Somebody else's voice note.
+    var isReceived: Bool { cameFromShare && received?.mine != true }
     /// "Transcript only" was chosen for this voice note from another app.
     var keepsReceivedWordsOnly: Bool { received != nil && transcriptOnly == true }
-    var fromName: String? { ShareAppRecord.tidy(received?.from) }
+    var fromName: String? { isReceived ? ShareAppRecord.tidy(received?.from) : nil }
+
+    /// The debrief was written the other way from how the note is now marked: as somebody else's on a note
+    /// that is the person's own, or the reverse. Read from its headings; nil when it matches or cannot be told.
+    var debriefMadeTheOtherWay: String? {
+        guard cameFromShare, let debrief = run.debrief else { return nil }
+        let headings = Set(DebriefMarkdown.blocks(debrief).compactMap { block -> String? in
+            if case .heading(let text) = block { return text.lowercased() }
+            return nil
+        })
+        let asReceived = headings.contains("what they say") || headings.contains(DebriefPrompt.replyHeading.lowercased())
+        let asOwn = headings.contains("key points")
+        if isReceived { return asOwn && !asReceived ? "The debrief was written as for a voice note of your own." : nil }
+        return asReceived ? "The debrief was written as for somebody else's voice note." : nil
+    }
 }

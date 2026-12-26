@@ -44,7 +44,7 @@ struct NoteDetailView: View {
         let audio = session.store.audioURL(for: noteId)
         return List {
             headerSection(note, making: making)
-            if note.isReceived { ReceivedSection(noteId: noteId, session: session) }
+            if note.cameFromShare { ReceivedSection(noteId: noteId, session: session) }
             debriefSections(note, making: making)
             if !making { InfographicSection(noteId: noteId, session: session, player: player, audio: audio) }
 
@@ -313,10 +313,10 @@ struct NoteDetailView: View {
     @ViewBuilder private func transcribeNowButton(_ note: Note) -> some View {
         if session.store.audioURL(for: noteId) != nil {
             Button("Transcribe now") {
-                session.transcribeNow(noteId, localeId: note.isReceived || localeId.isEmpty ? note.run.localeId : localeId)
+                session.transcribeNow(noteId, localeId: note.cameFromShare || localeId.isEmpty ? note.run.localeId : localeId)
             }
             .buttonStyle(.bordered)
-            Text(note.isReceived ? "The recording is kept. It uses this voice note's own language."
+            Text(note.cameFromShare ? "The recording is kept. It uses this voice note's own language."
                                  : "The recording is kept. It uses the language chosen on Record.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -441,12 +441,12 @@ struct NoteDetailView: View {
     }
 
     /// A voice note from another app keeps its own language; any other takes Record's.
-    private func rerunLocale(_ note: Note) -> String { note.isReceived ? note.run.localeId : localeId }
+    private func rerunLocale(_ note: Note) -> String { note.cameFromShare ? note.run.localeId : localeId }
 
     /// What running it does: it replaces only what the note already has (issue 036: no "replaces this
     /// note's transcript" on a note that has none).
     private func rerunFooter(_ note: Note) -> String {
-        var text = note.isReceived
+        var text = note.cameFromShare
             ? "Uses this voice note's language (\(LocaleNames.name(note.run.localeId)))"
             : "Uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId)))"
         if note.run.transcript?.isEmpty == false {

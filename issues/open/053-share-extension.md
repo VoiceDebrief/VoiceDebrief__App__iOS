@@ -38,7 +38,7 @@ would or could, and the yes came before it was shared.
 - A background task (`BGAppRefreshTask`, `BGProcessingTask`) could perhaps start the transcription before the app is
   opened, at a time iOS chooses. It needs `BGTaskSchedulerPermittedIdentifiers` and a background mode in the app's
   plist; not added. Nothing can be started from the extension itself.
-- Every file shared is treated as somebody else's, the person's own Voice Memo included.
+- "Whose voice is it?" on the sheet and on the note: Someone else (the default, never remembered) or Mine, for one's own Voice Memo.
 
 ## Signing, and what the owner must do
 

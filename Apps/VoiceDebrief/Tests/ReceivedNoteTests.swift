@@ -108,6 +108,47 @@ struct ReceivedNoteTests {
         #expect(inbox.waiting().isEmpty)
     }
 
+    @Test func onesOwnVoiceIsAnOrdinaryNoteThatGoesAsOnesOwnDo() throws {
+        let form = ShareForm()
+        #expect(!form.mine)
+        form.apply(ShareAppRecord(debriefs: .onDevice))
+        form.from = "Maria (invented)"
+        form.mine = true
+        let details = form.details(order: 0)
+        #expect(details.mine && details.from == nil)
+        #expect(!ShareTold.online.words(receivers: nil, mine: true).contains("somebody else"))
+        #expect(!ShareForm().mine)
+
+        let inbox = ShareInboxTests.inbox()
+        try inbox.keep(fileAt: try ShareInboxTests.sourceFile(), originalName: "memo.opus", typeIdentifier: "org.xiph.opus",
+                       seconds: nil, now: Self.shared, details: details)
+        let store = NoteStore(root: NoteStoreTests.temporaryRoot())
+        let session = DebriefSession(store: store)
+        let id = try #require(session.takeShared(from: inbox, localeId: "en-GB").first)
+        let note = try #require(store.note(id))
+        #expect(note.cameFromShare && !note.isReceived && note.fromName == nil)
+        // As an own recording: after the yes it goes, whatever the sheet said; before it, not by itself.
+        #expect(OnlineRule.refusal(note, askedAt: nil, consentSince: Self.shared.addingTimeInterval(-60)) == nil)
+        #expect(OnlineRule.refusal(note, askedAt: nil, consentSince: Self.shared.addingTimeInterval(60)) != nil)
+        // Changed on the note: somebody else's again, and then only what the sheet said counts.
+        store.setMine(id, false)
+        let other = try #require(store.note(id))
+        #expect(other.isReceived)
+        #expect(OnlineRule.refusal(other, askedAt: nil, consentSince: Self.shared.addingTimeInterval(-60)) != nil)
+    }
+
+    @Test func aDebriefMadeTheOtherWayIsSaidToBe() {
+        var note = Self.note(ReceivedNote(sharedAt: Self.shared, onlineByItself: true))
+        note.run.debrief = "## Key points\n- a\n## Actions\n- b\n## In one sentence\nC."
+        #expect(note.debriefMadeTheOtherWay != nil)
+        note.received?.mine = true
+        #expect(note.debriefMadeTheOtherWay == nil)
+        note.run.debrief = "## What they say\n- a\n## In one sentence\nC."
+        #expect(note.debriefMadeTheOtherWay != nil)
+        note.received?.mine = nil
+        #expect(note.debriefMadeTheOtherWay == nil)
+    }
+
     @Test func aParcelFromBeforeStillReadsAndDoesNotGoOnlineByItself() throws {
         let old = #"{"format":"voicedebrief.ai/share-parcel/v1","id":"x","fileName":"a.opus","originalName":"a.opus","typeIdentifier":"org.xiph.opus","bytes":1,"receivedAt":"2026-11-17T09:00:00Z"}"#
         let decoder = JSONDecoder()

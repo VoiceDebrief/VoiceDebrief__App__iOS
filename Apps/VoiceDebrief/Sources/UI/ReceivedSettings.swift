@@ -35,7 +35,7 @@ struct ReceivedSettingsSection: View {
             Text("From other apps")
         } footer: {
             Text((notAllowed ? "Notifications are off for VoiceDebrief in the Settings app. " : "")
-                 + "The notification is for voice notes from other apps and names nobody. A voice note is written up only while VoiceDebrief is open, or for a short while after you leave it."
+                 + "The notification is for voice notes from other people and names nobody. A voice note is written up only while VoiceDebrief is open, or for a short while after you leave it."
                  + (names.isEmpty ? "" : " The names are offered on the share sheet; removing one leaves its notes as they are."))
         }
         .onAppear { names = ShareRecordKeeper.shelf?.read()?.senders.map(\.name) ?? [] }
