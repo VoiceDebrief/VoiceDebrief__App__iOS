@@ -171,6 +171,8 @@ struct RecordView: View {
             }
             .navigationDestination(for: String.self) { id in
                 NoteDetailView(noteId: id, session: session, book: book)
+                    // A view of its own for each note: what is on screen for one does not carry to the next.
+                    .id(id)
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: AudioIntake.importableTypes, allowsMultipleSelection: false) { result in
                 if case .success(let urls) = result, let url = urls.first {

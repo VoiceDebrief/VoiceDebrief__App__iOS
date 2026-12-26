@@ -26,7 +26,7 @@ struct TranslationStatusRows: View {
         case .needsPack:
             Label("A language pack is needed. Your device will ask before it downloads.", systemImage: "arrow.down.circle")
                 .font(.callout)
-            Button("Try again") { Task { await translator.retry() } }
+            Button("Download the language") { Task { await translator.retry() } }
         case .working:
             HStack(spacing: 10) {
                 ProgressView()
@@ -85,6 +85,8 @@ struct SendInSection: View {
     let made: Outgoing?
     let layout: InfoKind?
     let seconds: Double?
+    /// The recording is switched on.
+    let recording: Bool
 
     private var source: String { TranslationTarget.id(ofLocale: sourceLocale) }
 
@@ -123,10 +125,34 @@ struct SendInSection: View {
                     InfographicView(info: info, layout: layout, seconds: seconds, labels: made.labels)
                         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.hero))
                 }
+                OriginalPartsRows(made: made, source: source, layout: layout, seconds: seconds)
+                if recording {
+                    Label("The recording goes too, as it was spoken.", systemImage: "waveform").font(.footnote)
+                }
             } header: {
                 Text("Read it before it goes")
             } footer: {
                 Text(TranslationWords.attribution(from: source, to: "en") + ". " + TranslationNote.checked(from: source, to: languageId))
+            }
+        }
+    }
+}
+
+/// What goes as written beside the translation.
+struct OriginalPartsRows: View {
+    let made: Outgoing
+    let source: String
+    let layout: InfoKind?
+    let seconds: Double?
+
+    var body: some View {
+        if !made.originalLines.isEmpty || made.originalInfographic != nil {
+            Text("Also goes, as written (\(TranslationWords.name(of: source, in: "en")))")
+                .font(.headline)
+            ForEach(Array(made.originalLines.enumerated()), id: \.offset) { _, line in TranslatedLineRow(line: line) }
+            if let info = made.originalInfographic, let layout {
+                InfographicView(info: info, layout: layout, seconds: seconds, labels: .english)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.hero))
             }
         }
     }

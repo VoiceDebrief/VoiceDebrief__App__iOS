@@ -37,7 +37,7 @@ struct SettingsView: View {
                     ForEach(LanguageList.shared.targets) { Text($0.menuName).tag($0.id) }
                 }
             } footer: {
-                Text("A note in another language shows its debrief translated on this device, one tap from the original. The note itself is not changed.")
+                Text("A note in another language shows its debrief translated on this device, one tap from the original. The note itself is not changed. Your device may ask to download a language the first time; if you say no, the note keeps a button for it and does not ask again by itself.")
             }
             .task { await LanguageList.shared.load() }
 

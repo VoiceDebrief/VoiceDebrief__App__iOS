@@ -56,6 +56,7 @@ struct DebriefCardImage: Transferable {
 /// the picture is drawn or if it cannot be.
 struct DebriefShareButton: View {
     let debrief: String
+    var title = "Share the debrief as a card"
     @State private var image: DebriefCardImage?
 
     private var text: String { debrief.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -72,7 +73,7 @@ struct DebriefShareButton: View {
     }
 
     private var label: some View {
-        Label("Share the debrief as a card", systemImage: "photo.on.rectangle.angled")
+        Label(title, systemImage: "photo.on.rectangle.angled")
     }
 
     @MainActor static func render(_ debrief: String) -> DebriefCardImage? {

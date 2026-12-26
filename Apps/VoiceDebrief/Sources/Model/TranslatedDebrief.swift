@@ -108,8 +108,65 @@ enum DebriefTranslation {
     }
 }
 
-/// An infographic's words translated for a picture that leaves. Figures, names and times are the original's,
-/// so it still stands on the original words.
+/// A figure's decimal and thousands marks, written the way the other language writes them. Only the marks
+/// change, and only where the figure can be read one way; otherwise it stays as it was and is not sure.
+enum FigureMarks {
+    /// Languages that write a space, not a point, between thousands.
+    private static let spaced: Set<String> = ["fr", "pl", "ru", "uk", "cs", "sv", "nb", "fi"]
+
+    static func written(_ value: String, from source: String, to target: String) -> (text: String, sure: Bool) {
+        let first = TranslationCheck.base(source), second = TranslationCheck.base(target)
+        let pattern = #"[0-9]+(?:[.,\x{00A0}\x{202F}][0-9]+)*"#
+        guard first != second, let expression = try? NSRegularExpression(pattern: pattern) else { return (value, true) }
+        var text = ""
+        var from = value.startIndex
+        var sure = true
+        for found in expression.matches(in: value, range: NSRange(value.startIndex..., in: value)) {
+            guard let range = Range(found.range, in: value) else { continue }
+            let run = String(value[range])
+            if run.allSatisfy(\.isNumber) { continue }
+            if let turned = turned(run, amount: TranslationCheck.isAmount(range, in: value), from: first, to: second) {
+                text += value[from..<range.lowerBound]
+                text += turned
+                from = range.upperBound
+            } else {
+                sure = false
+            }
+        }
+        text += value[from...]
+        return (text, sure)
+    }
+
+    private static func comma(_ language: String) -> Bool? {
+        if TranslationCheck.commaDecimal.contains(language) { return true }
+        return TranslationCheck.pointDecimal.contains(language) ? false : nil
+    }
+
+    /// Nil when the run cannot be surely read as a number.
+    private static func turned(_ run: String, amount: Bool, from source: String, to target: String) -> String? {
+        guard let comesComma = comma(source), let goesComma = comma(target) else { return nil }
+        if comesComma == goesComma { return run }
+        let decimal = comesComma ? "," : #"\."#
+        let thousands = comesComma ? #"[.\x{00A0}\x{202F}]"# : ","
+        let isGrouped = whole(run, "[1-9][0-9]{0,2}(?:\(thousands)[0-9]{3})+(?:\(decimal)[0-9]+)?")
+        // "1,200" in Portuguese and "1.200" in English could be either; "9.30" could be a time.
+        let isDecimal = whole(run, "[0-9]+\(decimal)[0-9]+") && !whole(run, "[1-9][0-9]{0,2}\(decimal)[0-9]{3}")
+            && (amount || comesComma || !whole(run, #"(?:[01]?[0-9]|2[0-3])\.[0-5][0-9]"#))
+        guard isGrouped || isDecimal else { return nil }
+        let newDecimal = goesComma ? "," : "."
+        let newThousands = goesComma ? (spaced.contains(target) ? "\u{202F}" : ".") : ","
+        return run.replacingOccurrences(of: thousands, with: "~", options: .regularExpression)
+            .replacingOccurrences(of: decimal, with: newDecimal, options: .regularExpression)
+            .replacingOccurrences(of: "~", with: newThousands)
+    }
+
+    private static func whole(_ text: String, _ pattern: String) -> Bool {
+        text.range(of: "^(?:\(pattern))$", options: .regularExpression) != nil
+    }
+}
+
+/// An infographic's words translated for a picture that leaves. Names, times and figures are the original's
+/// (a figure's marks are written the target's way), so it still stands on the original words.
 enum InfographicTranslation {
     static func texts(_ info: Infographic) -> [String] {
         var out = [info.headline, info.centre]
@@ -141,8 +198,35 @@ enum InfographicTranslation {
         var out = info
         out.headline = turn(info.headline)
         out.centre = turn(info.centre)
-        for index in out.numbers.indices { out.numbers[index].label = turn(out.numbers[index].label) }
-        if let ring = info.ring { out.ring?.label = turn(ring.label) }
+        /// A figure with the target's marks; `doubt` is set when it cannot be surely read.
+        func figure(_ value: String, _ doubt: inout Bool) -> String {
+            let made = FigureMarks.written(value, from: source, to: target)
+            if !made.sure { doubt = true }
+            return made.text
+        }
+        /// The star goes on the label, or on the figure where there is no label. One to an item.
+        func star(_ label: inout String, or value: inout String) {
+            if label.hasSuffix(" *") { return }
+            checks += 1
+            if label.isEmpty { value += " *" } else { label += " *" }
+        }
+        for index in out.numbers.indices {
+            // A copy, so that its label and its figure can both be changed at once.
+            var number = out.numbers[index]
+            number.label = turn(number.label)
+            var doubt = false
+            number.value = figure(number.value, &doubt)
+            if doubt { star(&number.label, or: &number.value) }
+            out.numbers[index] = number
+        }
+        if var ring = info.ring {
+            ring.label = turn(ring.label)
+            var doubt = false
+            ring.part = figure(ring.part, &doubt)
+            ring.whole = figure(ring.whole, &doubt)
+            if doubt { star(&ring.label, or: &ring.whole) }
+            out.ring = ring
+        }
         for index in out.facts.indices { out.facts[index].text = turn(out.facts[index].text) }
         for index in out.steps.indices {
             out.steps[index].when = turn(out.steps[index].when)
@@ -221,8 +305,13 @@ struct OutgoingPlan: Equatable, Sendable {
             out.subjectCheck = !TranslationCheck.isSure(subject, turned, from: source, to: target, names: names)
         }
         if let debrief {
-            out.lines = DebriefTranslation.lines(DebriefTranslation.parts(debrief, to: target), answers: answers,
-                                                 from: source, to: target, names: names)
+            let parts = DebriefTranslation.parts(debrief, to: target)
+            out.lines = DebriefTranslation.lines(parts, answers: answers, from: source, to: target, names: names)
+            if both {
+                out.originalLines = parts.map {
+                    TranslatedLine(kind: $0.kind, section: $0.section, text: $0.original, original: $0.original, check: false)
+                }
+            }
             out.debrief = attribution + "\n\n" + DebriefTranslation.markdown(out.lines, to: target)
             if both { out.debrief? += "\n\n## \(originalHeading)\n\n" + debrief }
         }
@@ -234,11 +323,17 @@ struct OutgoingPlan: Equatable, Sendable {
             }
             let marked = out.transcriptLines.map { $0.check ? "\($0.text) (\(table.check))" : $0.text }
             out.transcript = attribution + "\n\n" + marked.joined(separator: "\n\n")
-            if both { out.transcript? += "\n\n\(originalHeading)\n\n" + (transcript ?? "") }
+            if both {
+                out.transcript? += "\n\n\(originalHeading)\n\n" + (transcript ?? "")
+                out.originalLines += paragraphs.map {
+                    TranslatedLine(kind: .paragraph, section: "", text: $0, original: $0, check: false)
+                }
+            }
         }
         if let infographic {
             let turned = InfographicTranslation.made(infographic, answers: answers, from: source, to: target, names: names)
             out.infographic = turned.info
+            if both { out.originalInfographic = infographic }
             out.labels = InfographicTranslation.labels(from: source, to: target, checks: turned.checks)
         }
         return out
@@ -255,4 +350,7 @@ struct Outgoing: Equatable, Sendable {
     var subjectCheck = false
     var lines: [TranslatedLine] = []
     var transcriptLines: [TranslatedLine] = []
+    /// What goes as written beside the translation, with "Original and translation".
+    var originalLines: [TranslatedLine] = []
+    var originalInfographic: Infographic? = nil
 }

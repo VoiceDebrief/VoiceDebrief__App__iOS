@@ -13,8 +13,8 @@ struct EmailSheet: View {
     private let mailReady: Bool
     /// "Share in another language": no address and no Mail draft, only the share sheet.
     private let shareOnly: Bool
-    /// The language it goes in; empty for as written.
-    @State private var languageId: String
+    /// The language it goes in.
+    @State private var language: SendLanguage
     @State private var both = false
     @State private var translator = Translator()
     /// The sample launch's invented translation; nil in the app.
@@ -46,7 +46,7 @@ struct EmailSheet: View {
         self.shareOnly = shareOnly
         self.mailReady = !shareOnly && (mailReady ?? MFMailComposeViewController.canSendMail())
         self.sampleAnswers = sampleAnswers
-        _languageId = State(initialValue: languageId)
+        _language = State(initialValue: SendLanguage(id: languageId))
         _person = State(initialValue: person)
     }
 
@@ -67,6 +67,8 @@ struct EmailSheet: View {
         }
     }
 
+    private var languageId: String { language.id }
+
     private var recordingURL: URL? { session.store.audioURL(for: noteId) }
 
     private var recordingBytes: Int {
@@ -77,14 +79,15 @@ struct EmailSheet: View {
         let available = EmailAvailable.of(note, hasRecording: recordingURL != nil)
         let chosen = choice.limited(to: available)
         let going = plan(note, chosen: chosen)
-        let made = going.flatMap { translator.has($0.job) && !$0.job.texts.isEmpty ? $0.made(translator.answers) : nil }
+        // With nothing to ask the translator (fixed words only, a typed subject) it is still the translated form.
+        let made = going.flatMap { translator.has($0.job) ? $0.made(translator.answers) : nil }
         return Form {
             contentsSection(note, available: available, chosen: chosen)
             subjectSection(note, chosen: chosen, made: made)
             if shareOnly { forSection } else { toSection }
-            SendInSection(languageId: Binding(get: { languageId }, set: { languageId = $0; rememberLanguage() }),
+            SendInSection(languageId: Binding(get: { languageId }, set: { language.pick($0); rememberLanguage() }),
                           both: $both, sourceLocale: note.run.localeId, translator: translator, made: made,
-                          layout: note.infographic?.layout, seconds: note.run.audioSeconds)
+                          layout: note.infographic?.layout, seconds: note.run.audioSeconds, recording: chosen.recording)
         }
         .translationTask(translator.configuration) { translation in
             await translator.run(translation)
@@ -130,21 +133,29 @@ struct EmailSheet: View {
 
     private func subjectSection(_ note: Note, chosen: EmailChoice, made: Outgoing?) -> some View {
         let suggested = made?.subject ?? EmailRules.suggestedSubject(note, choice: chosen, words: GlossaryStore.shared.rules)
-        return Section("Subject") {
+        let ownWords = plan(note, chosen: chosen) != nil && !subjectIsOurs(note)
+        return Section {
             TextField("Subject", text: Binding(get: { typedSubject ?? suggested },
                                                set: { typedSubject = $0 == suggested ? nil : $0 }), axis: .vertical)
+        } header: {
+            Text("Subject")
+        } footer: {
+            if ownWords { Text("The subject is in your own words and is not translated.") }
         }
     }
 
     // MARK: The language
 
+    /// A subject the person typed, or their own title, stays as they wrote it.
+    private func subjectIsOurs(_ note: Note) -> Bool {
+        typedSubject == nil && NoteTitle.tidied(note.customTitle) == nil
+    }
+
     /// What is to be translated; nil when it goes as written.
     private func plan(_ note: Note, chosen: EmailChoice) -> OutgoingPlan? {
         guard !languageId.isEmpty, languageId != TranslationTarget.id(ofLocale: note.run.localeId) else { return nil }
         let words = GlossaryStore.shared.rules
-        // A subject the person typed, or their own title, stays as they wrote it.
-        let ours = typedSubject == nil && NoteTitle.tidied(note.customTitle) == nil
-        let subject = ours ? EmailRules.suggestedSubject(note, choice: chosen, words: words) : nil
+        let subject = subjectIsOurs(note) ? EmailRules.suggestedSubject(note, choice: chosen, words: words) : nil
         return OutgoingPlan(
             sourceLocale: note.run.localeId, target: languageId, both: both,
             debrief: chosen.debrief ? EmailRules.debrief(of: note) : nil,
@@ -164,8 +175,9 @@ struct EmailSheet: View {
         return KeptAddresses.holding(person.address, in: KeptAddresses.offered(book.entries, contacts: recipients.added))?.entry.id
     }
 
+    /// "As written" leaves what is remembered alone: forgetting it has its own button.
     private func rememberLanguage() {
-        if let key = languageKey(person) { languages.set(languageId, for: key) }
+        if !languageId.isEmpty, let key = languageKey(person) { languages.set(languageId, for: key) }
     }
 
     /// Takes an address off the list; a language kept for it alone goes too.
@@ -181,7 +193,7 @@ struct EmailSheet: View {
             Section("For") {
                 ForEach(withLanguage) { contact in
                     Button("\(contact.name): \(LanguageList.shared.target(languages.language(for: contact.link) ?? "").menuName)") {
-                        languageId = languages.language(for: contact.link) ?? ""
+                        language.pick(languages.language(for: contact.link) ?? "")
                     }
                 }
             }
@@ -238,10 +250,17 @@ struct EmailSheet: View {
                 Button("Keep with your contact \(contact.name)") {
                     book.keep(person, contact: contact.link)
                     // The language chosen now, else the one the contact already has.
-                    if languageId.isEmpty { languageId = languages.language(for: contact.link) ?? "" } else { rememberLanguage() }
+                    if languageId.isEmpty {
+                        language.personChosen(remembered: languages.language(for: contact.link))
+                    } else {
+                        rememberLanguage()
+                    }
                 }
             }
             Button("Keep this address in the app") { book.keep(person); rememberLanguage() }
+        }
+        if languageId.isEmpty, let key = languageKey(person), let theirs = languages.language(for: key) {
+            Button("Forget their language (\(LanguageList.shared.target(theirs).menuName))") { languages.set(nil, for: key) }
         }
         Button("Choose someone else") {
             self.person = nil
@@ -261,7 +280,7 @@ struct EmailSheet: View {
     private func choose(_ chosen: EmailPerson) {
         person = chosen
         // Their remembered language is the starting choice, and it is shown in the form.
-        languageId = languageKey(chosen).flatMap { languages.language(for: $0) } ?? ""
+        language.personChosen(remembered: languageKey(chosen).flatMap { languages.language(for: $0) })
         typing = false
         outcome = nil
     }

@@ -7,12 +7,17 @@ enum TranslationCheck {
     static func isSure(_ original: String, _ translated: String, from source: String, to target: String, names: [String]) -> Bool {
         if translated.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
         let first = base(source), second = base(target)
-        let before = digits(original, first), after = digits(translated, second)
+        let written = figures(original, first), read = figures(translated, second)
+        let mine = paired(written, with: read), theirs = paired(read, with: written)
+        let before = mine.map(\.key).sorted(), after = theirs.map(\.key).sorted()
         if before != after { return false }
-        if money(original) != money(translated) { return false }
+        if money(original, first) != money(translated, second) { return false }
         if percentages(original) != percentages(translated) { return false }
         if !sameDates(original, translated, first, second) { return false }
-        if !sameNumberWords(original, translated, first, second, digitRuns: (before.count, after.count)) { return false }
+        // Times are compared above, however they are written, so they are not read again as two numbers.
+        let digitRuns = (before.filter { !isTime($0) }.count, after.filter { !isTime($0) }.count)
+        if !sameNumberWords(withoutTimes(original, mine), withoutTimes(translated, theirs), first, second,
+                            digitRuns: digitRuns) { return false }
         return sameNames(original, translated, names)
     }
 
@@ -22,10 +27,10 @@ enum TranslationCheck {
     }
 
     private static let readable: Set<String> = ["en", "pt", "es"]
-    private static let commaDecimal: Set<String> = ["pt", "es", "fr", "de", "it", "nl", "da", "nb", "sv", "fi", "pl", "ru", "uk", "tr", "id", "vi", "cs", "el", "ro"]
-    private static let pointDecimal: Set<String> = ["en", "zh", "ja", "ko", "th", "hi", "he"]
+    static let commaDecimal: Set<String> = ["pt", "es", "fr", "de", "it", "nl", "da", "nb", "sv", "fi", "pl", "ru", "uk", "tr", "id", "vi", "cs", "el", "ro"]
+    static let pointDecimal: Set<String> = ["en", "zh", "ja", "ko", "th", "hi", "he"]
 
-    private static func base(_ id: String) -> String {
+    static func base(_ id: String) -> String {
         String(id.prefix { $0 != "-" && $0 != "_" }).lowercased()
     }
 
@@ -39,13 +44,86 @@ enum TranslationCheck {
         text.range(of: "^(?:\(pattern))$", options: .regularExpression) != nil
     }
 
-    /// Every number written in digits, sorted. A decimal or thousands mark is read by the language's own
-    /// habit ("1,000" in English and "1.000" in Portuguese are the same); any other writing stays as it is,
-    /// so that it matches only itself.
-    static func digits(_ text: String, _ language: String) -> [String] {
-        matches(#"[0-9]+(?:[.,:/\x{00A0}\x{202F}][0-9]+)*"#, in: text)
-            .map { canonical($0, base(language)) }
-            .sorted()
+    /// A number or a time written in digits.
+    private struct Figure {
+        /// What it is compared as: a number by its language's habit, a time as "t9:30".
+        var key: String
+        /// The time it is read as where the other side writes one: "9.30" and "9h" can be a time or not.
+        var asTime: String? = nil
+        var range: Range<String.Index>
+    }
+
+    /// A time with its minutes ("9:30", "9h30"), an hour with "h" ("9h"), or any other run of digits.
+    private static let figurePattern = #"(?<![0-9.,:/])(?:[01]?[0-9]|2[0-3])(?::|[ \x{00A0}\x{202F}]?[hH][ \x{00A0}\x{202F}]?)[0-5][0-9](?![0-9]|[.,:][0-9])"#
+        + #"|(?<![0-9.,:/])(?:[01]?[0-9]|2[0-3])h(?![\p{L}0-9])"#
+        + #"|[0-9]+(?:[.,:/\x{00A0}\x{202F}][0-9]+)*"#
+
+    /// Every figure in the text. A decimal or thousands mark is read by the language's own habit ("1,000"
+    /// in English and "1.000" in Portuguese are the same); any other writing stays as it is, so that it
+    /// matches only itself.
+    private static func figures(_ text: String, _ language: String) -> [Figure] {
+        guard let expression = try? NSRegularExpression(pattern: figurePattern) else { return [] }
+        return expression.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { found in
+            guard let range = Range(found.range, in: text) else { return nil }
+            let raw = String(text[range])
+            let parts = raw.split { !$0.isNumber }.compactMap { Int($0) }
+            if parts.count == 2, parts[0] < 24, parts[1] < 60, raw.contains(where: { ":hH".contains($0) }) {
+                return Figure(key: time(parts[0], parts[1]), range: range)
+            }
+            if raw.hasSuffix("h") {
+                let hour = String(raw.dropLast())
+                return Figure(key: hour, asTime: time(Int(hour) ?? 0, 0), range: range)
+            }
+            var figure = Figure(key: canonical(raw, language), range: range)
+            if whole(raw, #"(?:[01]?[0-9]|2[0-3])\.[0-5][0-9]"#), !isAmount(range, in: text) {
+                figure.asTime = time(parts[0], parts[1])
+            }
+            return figure
+        }
+    }
+
+    private static func time(_ hour: Int, _ minutes: Int) -> String {
+        "t\(hour):\(minutes < 10 ? "0" : "")\(minutes)"
+    }
+
+    private static func isTime(_ key: String) -> Bool { key.hasPrefix("t") }
+
+    /// True when a money or percent sign stands beside the figure.
+    static func isAmount(_ range: Range<String.Index>, in text: String) -> Bool {
+        let before = text[..<range.lowerBound].last { !$0.isWhitespace }
+        let after = text[range.upperBound...].first { !$0.isWhitespace }
+        return before.map { "£€$¥".contains($0) } == true || after.map { "£€$¥%".contains($0) } == true
+    }
+
+    /// Reads as a time each figure that can be one and has that time written on the other side.
+    private static func paired(_ mine: [Figure], with other: [Figure]) -> [Figure] {
+        var spare: [String: Int] = [:]
+        for figure in other where isTime(figure.key) { spare[figure.key, default: 0] += 1 }
+        for figure in mine where isTime(figure.key) { spare[figure.key, default: 0] -= 1 }
+        return mine.map { figure in
+            guard let time = figure.asTime, spare[time, default: 0] > 0 else { return figure }
+            spare[time, default: 0] -= 1
+            var out = figure
+            out.key = time
+            return out
+        }
+    }
+
+    private static func withoutTimes(_ text: String, _ figures: [Figure]) -> String {
+        blanked(text, figures.filter { isTime($0.key) }.map(\.range))
+    }
+
+    /// The text with each range, in order, turned to a space.
+    private static func blanked(_ text: String, _ ranges: [Range<String.Index>]) -> String {
+        var out = ""
+        var from = text.startIndex
+        for range in ranges {
+            out += text[from..<range.lowerBound]
+            out += " "
+            from = range.upperBound
+        }
+        out += text[from...]
+        return out
     }
 
     private static func canonical(_ raw: String, _ language: String) -> String {
@@ -66,10 +144,13 @@ enum TranslationCheck {
         matches(#"[\p{L}]+(?:-[\p{L}]+)*"#, in: text).map { $0.lowercased() }
     }
 
-    private static func money(_ text: String) -> [String] {
-        let codes = ["pound": "£", "pounds": "£", "quid": "£", "libra": "£", "libras": "£", "livres": "£", "pfund": "£",
-                     "sterline": "£", "pond": "£", "euro": "€", "euros": "€", "dollar": "$", "dollars": "$",
+    private static func money(_ text: String, _ language: String) -> [String] {
+        var codes = ["pound": "£", "pounds": "£", "quid": "£", "libra": "£", "libras": "£", "pfund": "£",
+                     "sterline": "£", "euro": "€", "euros": "€", "dollar": "$", "dollars": "$",
                      "dólar": "$", "dólares": "$", "dollari": "$", "dollaro": "$", "reais": "R$"]
+        // Elsewhere these are other words: "livres" is "free" in Portuguese, and a pond is water.
+        if language == "fr" { codes["livres"] = "£" }
+        if language == "nl" { codes["pond"] = "£" }
         var out: [String] = text.filter { "£€$¥".contains($0) }.map { String($0) }
         out += words(text).compactMap { codes[$0] }
         return out.sorted()
@@ -110,8 +191,21 @@ enum TranslationCheck {
                 out.append("m\(month)")
             }
             if let day = days[language]?.firstIndex(of: list[index]) { out.append("d\(day)") }
+            if language == "pt", let day = shortDay(list, at: index) { out.append("d\(day)") }
         }
         return out.sorted()
+    }
+
+    /// "até sexta", "na quinta", "de segunda a sexta": a Portuguese weekday without "-feira". "na segunda
+    /// parte" is not one.
+    private static func shortDay(_ list: [String], at index: Int) -> Int? {
+        let short = ["segunda", "terça", "quarta", "quinta", "sexta"]
+        guard let day = short.firstIndex(of: list[index]), index > 0 else { return nil }
+        let notDays = ["parte", "vez", "fase", "mão", "metade", "linha", "geração", "classe", "edição", "semana", "temporada"]
+        if index + 1 < list.count, notDays.contains(list[index + 1]) { return nil }
+        let before = list[index - 1]
+        let range = before == "a" && index > 1 && (short.contains(list[index - 2]) || list[index - 2].hasSuffix("-feira"))
+        return range || ["até", "na", "à", "de", "para"].contains(before) ? day : nil
     }
 
     private static func besideNumber(_ month: String, in text: String) -> Bool {
@@ -141,16 +235,59 @@ enum TranslationCheck {
             .sorted()
     }
 
+    /// The ordinals `SpokenNumbers` reads as numbers.
+    private static let ordinals: [String: String] = [
+        "en": "first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|thirtieth",
+        "pt": "primeiro", "es": "primero",
+    ]
+
+    /// Takes out the ordinals that are plainly not part of a date ("before the first frost"): one followed
+    /// by an ordinary word, with no month, weekday or "on the" beside it. Any other stays and is compared.
+    private static func withoutLooseOrdinals(_ text: String, _ language: String) -> String {
+        guard let list = ordinals[language],
+              let expression = try? NSRegularExpression(pattern: "(?i)\\b(?:\(list))\\b") else { return text }
+        let calendar = (months[language] ?? []) + (days[language] ?? [])
+        let joining = ["of", "and", "or", "at", "to", "in", "we", "i", "you", "they", "he", "she", "it", "is", "are",
+                       "was", "will", "then", "so", "but", "if", "for", "with", "please", "next", "this", "that",
+                       "before", "after", "de", "e", "ou", "y", "o", "a", "às", "à"]
+        let dating = ["on", "by", "until", "till", "from", "since", "dia", "día", "twenty", "thirty"]
+        var loose: [Range<String.Index>] = []
+        for found in expression.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let range = Range(found.range, in: text) else { continue }
+            let rest = text[range.upperBound...].drop { $0 == " " }
+            let next = String(rest.prefix { $0.isLetter }).lowercased()
+            if next.isEmpty || joining.contains(next) || calendar.contains(next) { continue }
+            var earlier = words(String(text[..<range.lowerBound])).flatMap { $0.split(separator: "-").map(String.init) }
+            if earlier.last == "the" { earlier.removeLast() }
+            if let last = earlier.last, dating.contains(last) || calendar.contains(last) { continue }
+            loose.append(range)
+        }
+        return blanked(text, loose)
+    }
+
+    /// True when every number in `some` is also in `all`, as often.
+    private static func holds(_ all: [String], _ some: [String]) -> Bool {
+        var left = all
+        for number in some {
+            guard let index = left.firstIndex(of: number) else { return false }
+            left.remove(at: index)
+        }
+        return true
+    }
+
     private static func sameNumberWords(_ original: String, _ translated: String, _ source: String, _ target: String,
                                         digitRuns: (Int, Int)) -> Bool {
         let before = readable.contains(source) ? numbers(original, source) : nil
         let after = readable.contains(target) ? numbers(translated, target) : nil
+        // The numbers that must be found on the other side: all but the ordinals that are no date.
+        let firmBefore = before.map { _ in numbers(withoutLooseOrdinals(original, source), source) }
+        let firmAfter = after.map { _ in numbers(withoutLooseOrdinals(translated, target), target) }
         // A number said in words that could not be read: nothing to compare it with.
         if let before, before.isEmpty, let set = spelled[source], words(original).contains(where: set.contains) { return false }
-        if let before, let after { return before == after }
+        if let before, let after, let firmBefore, let firmAfter { return holds(after, firmBefore) && holds(before, firmAfter) }
         // Only one side can be read: any number there that is not in digits cannot be compared.
-        if let before { return before.count <= digitRuns.0 }
-        if let after { return after.count <= digitRuns.1 }
+        if let firmBefore { return firmBefore.count <= digitRuns.0 }
+        if let firmAfter { return firmAfter.count <= digitRuns.1 }
         return true
     }
 

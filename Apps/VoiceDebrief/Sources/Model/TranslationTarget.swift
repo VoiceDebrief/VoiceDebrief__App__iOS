@@ -73,6 +73,30 @@ enum ReadLanguage {
     }
 }
 
+/// The language one email or share goes in, and whether it came from what is remembered for a person.
+struct SendLanguage: Equatable, Sendable {
+    /// Empty for as written.
+    var id = ""
+    private(set) var remembered = false
+
+    /// Chosen by hand.
+    mutating func pick(_ next: String) {
+        id = next
+        remembered = false
+    }
+
+    /// A person's remembered language takes over. Without one, a language picked by hand stays, and one
+    /// that was the previous person's goes.
+    mutating func personChosen(remembered theirs: String?) {
+        if let theirs {
+            id = theirs
+            remembered = true
+        } else if remembered {
+            pick("")
+        }
+    }
+}
+
 /// Where a translation of a note's transcript is: shown under the transcript, kept only on screen.
 enum TranslationState: Equatable {
     case idle

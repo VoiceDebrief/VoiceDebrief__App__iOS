@@ -24,6 +24,13 @@ final class Translator {
     @ObservationIgnored private var ready: TranslationJob?
     /// Invented answers for the sample launches: a simulator cannot translate.
     @ObservationIgnored var preset: [String: String]?
+    /// True on a note's page, which translates without being asked: the system's download question is then
+    /// brought up by itself once for a pair of languages, and after that only from the button.
+    private let asksOnce: Bool
+
+    init(asksOnce: Bool = false) {
+        self.asksOnce = asksOnce
+    }
 
     /// True when what `wanted` asks for is here, or nothing is asked.
     func has(_ wanted: TranslationJob?) -> Bool {
@@ -31,7 +38,7 @@ final class Translator {
         return job == wanted && phase == .done
     }
 
-    func start(_ next: TranslationJob?) async {
+    func start(_ next: TranslationJob?, byHand: Bool = false) async {
         if next == job, next != nil, phase != .idle { return }
         // Less of the same, already translated (a switch turned off, the subject typed): nothing to ask again.
         if let next, let job, phase == .done, next.source == job.source, next.target == job.target,
@@ -63,6 +70,11 @@ final class Translator {
             return
         case .supported:
             phase = .needsPack
+            if asksOnce {
+                let pair = "\(next.source)>\(wanted.id)"
+                if !byHand, PackAsks().contains(pair) { return }
+                PackAsks().add(pair)
+            }
         default:
             phase = .working
         }
@@ -77,7 +89,7 @@ final class Translator {
     func retry() async {
         let again = job
         job = nil
-        await start(again)
+        await start(again, byHand: true)
     }
 
     func run(_ session: TranslationSession) async {
@@ -101,8 +113,24 @@ final class Translator {
             phase = .done
         } catch {
             guard asked == job else { return }
+            // Not run again when the view comes back, which would bring the download question up again.
+            ready = nil
+            // Declined on a note's page: the button to download stays.
+            if asksOnce, phase == .needsPack { return }
             phase = .failed("The translation did not finish. Check that the language pack is downloaded, then try again. You can still use the original.")
         }
+    }
+}
+
+/// The pairs of languages a note's page has already asked the system to download.
+struct PackAsks {
+    static let key = "vd.translationPacksAsked"
+    var defaults = UserDefaults.standard
+
+    func contains(_ pair: String) -> Bool { defaults.stringArray(forKey: Self.key)?.contains(pair) == true }
+
+    func add(_ pair: String) {
+        if !contains(pair) { defaults.set((defaults.stringArray(forKey: Self.key) ?? []) + [pair], forKey: Self.key) }
     }
 }
 

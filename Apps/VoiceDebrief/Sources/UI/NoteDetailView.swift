@@ -21,8 +21,8 @@ struct NoteDetailView: View {
     @State private var askingOnline = false
     @State private var editingTitle = false
     @State private var emailing = false
-    @State private var sharingIn = false
-    @State private var reader = Translator()
+    @State private var sharingIn: ShareIn?
+    @State private var reader = Translator(asksOnce: true)
     @State private var showingOriginal = false
     @AppStorage(ReadLanguage.key) private var readSetting = ""
     @State private var titleDraft = ""
@@ -167,6 +167,12 @@ struct NoteDetailView: View {
         }
     }
 
+    /// The language the debrief is on screen in; nil when the original is.
+    private func shownLanguage(_ note: Note) -> String? {
+        guard !showingOriginal, let job = readingJob(note), reader.has(job) else { return nil }
+        return job.target
+    }
+
     /// Nil when the debrief is read as it was written.
     private func readingJob(_ note: Note) -> TranslationJob? {
         guard let debrief = note.run.debrief, !note.processing, session.workingText(for: noteId) == nil,
@@ -219,7 +225,7 @@ struct NoteDetailView: View {
                 .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $emailing) { EmailSheet(noteId: noteId, session: session) }
-            .sheet(isPresented: $sharingIn) { EmailSheet(noteId: noteId, session: session, shareOnly: true) }
+            .sheet(item: $sharingIn) { EmailSheet(noteId: noteId, session: session, shareOnly: true, languageId: $0.languageId) }
             .sheet(item: Binding(get: { fixingLine.map(FixTarget.init) }, set: { fixingLine = $0?.line })) { target in
                 FixWordView(line: target.line, fixes: note.fixes ?? [:], rules: GlossaryStore.shared.rules) { heard, right, everyNote in
                     NoteWords.fix(noteId, store: session.store, heard: heard, right: right, everyNote: everyNote)
@@ -400,14 +406,14 @@ struct NoteDetailView: View {
     private func shareMenu(_ note: Note) -> some View {
         let hasWords = note.run.transcript?.isEmpty == false
         return Menu {
-            if let debrief = note.run.leaving.debrief, !debrief.isEmpty { DebriefShareButton(debrief: debrief) }
+            debriefShare(note)
             if hasWords {
                 ShareLink(item: ShownWordsCache.of(note).text(of: note, style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
             }
             if EmailRules.hasSomething(note) {
                 Button { emailing = true } label: { Label("Email", systemImage: "envelope") }
                     .disabled(note.processing || session.workingText(for: noteId) != nil || isRecording(noteId))
-                Button { sharingIn = true } label: { Label("Share in another language", systemImage: "globe") }
+                Button { sharingIn = ShareIn(languageId: "") } label: { Label("Share in another language", systemImage: "globe") }
                     .disabled(note.processing || session.workingText(for: noteId) != nil || isRecording(noteId))
             }
         } label: {
@@ -418,6 +424,21 @@ struct NoteDetailView: View {
         .buttonStyle(.borderedProminent)
         .tint(DS.Palette.green)
         .disabled(!hasWords)
+    }
+
+    /// While the debrief is read in another language, sharing it in that language goes through the sheet,
+    /// where it is read first; the plain share says it is the original.
+    @ViewBuilder private func debriefShare(_ note: Note) -> some View {
+        if let debrief = note.run.leaving.debrief, !debrief.isEmpty {
+            if let shown = shownLanguage(note) {
+                Button { sharingIn = ShareIn(languageId: shown) } label: {
+                    Label("Share in \(LanguageList.shared.target(shown).menuName)", systemImage: "globe")
+                }
+                DebriefShareButton(debrief: debrief, title: "Share the original debrief as a card")
+            } else {
+                DebriefShareButton(debrief: debrief)
+            }
+        }
     }
 
     private func moreMenu(_ note: Note) -> some View {
@@ -484,8 +505,15 @@ struct NoteDetailView: View {
                 } label: {
                     Label("Send to someone", systemImage: "paperplane").frame(maxWidth: .infinity)
                 }
+            } footer: {
+                if saysAsWritten(note) { Text("A note sent in the app goes as written, not translated.") }
             }
         }
+    }
+
+    /// Said where somebody might think a send in the app is translated.
+    private func saysAsWritten(_ note: Note) -> Bool {
+        readingJob(note) != nil || RecipientStore.shared.added.contains { LanguageBook.shared.language(for: $0.link) != nil }
     }
 
     private func isRecording(_ id: String) -> Bool { session.isRecordingNote(id) }
@@ -541,6 +569,12 @@ struct NoteDetailView: View {
     }
 }
 
+
+/// "Share in another language", with the language to start from.
+private struct ShareIn: Identifiable {
+    let languageId: String
+    var id: String { languageId }
+}
 
 /// The invented language and translation a sample launch reads a note in.
 struct SampleReading {

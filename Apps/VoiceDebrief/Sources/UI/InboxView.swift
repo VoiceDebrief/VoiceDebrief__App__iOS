@@ -84,6 +84,8 @@ struct InboxView: View {
         .navigationTitle("Inbox")
         .navigationDestination(for: String.self) { id in
             NoteDetailView(noteId: id, session: session, book: book)
+                // A view of its own for each note: what is on screen for one does not carry to the next.
+                .id(id)
         }
         .alert("Delete this note from this device?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button("Delete the note and its recording", role: .destructive) {
