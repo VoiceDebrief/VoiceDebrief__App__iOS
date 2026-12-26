@@ -26,6 +26,8 @@ final class ScreensTests: XCTestCase {
         "note.queued", "note.finished-send", "note.finished-delete", "record.recording-discard",
         "record.sending", "record-briefing",
         "guide", "guide.feature", "guide.card", "play", "play.game",
+        "note.infographic-numbers", "note.infographic-plan",
+        "note.infographic-meeting", "note.infographic-ideas",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -78,6 +80,11 @@ final class ScreensTests: XCTestCase {
     @MainActor func test38_guide_card() { shoot("guide.card", wait: 5) }
     @MainActor func test39_play() { shoot("play", wait: 5) }
     @MainActor func test40_play_game() { shoot("play.game", wait: 5) }
+    // One infographic of each kind, from invented notes.
+    @MainActor func test41_note_infographic_numbers() { shoot("note.infographic-numbers") }
+    @MainActor func test42_note_infographic_plan() { shoot("note.infographic-plan") }
+    @MainActor func test43_note_infographic_meeting() { shoot("note.infographic-meeting") }
+    @MainActor func test44_note_infographic_ideas() { shoot("note.infographic-ideas") }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -99,7 +106,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 40)
+        XCTAssertEqual(Self.shots.count, 44)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
