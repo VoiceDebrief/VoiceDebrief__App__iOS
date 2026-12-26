@@ -291,6 +291,8 @@ struct LibraryView: View {
             }
             .navigationDestination(for: String.self) { id in
                 NoteDetailView(noteId: id, session: session, book: book)
+                    // A view of its own for each note: what is on screen for one does not carry to the next.
+                    .id(id)
             }
             .navigationDestination(for: ProjectRoute.self) { route in
                 switch route {

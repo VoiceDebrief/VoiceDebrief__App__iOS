@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 174,
+  "built-untried": 175,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3051,9 +3051,9 @@
    "title": "A debrief or an infographic by email",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Model/Email.swift, Engine/EmailBook.swift, UI/EmailSheet.swift, UI/EmailSystemSheet.swift, Tests/EmailTests.swift: \"Email\" in a note's Share menu, for a note with a debrief or an infographic. A sheet chooses what goes (debrief as text and infographic as a PDF on; recording and transcript off each time, the recording with its size and a warning when large) and who it is for: Apple's contact picker...",
+   "summary": "Model/Email.swift, Engine/EmailBook.swift, UI/EmailSheet.swift, UI/EmailSystemSheet.swift, Tests/EmailTests.swift: \"Email\" in a note's Share menu, for a note with a debrief or an infographic (and in a chosen language: the row \"A debrief in the language you choose\"). A sheet chooses what goes (debrief as text and infographic as a PDF on; recording and transcript off each time, the recording with...",
    "detail": [
-    "Model/Email.swift, Engine/EmailBook.swift, UI/EmailSheet.swift, UI/EmailSystemSheet.swift, Tests/EmailTests.swift: \"Email\" in a note's Share menu, for a note with a debrief or an infographic. A sheet chooses what goes (debrief as text and infographic as a PDF on; recording and transcript off each time, the recording with its size and a warning when large) and who it is for: Apple's contact picker (email addresses only; the app does not ask for access to contacts), a typed address, or one kept in the app. The subject is shown and can be edited; unless the person titled the note, it takes words from the debrief or transcript only when that text is switched on. Apple Mail's draft opens filled in and the person presses Send; \"Use another app\" opens the share sheet with the same content, and where Apple Mail has no account that is the only way. The sheet says email is not encrypted the way...",
+    "Model/Email.swift, Engine/EmailBook.swift, UI/EmailSheet.swift, UI/EmailSystemSheet.swift, Tests/EmailTests.swift: \"Email\" in a note's Share menu, for a note with a debrief or an infographic (and in a chosen language: the row \"A debrief in the language you choose\"). A sheet chooses what goes (debrief as text and infographic as a PDF on; recording and transcript off each time, the recording with its size and a warning when large) and who it is for: Apple's contact picker (email addresses only; the app does not ask for access to contacts), a typed address, or one kept in the app. The subject is shown and can be edited; unless the person titled the note, it takes words from the debrief or transcript only when that text is switched on. Apple Mail's draft opens filled in and the person presses Send; \"Use another app\" opens the share sheet with the same content, and where Apple Mail has no...",
     "Not compiled here and never tried on a device. The screens run has a picture note.email, with an invented person"
    ],
    "places": [],
@@ -3755,13 +3755,34 @@
    "title": "Translate a note on the device",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Model/TranslationTarget.swift, UI/TranslationSection.swift, NoteDetailView (.translationTask): the Translate button on a note offers English, Português (Portugal) and Español (whether Apple supports every pair, Portuguese from Portugal in particular, is unconfirmed: an unsupported pair shows a message; not the note's own language); LanguageAvailability says whether the pair is unsupported (a...",
+   "summary": "Model/TranslationTarget.swift, UI/TranslationSection.swift, NoteDetailView (.translationTask): Translate under a note's three dots offers English, Português, Español and then every other language LanguageAvailability reports on the device, named in its own language; no country is named, because which Portuguese the framework writes cannot be told. An unsupported pair says so; a missing language...",
    "detail": [
-    "Model/TranslationTarget.swift, UI/TranslationSection.swift, NoteDetailView (.translationTask): the Translate button on a note offers English, Português (Portugal) and Español (whether Apple supports every pair, Portuguese from Portugal in particular, is unconfirmed: an unsupported pair shows a message; not the note's own language); LanguageAvailability says whether the pair is unsupported (a message) or the pack is missing (a line saying the device will ask before downloading, then prepareTranslation); while it runs a waiting line; the translation shows under the transcript, line by line from the transcript as shown (fixes applied). It is on screen only: the transcript and debrief are unchanged and nothing is stored or sent. Apple's Translation framework, on the device, no Apple Intelligence needed (iOS 18 or later; the app's target is 26.0, so no availability gate), no network except...",
-    "Unit tests: the three targets and the same-language rule. Not run on a device; the pack prompt and speed are unseen"
+    "Model/TranslationTarget.swift, UI/TranslationSection.swift, NoteDetailView (.translationTask): Translate under a note's three dots offers English, Português, Español and then every other language LanguageAvailability reports on the device, named in its own language; no country is named, because which Portuguese the framework writes cannot be told. An unsupported pair says so; a missing language pack is announced and the system asks before downloading. The transcript as shown (fixes applied) is translated line by line under it, says which language it was translated from, is on screen only, and nothing is stored or sent. On the device with Apple's Translation framework; no Apple Intelligence needed.",
+    "Unit tests for the list of languages (TranslationTargetTests). Not compiled here; never tried on a device, and a simulator cannot translate"
    ],
    "places": [
     "Notes, then a note"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.debrief.in.the.language.you.choose",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A debrief in the language you choose",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/TranslatedDebrief.swift, Model/TranslationCheck.swift, Model/TranslationWords.swift, Engine/Translator.swift, UI/SendInViews.swift, UI/EmailSheet.swift: in Email, and in Share, \"Share in another language\", on a note with a debrief or an infographic, \"Send in\" translates what is switched on (debrief without the suggested reply, the infographic's words, the transcript only when switched on...",
+   "detail": [
+    "Model/TranslatedDebrief.swift, Model/TranslationCheck.swift, Model/TranslationWords.swift, Engine/Translator.swift, UI/SendInViews.swift, UI/EmailSheet.swift: in Email, and in Share, \"Share in another language\", on a note with a debrief or an infographic, \"Send in\" translates what is switched on (debrief without the suggested reply, the infographic's words, the transcript only when switched on, the subject unless the person typed it or titled the note) part by part on the device. It is read in the sheet before the draft or share sheet can be opened; \"Original and translation\" sends both and lists the original parts in the sheet; a subject in the person's own words is kept and said not to be translated; \"As written\" is always there. Headings, task owners, the decision word and the infographic's labels come from fixed tables for English, Portuguese, Spanish, French, German, Italian and...",
+    "Unit tests (TranslationTests) on made-up translations. Not compiled here; no translation has been run on a device, so what the framework returns is unknown. Pictures note.translated and note.send-in use translations typed by hand"
+   ],
+   "places": [
+    "Notes, then a note",
+    "Settings: Experiments, Your words"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

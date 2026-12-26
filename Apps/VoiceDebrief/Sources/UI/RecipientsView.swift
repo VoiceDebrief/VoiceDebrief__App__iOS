@@ -271,6 +271,7 @@ struct RecipientDetailView: View {
             }
             if !recipients.isBuiltIn(recipient) {
                 ContactEmailSection(recipient: recipient)
+                ContactLanguageSection(recipient: recipient)
                 Section {
                     Button("Remove", role: .destructive) {
                         recipients.remove(recipient)

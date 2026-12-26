@@ -30,6 +30,7 @@ final class ScreensTests: XCTestCase {
         "note.infographic-meeting", "note.infographic-ideas",
         "library.talking", "online.page", "note.email", "note.received", "library.received", "share.sheet",
         "library.projects", "project.page",
+        "note.translated", "note.send-in",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -99,6 +100,9 @@ final class ScreensTests: XCTestCase {
     // Invented projects: Notes narrowed to one, and a project's page.
     @MainActor func test51_library_projects() { shoot("library.projects") }
     @MainActor func test52_project_page() { shoot("project.page") }
+    // A debrief read in another language, and the Email sheet with a language chosen. Invented translations.
+    @MainActor func test53_note_translated() { shoot("note.translated", wait: 5) }
+    @MainActor func test54_note_send_in() { shoot("note.send-in", wait: 5) }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -120,7 +124,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 52)
+        XCTAssertEqual(Self.shots.count, 54)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
