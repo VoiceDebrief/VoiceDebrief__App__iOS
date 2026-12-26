@@ -122,16 +122,6 @@ enum WeekWords {
         Set(InfographicCheck.words(text).filter { $0.count >= 4 || $0.contains(where: \.isNumber) })
     }
 
-    /// The same thing said twice: nearly all the words shared, and the same numbers.
-    static func same(_ a: String, _ b: String, atLeast share: Double = 0.75) -> Bool {
-        let x = content(a), y = content(b)
-        if InfographicCheck.words(a) == InfographicCheck.words(b) { return true }
-        guard !x.isEmpty, !y.isEmpty else { return false }
-        func numbers(_ set: Set<String>) -> Set<String> { set.filter { $0.contains(where: \.isNumber) } }
-        guard numbers(x) == numbers(y) else { return false }
-        return Double(x.intersection(y).count) / Double(x.union(y).count) >= share
-    }
-
     private static let articles: Set<String> = ["a", "an", "the", "o", "os", "as", "um", "uma"]
 
     /// What two items must share to be one without anybody judging: every word, short ones too, in the same
@@ -345,7 +335,7 @@ enum WeekBuilder {
             var seen = Set<String>()
             for raw in DebriefMarkdown.tasks(in: debrief) where seen.insert(raw).inserted {
                 let (owner, what) = owned(raw, received: note.isReceived)
-                let timed = graphic?.tasks.first { WeekWords.same($0.what, what, atLeast: 0.5) }?.atMs
+                let timed = graphic?.tasks.first { WeekWords.exact($0.what) == WeekWords.exact(what) }?.atMs
                 tasks.append(WeekItem(kind: .task, text: what, owner: owner, noteId: note.id,
                                       atMs: timed ?? WeekWords.moment(of: what, in: lines), raw: raw))
             }
@@ -482,7 +472,7 @@ enum WeekBuilder {
         if page.figures.isEmpty { page.figures = figures(of: shown) }
         for note in shown {
             for question in note.infographic?.questions ?? []
-            where !page.open.contains(where: { WeekWords.same($0.text, question.text, atLeast: 0.5) }) {
+            where !page.open.contains(where: { WeekWords.exact($0.text) == WeekWords.exact(question.text) }) {
                 page.open.append(WeekPoint(text: question.text, noteId: note.id, atMs: question.atMs))
             }
         }

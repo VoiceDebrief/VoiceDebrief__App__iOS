@@ -234,6 +234,18 @@ struct WeekDraftTests {
     private let lines = [TranscriptLine(startMs: 0, endMs: 5000, text: "We have raised £840 so far"),
                          TranscriptLine(startMs: 5000, endMs: 9000, text: "Who locks up the hall on the night")]
 
+    @Test func questionsThatDifferByANameAreBothKept() {
+        let said = [TranscriptLine(startMs: 0, endMs: 5000, text: "Should Sam lock up the hall on Friday night"),
+                    TranscriptLine(startMs: 5000, endMs: 9000, text: "Should Tom lock up the hall on Friday night")]
+        var draft = WeekDraft()
+        draft.open = [.init(text: "Should Sam lock up the hall?", note: 1), .init(text: "Should Tom lock up the hall?", note: 1),
+                      .init(text: "Should Tom lock up hall?", note: 1)]
+        var made = MadeWeek(key: "k", at: Date(), online: true)
+        WeekCheck(lines: ["a": said], locales: ["a": "en-GB"])
+            .apply(draft, request: WeekRequest(prompt: "", notes: [1: "a"], items: [:]), to: &made)
+        #expect(made.open.map(\.text) == ["Should Sam lock up the hall?", "Should Tom lock up the hall?"])
+    }
+
     @Test func whatFailsTheCheckIsLeftOut() {
         let request = WeekRequest(prompt: "", notes: [1: "a"], items: [:])
         var draft = WeekDraft()

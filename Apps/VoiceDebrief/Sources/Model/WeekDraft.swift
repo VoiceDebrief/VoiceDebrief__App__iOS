@@ -263,7 +263,7 @@ struct WeekCheck {
         for question in draft.open {
             guard made.open.count < 3, let noteId = request.notes[question.note],
                   let held = check(noteId)?.point(question.text),
-                  !made.open.contains(where: { WeekWords.same($0.text, held.text, atLeast: 0.5) })
+                  !made.open.contains(where: { WeekWords.exact($0.text) == WeekWords.exact(held.text) })
             else { continue }
             made.open.append(WeekPoint(text: held.text, noteId: noteId,
                                        atMs: WeekWords.moment(of: held.text, in: lines[noteId] ?? [])))
