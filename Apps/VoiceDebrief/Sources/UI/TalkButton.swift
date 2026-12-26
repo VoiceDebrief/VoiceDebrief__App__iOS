@@ -1,16 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// Talk to Claude, from anywhere in the app: tap, speak, tap, and it goes to Claude (developer), the
-/// agent working on the app (the owner, 14 November 2026: "click on it, start talking, click on it, it
-/// sends"). Saying "send this now", or pressing play/pause on headphones, also finishes it.
+/// Talk, from anywhere in the app: tap, speak, tap, and it goes to whoever the card shows under "To:", a
+/// contact or Claude (developer), or is kept for you alone (the owner, 14 November 2026: "click on it, start
+/// talking, click on it, it sends"). Saying "send this now", or pressing play/pause on headphones, also
+/// finishes it. The session holds who the recording is for, so the card and the send cannot differ.
 struct TalkButton: View {
     let session: DebriefSession
     var book: VaultBook? = nil
-    /// True from Send until the confirmation has been shown: whoever shows this button keeps it until then.
-    var confirming: Binding<Bool> = .constant(false)
     @AppStorage("vd.localeId") private var localeId = ""
     @AppStorage("vd.talking") private var talking = false
+    @AppStorage(TalkReceiver.key) private var stored: String?
     @State private var showingMessages = false
     @State private var said: String?
     @State private var nothingToPaste = false
@@ -19,6 +19,12 @@ struct TalkButton: View {
     @Environment(\.verticalSizeClass) private var heightClass
 
     private var recordingHere: Bool { talking && session.recordingNote != nil }
+
+    private var offered: [Recipient] { RecipientStore.shared.offered(features) }
+    /// Who the next tap starts a note for; nil is "Just me".
+    private var chosen: Recipient? { TalkReceiver.resolve(stored: stored, offered: offered) }
+    /// Who the recording being made is for, else who the next one would be.
+    private var receiver: String? { recordingHere ? session.recordingRecipient?.name : chosen?.name }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
@@ -33,7 +39,7 @@ struct TalkButton: View {
             Button {
                 Task { await tap() }
             } label: {
-                Image(systemName: recordingHere ? "paperplane.fill" : "waveform.circle.fill")
+                Image(systemName: recordingHere ? (receiver == nil ? "checkmark" : "paperplane.fill") : "waveform.circle.fill")
                     .font(.system(size: 26, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 58, height: 58)
@@ -42,10 +48,8 @@ struct TalkButton: View {
                     .symbolEffect(.pulse, isActive: recordingHere)
             }
             .buttonStyle(.plain)
-            .disabled(localeId.isEmpty || (session.recordingNote != nil && !talking) || RecipientStore.shared.builtIn == nil
-                      // Hidden: it can finish a recording that is running, and starts none.
-                      || (!features.shows(.claude) && !recordingHere))
-            .accessibilityLabel(recordingHere ? "Send to Claude" : "Talk to Claude")
+            .disabled(localeId.isEmpty || (session.recordingNote != nil && !talking))
+            .accessibilityLabel(recordingHere ? TalkWords.finish(receiver) : TalkWords.start(receiver))
             .contextMenu {
                 if features.shows(.agents) {
                     Button("Messages to Claude", systemImage: "bubble.left.and.bubble.right") { showingMessages = true }
@@ -71,17 +75,43 @@ struct TalkButton: View {
         }
     }
 
-    /// While talking to Claude from any screen: what is being heard, how long, the level, and how to send
+    /// Who it goes to, changeable until Send, and remembered for next time.
+    private var receiverMenu: some View {
+        Menu {
+            Picker("To", selection: Binding(get: { session.recordingRecipient?.link ?? "" }, set: { link in
+                let to = offered.first { $0.link == link }
+                session.redirectRecording(to: to)
+                stored = to?.link ?? ""
+            })) {
+                Text(TalkWords.justMeChoice).tag("")
+                ForEach(offered) { Text($0.name).tag($0.link) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text("To: \(TalkWords.name(receiver))").multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down").font(.caption2)
+            }
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("To: \(TalkWords.name(receiver)). Change who it goes to")
+    }
+
+    /// While talking from any screen: what is being heard, how long, the level, and how to send
     /// (the owner, 14 November 2026: "I need a visual clue, show me the text; it is fine to take more room").
     private var liveBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.caption)
-                Text("Talking to Claude").font(.subheadline.weight(.semibold))
+                Text(TalkWords.title(receiver)).font(.subheadline.weight(.semibold))
                 Spacer()
                 if case .recording(let since) = session.phase {
                     Text(since, style: .timer).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                 }
+            }
+            receiverMenu
+            if receiver == nil {
+                Text(OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: DebriefReach.current == .online))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if session.microphoneSilent {
                 Label("No sound is reaching the microphone.", systemImage: "mic.slash.fill")
@@ -108,7 +138,7 @@ struct TalkButton: View {
                 HStack {
                     Image(uiImage: picture).resizable().scaledToFill()
                         .frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 8))
-                    Text("Goes with the note").font(.caption).foregroundStyle(.secondary)
+                    Text(TalkWords.picture(receiver)).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Remove", role: .destructive) { session.attach(picture: nil) }.font(.caption)
                 }
@@ -123,12 +153,15 @@ struct TalkButton: View {
                     .buttonStyle(.bordered)
                 PhotoChooser { [id = session.recordingNote] in session.attach(picked: $0, to: id) }.buttonStyle(.bordered)
                 Spacer()
-                Button { Task { await tap() } } label: { Label("Send", systemImage: "paperplane.fill") }
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .buttonStyle(.borderedProminent)
             }
             .font(.footnote)
-            Text("Or say \"send this now\".").font(.caption).foregroundStyle(.secondary)
+            Button { Task { await tap() } } label: {
+                Label(TalkWords.finishButton(receiver), systemImage: receiver == nil ? "checkmark" : "paperplane.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .keyboardShortcut(.return, modifiers: .command)
+            .buttonStyle(.borderedProminent)
+            Text(TalkWords.spokenHint(receiver)).font(.caption).foregroundStyle(.secondary)
         }
         .padding(14)
         .frame(maxWidth: 520)
@@ -137,42 +170,57 @@ struct TalkButton: View {
         .padding(.leading, 16)
     }
 
+    private var deviceWord: String {
+        switch UIDevice.current.userInterfaceIdiom {
+        case .pad: "iPad"
+        case .phone: "iPhone"
+        default: "device"
+        }
+    }
+
     private func tap() async {
-        guard let claude = RecipientStore.shared.builtIn else { return }
         if recordingHere {
-            confirming.wrappedValue = true
             talking = false
             UsageLog.shared.action("talk.send")
-            // The session sends it to Claude, with any picture and line, however the recording ends (audit M3).
+            // Who it is for as Send is pressed; the session holds it from here. The session sends it, with any
+            // picture and line, however the recording ends (audit M3).
+            let to = session.recordingRecipient
             if let id = await session.stopRecording() {
-                // The button cannot be held while it is disabled, so the messages are not offered then.
-                let held = session.isHeld(id)
-                show(held ? "Not sent: \(session.notice ?? "the picture or line could not be saved.") Open the note to send it."
-                     : features.shows(.claude) ? "Sent to Claude when it is written up. Hold the button to see your messages."
-                     : "Sent to Claude when it is written up.") { confirming.wrappedValue = false }
-            } else {
-                confirming.wrappedValue = false
+                show(afterwards(to, id: id))
             }
         } else {
             talking = true
             UsageLog.shared.action("talk.start")
-            await session.startRecording(localeId: localeId, for: claude)
+            await session.startRecording(localeId: localeId, for: chosen)
             guard session.recordingNote != nil else {
                 // Refused: never "Listening", or a person would speak into nothing.
                 talking = false
                 show(session.startFailure ?? "Not recording.")
                 return
             }
-            show("Listening. Tap again, or say \"send this now\".")
+            // No name here: the card shows it, and it can change while this is still up.
+            show("Listening. Tap again to finish.")
         }
     }
 
-    private func show(_ text: String, then done: (@MainActor () -> Void)? = nil) {
+    /// What is said once the note is finished.
+    private func afterwards(_ to: Recipient?, id: String) -> String {
+        guard let to else {
+            return OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: DebriefReach.current == .online)
+        }
+        if session.isHeld(id) {
+            return "Not sent to \(to.name): \(session.notice ?? "the picture or line could not be saved.") Open the note to send it."
+        }
+        // The messages are offered only for Claude, and only while the button offers them.
+        let messages = RecipientStore.shared.isBuiltIn(to) && features.shows(.agents)
+        return "Sent to \(to.name) when it is written up." + (messages ? " Hold the button to see your messages." : "")
+    }
+
+    private func show(_ text: String) {
         withAnimation { said = text }
         Task {
             try? await Task.sleep(for: .seconds(4))
             withAnimation { if said == text { said = nil } }
-            done?()
         }
     }
 }

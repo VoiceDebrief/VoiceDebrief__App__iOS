@@ -102,6 +102,8 @@ final class DebriefSession {
         didSet { LocalModelGuard.setRecording(recordingNoteId != nil) }
     }
     private var recordingLocaleId = ""
+    /// The note made for a recording whose microphone is not open yet.
+    private var startingNoteId: String?
     /// Who the recording being made is for, if anyone. The session sends it however the recording ends
     /// (the tick, a spoken finish, a call or Siri taking the microphone), not only the screen that started it.
     private(set) var recordingRecipient: Recipient?
@@ -422,6 +424,8 @@ final class DebriefSession {
             UsageLog.shared.action("record.no-place-for-note")
             return false
         }
+        startingNoteId = note.id
+        defer { startingNoteId = nil }
         do {
             try await recorder.start(writingTo: audio)
             let inputs = AVAudioSession.sharedInstance().currentRoute.inputs.map { "\($0.portType.rawValue) \($0.portName)" }
@@ -768,12 +772,26 @@ final class DebriefSession {
         recipient.link == DeveloperLane.builtInLink
     }
 
-    /// Finishing "and send to" someone else: the recording now goes to them instead.
-    func redirectRecording(to recipient: Recipient) {
-        guard recordingNoteId != nil else { return }
+    /// Who the recording being made is for now: someone else, or nobody (nil, "Just me"). Once it is being
+    /// finished this does nothing, so it goes to whoever was shown when Send was pressed.
+    func redirectRecording(to recipient: Recipient?) {
+        guard let id = recordingNoteId, !recordingStopping else { return }
         recordingRecipient = recipient
-        if let id = recordingNoteId { store.setHeldFor(id, recipient.name) }
+        store.setHeldFor(id, recipient?.name)
     }
+
+    /// The contact the recording is for has been removed: it is now for nobody, never for someone else.
+    func dropRecipient(unlessIn known: [Recipient]) {
+        guard !recordingStopping, let to = recordingRecipient, !known.contains(where: { $0.link == to.link }) else { return }
+        redirectRecording(to: nil)
+        notice = "\(to.name) was removed from Contacts, so this recording is now just for you."
+    }
+
+    /// True for the note being recorded now, or whose recording is just starting.
+    func isRecordingNote(_ noteId: String) -> Bool { noteId == recordingNoteId || noteId == startingNoteId }
+
+    /// Recording, being written up or waiting its turn: whatever its mark says, it was not interrupted.
+    func isUnderWay(_ noteId: String) -> Bool { isRecordingNote(noteId) || workingText(for: noteId) != nil }
 
     /// Stops the recording and starts the transcript and debrief. The note has been in the library
     /// since the recording began. Returns its id at once, so the screen can show it while it fills in.

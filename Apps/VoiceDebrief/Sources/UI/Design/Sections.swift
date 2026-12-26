@@ -80,7 +80,7 @@ extension RootTab: CaseIterable, Identifiable {
 
 /// A part of the app that the Advanced switch can hide (issue 061).
 enum AppPart: CaseIterable, Sendable {
-    /// Claude (developer): the Talk button, the contact and the note's menu item.
+    /// Claude (developer): the contact, as a choice on Record and the Talk button, and the note's menu item.
     case claude
     /// Inbox, Agents, the messages to and from Claude, and Claude's cards on iPad.
     case agents

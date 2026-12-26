@@ -23,10 +23,6 @@ struct RootView: View {
     @State private var recordingFor: (noteId: String, link: String?)?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Features.key) private var advanced = false
-    /// The Talk button is still saying that the note went, so it stays until it has.
-    @State private var talkConfirming = false
-    /// The online debrief was on and its wording has changed since the person agreed.
-    @State private var askingOnlineAgain = false
     /// The floating button's height with its padding, to leave that room at the end of each page.
     @State private var talkHeight: CGFloat = 0
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -57,11 +53,8 @@ struct RootView: View {
     }
 
     /// Not where the screen has its own microphone button (Record, Play, the Lab) that the floating button
-    /// would cover. With Claude (developer) hidden it stays only while a recording for Claude is running, and
-    /// then until it has said that the note went.
-    private var showsTalkButton: Bool {
-        current.allowsTalkButton && (features.shows(.claude) || isRecordingForClaude || talkConfirming)
-    }
+    /// would cover. It is there with the advanced features off too: it can send to a contact or keep a note.
+    private var showsTalkButton: Bool { current.allowsTalkButton }
 
     /// Room at the end of every scrolling page, so that nothing stays under the floating button.
     private var talkRoom: CGFloat? {
@@ -120,10 +113,10 @@ struct RootView: View {
         // Sideways scrollers set this back to nothing (`contentMargins(.bottom, 0, ...)`).
         .contentMargins(.bottom, talkRoom, for: .scrollContent)
         .welcomeOnFirstLaunch()
-        // Talk to Claude from every screen but Record, which has its own control.
+        // Talk, from every screen but Record, which has its own control.
         .overlay(alignment: .bottomTrailing) {
             if showsTalkButton {
-                TalkButton(session: session, book: book, confirming: $talkConfirming)
+                TalkButton(session: session, book: book)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { talkHeight = $0 }
             }
         }
@@ -131,15 +124,6 @@ struct RootView: View {
         .overlay(alignment: .topLeading) { LaunchMarker() }
         #endif
         .environment(\.features, features)
-        .alert(OnlineDebriefConsent.sheetTitle, isPresented: $askingOnlineAgain) {
-            Button("Not now", role: .cancel) {
-                // Each iPad window may ask: an answer already given in another one stands.
-                if OnlineDebriefConsent.needsAskingAgain() { OnlineDebriefConsent.withdraw() }
-            }
-            Button("Send transcripts for debriefs") { OnlineDebriefConsent.accept() }
-        } message: {
-            Text(OnlineDebriefConsent.sheetMessage)
-        }
         .onChange(of: advanced) { _, on in
             // Switched off, perhaps from another window, while a part it hides is on screen.
             // Also a page left open in Settings while Record or Notes is shown; the place does not change.
@@ -170,6 +154,8 @@ struct RootView: View {
                 clearHiddenAddressee()
             }
         }
+        // A contact removed while a recording is for them: it is for nobody, never for someone else.
+        .onChange(of: RecipientStore.shared.added) { _, _ in session.dropRecipient(unlessIn: RecipientStore.shared.all) }
         // A save that failed is tried again when its vault can be written: the network is back, or a vault or
         // a server's token has arrived.
         .onChange(of: NetworkWatch.shared.backOnlineAt) { _, _ in retrySaves() }
@@ -179,10 +165,6 @@ struct RootView: View {
             if phase == .active, !isSampleLaunch { ShareIntake.shared.takeWaiting() }
         }
         .task {
-            // Only where the online debrief would be used.
-            if !isSampleLaunch, DebriefReach.appleReach != .ready, OnlineDebriefConsent.needsAskingAgain() {
-                askingOnlineAgain = true
-            }
             // Voice notes left in the share inbox by the share extension become notes (never in a sample launch).
             if !isSampleLaunch { ShareIntake.shared.start(session: session) }
             // Not when a second iPad window opens during a recording: the choice belongs to that recording.
@@ -311,10 +293,6 @@ struct RootView: View {
         #else
         return false
         #endif
-    }
-
-    private var isRecordingForClaude: Bool {
-        session.recordingNote != nil && session.recordingRecipient?.link == DeveloperLane.builtInLink
     }
 
     /// A chosen contact that is now hidden goes back to "Just me", never during a recording.
