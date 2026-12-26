@@ -321,6 +321,38 @@ final class NoteStore {
         write(notes[index])
     }
 
+    /// The projects a note is in, by id. A choice made by hand also settles the question of a suggestion.
+    func setProjects(_ id: String, _ projects: [String]) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        var seen: Set<String> = []
+        let kept = projects.filter { seen.insert($0).inserted }
+        notes[index].projectIds = kept.isEmpty ? nil : kept
+        notes[index].projectAsked = true
+        write(notes[index])
+    }
+
+    /// Puts several notes in one project; those already in it stay as they are.
+    func addToProject(_ ids: [String], _ projectId: String) {
+        for id in ids {
+            guard let there = note(id) else { continue }
+            setProjects(id, (there.projectIds ?? []) + [projectId])
+        }
+    }
+
+    /// In if it was out, out if it was in.
+    func toggleProject(_ id: String, _ projectId: String) {
+        guard let there = note(id) else { return }
+        let now = there.projectIds ?? []
+        setProjects(id, now.contains(projectId) ? now.filter { $0 != projectId } : now + [projectId])
+    }
+
+    /// "No" to a suggestion.
+    func answerProjectQuestion(_ id: String) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].projectAsked = true
+        write(notes[index])
+    }
+
     /// Who a voice note from another app is from; nil or blank takes the name off.
     func setSender(_ id: String, _ name: String?) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }

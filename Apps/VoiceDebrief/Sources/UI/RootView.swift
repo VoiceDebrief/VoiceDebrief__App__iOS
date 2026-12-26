@@ -145,6 +145,8 @@ struct RootView: View {
         // so the next private note does not go to that contact (audit L8). A Talk recording for Claude leaves a
         // contact chosen on Record alone.
         .onChange(of: session.recordingNote) { _, id in
+            // The project chosen on Record goes on the note as it starts, and back to none once it is kept.
+            NextProject.shared.recordingChanged(id, store: store, projects: ProjectStore.shared)
             if let id {
                 recordingFor = (id, session.recordingRecipient?.link)
             } else {

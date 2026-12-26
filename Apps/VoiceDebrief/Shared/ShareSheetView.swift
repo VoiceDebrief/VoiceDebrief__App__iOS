@@ -98,6 +98,16 @@ struct ShareSheetView: View {
                         .pickerStyle(.menu)
                     }
                 }
+                if let projects = form.record.projects, !projects.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Project")
+                        Picker("Project", selection: $form.projectId) {
+                            Text("None").tag("")
+                            ForEach(projects) { Text($0.name).tag($0.id) }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                }
                 if form.usable.count > 1 {
                     Text(form.mine ? "The language is for all \(form.usable.count)." : "The name and language are for all \(form.usable.count).")
                         .font(.footnote)

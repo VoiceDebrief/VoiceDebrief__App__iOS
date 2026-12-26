@@ -12,8 +12,14 @@ struct LibraryView: View {
     @State private var deleting: String?
     @State private var query = ""
     @State private var path = NavigationPath()
-    /// Only the voice notes from other apps. A screenshots launch may open with it on.
-    @State private var receivedOnly = LaunchOptions.screen() == .libraryReceived
+    /// What narrows the list besides the typed words. A screenshots launch may open with "Received" on.
+    @State private var filter = NoteFilter(received: LaunchOptions.screen() == .libraryReceived)
+    /// Who is on which note, made when the notes change.
+    @State private var index = NoteIndex()
+    /// The notes chosen with Select; nil when not selecting.
+    @State private var selected: Set<String>?
+    @State private var editing: ProjectEditing?
+    @State private var choosingDates = false
     @State private var searcher = NoteSearcher()
     /// The last search's words and result; nil when nothing is being searched for.
     @State private var searched: Searched?
@@ -28,15 +34,31 @@ struct LibraryView: View {
         let words: [String]
         let notes: [Note]
         let rules: WordRules
+        let projects: [Project]
+    }
+
+    private struct Indexed: Equatable {
+        let notes: [Note]
+        let contacts: [String]
+    }
+
+    private var projects: [Project] { ProjectStore.shared.all }
+
+    /// The filter as it applies now: a removed project, or "Received" with none left, narrows nothing.
+    private var narrowing: NoteFilter {
+        var now = filter
+        if let id = now.project, ProjectStore.shared.project(id) == nil { now.project = nil }
+        if !hasReceived { now.received = false }
+        return now
     }
 
     private var words: [String] { NoteSearch.words(in: query) }
 
     private var hasReceived: Bool { session.store.notes.contains(where: \.isReceived) }
 
-    /// All the notes, or those the search found; only received ones with that filter on.
+    /// All the notes, or those the search found, narrowed by the filters.
     private var shown: [Note] {
-        let notes = receivedOnly && hasReceived ? session.store.notes.filter(\.isReceived) : session.store.notes
+        let notes = narrowing.apply(session.store.notes, index: index)
         guard !words.isEmpty, let searched else { return notes }
         return notes.filter { searched.matches[$0.id] != nil }
     }
@@ -53,7 +75,7 @@ struct LibraryView: View {
         try? await Task.sleep(for: .milliseconds(200))
         guard !Task.isCancelled else { return }
         let found = await searcher.search(words, in: session.store.notes, root: session.store.root,
-                                          rules: GlossaryStore.shared.rules)
+                                          rules: GlossaryStore.shared.rules, projects: projects)
         guard !Task.isCancelled, let found else { return }
         searched = Searched(words: words, matches: found)
     }
@@ -75,43 +97,135 @@ struct LibraryView: View {
                 }
                 .buttonStyle(.borderedProminent)
             }
-        } else if NoteSearch.saysNoMatch(words: words, searched: searched?.words, found: shown.count) {
+        } else if !narrowing.isNarrowing,
+                  NoteSearch.saysNoMatch(words: words, searched: searched?.words, found: shown.count) {
             ContentUnavailableView("No notes match", systemImage: "magnifyingglass",
-                                   description: Text("Search looks in titles, transcripts, debriefs, clean text, added lines, who a note is from and who it was sent to. Try fewer words."))
+                                   description: Text("Search looks in titles, transcripts, debriefs, clean text, added lines, project names, who a note is from and who it was sent to. Try fewer words."))
+        }
+    }
+
+    /// Nothing is left by the filters. Said in the list, not over it, so that the chips stay in reach.
+    @ViewBuilder private var filteredEmpty: some View {
+        let now = narrowing
+        if now.isNarrowing, !session.store.notes.isEmpty, words.isEmpty || words == searched?.words, shown.isEmpty {
+            ContentUnavailableView("No notes match", systemImage: "magnifyingglass", description: Text(
+                now.narrowedBy(projectName: now.project.flatMap { ProjectStore.shared.project($0)?.name },
+                               personName: now.person.map { index.name($0) }, words: words)))
+                .listRowBackground(Color.clear)
+        }
+    }
+
+    /// With no project made and no filter chosen, the list's top is as it always was.
+    @ViewBuilder private var filterRows: some View {
+        if !projects.isEmpty || filter.person != nil || filter.date != nil {
+            NotesFilterRow(filter: $filter, people: index.people, hasReceived: hasReceived) { choosingDates = true }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+        } else if hasReceived {
+            Picker("Show", selection: $filter.received) {
+                Text("All").tag(false)
+                Text("Received").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
+        if let id = narrowing.project, let project = ProjectStore.shared.project(id) {
+            NavigationLink(value: ProjectRoute.page(id)) {
+                Label("\(project.name): its page", systemImage: project.symbol.image)
+            }
+        }
+    }
+
+    @ViewBuilder private func row(_ note: Note) -> some View {
+        if let chosen = selected {
+            Button {
+                selected = chosen.symmetricDifference([note.id])
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: chosen.contains(note.id) ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(chosen.contains(note.id) ? Color.accentColor : Color.secondary)
+                    noteRow(note)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(chosen.contains(note.id) ? .isSelected : [])
+        } else {
+            NavigationLink(value: note.id) { noteRow(note) }
+                .contextMenu {
+                    NoteProjectMenuItems(note: note, store: session.store) {
+                        editing = ProjectEditing(project: nil, noteIds: [note.id])
+                    }
+                }
+        }
+    }
+
+    private func noteRow(_ note: Note) -> some View {
+        NoteRow(note: note, working: session.workingText(for: note.id),
+                recording: session.isRecordingNote(note.id),
+                match: words.isEmpty ? nil : searched?.matches[note.id]?.snippet)
+    }
+
+    /// The one quiet way to projects, and to Select. Before there is a project, person and date are here too.
+    private var projectMenu: some View {
+        Menu {
+            if !projects.isEmpty {
+                Button("Projects", systemImage: "folder") { path.append(ProjectRoute.all) }
+            }
+            Button("New project…", systemImage: "folder.badge.plus") { editing = ProjectEditing(project: nil) }
+            if !session.store.notes.isEmpty {
+                Button("Select notes", systemImage: "checkmark.circle") { selected = [] }
+            }
+            if projects.isEmpty {
+                if !index.people.isEmpty {
+                    Menu("Person") { PersonMenuItems(people: index.people, filter: $filter) }
+                }
+                Menu("Date") { DateMenuItems(filter: $filter) { choosingDates = true } }
+            }
+        } label: {
+            Image(systemName: projects.isEmpty ? "folder.badge.plus" : "folder")
+        }
+        .accessibilityLabel("Projects")
+    }
+
+    private var addSelectedMenu: some View {
+        let ids = Array(selected ?? [])
+        return Menu("Add to project") {
+            ForEach(projects) { project in
+                Button(project.name, systemImage: project.symbol.image) {
+                    session.store.addToProject(ids, project.id)
+                    selected = nil
+                }
+            }
+            Button("New project…", systemImage: "plus") { editing = ProjectEditing(project: nil, noteIds: ids) }
+        }
+        .disabled(ids.isEmpty)
+    }
+
+    private var list: some View {
+        List {
+            filterRows
+            filteredEmpty
+            ForEach(NoteGrouping.byDay(shown), id: \.label) { group in
+                Section(group.label) {
+                    ForEach(group.notes) { note in
+                        row(note)
+                            // Not while it is being recorded, written up or compressed (audit M1).
+                            .deleteDisabled(selected != nil || !session.canDelete(note.id))
+                    }
+                    .onDelete { offsets in
+                        if let index = offsets.first, session.canDelete(group.notes[index].id) {
+                            deleting = group.notes[index].id
+                        }
+                    }
+                }
+            }
         }
     }
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
-                if hasReceived {
-                    Picker("Show", selection: $receivedOnly) {
-                        Text("All").tag(false)
-                        Text("Received").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-                ForEach(NoteGrouping.byDay(shown), id: \.label) { group in
-                    Section(group.label) {
-                        ForEach(group.notes) { note in
-                            NavigationLink(value: note.id) {
-                                NoteRow(note: note, working: session.workingText(for: note.id),
-                                        recording: session.isRecordingNote(note.id),
-                                        match: words.isEmpty ? nil : searched?.matches[note.id]?.snippet)
-                            }
-                            // Not while it is being recorded, written up or compressed (audit M1).
-                            .deleteDisabled(!session.canDelete(note.id))
-                        }
-                        .onDelete { offsets in
-                            if let index = offsets.first, session.canDelete(group.notes[index].id) {
-                                deleting = group.notes[index].id
-                            }
-                        }
-                    }
-                }
-            }
+            list
             // An empty list has a plain white ground of its own, a band down the middle of an iPad.
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
@@ -142,12 +256,33 @@ struct LibraryView: View {
                 Task { @MainActor in NoteOpener.shared.noteId = nil }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your notes")
-            .task(id: Asked(words: words, notes: session.store.notes, rules: GlossaryStore.shared.rules)) { await search() }
+            .task(id: Asked(words: words, notes: session.store.notes, rules: GlossaryStore.shared.rules,
+                            projects: projects)) { await search() }
+            .task(id: Indexed(notes: session.store.notes, contacts: RecipientStore.shared.added.map(\.name))) {
+                index = NoteIndex.make(session.store.notes, contacts: RecipientStore.shared.added.map(\.name))
+            }
+            // A screenshots launch opens with its first invented project chosen.
+            .task {
+                if LaunchOptions.screen() == .libraryProjects { filter.project = projects.first?.id }
+            }
+            .sheet(item: $editing) { editing in
+                ProjectEditorSheet(editing: editing) { made in
+                    session.store.addToProject(editing.noteIds, made.id)
+                    selected = nil
+                }
+            }
+            .sheet(isPresented: $choosingDates) { DateRangeSheet { filter.date = $0 } }
             // A count of searches, never the words.
             .onChange(of: words.isEmpty) { _, empty in
                 if !empty { UsageLog.shared.action("notes.search") }
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if selected == nil { projectMenu } else { addSelectedMenu }
+                }
+                if selected != nil {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Done") { selected = nil } }
+                }
                 ToolbarItem(placement: .topBarTrailing) { VersionBadge() }
                 if features.shows(.credit) {
                     ToolbarItem(placement: .topBarTrailing) { CreditCounter() }
@@ -155,6 +290,12 @@ struct LibraryView: View {
             }
             .navigationDestination(for: String.self) { id in
                 NoteDetailView(noteId: id, session: session, book: book)
+            }
+            .navigationDestination(for: ProjectRoute.self) { route in
+                switch route {
+                case .all: ProjectsView(store: session.store)
+                case .page(let id): ProjectPageView(projectId: id, session: session) { go(.record) }
+                }
             }
         }
     }

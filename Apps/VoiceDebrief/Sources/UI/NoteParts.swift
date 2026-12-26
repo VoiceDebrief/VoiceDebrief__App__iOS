@@ -14,7 +14,7 @@ struct DebriefSection: View {
     var problem: String? = nil
     @State private var ticked: Set<String> = []
 
-    private var tickKey: String { "vd.tasksDone.\(checklistKey)" }
+    private var tickKey: String { TaskTicks.key(checklistKey) }
 
     private func toggle(_ task: String) {
         if ticked.contains(task) { ticked.remove(task) } else { ticked.insert(task) }

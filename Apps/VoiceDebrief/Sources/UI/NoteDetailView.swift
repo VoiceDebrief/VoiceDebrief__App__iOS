@@ -46,6 +46,7 @@ struct NoteDetailView: View {
         let words = ShownWordsCache.of(note)
         return List {
             headerSection(note, making: making)
+            NoteProjectsSection(noteId: noteId, store: session.store)
             debriefSections(note, making: making)
             // Under the debrief, which is what the person came for. Who it is from is also said at the top.
             if note.cameFromShare { ReceivedSection(noteId: noteId, session: session) }

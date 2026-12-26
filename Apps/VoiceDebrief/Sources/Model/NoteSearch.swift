@@ -4,7 +4,7 @@ import Foundation
 /// debrief, clean text, transcript or who it was sent to), ignoring case and accents. It runs on the device;
 /// the words asked for are never written down.
 enum NoteSearch {
-    enum Place: Equatable, Sendable { case title, line, from, debrief, clean, transcript, heard, sentTo }
+    enum Place: Equatable, Sendable { case title, line, from, debrief, clean, transcript, heard, sentTo, project }
 
     /// One part of a note: as shown (on one line), and folded for comparing.
     struct Field: Sendable {
@@ -102,6 +102,7 @@ enum NoteSearch {
     private static func line(from field: Field, word: String) -> String {
         if field.place == .sentTo { return "Sent to \(field.text)" }
         if field.place == .from { return "From \(field.text)" }
+        if field.place == .project { return "Project: \(field.text)" }
         let range = field.text.range(of: word, options: comparing)
             ?? field.text.startIndex..<field.text.startIndex
         let found = snippet(of: field.text, around: range)
@@ -136,8 +137,10 @@ actor NoteSearcher {
     var cachedIds: Set<String> { Set(cache.keys) }
 
     /// The notes that match, by id. Nil if a newer search cancelled this one. `root` is the library's folder:
-    /// the added line is read from the note's own folder each time, because it can be removed.
-    func search(_ words: [String], in notes: [Note], root: URL, rules: WordRules = .none) -> [String: NoteSearch.Match]? {
+    /// the added line is read from the note's own folder each time, because it can be removed. `projects` gives
+    /// the names of the projects a note is in; they are added each time, because they can be renamed.
+    func search(_ words: [String], in notes: [Note], root: URL, rules: WordRules = .none,
+                projects: [Project] = []) -> [String: NoteSearch.Match]? {
         if rules != self.rules {
             self.rules = rules
             cache = [:]
@@ -160,6 +163,7 @@ actor NoteSearcher {
                let line = NoteSearch.Field(.line, String(decoding: data, as: UTF8.self)) {
                 fields.insert(line, at: min(1, fields.count))
             }
+            fields += ProjectRules.projects(of: note, in: projects).compactMap { NoteSearch.Field(.project, $0.name) }
             if let match = NoteSearch.match(fields, words: words) { out[note.id] = match }
         }
         return out

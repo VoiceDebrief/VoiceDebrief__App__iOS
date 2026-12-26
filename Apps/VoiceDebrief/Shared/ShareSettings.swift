@@ -1,8 +1,8 @@
 import Foundation
 
 /// What the app leaves in the App Group for the share sheet, which cannot read the app's settings. Nothing
-/// in it is secret: how debriefs are written here, the languages this device hears, and the names the person
-/// gave to voice notes. The app is the only writer.
+/// in it is secret: how debriefs are written here, the languages this device hears, the names the person
+/// gave to voice notes, and the names of their projects. It stays on this device. The app is the only writer.
 struct ShareAppRecord: Codable, Equatable, Sendable {
     static let format = "voicedebrief.ai/share-app/v1"
 
@@ -21,6 +21,9 @@ struct ShareAppRecord: Codable, Equatable, Sendable {
     var recentLanguages: [String] = []
     /// The last names given to voice notes, newest first.
     var senders: [ShareSender] = []
+    /// The person's projects, in their order, for the share sheet's choice. Optional, so that a record written
+    /// before still reads.
+    var projects: [ShareProject]? = nil
 
     static let mostSenders = 8
     static let mostRecentLanguages = 4
@@ -53,6 +56,11 @@ struct ShareAppRecord: Codable, Equatable, Sendable {
         let line = (name ?? "").split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         return line.isEmpty ? nil : String(line.prefix(60))
     }
+}
+
+struct ShareProject: Codable, Equatable, Sendable, Identifiable {
+    var id: String
+    var name: String
 }
 
 struct ShareSender: Codable, Equatable, Sendable {

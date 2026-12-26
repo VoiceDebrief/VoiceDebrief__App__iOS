@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 173,
+  "built-untried": 174,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3172,14 +3172,35 @@
    "title": "Search in Notes",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it...",
+   "summary": "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line, project names, who it is from or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when...",
    "detail": [
-    "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it; otherwise \"No notes match\". The search runs on the device, away from the main thread, after a short pause in typing; the activity log counts that a search was made, never the words",
+    "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line, project names, who it is from or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it; otherwise \"No notes match\". The search runs on the device, away from the main thread, after a short pause in typing; the activity log counts that a search was made, never the words",
     "Unit tests (NoteSearchTests): case and accents, several words, no match, long text and the line shown, fixed words, an old note, 300 long notes and the added line. Not tried on a device; speed on a device is unmeasured"
    ],
    "places": [
     "A note: Clean text",
     "Notes tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.projects.and.finding.notes.by.person.project.and.date",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Projects, and finding notes by person, project and date",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/Projects.swift, Model/NoteFilter.swift, Model/ProjectSuggestion.swift, Engine/ProjectStore.swift, Engine/NextProject.swift, UI/ProjectParts.swift, UI/ProjectScreens.swift, UI/NotesFilterRow.swift, UI/LibraryView.swift: projects the person names (a name, a colour and a symbol; made, renamed, reordered and removed; names trimmed and never doubled by case or accents), kept in a file of their...",
+   "detail": [
+    "Model/Projects.swift, Model/NoteFilter.swift, Model/ProjectSuggestion.swift, Engine/ProjectStore.swift, Engine/NextProject.swift, UI/ProjectParts.swift, UI/ProjectScreens.swift, UI/NotesFilterRow.swift, UI/LibraryView.swift: projects the person names (a name, a colour and a symbol; made, renamed, reordered and removed; names trimmed and never doubled by case or accents), kept in a file of their own on the device. A note keeps the ids of its projects and can be in several; removing a project deletes no note. A note is put in one from its page, by pressing and holding it in Notes, several at once with Select, before recording with Record's Project choice (starts as none, for the next recording that is kept), and on the share sheet for voice notes from other apps (the app leaves the names in the App Group). A new note (seven days) may be asked about, \"Put in Work?\" with Yes and No, by plain...",
+    "Unit tests (ProjectTests): names, the store, older files, the choice on Record, filters, the suggestion's rules, open tasks, search, a vault copy, the share parcel. Not compiled outside CI and not tried on a device"
+   ],
+   "places": [
+    "Notes tab",
+    "The repository: CI"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

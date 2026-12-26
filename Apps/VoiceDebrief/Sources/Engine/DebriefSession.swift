@@ -1058,6 +1058,8 @@ final class DebriefSession {
                 failure = store.problem ?? "A shared voice note could not be kept. It will be tried again."
                 continue
             }
+            // Before the parcel goes, so that the choice made on the share sheet is not lost.
+            if let project = parcel.projectId { store.addToProject([note.id], project) }
             inbox.remove(parcel.id)
             shelf?.change {
                 $0.remember(sender: from, localeId: language)

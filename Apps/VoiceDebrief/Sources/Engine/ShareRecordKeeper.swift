@@ -22,6 +22,12 @@ enum ShareRecordKeeper {
         "\(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName)"
     }
 
+    /// The project names the share sheet offers, written when they change and with the rest.
+    static func keep(projects: [Project]) {
+        let names = projects.map { ShareProject(id: $0.id, name: $0.name) }
+        shelf?.change { $0.projects = names.isEmpty ? nil : names }
+    }
+
     /// Called when the app opens and each time it is left or comes back. The settings are written at once,
     /// before the app can be put to sleep; the list of languages follows.
     static func refresh() {
@@ -33,6 +39,7 @@ enum ShareRecordKeeper {
             $0.receivers = receivers
             $0.localeId = localeId.isEmpty ? nil : localeId
         }
+        keep(projects: ProjectStore.shared.all)
         Task { @MainActor in
             let languages = await SpeechFileTranscriber.supportedLocaleIds()
             if !languages.isEmpty { shelf.change { $0.languages = languages } }

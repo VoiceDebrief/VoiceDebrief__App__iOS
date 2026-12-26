@@ -325,6 +325,7 @@ struct RecordView: View {
             spokenHint
         }
         if !cramped { liveWords.id(Self.wordsId) }
+        RecordingProjectLine(noteId: session.recordingNote, store: session.store)
         attachCard.id(Self.attachId)
         if cramped { liveWords.id(Self.wordsId) }
     }
@@ -754,6 +755,7 @@ struct RecordView: View {
             VoiceMark()
             startButton
             pills
+            RecordProjectChoice()
             // Where the note goes, by the button.
             Text(addresseeCaption)
                 .font(.callout)

@@ -82,6 +82,9 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// A voice note from another app, and Notes showing only those.
     case noteReceived = "note.received"
     case libraryReceived = "library.received"
+    /// Notes narrowed to one invented project, and a project's page.
+    case libraryProjects = "library.projects"
+    case projectPage = "project.page"
     /// The share sheet's view, shown in the app for its picture.
     case shareSheet = "share.sheet"
     case noteInfographicNumbers = "note.infographic-numbers"
@@ -110,7 +113,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
-        case .library, .libraryTalking, .libraryReceived, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived: return .library
+        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
@@ -123,7 +126,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// on a stand-in for that first screen, so the tab bar and the back button are the real ones.
     var isPushed: Bool {
         switch self {
-        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .libraryReceived, .vaults, .settings: return false
+        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .libraryReceived, .libraryProjects, .vaults, .settings: return false
         // The Guide and Play are their own tabs, shown as they are: the Guide opens its own item.
         case .guide, .guideFeature, .guideCard, .play, .playGame: return false
         default: return true

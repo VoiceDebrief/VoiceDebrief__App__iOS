@@ -44,6 +44,8 @@ final class ShareForm {
     /// "Whose voice is it?": the person's own. Never remembered, so that each share starts at somebody else's
     /// and nobody's message is taken for one's own by accident.
     var mine = false
+    /// Empty: no project. Never remembered.
+    var projectId = ""
     private(set) var told: ShareTold = .unknown
     private(set) var record = ShareAppRecord()
 
@@ -71,6 +73,7 @@ final class ShareForm {
 
     func details(order: Int) -> ShareDetails {
         ShareDetails(from: mine ? nil : ShareAppRecord.tidy(from), localeId: localeId.isEmpty ? nil : localeId,
-                     transcriptOnly: told.mayGoOnline && transcriptOnly, told: told, order: order, mine: mine)
+                     transcriptOnly: told.mayGoOnline && transcriptOnly, told: told, order: order, mine: mine,
+                     projectId: projectId.isEmpty ? nil : projectId)
     }
 }
