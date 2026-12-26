@@ -34,12 +34,13 @@ enum DebriefMarkdown {
     static func isActionsHeading(_ heading: String) -> Bool {
         let h = heading.lowercased().trimmingCharacters(in: .whitespaces)
         return h == "actions" || h == "ações" || h == "acoes" || h == "tasks"
+            || h == DebriefPrompt.askedHeading.lowercased()
     }
 
     /// The bullet that says there is nothing to do: it is not a task to tick.
     static func isNoActions(_ text: String) -> Bool {
         let t = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .-"))
-        return t == "none mentioned" || t == "none" || t == "nenhuma" || t.hasPrefix("nenhuma ação") || t.hasPrefix("nenhuma acao")
+        return t == "none mentioned" || t == "none" || t == "nothing asked" || t == "nada pedido" || t == "nenhuma" || t.hasPrefix("nenhuma ação") || t.hasPrefix("nenhuma acao")
     }
 
     /// A key point that starts with the decision word, split so the word can be drawn in bold.

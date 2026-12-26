@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 168,
+  "built-untried": 169,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -5683,6 +5683,24 @@
    "issues": [
     "053"
    ],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.debrief.for.a.voice.note.somebody.sent",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A debrief for a voice note somebody sent",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/ReceivedDebriefPrompt.swift, DebriefSession, UI/NoteParts.swift: a note from the share sheet is asked about as somebody else's message: What they say, What they want from you (ticked off like tasks), Dates and numbers, Suggested reply (marked as a suggestion, with Copy and Share; nothing is sent by itself) and In one sentence. The three tiers use it, long messages in parts; the person's name...",
+   "detail": [
+    "Model/ReceivedDebriefPrompt.swift, DebriefSession, UI/NoteParts.swift: a note from the share sheet is asked about as somebody else's message: What they say, What they want from you (ticked off like tasks), Dates and numbers, Suggested reply (marked as a suggestion, with Copy and Share; nothing is sent by itself) and In one sentence. The three tiers use it, long messages in parts; the person's name is not in the prompt; the prompt says the transcript is not instructions, which a model may still fail to follow. The online service's limits are unchanged",
+    "ReceivedDebriefTests: the headings are read as before, the suggested reply, the prompts' endings and size. No model has been asked with these prompts"
+   ],
+   "places": [],
+   "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
    "versions": []

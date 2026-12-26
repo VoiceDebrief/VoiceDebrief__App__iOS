@@ -1437,6 +1437,8 @@ final class DebriefSession {
             localRuns.append(reply.stats)
             return reply.text
         }
+        // A voice note from another app is somebody else's words, and is asked about differently.
+        let received = store.note(noteId)?.isReceived == true
         do {
             let voice = DebriefPrompt.voice(forLocale: transcript.localeId)
             let budget = Chunker.characterBudget(contextSize: contextSize)
@@ -1445,18 +1447,25 @@ final class DebriefSession {
                                         byteBudget: tier == .online ? OnlineDebriefFacts.partBytes : .max)
             written.sections = chunks.count
             if chunks.count <= 1 {
-                written.text = try await ask(DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
+                written.text = try await ask(received
+                    ? DebriefPrompt.receivedDebrief(transcript: transcript.timedText, voice: voice)
+                    : DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
             } else {
                 var notes: [String] = []
                 for (index, chunk) in chunks.enumerated() {
                     setWorking("Reading part \(index + 1) of \(chunks.count)")
-                    let prompt = DebriefPrompt.notes(section: index + 1, of: chunks.count,
-                                                     transcript: Transcript.timedText(chunk), voice: voice)
+                    let text = Transcript.timedText(chunk)
+                    let prompt = received
+                        ? DebriefPrompt.receivedNotes(section: index + 1, of: chunks.count, transcript: text, voice: voice)
+                        : DebriefPrompt.notes(section: index + 1, of: chunks.count, transcript: text, voice: voice)
                     let part = try await ask(prompt)
                     notes.append("Part \(index + 1):\n" + part)
                 }
                 setWorking("Writing the debrief")
-                written.text = try await ask(DebriefPrompt.merge(notes: notes.joined(separator: "\n\n"), voice: voice))
+                let joined = notes.joined(separator: "\n\n")
+                written.text = try await ask(received
+                    ? DebriefPrompt.receivedMerge(notes: joined, voice: voice)
+                    : DebriefPrompt.merge(notes: joined, voice: voice))
             }
         } catch {
             written.error = error
@@ -1477,7 +1486,8 @@ final class DebriefSession {
         }
         run.debrief = debrief
         CreditLedger.shared.charge(.debrief, noteId: noteId)
-        run.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief)
+        let received = store.note(noteId)?.isReceived == true
+        run.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief, of: received ? DebriefPrompt.receivedSections : DebriefPrompt.sections)
         run.onlineShortening = nil
         run.onlineShorteningCut = nil
         var note = OnlineDebrief.requestsText(parts: written.sections, shortening: written.shortening)
@@ -1494,7 +1504,7 @@ final class DebriefSession {
             note += String(format: "; local model, loaded in %.1f s, ", stats.loadSeconds) + stats.speedText
         }
         finish(&run, outcome: run.debriefHasAllSections ? .done : .degraded, since: started,
-               note: run.debriefHasAllSections ? note : note + "; the model did not keep the three headings")
+               note: run.debriefHasAllSections ? note : note + "; the model did not keep the headings")
     }
 
     nonisolated static func isOffline(_ error: any Error) -> Bool {

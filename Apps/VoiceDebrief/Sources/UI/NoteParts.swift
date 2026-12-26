@@ -30,7 +30,8 @@ struct DebriefSection: View {
         for block in DebriefMarkdown.blocks(run.debrief ?? "") {
             if case .heading(let text) = block {
                 inActions = DebriefMarkdown.isActionsHeading(text)
-                skipping = shownFirst && text.lowercased().hasSuffix("in one sentence")
+                // The suggested reply has its own place below, marked as a suggestion.
+                skipping = (shownFirst && text.lowercased().hasSuffix("in one sentence")) || DebriefPrompt.isReplyHeading(text)
             }
             if !skipping { out.append((block, inActions)) }
         }
@@ -48,6 +49,7 @@ struct DebriefSection: View {
                     ForEach(Array(rest.enumerated()), id: \.offset) { _, item in
                         row(item.block, inActions: item.inActions)
                     }
+                    if let reply = DebriefPrompt.suggestedReply(in: debrief) { suggestion(reply) }
                     footer
                 }
                 .padding(.vertical, 6)
@@ -55,6 +57,25 @@ struct DebriefSection: View {
                 .onAppear { ticked = Set(UserDefaults.standard.stringArray(forKey: tickKey) ?? []) }
             }
         }
+    }
+
+    /// A reply the model suggests for a voice note from somebody else. It is only ever copied or shared by the
+    /// person; nothing is sent by itself.
+    private func suggestion(_ reply: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            eyebrow("Suggested reply")
+            Text(reply)
+            Text("A suggestion from a model. Nothing is sent by itself.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Button { UIPasteboard.general.string = reply } label: { Label("Copy", systemImage: "doc.on.doc") }
+                ShareLink(item: reply) { Label("Share", systemImage: "square.and.arrow.up") }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .padding(.top, 6)
     }
 
     private func eyebrow(_ text: String) -> some View {
