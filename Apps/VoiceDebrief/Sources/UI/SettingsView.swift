@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(AutoSave.switchKey) private var autoSave = true
     @AppStorage(AutoSave.vaultKey) private var saveVault = ""
     @AppStorage(Features.key) private var advanced = false
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
     @Environment(\.features) private var features
 
     var body: some View {
@@ -30,6 +31,12 @@ struct SettingsView: View {
             }
 
             if DebriefReach.appleReach != .ready { OnlineDebriefSection() }
+
+            Section {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases) { Text($0.label).tag($0) }
+                }
+            }
 
             savingSection
 

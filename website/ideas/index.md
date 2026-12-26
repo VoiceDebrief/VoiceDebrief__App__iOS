@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 164 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 165 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -137,6 +137,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Where the work happens | Feature | VoiceDebrief | Record tab; Settings: Recipients; Settings: Diagnostics |   | [reality file](../built/index.md) |
 | Finish by voice or by a button off the screen | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The floating Talk button, to anyone | Feature | VoiceDebrief | Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
+| Light or dark | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Agents | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Every section in plain sight | Feature | VoiceDebrief | Settings tab |   | [reality file](../built/index.md) |
 | A "Show advanced features" switch in Settings (issue 061). Off, the developer-facing parts are hidden and nothing is deleted: Play, Credit, the Lab, Your activity as a tab, What this build does, Claude (developer), engine steps and counters, Tune this screen, and Diagnostics unless the local model's files are on the device. Inbox, Agents and Claude's cards stay while in use. Off on a new install, on for one already in use, decided at the first launch that has it. : not tried on a device | Feature | VoiceDebrief | The balance in the top bar; Settings: Experiments, the Lab; Settings: Diagnostics | [v0.1.201](../versions/v0.1.201/index.md) | [reality file](../built/index.md) |

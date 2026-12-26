@@ -23,6 +23,7 @@ struct RootView: View {
     @State private var recordingFor: (noteId: String, link: String?)?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Features.key) private var advanced = false
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
     /// The floating button's height with its padding, to leave that room at the end of each page.
     @State private var talkHeight: CGFloat = 0
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -112,6 +113,7 @@ struct RootView: View {
         }
         // Sideways scrollers set this back to nothing (`contentMargins(.bottom, 0, ...)`).
         .contentMargins(.bottom, talkRoom, for: .scrollContent)
+        .background(AppearanceSetter(appearance: appearance))
         .welcomeOnFirstLaunch()
         // Talk, from every screen but Record, which has its own control.
         .overlay(alignment: .bottomTrailing) {
