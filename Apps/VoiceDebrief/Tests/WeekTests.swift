@@ -133,6 +133,17 @@ struct WeekPageTests {
         #expect(page.days[1].count == 1 && page.days[1].minutes == 1)
     }
 
+    @Test func somebodyElsesNoteGivesNoDay() {
+        var theirs = Made.note("a", on: Made.day(2026, 3, 10), said: ["send it by Friday"],
+                               debrief: "## What they want from you\n- Send it by Friday")
+        theirs.received = ReceivedNote(sharedAt: theirs.createdAt, onlineByItself: false)
+        let span = WeekRules.span(.this, now: Made.day(2026, 3, 12), calendar: Made.calendar)
+        let page = WeekBuilder.page([theirs], span: span, made: nil, contacts: [], ticked: { _ in [] },
+                                    lines: { $0.run.transcript?.lines ?? [] }, title: { $0.id },
+                                    fingerprint: { _ in nil }, calendar: Made.calendar)
+        #expect(page.tasks.map(\.owner) == ["You"] && page.tasks.first?.due == nil)
+    }
+
     @Test func aSharedCopyDoesNotSayHowManyNotesWereForSomebody() {
         var forPriya = Made.note("b", on: Made.day(2026, 3, 10), said: ["for you"])
         forPriya.heldFor = "Priya"

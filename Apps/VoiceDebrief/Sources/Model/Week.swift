@@ -408,7 +408,9 @@ enum WeekBuilder {
                         all += tasks.remove(at: index).ticks
                     }
                     var task = WeekTask(text: item.text, owner: item.owner, noteId: item.noteId,
-                                        due: WeekDue.date(in: item.text, said: note.createdAt, calendar: calendar),
+                                        // Somebody else's note is dated when it arrived, not when it was
+                                        // said: no day is worked out from it.
+                                        due: note.isReceived ? nil : WeekDue.date(in: item.text, said: note.createdAt, calendar: calendar),
                                         atMs: item.atMs, ticks: all)
                     task.done = all.contains(where: isTicked)
                     tasks.append(task)
