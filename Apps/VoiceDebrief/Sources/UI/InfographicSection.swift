@@ -46,14 +46,14 @@ struct InfographicSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .alert(OnlineDebriefConsent.sheetTitle, isPresented: $askingOnline) {
+                    .alert(InfographicWording.consentTitle, isPresented: $askingOnline) {
                         Button("Not now", role: .cancel) {}
-                        Button(OnlineDebriefConsent.yesLabel) {
+                        Button(InfographicWording.consentYes) {
                             OnlineDebriefConsent.accept()
-                            make()
+                            make(allowOnline: true)
                         }
                     } message: {
-                        Text(OnlineDebriefConsent.sheetMessage)
+                        Text(InfographicWording.consentMessage)
                     }
                 }
             }
@@ -66,19 +66,24 @@ struct InfographicSection: View {
         return InfographicOffer.of(note, reach: DebriefReach.current, consentSince: OnlineDebriefConsent.since())
     }
 
-    private func make() {
-        Task { await maker.make(noteId, session: session) }
+    private func make(allowOnline: Bool) {
+        Task { await maker.make(noteId, session: session, allowOnline: allowOnline) }
     }
 
+    /// Only what the screen said under the button goes: nothing is sent unless it said so.
     private func press(_ offer: InfographicOffer) {
-        if case .askOnline = offer { askingOnline = true } else { make() }
+        switch offer {
+        case .askOnline: askingOnline = true
+        case .make(let online): make(allowOnline: online)
+        case .hidden, .refused, .unavailable: break
+        }
     }
 
     // MARK: The card
 
     @ViewBuilder private func card(_ info: Infographic, layout: InfoKind, note: Note) -> some View {
         InfographicView(info: info, layout: layout, seconds: note.run.audioSeconds, dark: scheme == .dark,
-                        playingMs: playing(info), play: playAction(info))
+                        playingMs: playing(info), play: playAction(info), playOff: recording)
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.hero))
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
@@ -92,7 +97,10 @@ struct InfographicSection: View {
                 .font(.footnote)
                 .foregroundStyle(DS.Palette.amber)
         }
-        small("A model picked these out. The app checked that the numbers and names are in the transcript, not that they are used rightly: check what matters against the audio.")
+        if recording, audio != nil, !info.times.isEmpty {
+            small("A recording is being made: finish it to play a moment from here.")
+        }
+        small(InfographicWording.checked)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) { shareAndLayout(info, layout: layout) }
             VStack(alignment: .leading, spacing: 10) { shareAndLayout(info, layout: layout) }
@@ -137,12 +145,12 @@ struct InfographicSection: View {
         case .make(let online):
             button(label, offer: offer)
             small(online
-                  ? "Online: the transcript text, not the recording, is sent again to \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.serviceName). It counts against this month's online debriefs, more than once for a long note."
+                  ? "Online. " + InfographicWording.sends
                   : "Apple's model picks out the facts on this \(device). Nothing is sent.")
         case .askOnline(let localModel):
             button(label, offer: offer)
             if localModel { small(InfographicMaker.localModelLeftOut) }
-            small("Online only on this \(device): the transcript text, not the recording, is sent to \(OnlineDebriefFacts.modelName). You are asked to agree first.")
+            small("Online only on this \(device). " + InfographicWording.sends + " You are asked to agree first.")
         case .refused(let why), .unavailable(let why):
             small(why)
         }
@@ -169,6 +177,8 @@ struct InfographicSection: View {
     }
 
     // MARK: Hearing it
+
+    private var recording: Bool { session.recordingNote != nil }
 
     /// The item the playing position has reached.
     private func playing(_ info: Infographic) -> Int? {

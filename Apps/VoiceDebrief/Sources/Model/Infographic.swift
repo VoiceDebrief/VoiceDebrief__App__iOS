@@ -78,6 +78,8 @@ struct Infographic: Codable, Equatable, Sendable {
     var online = false
     /// One of the invented notes the screenshots use.
     var sample = false
+    /// Some of the note, or of an answer, could not be had.
+    var partial = false
 
     /// Every time an item has.
     var times: [Int] {
@@ -114,6 +116,7 @@ struct Infographic: Codable, Equatable, Sendable {
         words = read(.words, "")
         online = read(.online, false)
         sample = read(.sample, false)
+        partial = read(.partial, false)
     }
 
     /// Whether there is enough for this layout.
@@ -191,4 +194,21 @@ enum InfographicOffer: Equatable, Sendable {
         if note.transcriptOnly == true { return "No infographic is made online: you chose to keep only the transcript of this note." }
         return "No infographic is made online for this note."
     }
+}
+
+/// The words on the note's page about sending, from the service's facts.
+enum InfographicWording {
+    static let consentTitle = "Make this infographic online?"
+    static let consentYes = "Send the transcript"
+    /// Said in this alert only, before the sheet's own words.
+    static var consentMessage: String {
+        "This sends the text of this note's transcript, not the recording, to pick out the facts for its infographic. Saying yes also switches on online debriefs, as follows."
+        + "\n\n" + OnlineDebriefConsent.sheetMessage
+    }
+
+    static var sends: String {
+        "The text of this note's transcript, not the recording, goes to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName). It counts against this month's online debriefs, more than once for a long note."
+    }
+
+    static let checked = "A model picked these out. The app checked the numbers against the transcript, and names where it can tell them. It cannot check that they are used rightly, or that nothing was turned round: check what matters against the audio."
 }

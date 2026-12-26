@@ -104,11 +104,23 @@ enum InfographicModel {
         let budget = Chunker.characterBudget(contextSize: contextSize) * 2 / 3
         var parts: [InfoDraft] = []
         var first = 1
+        var lost = false
         for chunk in Chunker.chunks(lines, budget: budget) {
-            parts += try await ask(chunk, first: first)
+            do {
+                parts += try await ask(chunk, first: first)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // The parts that worked are kept, and the card says it covers only part.
+                if parts.isEmpty { throw error }
+                lost = true
+                break
+            }
             first += chunk.count
         }
-        return InfoDraft.merged(parts)
+        var out = InfoDraft.merged(parts)
+        out.partial = lost
+        return out
         #else
         throw ModelError.unavailable("This build has no Foundation Models SDK.")
         #endif

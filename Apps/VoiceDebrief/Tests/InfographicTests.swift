@@ -54,6 +54,24 @@ struct SpokenNumberTests {
         #expect(values("5m") == [nil])
     }
 
+    @Test func penceAndCentsAreReadOrTheAmountIsLeftUnsure() {
+        let half = Decimal(string: "5.5")
+        #expect(values("five pounds fifty") == [half])
+        #expect(values("5 euros e 50 cêntimos", "pt") == [half])
+        #expect(values("five pounds and twenty.") == [nil])
+        #expect(values("five pounds fifty people") == [nil])
+        #expect(values("five pounds and twenty chairs") == [5, 20])
+    }
+
+    @Test func aPieceOfALargerAmountIsNotTakenForTheWhole() {
+        #expect(values("4 mil e duzentos", "pt") == [4200])
+        #expect(values("cinco e meio mil", "pt").isEmpty)
+        #expect(values("the last hundred and twenty pounds").isEmpty)
+        #expect(SpokenNumbers.mentions(in: "R$ 500", language: "pt").first?.currency == "R$")
+        #expect(InfographicCheck.format(.init(value: 500, currency: "R$"), language: "pt") == "R$ 500")
+        #expect(InfographicCheck.format(.init(value: Decimal(string: "12.5"), currency: "£"), language: "en") == "£12.50")
+    }
+
     @Test func separateNumbersStaySeparate() {
         #expect(values("between two and three") == [2, 3])
         #expect(values("plot nine. Twelve people") == [9, 12])
@@ -129,6 +147,58 @@ struct InfographicCheckTests {
         #expect(info.layout == .meeting)
     }
 
+    @Test func aDayAndAMonthMustHaveBeenSaidTogether() throws {
+        let dated = spoken(["The fair is on 12 April.", "We may need more chairs.", "Call the school on the first.",
+                            "The band meets on 3 May.", "The raffle is drawn on the twelfth."])
+        var draft = InfoDraft(kind: "plan", headline: "The fair is on March 12")
+        draft.steps = [.init(when: "March 12", what: "The fair", line: 1), .init(when: "12 May", what: "Need more chairs", line: 2),
+                       .init(when: "12 April", what: "Call the school", line: 3), .init(when: "3 May", what: "The band meets", line: 4),
+                       .init(when: "March", what: "The raffle is drawn", line: 5), .init(when: "1 March", what: "Raffle drawn", line: 5)]
+        let made = try #require(InfographicCheck(lines: dated, localeId: "en-GB").make(draft, title: "Fair"))
+        #expect(made.steps.map(\.when) == ["", "", "12 April", "3 May", "", ""])
+        #expect(made.headline == "Fair")
+    }
+
+    @Test func anItemTheNoteHasNoWordsForIsDropped() throws {
+        var draft = InfoDraft(kind: "meeting", headline: "The fair")
+        draft.decisions = [.init(text: "Keep entry free for children", line: 1), .init(text: "Live music in the tent", line: 5)]
+        draft.tasks = [.init(what: "Hire a brass band", line: 4), .init(what: "Book the marquee", line: 4)]
+        let made = try #require(check.make(draft, title: "Fair"))
+        #expect(made.decisions.map(\.text) == ["Live music in the tent"])
+        #expect(made.tasks.map(\.what) == ["Book the marquee"])
+    }
+
+    @Test func groundingWorksInPortuguese() throws {
+        let lines = spoken(["Falámos da feira de primavera na escola.", "A Marta reserva a tenda na segunda-feira.",
+                            "Decidimos manter a entrada livre para as crianças."])
+        var draft = InfoDraft(kind: "meeting", headline: "A feira")
+        draft.decisions = [.init(text: "Manter a entrada livre", line: 1), .init(text: "Cancelar o concerto", line: 3)]
+        draft.tasks = [.init(what: "Reservar a tenda", who: "Marta", line: 2), .init(what: "Comprar bebidas", line: 2)]
+        let made = try #require(InfographicCheck(lines: lines, localeId: "pt-PT").make(draft, title: "Feira"))
+        #expect(made.decisions.map(\.text) == ["Manter a entrada livre"])
+        // The line named does not support it, so the time is that of the line that does.
+        #expect(made.decisions.first?.atMs == 20_000)
+        #expect(made.tasks.map(\.what) == ["Reservar a tenda"])
+    }
+
+    @Test func groundingWorksInSpanish() throws {
+        let lines = spoken(["Hablamos de la feria de primavera en el colegio.", "Marta reserva la carpa el lunes.",
+                            "Decidimos que la entrada sea gratis para los niños."])
+        var draft = InfoDraft(kind: "meeting", headline: "La feria")
+        draft.decisions = [.init(text: "La entrada es gratis para los niños", line: 3), .init(text: "Cancelar el concierto", line: 3)]
+        draft.tasks = [.init(what: "Reservar la carpa", who: "Marta", line: 99), .init(what: "Comprar bebidas para todos", line: 2)]
+        let made = try #require(InfographicCheck(lines: lines, localeId: "es-ES").make(draft, title: "Feria"))
+        #expect(made.decisions.count == 1)
+        #expect(made.tasks.map(\.what) == ["Reservar la carpa"])
+        #expect(made.tasks.first?.atMs == nil)
+    }
+
+    @Test func aTitleCaseLabelIsNotTakenForNames() throws {
+        var draft = InfoDraft(kind: "meeting", headline: "The fair")
+        draft.tasks = [.init(what: "Book The Marquee", line: 4), .init(what: "Sort out the tea tent", line: 5)]
+        #expect(check.make(draft, title: "Fair")?.tasks.map(\.what) == ["Book The Marquee", "Sort out the tea tent"])
+    }
+
     @Test func theFingerprintChangesWhenAWordIsFixed() {
         var fixed = note()
         let before = InfographicWords.fingerprint(InfographicWords.lines(of: fixed))
@@ -138,13 +208,47 @@ struct InfographicCheckTests {
 }
 
 struct InfographicAnswerTests {
-    @Test func theObjectIsFoundAndReadStrictly() {
+    @Test func aBadItemLosesOnlyItself() throws {
+        let draft = try #require(InfographicPrompt.read(
+            #"{"kind":"plan","steps":[{"what":"a","line":"L12"},{"line":1},{"what":"b","line":"3"},7],"numbers":[{"value":840,"label":"x"}]}"#))
+        #expect(draft.headline == "")
+        #expect(draft.steps?.map(\.what) == ["a", "b"])
+        #expect(draft.steps?.map(\.line) == [12, 3])
+        #expect(draft.numbers?.first?.value == "840")
+        #expect(!draft.partial)
+    }
+
+    @Test func anAnswerCutShortKeepsWhatWasFinished() throws {
+        let draft = try #require(InfographicPrompt.read(
+            #"{"kind":"plan","headline":"x","steps":[{"what":"a","line":1},{"what":"b","line":2},{"what":"c"#))
+        #expect(draft.steps?.map(\.what) == ["a", "b"])
+        #expect(draft.partial)
+    }
+
+    @Test func thePartsOfALongNoteAreTakenInTurn() {
+        var first = InfoDraft(kind: "plan", headline: "x")
+        first.steps = [.init(what: "a"), .init(what: "b")]
+        var second = InfoDraft(kind: "plan", headline: "y")
+        second.steps = [.init(what: "c"), .init(what: "d")]
+        let merged = InfoDraft.merged([first, second])
+        #expect(merged.steps?.map(\.what) == ["a", "c", "b", "d"])
+        #expect(merged.pieces == 2)
+    }
+
+    @Test func theAlertSaysWhatIsSentBeforeTheSharedWords() {
+        #expect(InfographicWording.consentMessage.hasPrefix("This sends the text of this note's transcript, not the recording"))
+        #expect(InfographicWording.consentMessage.hasSuffix(OnlineDebriefConsent.sheetMessage))
+        for name in [OnlineDebriefFacts.serviceName, OnlineDebriefFacts.modelMaker, OnlineDebriefFacts.modelName,
+                     OnlineDebriefFacts.providerName] {
+            #expect(InfographicWording.sends.contains(name))
+        }
+    }
+
+    @Test func theObjectIsFoundAmongOtherText() {
         let answer = "Here it is {not this} ```json\n{\"kind\":\"plan\",\"headline\":\"A } in words\",\"steps\":[{\"what\":\"x\",\"line\":2}]}\n``` done"
         #expect(InfographicPrompt.read(answer)?.headline == "A } in words")
         #expect(InfographicPrompt.read(answer)?.steps?.first?.line == 2)
         #expect(InfographicPrompt.read("{\"kind\":\"plan\"}") == nil)
-        #expect(InfographicPrompt.read("{\"kind\":\"plan\",\"headline\":\"x\",\"steps\":[{\"line\":1}]}") == nil)
-        #expect(InfographicPrompt.read("{\"kind\":\"plan\",\"headline\":\"x\",\"steps\":[{\"what\":\"cut off") == nil)
     }
 
     @Test @MainActor func aLongNoteIsAskedInPartsThatFitWithTheLinesNumberedThrough() throws {
@@ -219,9 +323,13 @@ struct InfographicStorageTests {
 private final class InventedService: OnlineTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
+    /// The requests after this many are refused as busy.
+    private let answered: Int
+    init(answered: Int = .max) { self.answered = answered }
     var sent: Int { lock.lock(); defer { lock.unlock() }; return count }
     func post(_ body: Data) async throws -> (status: Int, data: Data) {
-        lock.lock(); count += 1; lock.unlock()
+        lock.lock(); count += 1; let number = count; lock.unlock()
+        if number > answered { return (429, Data()) }
         let answer = #"{"kind":"numbers","headline":"The spring fair","numbers":[{"value":"£840","label":"raised so far","line":2},{"value":"£1,200","label":"needed","line":3}]}"#
         return (200, try JSONSerialization.data(withJSONObject: ["text": answer]))
     }
@@ -229,17 +337,18 @@ private final class InventedService: OnlineTransport, @unchecked Sendable {
 
 @MainActor
 struct InfographicMakerTests {
-    private func setUp(_ name: String, held: String? = nil, tier: DebriefTier = .online)
+    private func setUp(_ name: String, held: String? = nil, tier: DebriefTier = .online,
+                       lines: [TranscriptLine] = fair, answered: Int = .max)
         throws -> (DebriefSession, InventedService, String) {
         let store = NoteStore(root: FileManager.default.temporaryDirectory.appending(path: "vd-info-\(UUID().uuidString)"))
         let made = try #require(store.begin(source: "Invented", localeId: "en-GB"))
-        store.update(made.note.id, run: note().run, processing: false)
+        store.update(made.note.id, run: note(lines).run, processing: false)
         store.setHeldFor(made.note.id, held)
         let defaults = try #require(UserDefaults(suiteName: name))
         defaults.removePersistentDomain(forName: name)
         OnlineDebriefConsent.accept(defaults)
         let session = DebriefSession(store: store)
-        let service = InventedService()
+        let service = InventedService(answered: answered)
         session.consentDefaults = defaults
         session.onlineTransport = service
         session.debriefChoice = { DebriefTierChoice(tier: tier, contextSize: 4096, reason: "Invented.") }
@@ -248,7 +357,7 @@ struct InfographicMakerTests {
 
     @Test func onlineOneRequestMakesAndKeepsIt() async throws {
         let (session, service, id) = try setUp("vd.test.infographic")
-        await InfographicMaker().make(id, session: session)
+        await InfographicMaker().make(id, session: session, allowOnline: true)
         #expect(service.sent == 1)
         let info = try #require(session.store.note(id)?.infographic)
         #expect(info.online)
@@ -258,16 +367,35 @@ struct InfographicMakerTests {
     @Test func aNoteForAPersonSendsNothing() async throws {
         let (session, service, id) = try setUp("vd.test.infographicHeld", held: "Ana")
         let maker = InfographicMaker()
-        await maker.make(id, session: session)
+        await maker.make(id, session: session, allowOnline: true)
         #expect(service.sent == 0)
         #expect(maker.problems[id] != nil)
         #expect(session.store.note(id)?.infographic == nil)
     }
 
+    @Test func nothingGoesOnlineThatTheScreenDidNotSay() async throws {
+        let (session, service, id) = try setUp("vd.test.infographicUnsaid")
+        let maker = InfographicMaker()
+        await maker.make(id, session: session, allowOnline: false)
+        #expect(service.sent == 0)
+        #expect(maker.problems[id] == InfographicMaker.notPromised)
+    }
+
+    @Test func thePartsThatWorkedAreKeptWhenALaterOneFails() async throws {
+        let long = fair + (1...900).map {
+            TranscriptLine(startMs: 100_000 + $0 * 1000, endMs: 101_000 + $0 * 1000,
+                           text: "An invented line that goes on for a very long time about nothing much at all, again.")
+        }
+        let (session, service, id) = try setUp("vd.test.infographicPartial", lines: long, answered: 1)
+        await InfographicMaker().make(id, session: session, allowOnline: true)
+        #expect(service.sent == 2)
+        #expect(session.store.note(id)?.infographic?.partial == true)
+    }
+
     @Test func theLocalModelIsNotUsed() async throws {
         let (session, service, id) = try setUp("vd.test.infographicLocal", tier: .local)
         let maker = InfographicMaker()
-        await maker.make(id, session: session)
+        await maker.make(id, session: session, allowOnline: true)
         #expect(service.sent == 0)
         #expect(maker.problems[id] == InfographicMaker.localModelLeftOut)
     }

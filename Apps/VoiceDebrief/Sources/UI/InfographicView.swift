@@ -13,6 +13,8 @@ struct InfographicView: View {
     var playingMs: Int? = nil
     /// Nil when there is no recording to play.
     var play: ((Int) -> Void)? = nil
+    /// Something is being recorded, so nothing may be played.
+    var playOff = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -27,7 +29,7 @@ struct InfographicView: View {
                 .padding(.bottom, 24)
             content
             Spacer(minLength: 24)
-            Text(info.sample ? "Made with VoiceDebrief. Invented sample." : "Made with VoiceDebrief.")
+            wrapping(footer)
                 .font(.footnote)
                 .foregroundStyle(colours.soft)
         }
@@ -35,6 +37,13 @@ struct InfographicView: View {
         .frame(maxWidth: .infinity, maxHeight: export ? .infinity : nil, alignment: .topLeading)
         .foregroundStyle(colours.ink)
         .background(colours.ground)
+    }
+
+    private var footer: String {
+        var text = "Made with VoiceDebrief."
+        if info.partial { text += " This covers only part of the note: some of it could not be read." }
+        if info.sample { text += " Invented sample." }
+        return text
     }
 
     private var kicker: String {
@@ -104,6 +113,8 @@ struct InfographicView: View {
                 .fixedSize()
             }
             .buttonStyle(.borderless)
+            .disabled(playOff)
+            .opacity(playOff ? 0.5 : 1)
             .accessibilityLabel((playing ? "Playing from " : "Play from ") + Timecode.format(ms: atMs))
         }
     }
@@ -388,6 +399,7 @@ struct InfographicView: View {
         if !export, let play, let atMs = idea.atMs {
             Button { play(atMs) } label: { drawn }
                 .buttonStyle(.borderless)
+                .disabled(playOff)
                 .accessibilityLabel(spoken)
                 .accessibilityHint((playing ? "Playing from " : "Plays from ") + Timecode.format(ms: atMs))
         } else {

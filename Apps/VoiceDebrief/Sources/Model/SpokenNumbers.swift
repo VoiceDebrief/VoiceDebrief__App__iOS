@@ -8,7 +8,7 @@ enum SpokenNumbers {
         var value: Decimal?
         /// The digits as written, when `value` is nil.
         var literal: String = ""
-        /// "£", "€" or "$".
+        /// "£", "€", "$", or a dollar with its letters, as "R$".
         var currency: String? = nil
         var percent = false
         /// "fourth", "12th": good for a date, not for an amount.
@@ -90,7 +90,13 @@ enum SpokenNumbers {
                 var run = String(c)
                 index += 1
                 while index < characters.count, characters[index].isLetter { run.append(characters[index]); index += 1 }
-                out.append(Token(text: run.lowercased(), joined: !spaced))
+                // "R$" and "US$" are not the dollar sign on its own.
+                if index < characters.count, characters[index] == "$", ["r", "us", "a", "c", "nz", "hk"].contains(run.lowercased()) {
+                    out.append(Token(text: run.uppercased() + "$", joined: !spaced))
+                    index += 1
+                } else {
+                    out.append(Token(text: run.lowercased(), joined: !spaced))
+                }
                 spaced = false
             } else {
                 if "£€$%".contains(c) {
@@ -138,15 +144,46 @@ enum SpokenNumbers {
                 next += 1
             }
         }
+        var largest = 0
         while next < tokens.count, let value = mention.value, let factor = scale(tokens[next].text, lexicon) {
             mention.value = value * Decimal(factor)
             mention.grouped = true
+            largest = max(largest, factor)
             next += 1
+        }
+        // "4 mil e duzentos" is one number.
+        if largest >= 1000, let value = mention.value, let rest = tail(tokens, at: next, below: largest, lexicon: lexicon) {
+            if rest.value >= 100 {
+                mention.value = value + Decimal(rest.value)
+            } else {
+                mention = Mention(value: nil, literal: raw + " and more")
+            }
+            next = rest.end
         }
         if followedByHalf(tokens, at: next, lexicon) { mention = Mention(value: nil, literal: raw + " and a half") }
         next = unit(tokens, from: start, to: next, mention: &mention)
         out.append(mention)
         return next
+    }
+
+    /// The rest of a number after its thousands or millions, with or without "and"; nil when none follows,
+    /// or when what follows has a scale as large of its own.
+    private static func tail(_ tokens: [Token], at index: Int, below ceiling: Int, lexicon: Lexicon) -> (value: Int, end: Int)? {
+        var at = index
+        if at < tokens.count, lexicon.connectors.contains(tokens[at].text) { at += 1 }
+        guard at < tokens.count else { return nil }
+        let value: Int, end: Int
+        if tokens[at].isDigits {
+            guard tokens[at].text.count <= 3, let digits = Int(tokens[at].text) else { return nil }
+            value = digits
+            end = at + 1
+        } else {
+            guard lexicon.words[tokens[at].text] != nil, let found = number(tokens, at: at, lexicon: lexicon) else { return nil }
+            value = found.0
+            end = found.1
+        }
+        if end < tokens.count, let factor = scale(tokens[end].text, lexicon), factor >= 1000 { return nil }
+        return value < ceiling ? (value, end) : nil
     }
 
     private static func scale(_ word: String, _ lexicon: Lexicon) -> Int? {
@@ -198,8 +235,16 @@ enum SpokenNumbers {
         let startsWithArticle = lexicon.articles.contains(first) && isScale(tokens, start + 1, lexicon)
         guard lexicon.words[first] != nil || startsWithArticle else { return nil }
         guard let found = number(tokens, at: start, lexicon: lexicon) else {
-            // A scale with no number ("a few hundred"): nothing.
-            return start + 1
+            // A scale with no number ("a few hundred", "the last hundred and twenty"): nothing, and what
+            // follows it is part of the same unknown amount.
+            var next = start + 1
+            if next < tokens.count, lexicon.connectors.contains(tokens[next].text) { next += 1 }
+            var end = start + 1
+            while next < tokens.count, lexicon.words[tokens[next].text] != nil {
+                next += 1
+                end = next
+            }
+            return end
         }
         let value = found.0
         var next = found.1
@@ -316,10 +361,10 @@ enum SpokenNumbers {
 
     /// Reads a currency or a percent sign beside the number; returns where reading goes on.
     private static func unit(_ tokens: [Token], from start: Int, to end: Int, mention: inout Mention) -> Int {
-        if start > 0, ["£", "€", "$"].contains(tokens[start - 1].text) { mention.currency = tokens[start - 1].text }
+        if start > 0, isSign(tokens[start - 1].text) { mention.currency = tokens[start - 1].text }
         guard end < tokens.count else { return end }
         // A sign before the next number belongs to that one.
-        if ["£", "€", "$"].contains(tokens[end].text), end + 1 < tokens.count, tokens[end + 1].isDigits { return end }
+        if isSign(tokens[end].text), end + 1 < tokens.count, tokens[end + 1].isDigits { return end }
         let word = tokens[end].text
         let after = end + 1 < tokens.count ? tokens[end + 1].text : ""
         switch word {
@@ -329,18 +374,64 @@ enum SpokenNumbers {
         case "per" where after == "cent", "por" where after == "cento" || after == "ciento":
             mention.percent = true
             return end + 2
-        case "£", "pound", "pounds", "quid", "libra", "libras":
+        case "£", "€", "$":
+            mention.currency = word
+            return end + 1
+        case "pound", "pounds", "quid", "libra", "libras":
             mention.currency = "£"
-            return end + 1
-        case "€", "euro", "euros":
+        case "euro", "euros":
             mention.currency = "€"
-            return end + 1
-        case "$", "dollar", "dollars", "dólar", "dólares":
+        case "dollar", "dollars", "dólar", "dólares":
             mention.currency = "$"
-            return end + 1
+        case "reais":
+            mention.currency = "R$"
         default:
+            guard isSign(word) else { return end }
+            mention.currency = word
+            return end + 1
+        }
+        return small(tokens, at: end + 1, mention: &mention, lexicon: lexicon)
+    }
+
+    private static func isSign(_ text: String) -> Bool {
+        ["£", "€"].contains(text) || text.hasSuffix("$")
+    }
+
+    /// The pence or cents said after the unit: "five pounds fifty". Read when it can be nothing else, and
+    /// otherwise the whole amount is left unsure.
+    private static func small(_ tokens: [Token], at index: Int, mention: inout Mention, lexicon: Lexicon) -> Int {
+        guard let value = mention.value, index < tokens.count else { return index }
+        var at = index
+        let joinedByAnd = lexicon.connectors.contains(tokens[at].text)
+        if joinedByAnd { at += 1 }
+        guard at < tokens.count else { return index }
+        let part: Int, end: Int
+        if tokens[at].isDigits {
+            guard tokens[at].text.count <= 2, let digits = Int(tokens[at].text) else { return index }
+            part = digits
+            end = at + 1
+        } else {
+            guard let found = below100(tokens, at, lexicon) else { return index }
+            part = found.0
+            end = found.1
+        }
+        let after = end < tokens.count ? tokens[end].text : ""
+        let named = ["pence", "p", "cents", "cent", "cêntimos", "centimos", "céntimos", "centavos"].contains(after)
+        let ends = end >= tokens.count || tokens[end].isBreak || ["each", "cada"].contains(after)
+        let amount = value + Decimal(part) / 100
+        if named {
+            mention.value = amount
+            return end + 1
+        }
+        guard part >= 10 else { return index }
+        if ends, !joinedByAnd {
+            mention.value = amount
             return end
         }
+        // "five pounds and twenty chairs" is two numbers; "five pounds and twenty." could be either.
+        if joinedByAnd, !ends { return index }
+        mention = Mention(value: nil, literal: "\(value) and \(part)")
+        return end
     }
 
     // MARK: The words of each language

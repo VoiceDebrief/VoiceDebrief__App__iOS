@@ -34,7 +34,10 @@ final class InfographicMaker {
 
     static let localModelLeftOut = "The local model cannot be relied on for the facts in an infographic, so it is not used."
 
-    func make(_ noteId: String, session: DebriefSession, now: Date = Date()) async {
+    static let notPromised = "The online service would be needed now, and the screen had not said so. Nothing was sent. Press again to go on."
+
+    /// `allowOnline` is what the screen said when the button was pressed: without it nothing is sent.
+    func make(_ noteId: String, session: DebriefSession, allowOnline: Bool, now: Date = Date()) async {
         guard !working.contains(noteId), session.workingText(for: noteId) == nil,
               let note = session.store.note(noteId), !note.processing else { return }
         let lines = InfographicWords.lines(of: note)
@@ -53,6 +56,7 @@ final class InfographicMaker {
             case .apple:
                 draft = try await onDevice(lines, choice.contextSize ?? LocalModelFacts.contextSize)
             case .online:
+                guard allowOnline else { throw InfographicError.refused(Self.notPromised) }
                 draft = try await online(lines, noteId: noteId, session: session, askedAt: now)
             case .local:
                 throw InfographicError.noModel(Self.localModelLeftOut)
@@ -82,14 +86,29 @@ final class InfographicMaker {
         }
         try check()
         var parts: [InfoDraft] = []
+        var failure: (any Error)?
         for request in try Self.requests(lines, installId: OnlineDebriefConsent.installId(defaults)) {
-            let reply = try await OnlineDebrief.respond(to: request, transport: transport, defaults: defaults, maySend: check)
-            guard let draft = InfographicPrompt.read(reply.text) else {
-                throw (reply.outTokens ?? 0) >= OnlineDebriefFacts.maxAnswerTokens ? InfographicError.cutOff : InfographicError.unreadable
+            do {
+                let reply = try await OnlineDebrief.respond(to: request, transport: transport, defaults: defaults, maySend: check)
+                let cut = (reply.outTokens ?? 0) >= OnlineDebriefFacts.maxAnswerTokens
+                if var draft = InfographicPrompt.read(reply.text) {
+                    draft.partial = draft.partial || cut
+                    parts.append(draft)
+                } else {
+                    failure = cut ? InfographicError.cutOff : InfographicError.unreadable
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // What was already answered, and counted, is kept.
+                failure = error
+                break
             }
-            parts.append(draft)
         }
-        return InfoDraft.merged(parts)
+        guard !parts.isEmpty else { throw failure ?? InfographicError.unreadable }
+        var out = InfoDraft.merged(parts)
+        if failure != nil { out.partial = true }
+        return out
     }
 
     /// The prompts for a note, each within the service's limits.
