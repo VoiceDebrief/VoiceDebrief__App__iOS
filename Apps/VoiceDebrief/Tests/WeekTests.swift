@@ -271,7 +271,7 @@ private final class WeekTransport: OnlineTransport, @unchecked Sendable {
     var sent: [String] { lock.lock(); defer { lock.unlock() }; return bodies.map { String(decoding: $0, as: UTF8.self) } }
     func post(_ body: Data) async throws -> (status: Int, data: Data) {
         lock.lock(); bodies.append(body); lock.unlock()
-        return (status, Data(#"{"text":"{\\"line\\":\\"Invented line about the hall\\"}"}"#.utf8))
+        return (status, Data(#"{"text":"{\"line\":\"Invented line about the hall\"}"}"#.utf8))
     }
 }
 
