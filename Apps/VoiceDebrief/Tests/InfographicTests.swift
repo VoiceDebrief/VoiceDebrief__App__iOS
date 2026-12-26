@@ -159,6 +159,50 @@ struct InfographicCheckTests {
         #expect(made.headline == "Fair")
     }
 
+    @Test func moneyBesideAMonthIsNotADay() throws {
+        let lines = spoken(["We must raise £500 for the roof by June.", "And keep 20% back for June."])
+        var draft = InfoDraft(kind: "meeting", headline: "Raise £500 by June")
+        draft.decisions = [.init(text: "Raise £500 by June", line: 1), .init(text: "Keep 20% back for June", line: 2)]
+        let made = try #require(InfographicCheck(lines: lines, localeId: "en-GB").make(draft, title: "Roof"))
+        #expect(made.headline == "Raise £500 by June")
+        #expect(made.decisions.count == 2)
+        #expect(InfographicCheck.dates(in: "Raise £20 June", language: "en").isEmpty)
+    }
+
+    @Test func aDateSplitOverTwoLinesAndOneOfThreeWordsAreRead() throws {
+        #expect(InfographicCheck.dates(in: "vinte e cinco de maio", language: "pt") == ["maio 25"])
+        let lines = spoken(["The roofer comes on the 12th of", "April to look at the shed."])
+        var draft = InfoDraft(kind: "plan", headline: "The roof")
+        draft.steps = [.init(when: "12 April", what: "The roofer comes", line: 1), .init(when: "", what: "Look at the shed", line: 2)]
+        let made = InfographicCheck(lines: lines, localeId: "en-GB").make(draft, title: "Roof")
+        #expect(made?.steps.first?.when == "12 April")
+    }
+
+    @Test func aRunOfNamesIsNotTitleCaseAndALooseMatchIsNotAName() {
+        let lines = spoken(["Somebody should ask about the market stall and we will tell them on Monday."])
+        let check = InfographicCheck(lines: lines, localeId: "en-GB")
+        for invented in ["Ask Priya Shah", "Tell Tom Jones", "Ask Mark about the stall", "Ask Will about the stall"] {
+            var draft = InfoDraft(kind: "meeting", headline: invented)
+            draft.tasks = [.init(what: "Ask about the market stall", line: 1), .init(what: "Tell them on Monday", line: 1)]
+            #expect(check.make(draft, title: "Stall")?.headline == "Stall", "\(invented)")
+        }
+        let named = InfographicCheck(lines: spoken(["Please ask Will about the market stall."]), localeId: "en-GB")
+        var draft = InfoDraft(kind: "meeting", headline: "Ask Will about the stall")
+        draft.tasks = [.init(what: "Ask about the stall", who: "Will", line: 1), .init(what: "The market stall", line: 1)]
+        let made = named.make(draft, title: "Stall")
+        #expect(made?.headline == "Ask Will about the stall")
+        #expect(made?.tasks.first?.who == "Will")
+    }
+
+    @Test func shortWordsAreKeptWhenEveryOneWasSaid() throws {
+        let lines = spoken(["For the fair we could have a DJ.", "Or a big TV in the hall."])
+        var draft = InfoDraft(kind: "ideas", headline: "The fair")
+        draft.ideas = [.init(text: "DJ", line: 1), .init(text: "TV", line: 9), .init(text: "AI", line: 1)]
+        let made = try #require(InfographicCheck(lines: lines, localeId: "en-GB").make(draft, title: "Fair"))
+        #expect(made.ideas.map(\.text) == ["DJ", "TV"])
+        #expect(made.ideas.map(\.atMs) == [0, nil])
+    }
+
     @Test func anItemTheNoteHasNoWordsForIsDropped() throws {
         var draft = InfoDraft(kind: "meeting", headline: "The fair")
         draft.decisions = [.init(text: "Keep entry free for children", line: 1), .init(text: "Live music in the tent", line: 5)]

@@ -121,10 +121,10 @@ private extension KeyedDecodingContainer {
         (try? decodeIfPresent([Lenient<Item>].self, forKey: key))?.compactMap(\.value)
     }
     func required(_ key: Key) throws -> String {
-        guard let text = text(key) else {
+        guard let found = text(key) else {
             throw DecodingError.dataCorruptedError(forKey: key, in: self, debugDescription: "No words")
         }
-        return text
+        return found
     }
 }
 

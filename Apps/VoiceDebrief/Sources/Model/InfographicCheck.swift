@@ -14,6 +14,8 @@ struct InfographicCheck {
     private let vocabulary: Set<String>
     private let wordsByLine: [[String]]
     private let saidDates: Set<String>
+    /// Said with a capital inside a sentence.
+    private let capitalised: Set<String>
 
     static let headlineLimit = 100
     static let textLimit = 80
@@ -28,7 +30,22 @@ struct InfographicCheck {
         words = Self.words(whole)
         vocabulary = Set(words)
         wordsByLine = lines.map { Self.words($0.text) }
-        saidDates = lines.reduce(into: Set<String>()) { $0.formUnion(Self.dates(in: $1.text, language: language)) }
+        // Each line, and each with the next: a date can be split between two ("on the 12th of" / "April").
+        var dates = Set<String>()
+        for (index, line) in lines.enumerated() {
+            dates.formUnion(Self.dates(in: line.text, language: language))
+            if index + 1 < lines.count {
+                dates.formUnion(Self.dates(in: line.text + " " + lines[index + 1].text, language: language))
+            }
+        }
+        saidDates = dates
+        var proper = Set<String>()
+        var opening = true
+        for token in whole.split(separator: " ") {
+            if !opening, token.first(where: { $0.isLetter })?.isUppercase == true { proper.formUnion(Self.words(String(token))) }
+            opening = token.last.map { ".?!".contains($0) } ?? false
+        }
+        capitalised = proper
     }
 
     /// The infographic a draft allows; nil when there is not enough left for any layout.
@@ -187,18 +204,27 @@ struct InfographicCheck {
     /// "march 12" for each number standing next to a month, within a clause.
     static func dates(in text: String, language: String) -> Set<String> {
         var out = Set<String>()
-        for clause in text.split(whereSeparator: { ".,;!?".contains($0) }) {
-            // Accents are kept for the number words ("três"), and folded for the month.
-            let tokens = clause.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        // A full stop or a comma inside a number does not end a clause.
+        let clauses = text.replacingOccurrences(of: "[.,;!?](?![0-9])", with: "\n", options: .regularExpression)
+        for clause in clauses.split(separator: "\n") {
+            // Accents are kept for the number words ("três"), and folded for the month. Money and percent
+            // signs are kept, so that an amount is not taken for a day.
+            let tokens = clause.lowercased().split { !$0.isLetter && !$0.isNumber && !"£€$%.,:/".contains($0) }.map(String.init)
             for (index, token) in tokens.enumerated() {
                 guard let month = InfographicCheck.words(token).first, months.contains(month) else { continue }
                 var before = tokens[..<index]
                 while let last = before.last, betweenDayAndMonth.contains(last) { before = before.dropLast() }
                 var after = tokens[(index + 1)...]
                 while let first = after.first, betweenDayAndMonth.contains(first) { after = after.dropFirst() }
-                for side in [(Array(before.suffix(2)), Array(before.suffix(1))), (Array(after.prefix(2)), Array(after.prefix(1)))] {
-                    if let day = day(side.0, language: language) ?? day(side.1, language: language) {
-                        out.insert("\(month) \(day)")
+                // Three words before two before one: "vinte e cinco" is not "cinco".
+                let earlier: [[String]] = [3, 2, 1].map { Array(before.suffix($0)) }
+                let later: [[String]] = [3, 2, 1].map { Array(after.prefix($0)) }
+                for side in [earlier, later] {
+                    for phrase in side {
+                        if let number = dayNumber(phrase, language: language) {
+                            out.insert("\(month) \(number)")
+                            break
+                        }
                     }
                 }
             }
@@ -206,20 +232,35 @@ struct InfographicCheck {
         return out
     }
 
-    /// The one number these words are.
-    private static func day(_ tokens: [String], language: String) -> Decimal? {
-        if tokens.count == 1, ["one", "um", "uno"].contains(tokens[0]) { return 1 }
+    /// The one day these words are: they begin and end with a number.
+    private static func dayNumber(_ tokens: [String], language: String) -> Decimal? {
+        let ones = ["one", "um", "uno"]
+        if tokens.count == 1, ones.contains(tokens[0]) { return 1 }
+        func isNumber(_ token: String) -> Bool {
+            ones.contains(token) || !SpokenNumbers.mentions(in: token, language: language).isEmpty
+        }
+        guard let first = tokens.first, let last = tokens.last, isNumber(first), isNumber(last) else { return nil }
         let found = SpokenNumbers.mentions(in: tokens.joined(separator: " "), language: language)
-        return found.count == 1 ? found[0].value : nil
+        guard found.count == 1, let value = found.first.flatMap(asDay) else { return nil }
+        return value
     }
 
-    /// Words with a month and a number need one line of the note that holds the two together.
+    /// A day of a month is whole, 1 to 31, and neither money nor a percentage.
+    private static func asDay(_ mention: SpokenNumbers.Mention) -> Decimal? {
+        guard mention.currency == nil, !mention.percent, let value = mention.value, value >= 1, value <= 31 else { return nil }
+        var from = value
+        var whole = Decimal()
+        NSDecimalRound(&whole, &from, 0, .down)
+        return whole == value ? value : nil
+    }
+
+    /// Words with a month and a day need the note to hold the two together.
     private func datesOK(_ text: String) -> Bool {
         let claimed = Self.dates(in: text, language: language)
         if !claimed.isEmpty { return claimed.isSubset(of: saidDates) }
         let named = Set(Self.words(text)).intersection(Self.months).subtracting(Self.eitherVerbOrMonth)
-        let numbers = SpokenNumbers.mentions(in: text, language: language).compactMap(\.value)
-        return named.allSatisfy { month in numbers.allSatisfy { saidDates.contains("\(month) \($0)") } }
+        let days = SpokenNumbers.mentions(in: text, language: language).compactMap(Self.asDay)
+        return named.allSatisfy { month in days.allSatisfy { saidDates.contains("\(month) \($0)") } }
     }
 
     // MARK: Words from the note
@@ -256,11 +297,20 @@ struct InfographicCheck {
     /// does not exist gives none.
     private func grounded(_ claim: String, line: Int?) -> Place? {
         let wanted = Set(Self.content(Self.words(claim)))
-        guard !wanted.isEmpty else { return nil }
+        let cited = line.flatMap { $0 >= 1 && $0 <= lines.count ? $0 - 1 : nil }
+        // "DJ", "TV", "AI": no word long enough to match by, so every word must have been said.
+        if wanted.isEmpty {
+            let short = Self.words(claim)
+            guard short.contains(where: { !Self.stopWords.contains($0) }), short.allSatisfy({ vocabulary.contains($0) })
+            else { return nil }
+            func holds(_ index: Int) -> Bool { short.allSatisfy { wordsByLine[index].contains($0) } }
+            guard let cited else { return Place(atMs: nil) }
+            let found = holds(cited) ? cited : lines.indices.first(where: { holds($0) })
+            return Place(atMs: found.map { lines[$0].startMs })
+        }
         func shared(_ index: Int) -> Int {
             wanted.filter { word in wordsByLine[index].contains { Self.alike(word, $0) } }.count
         }
-        let cited = line.flatMap { $0 >= 1 && $0 <= lines.count ? $0 - 1 : nil }
         if let cited {
             for index in [cited, cited - 1, cited + 1] where lines.indices.contains(index) && shared(index) > 0 {
                 return Place(atMs: lines[index].startMs)
@@ -278,10 +328,24 @@ struct InfographicCheck {
         }.map(\.element)
     }
 
-    /// Capitals on the small words too, so a capital says nothing about a name.
+    /// Capitals on the small words too, so a capital says nothing about a name. It takes a small word with a
+    /// capital to show it: "Ask Priya Shah" is not one. "Will" is left out, being a name as well.
     private static func isTitleCase(_ text: String) -> Bool {
-        let rest = text.split(separator: " ").dropFirst().filter { $0.filter(\.isLetter).count >= 3 }
-        return rest.count >= 2 && rest.allSatisfy { $0.first { $0.isLetter }?.isUppercase == true }
+        let rest = text.split(separator: " ").dropFirst()
+        let long = rest.filter { $0.filter(\.isLetter).count >= 3 }
+        let small: Set<String> = ["a", "an", "of", "to", "in", "on", "at"]
+        func capital(_ word: Substring) -> Bool { word.first { $0.isLetter }?.isUppercase == true }
+        return long.count >= 2 && long.allSatisfy(capital) && rest.contains { word in
+            capital(word) && Self.words(String(word)).contains { $0 != "will" && (small.contains($0) || stopWords.contains($0)) }
+        }
+    }
+
+    /// Whether a capitalised word is one the note has: the same, or with or without a final "s". "Will" must
+    /// have been said with a capital inside a sentence, or it is only the verb.
+    private func isSaid(_ word: String) -> Bool {
+        if word == "will" { return capitalised.contains(word) }
+        if vocabulary.contains(word) || vocabulary.contains(word + "s") || Self.stopWords.contains(word) { return true }
+        return word.hasSuffix("s") && vocabulary.contains(String(word.dropLast()))
     }
 
     /// A label, a headline or any other words from the model: nil when they hold a number or a name the note does not.
@@ -312,9 +376,7 @@ struct InfographicCheck {
                 if !opening, !titled, first.isUppercase, !["I", "I'm", "I'll", "I've", "I’m", "I’ll", "I’ve"].contains(String(bare)) {
                     // A number word ("Four") is judged as a number above.
                     let parts = Self.words(String(bare)).filter { $0.contains(where: \.isLetter) }
-                    guard parts.allSatisfy({ part in
-                        vocabulary.contains(part) || Self.stopWords.contains(part) || words.contains { Self.alike(part, $0) }
-                    }) else { return false }
+                    guard parts.allSatisfy({ isSaid($0) }) else { return false }
                 }
                 opening = false
             }
@@ -336,6 +398,7 @@ struct InfographicCheck {
     /// A person for a step or a task: their words, together, as the note has them. Empty when not.
     private func name(_ raw: String?) -> String {
         let tidy = (raw ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if Self.words(tidy) == ["will"], !capitalised.contains("will") { return "" }
         return count(tidy) > 0 && tidy.count <= 40 ? tidy : ""
     }
 

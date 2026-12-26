@@ -161,7 +161,7 @@ enum SpokenNumbers {
             next = rest.end
         }
         if followedByHalf(tokens, at: next, lexicon) { mention = Mention(value: nil, literal: raw + " and a half") }
-        next = unit(tokens, from: start, to: next, mention: &mention)
+        next = unit(tokens, from: start, to: next, mention: &mention, lexicon: lexicon)
         out.append(mention)
         return next
     }
@@ -222,7 +222,7 @@ enum SpokenNumbers {
         let first = tokens[start].text
         if let day = lexicon.ordinals[first] {
             var mention = Mention(value: Decimal(day), ordinal: true)
-            let next = unit(tokens, from: start, to: start + 1, mention: &mention)
+            let next = unit(tokens, from: start, to: start + 1, mention: &mention, lexicon: lexicon)
             out.append(mention)
             return next
         }
@@ -266,7 +266,7 @@ enum SpokenNumbers {
         if next - start == 1, lexicon.loneSkipped.contains(first) { sure = false }
         guard sure else { return next }
         var mention = Mention(value: Decimal(value), grouped: value >= 1000)
-        next = unit(tokens, from: start, to: next, mention: &mention)
+        next = unit(tokens, from: start, to: next, mention: &mention, lexicon: lexicon)
         out.append(mention)
         return next
     }
@@ -360,7 +360,7 @@ enum SpokenNumbers {
     // MARK: What the number is of
 
     /// Reads a currency or a percent sign beside the number; returns where reading goes on.
-    private static func unit(_ tokens: [Token], from start: Int, to end: Int, mention: inout Mention) -> Int {
+    private static func unit(_ tokens: [Token], from start: Int, to end: Int, mention: inout Mention, lexicon: Lexicon) -> Int {
         if start > 0, isSign(tokens[start - 1].text) { mention.currency = tokens[start - 1].text }
         guard end < tokens.count else { return end }
         // A sign before the next number belongs to that one.
