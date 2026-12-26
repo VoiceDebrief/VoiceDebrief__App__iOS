@@ -26,6 +26,12 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     /// Words the person fixed by hand: what was heard (lowercased) and what it should be. The stored
     /// transcript is not changed; these are applied when it is shown, copied or shared.
     var fixes: [String: String]? = nil
+    /// What the person said to keep as heard on this note, though Your words or a fix would change it (the
+    /// forms as `WordRules.key` compares them). Optional, so older notes still read.
+    var keptAsHeard: [String]? = nil
+    /// The words the debrief was written from (`InfographicWords.fingerprint`), to say when they have since
+    /// changed. Optional, so older notes still read.
+    var debriefWords: String? = nil
 
     func wasSent(to name: String) -> Bool { sends?.contains { $0.to == name } ?? false }
     /// Why the last automatic save did not happen, in plain words.
@@ -106,9 +112,14 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// The whole transcript as copied or shared: in paragraphs, styled as the page shows it.
-    func transcriptText(style: TextStyle) -> String {
-        Paragraphs.group(run.transcript?.lines ?? [])
-            .map { Note.shownPieces($0, style: style, fixes: fixes ?? [:]).filter { !$0.isEmpty }.joined(separator: " ") }
+    func transcriptText(style: TextStyle, words: WordRules = .none) -> String {
+        var rest = shownWords(words).lines[...]
+        return Paragraphs.group(run.transcript?.lines ?? [])
+            .map { paragraph in
+                let shown = Array(rest.prefix(paragraph.count))
+                rest = rest.dropFirst(paragraph.count)
+                return style.apply(pieces: shown.map(\.text)).filter { !$0.isEmpty }.joined(separator: " ")
+            }
             .joined(separator: "\n\n")
     }
 
@@ -163,6 +174,7 @@ struct EarlierRun: Codable, Equatable, Sendable {
     var run: DebriefRun
     var clean: CleanText?
     var fixes: [String: String]?
+    var keptAsHeard: [String]? = nil
 
     /// What a note holds after a new run. With no words, the earlier work, and a step that says the new try
     /// found none, and why. With words but no debrief where there was one, the new run keeps that debrief and

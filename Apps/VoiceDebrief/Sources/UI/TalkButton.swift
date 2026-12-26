@@ -264,7 +264,7 @@ struct MessagesToClaudeView: View {
                 ForEach(notes) { note in
                     VStack(spacing: DS.Space.xs) {
                         ChatBubble(mine: true, caption: state(note)) {
-                            Text(note.title).lineLimit(3)
+                            Text(note.title(using: GlossaryStore.shared.rules)).lineLimit(3)
                         }
                         ForEach(replies(to: note)) { reply($0) }
                     }

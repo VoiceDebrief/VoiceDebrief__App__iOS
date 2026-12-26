@@ -141,13 +141,9 @@ struct Infographic: Codable, Equatable, Sendable {
 }
 
 enum InfographicWords {
-    /// The transcript as the page shows it: hand fixes applied and hesitation marks left out.
-    static func lines(of note: Note) -> [TranscriptLine] {
-        let fixes = note.fixes ?? [:]
-        return (note.run.transcript?.lines ?? []).map {
-            TranscriptLine(startMs: $0.startMs, endMs: $0.endMs,
-                           text: Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes))
-        }
+    /// The transcript as the page shows it: hand fixes and Your words applied, hesitation marks left out.
+    static func lines(of note: Note, words: WordRules = .none) -> [TranscriptLine] {
+        note.shownWords(words).lines
     }
 
     /// Changes when the note is run again or a word is fixed.

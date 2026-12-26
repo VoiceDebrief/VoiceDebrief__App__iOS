@@ -53,6 +53,8 @@ final class DebriefSession {
     // What a debrief is written with. Properties so that tests can answer for the device and the service.
     var onlineTransport: any OnlineTransport = URLSessionTransport()
     var consentDefaults: UserDefaults = .standard
+    /// Your words: applied to the text a model reads, and listed for it where the note holds them.
+    @ObservationIgnored var yourWords: @MainActor () -> [GlossaryTerm] = { GlossaryStore.shared.terms }
     var debriefChoice: @MainActor () -> DebriefTierChoice = { LocalModelHub.shared.debriefChoice() }
     var isOnline: @MainActor () -> Bool = { NetworkWatch.shared.online }
     var transcribe: @Sendable (URL, String, @escaping @Sendable (String) -> Void) async throws -> Transcript = { url, localeId, onStatus in
@@ -1353,6 +1355,7 @@ final class DebriefSession {
         if choice.tier == .online { store.setOnlineUnanswered(noteId, false) }
         apply(written, tier: choice.tier, to: &current, since: started, noteId: noteId)
         publish(finished: true)
+        if written.text != nil { store.setDebriefWords(noteId, written.words) }
         if choice.tier == .online, let error = written.error, !(error is OnlineRefusal) {
             store.setDebriefWait(noteId, DebriefWait(message: error.localizedDescription, offline: Self.isOffline(error),
                                                      askedAt: askedAt))
@@ -1382,18 +1385,32 @@ final class DebriefSession {
         /// Requests made to shorten the text first, and whether one of their answers was cut off.
         var shortening = 0
         var shorteningCut = false
+        /// The words it was asked from (`InfographicWords.fingerprint`).
+        var words = ""
     }
 
     /// Asks the chosen model for the debrief of a transcript, in parts when it is long.
     private func composeDebrief(of transcript: Transcript, tier: DebriefTier, contextSize: Int,
                                 noteId: String, askedAt: Date?) async -> Written {
         var written = Written()
+        // The words as the note shows them, so that a name is spelled right. The stored transcript is not touched.
+        let terms = yourWords()
+        let note = store.note(noteId)
+        let rules = WordRules(terms: terms).forNote(fixes: note?.fixes ?? [:], kept: note?.keptAsHeard ?? [])
+        let shown = ShownWords.make(transcript.lines, fixes: [:], keptKeys: [], rules: rules)
+        written.words = InfographicWords.fingerprint(shown.lines)
+        let names = WordPrompt.relevant(terms, in: shown.lines)
+        let listed = WordPrompt.block(names)
+        let asRead = Transcript(localeId: transcript.localeId, lines: transcript.lines.map {
+            TranscriptLine(startMs: $0.startMs, endMs: $0.endMs, text: rules.apply($0.text).text)
+        })
         debriefingOn = tier
         let hub = LocalModelHub.shared
         var localRuns: [LocalRunStats] = []
         var onlineModel: String?
         if tier == .local { await hub.begin() }  // waits while a test or another note holds the model
-        func ask(_ prompt: String) async throws -> String {
+        func ask(_ question: String) async throws -> String {
+            let prompt = WordPrompt.adding(names, to: question)
             if tier == .online {
                 // Not started when iOS is about to put the app to sleep: it could be counted and never heard.
                 while hold.ranOut && appIsAway() { try await Task.sleep(for: .seconds(1)) }
@@ -1415,14 +1432,14 @@ final class DebriefSession {
             return reply.text
         }
         do {
-            let voice = DebriefPrompt.voice(forLocale: transcript.localeId)
-            let budget = Chunker.characterBudget(contextSize: contextSize)
+            let voice = DebriefPrompt.voice(forLocale: asRead.localeId)
+            let budget = max(1500, Chunker.characterBudget(contextSize: contextSize) - listed.count)
             // Online, the request has a size in bytes too: cut by that, rather than shorten the text later.
-            let chunks = Chunker.chunks(transcript.lines, budget: budget,
-                                        byteBudget: tier == .online ? OnlineDebriefFacts.partBytes : .max)
+            let chunks = Chunker.chunks(asRead.lines, budget: budget,
+                                        byteBudget: tier == .online ? OnlineDebriefFacts.partBytes - listed.utf8.count : .max)
             written.sections = chunks.count
             if chunks.count <= 1 {
-                written.text = try await ask(DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
+                written.text = try await ask(DebriefPrompt.debrief(transcript: asRead.timedText, voice: voice))
             } else {
                 var notes: [String] = []
                 for (index, chunk) in chunks.enumerated() {
@@ -1575,11 +1592,6 @@ final class DebriefSession {
             keepReason(choice.reason, offline: false)
             return
         }
-        // The words as the person corrected them: names matter to a debrief. The stored transcript is not touched.
-        let fixes = note.fixes ?? [:]
-        let asRead = Transcript(localeId: transcript.localeId, lines: transcript.lines.map {
-            TranscriptLine(startMs: $0.startMs, endMs: $0.endMs, text: Corrections.apply($0.text, fixes: fixes))
-        })
         var made = note.run
         made.debrief = nil
         made.localStats = nil
@@ -1589,7 +1601,7 @@ final class DebriefSession {
         let started = Date()
         UsageLog.shared.action("step.debrief.start", detail: job.automatic ? "from the transcript, try \(tries)" : "from the transcript")
         if choice.tier == .online { store.setOnlineUnanswered(noteId, true) }
-        let written = await composeDebrief(of: asRead, tier: choice.tier, contextSize: contextSize,
+        let written = await composeDebrief(of: transcript, tier: choice.tier, contextSize: contextSize,
                                            noteId: noteId, askedAt: job.askedAt)
         if choice.tier == .online { store.setOnlineUnanswered(noteId, false) }
         apply(written, tier: choice.tier, to: &made, since: started, noteId: noteId)
@@ -1599,7 +1611,10 @@ final class DebriefSession {
             return
         }
         // Saved to a vault as a run again is: as a new copy, if automatic saving is on.
-        if store.addDebrief(noteId, from: made) { onNoteReady?(noteId) }
+        if store.addDebrief(noteId, from: made) {
+            store.setDebriefWords(noteId, written.words)
+            onNoteReady?(noteId)
+        }
     }
 
     /// Once a note is finished, its WAV recording is replaced by a small .m4a. The WAV stays if that fails.

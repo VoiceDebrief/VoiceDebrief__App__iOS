@@ -97,7 +97,7 @@ struct GeneratedInfoIdeas {
 
 enum InfographicModel {
     /// The facts from Apple's model, a long note in parts.
-    static func draft(lines: [TranscriptLine], contextSize: Int) async throws -> InfoDraft {
+    static func draft(lines: [TranscriptLine], contextSize: Int, names: [String] = []) async throws -> InfoDraft {
         #if canImport(FoundationModels)
         if case .unavailable(let why) = OnDeviceModel.status { throw ModelError.unavailable(why) }
         // Less than a debrief's part: the shape to be filled in takes room too.
@@ -107,7 +107,7 @@ enum InfographicModel {
         var lost = false
         for chunk in Chunker.chunks(lines, budget: budget) {
             do {
-                parts += try await ask(chunk, first: first)
+                parts += try await ask(chunk, first: first, names: names)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -128,19 +128,19 @@ enum InfographicModel {
 
     #if canImport(FoundationModels)
     /// One part; one too long for the model is asked for in two halves.
-    private static func ask(_ lines: [TranscriptLine], first: Int) async throws -> [InfoDraft] {
+    private static func ask(_ lines: [TranscriptLine], first: Int, names: [String]) async throws -> [InfoDraft] {
         do {
-            return [try await questions(lines, first: first)]
+            return [try await questions(lines, first: first, names: names)]
         } catch ModelError.tooLong where lines.count > 1 {
             let half = lines.count / 2
-            let start = try await ask(Array(lines[..<half]), first: first)
-            let end = try await ask(Array(lines[half...]), first: first + half)
+            let start = try await ask(Array(lines[..<half]), first: first, names: names)
+            let end = try await ask(Array(lines[half...]), first: first + half, names: names)
             return start + end
         }
     }
 
-    private static func questions(_ lines: [TranscriptLine], first: Int) async throws -> InfoDraft {
-        let note = InfographicPrompt.note(lines, first: first)
+    private static func questions(_ lines: [TranscriptLine], first: Int, names: [String]) async throws -> InfoDraft {
+        let note = WordPrompt.adding(names, to: InfographicPrompt.note(lines, first: first))
         let heading = try await one(GeneratedInfoHeading.self, "Say what this note mostly is and give it a headline.", note)
         var draft = InfoDraft(kind: heading?.kind ?? "", headline: heading?.headline ?? "")
         if let made = try await one(GeneratedInfoNumbers.self, "List the amounts and counts in this note.", note) {

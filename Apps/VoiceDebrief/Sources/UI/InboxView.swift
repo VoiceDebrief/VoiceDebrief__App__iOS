@@ -142,7 +142,7 @@ struct InboxView: View {
             // Tap the row to open the note; swipe to delete it (with the same question as on the note).
             NavigationLink(value: note.id) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(note.title).font(.callout.weight(.semibold)).lineLimit(2)
+                    Text(note.title(using: GlossaryStore.shared.rules)).font(.callout.weight(.semibold)).lineLimit(2)
                     Text(Self.status(of: note, answered: !answers.isEmpty, underWay: session.isUnderWay(note.id)))
                         .font(.caption).foregroundStyle(.secondary)
                 }

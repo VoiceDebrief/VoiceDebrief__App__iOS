@@ -7,6 +7,9 @@ import Foundation
 struct GlossaryTerm: Codable, Equatable, Sendable, Identifiable {
     var word: String
     var heardAs: [String]
+    /// The forms the person said to change in every note (`WordRules`). Absent in older files, where
+    /// `heardAs` stays what it was: a hint for the clean text. Optional, so both ways still read.
+    var changes: [String]? = nil
 
     var id: String { word.lowercased() }
 }
@@ -41,8 +44,8 @@ enum Glossary {
     /// The glossary as the model reads it, one term a line. Empty when there are no terms.
     static func promptLines(_ terms: [GlossaryTerm]) -> String {
         terms.map { term in
-            term.heardAs.isEmpty ? "- \(term.word)"
-                                 : "- \(term.word) (sometimes heard as: \(term.heardAs.joined(separator: ", ")))"
+            term.heardForms.isEmpty ? "- \(term.word)"
+                                    : "- \(term.word) (sometimes heard as: \(term.heardForms.joined(separator: ", ")))"
         }.joined(separator: "\n")
     }
 }

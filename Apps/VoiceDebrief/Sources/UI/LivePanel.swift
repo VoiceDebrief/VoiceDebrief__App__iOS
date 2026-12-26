@@ -104,7 +104,7 @@ struct LivePanel: View {
         let answers = replies(to: note)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(note.title).font(.callout.weight(.semibold)).lineLimit(2)
+                Text(note.title(using: GlossaryStore.shared.rules)).font(.callout.weight(.semibold)).lineLimit(2)
                 Spacer()
                 statusChip(state)
                 Button { dismiss(note) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
@@ -249,7 +249,7 @@ struct LiveMemoDetail: View {
     private var desk: AgentsDesk { AgentsDesk.shared }
 
     private var words: String {
-        (note.run.transcript?.lines ?? []).map(\.text).joined(separator: " ")
+        note.shownWords(GlossaryStore.shared.rules).text
     }
 
     var body: some View {
@@ -300,7 +300,7 @@ struct LiveMemoDetail: View {
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle(note.title)
+        .navigationTitle(note.title(using: GlossaryStore.shared.rules))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }

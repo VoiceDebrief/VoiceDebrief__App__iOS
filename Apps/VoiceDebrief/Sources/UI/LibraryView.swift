@@ -24,6 +24,7 @@ struct LibraryView: View {
     private struct Asked: Equatable {
         let words: [String]
         let notes: [Note]
+        let rules: WordRules
     }
 
     private var words: [String] { NoteSearch.words(in: query) }
@@ -45,7 +46,8 @@ struct LibraryView: View {
         // Wait for a pause in the typing; the next letter cancels this.
         try? await Task.sleep(for: .milliseconds(200))
         guard !Task.isCancelled else { return }
-        let found = await searcher.search(words, in: session.store.notes, root: session.store.root)
+        let found = await searcher.search(words, in: session.store.notes, root: session.store.root,
+                                          rules: GlossaryStore.shared.rules)
         guard !Task.isCancelled, let found else { return }
         searched = Searched(words: words, matches: found)
     }
@@ -117,7 +119,7 @@ struct LibraryView: View {
             }
             .navigationTitle("Notes")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your notes")
-            .task(id: Asked(words: words, notes: session.store.notes)) { await search() }
+            .task(id: Asked(words: words, notes: session.store.notes, rules: GlossaryStore.shared.rules)) { await search() }
             // A count of searches, never the words.
             .onChange(of: words.isEmpty) { _, empty in
                 if !empty { UsageLog.shared.action("notes.search") }

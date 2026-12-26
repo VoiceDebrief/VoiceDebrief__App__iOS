@@ -42,6 +42,8 @@ struct NoteDetailView: View {
         // A debrief being written from the words leaves the rest of the page as it is.
         let making = session.workingText(for: noteId) != nil && !session.isWritingOnlyTheDebrief(noteId)
         let audio = session.store.audioURL(for: noteId)
+        // The words as they are shown, with the person's own put in (`ShownWords`).
+        let words = ShownWordsCache.of(note)
         return List {
             headerSection(note, making: making)
             debriefSections(note, making: making)
@@ -58,9 +60,12 @@ struct NoteDetailView: View {
             }
 
             if let transcript = note.run.transcript, !transcript.isEmpty {
-                TranscriptSection(transcript: transcript, fixes: note.fixes ?? [:],
+                TranscriptSection(transcript: transcript, shown: words.shown,
                                   onPhrase: audio == nil ? nil : { player.play(fromMs: $0) },
                                   onFix: note.processing ? nil : { fixingLine = $0 })
+                if !note.processing {
+                    NoteWordsSection(noteId: noteId, store: session.store, shown: words.shown, suggestions: words.suggestions)
+                }
             }
 
             // Shown before the send button: it goes with the note when the note is sent.
@@ -87,8 +92,7 @@ struct NoteDetailView: View {
         .readableWidth()
         .translationTask(translationConfig) { translator in
             guard let target = translationTarget else { return }
-            let fixes = note.fixes ?? [:]
-            let lines = (note.run.transcript?.lines ?? []).map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) }
+            let lines = words.shown.lines.map(\.text)
             await runTranslation(translator, lines: lines, target: target)
         }
         .navigationTitle("Note")
@@ -111,7 +115,9 @@ struct NoteDetailView: View {
         let writing = session.isWritingOnlyTheDebrief(noteId) ? session.workingText(for: noteId) : nil
         if note.run.debrief != nil {
             DebriefSection(run: note.run, device: deviceWord, checklistKey: noteId,
-                           working: writing, problem: note.earlierDebriefReason)
+                           working: writing,
+                           problem: note.earlierDebriefReason
+                               ?? (note.debriefIsFromEarlierWords(ShownWordsCache.of(note).shown) ? Note.earlierWordsLine : nil))
         } else if !making {
             NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since()),
                              device: deviceWord, working: writing,
@@ -161,11 +167,8 @@ struct NoteDetailView: View {
             }
             .sheet(isPresented: $emailing) { EmailSheet(noteId: noteId, session: session) }
             .sheet(item: Binding(get: { fixingLine.map(FixTarget.init) }, set: { fixingLine = $0?.line })) { target in
-                FixWordView(line: target.line, fixes: note.fixes ?? [:]) { heard, right in
-                    var all = note.fixes ?? [:]
-                    all[heard.lowercased()] = right
-                    session.store.setFixes(noteId, all)
-                    GlossaryStore.shared.add(right, heardAs: [heard])
+                FixWordView(line: target.line, fixes: note.fixes ?? [:], rules: GlossaryStore.shared.rules) { heard, right, everyNote in
+                    NoteWords.fix(noteId, store: session.store, heard: heard, right: right, everyNote: everyNote)
                 } onRemove: { heard in
                     var all = note.fixes ?? [:]
                     all[heard] = nil
@@ -206,14 +209,14 @@ struct NoteDetailView: View {
     private func saveTitle(_ note: Note) {
         var automatic = note
         automatic.customTitle = nil
-        session.store.setTitle(noteId, titleDraft == automatic.title ? nil : titleDraft)
+        session.store.setTitle(noteId, titleDraft == automatic.title(using: GlossaryStore.shared.rules) ? nil : titleDraft)
     }
 
     /// The title, the date and length, then where the note is kept.
     @ViewBuilder private func headerSection(_ note: Note, making: Bool) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
-                Text(note.title)
+                Text(note.title(using: GlossaryStore.shared.rules))
                     .font(.system(.largeTitle, design: .rounded).weight(.bold))
                     .textSelection(.enabled)
                     .accessibilityAddTraits(.isHeader)
@@ -270,7 +273,7 @@ struct NoteDetailView: View {
 
     private func editTitleButton(_ note: Note) -> some View {
         Button {
-            titleDraft = note.title
+            titleDraft = note.title(using: GlossaryStore.shared.rules)
             editingTitle = true
         } label: {
             Label("Edit title", systemImage: "pencil")
@@ -344,7 +347,7 @@ struct NoteDetailView: View {
         return Menu {
             if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: note.run.leaving.debrief ?? debrief) }
             if hasWords {
-                ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
+                ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work, words: GlossaryStore.shared.rules)) { Label("Share the transcript", systemImage: "text.alignleft") }
             }
             if EmailRules.hasSomething(note) {
                 Button { emailing = true } label: { Label("Email", systemImage: "envelope") }

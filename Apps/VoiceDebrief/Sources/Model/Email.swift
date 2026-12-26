@@ -32,8 +32,8 @@ enum EmailRules {
         return nil
     }
 
-    static func subject(_ note: Note) -> String {
-        let title = note.title.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+    static func subject(_ note: Note, words: WordRules = .none) -> String {
+        let title = note.title(using: words).components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         return title.isEmpty ? "Voice debrief" : title
     }
 }

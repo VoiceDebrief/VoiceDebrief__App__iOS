@@ -74,7 +74,7 @@ struct EmailSheet: View {
             if available.debrief { Toggle("Debrief, as text", isOn: $choice.debrief) }
             if available.infographic {
                 Toggle("Infographic, as a PDF", isOn: $choice.infographic)
-                if let info = note.infographic, info.words != InfographicWords.fingerprint(InfographicWords.lines(of: note)) {
+                if let info = note.infographic, info.words != InfographicWords.fingerprint(InfographicWords.lines(of: note, words: GlossaryStore.shared.rules)) {
                     Label("The infographic was made from earlier words.", systemImage: Icon.warning)
                         .font(.footnote)
                         .foregroundStyle(DS.Palette.amber)
@@ -219,7 +219,7 @@ struct EmailSheet: View {
         outcome = nil
         problem = nil
         let debrief = chosen.debrief ? EmailRules.debrief(of: note) : nil
-        let transcript = chosen.transcript ? note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work) : nil
+        let transcript = chosen.transcript ? note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work, words: GlossaryStore.shared.rules) : nil
         var pdf: Data?
         if chosen.infographic {
             pdf = infographicPDF(note)
@@ -239,7 +239,7 @@ struct EmailSheet: View {
                     let data = try Data(contentsOf: url, options: .mappedIfSafe)
                     files.append(.init(data: data, type: AttachmentType.of(url), name: EmailAttachment.recordingName(for: url)))
                 }
-                draftRequest = SystemRequest(.mail(MailDraft(to: person.address, subject: EmailRules.subject(note),
+                draftRequest = SystemRequest(.mail(MailDraft(to: person.address, subject: EmailRules.subject(note, words: GlossaryStore.shared.rules),
                                                              html: EmailText.html(debrief: debrief, transcript: transcript),
                                                              files: files)))
             } else {
@@ -259,7 +259,7 @@ struct EmailSheet: View {
                         files.append(url)
                     }
                 }
-                let text = EmailText.plain(title: EmailRules.subject(note), debrief: debrief, transcript: transcript)
+                let text = EmailText.plain(title: EmailRules.subject(note, words: GlossaryStore.shared.rules), debrief: debrief, transcript: transcript)
                 draftRequest = SystemRequest(.share(ShareDraft(text: text, files: files, folder: folder)))
             }
         } catch {
