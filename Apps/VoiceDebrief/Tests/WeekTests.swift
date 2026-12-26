@@ -209,9 +209,12 @@ struct WeekPageTests {
         made.figures = [WeekFigure(value: "12", label: "chairs", noteId: "a")]
         made.open = [WeekPoint(text: "Who locks up?", noteId: "b")]
         made.sources = ["a": "one", "b": "two"]
-        #expect(made.forget("a"))
+        let left = made.forget("a")
+        #expect(left)
         #expect(made.headline.isEmpty && made.figures.isEmpty && made.open.count == 1)
-        #expect(!made.forget("a") && !made.forget("z"))
+        let again = made.forget("a")
+        let unknown = made.forget("z")
+        #expect(!again && !unknown)
         let page = Made.page([Made.note("b", on: Made.day(2026, 3, 10), said: ["who locks up"])], made: made)
         #expect(page.older && page.headline.isEmpty)
     }
