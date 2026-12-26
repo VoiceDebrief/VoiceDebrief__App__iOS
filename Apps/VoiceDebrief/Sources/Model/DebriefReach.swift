@@ -115,6 +115,10 @@ enum DebriefReach: Equatable, Sendable {
         }
     }
 
+    /// Record says why there is no debrief only where Apple Intelligence may yet write one. A device that
+    /// cannot have it is told once, on the page that asks about the online debrief, and on each note.
+    var saidOnRecord: Bool { self == .switchedOff || self == .downloading || self == .unavailable }
+
     /// True when running a note again could add a debrief on this device.
     var canDebrief: Bool { self == .ready || self == .localModel || self == .online }
 }

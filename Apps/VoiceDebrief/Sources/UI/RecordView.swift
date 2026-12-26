@@ -513,13 +513,13 @@ struct RecordView: View {
     private var banner: Banner? {
         if case .failed = session.phase { return nil }
         if queuedFor != nil || session.notice != nil || localeId.isEmpty { return nil }
-        if !reach.canDebrief, reachSeen != "\(reach)" { return .reach }
+        if reach.saidOnRecord, reachSeen != "\(reach)" { return .reach }
         if let briefing, !briefing.isEmpty { return .briefing }
         if newerBuild != nil { return .update }
         return nil
     }
 
-    // MARK: Devices without Apple Intelligence
+    // MARK: When Apple Intelligence is not writing debriefs
 
     /// Whether this device can write a debrief now. Not observable, so it is read again when the app
     /// comes back to the front, when this screen appears, when the local model is downloaded or deleted, and
@@ -538,11 +538,10 @@ struct RecordView: View {
         }
     }
 
-    /// Before the first recording on a device without Apple Intelligence (Joey's A16 iPad): what
-    /// still works and what does not, so a note without a debrief is expected rather than a fault.
+    /// Apple Intelligence switched off, still downloading or unavailable: what still works and what to do.
     @ViewBuilder private var reachCard: some View {
         let reach = self.reach
-        if !reach.canDebrief, reachSeen != "\(reach)" {
+        if reach.saidOnRecord, reachSeen != "\(reach)" {
             card {
                 Label {
                     VStack(alignment: .leading, spacing: 4) {
@@ -563,7 +562,7 @@ struct RecordView: View {
     /// Keeps `reach` current, whether or not its card is the one showing.
     private var reachWatch: some View {
         Color.clear.frame(height: 0)
-            // The online debrief agreed to (or refused) on the question asked at launch.
+            // The online debrief agreed to on the welcome's page.
             .onChange(of: onlineConsent) { _, _ in self.reach = DebriefReach.current }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { self.reach = DebriefReach.current }

@@ -3281,16 +3281,16 @@
    "versions": []
   },
   {
-   "id": "feature.online.debrief.for.devices.without.apple.intelligence.opt.in",
+   "id": "feature.online.debrief.for.devices.without.apple.intelligence.after",
    "kind": "feature",
    "app": "VoiceDebrief",
-   "title": "Online debrief for devices without Apple Intelligence, opt-in, text only",
+   "title": "Online debrief for devices without Apple Intelligence, after a yes, text only",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, the service in services/online-debrief (a Vercel function): off by default; switching it on shows a sheet naming who receives the transcript text (Anthropic's Claude Haiku 5.5 via OpenRouter, zero-data-retention routing, nothing stored by us). When Apple's model is not...",
+   "summary": "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, OnlineDebriefPage in UI/Guide/WelcomeView.swift, the service in services/online-debrief (a Vercel function): off until a yes. A device that cannot have Apple Intelligence is asked on one page, once, at the end of the welcome, or alone at the next opening for an install...",
    "detail": [
-    "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, the service in services/online-debrief (a Vercel function): off by default; switching it on shows a sheet naming who receives the transcript text (Anthropic's Claude Haiku 5.5 via OpenRouter, zero-data-retention routing, nothing stored by us). When Apple's model is not there and it is on, the debrief prompt (the transcript text) is sent to the service and the answer is kept with the note, which says it was written online. Never the recording. A long note is read in parts, cut by characters and by bytes, and every request is kept within the service's limits (40,000 characters of prompt, 64 KB of body): the notes on very many parts are first made shorter in further requests, each of which counts towards the monthly number. The note then says so under its debrief...",
-    "Unit tests (app): tier order, consent off by default and stale when the words change, nothing sent without consent, only the id and prompt sent, the service's reasons as plain errors. Service tests (Node, recorded real answers): forced model and zero data retention, limits, refusals, no content in logs. Seen once on a device: one 59 second English note on the owner's iPad without Apple Intelligence (v0.1.201, 23 December 2026), where the transcript and the debrief appeared. Other languages, long notes, no connection and the limits not tried"
+    "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, OnlineDebriefPage in UI/Guide/WelcomeView.swift, the service in services/online-debrief (a Vercel function): off until a yes. A device that cannot have Apple Intelligence is asked on one page, once, at the end of the welcome, or alone at the next opening for an install that never answered or whose yes was to earlier wording; the page has the consent sheet's words, \"Agree and continue\" and a smaller \"Not now\"; switched off or \"Not now\" is not asked again. There is no alert at launch and no card on Record. Switching it on in Settings shows a sheet naming who receives the transcript text (Anthropic's Claude Haiku 5.5 via OpenRouter, zero-data-retention routing, nothing stored by us). When Apple's model is not there and it is on, the debrief prompt (the transcript...",
+    "Unit tests (app): when the page is shown (OnlineDebriefPageTests, not compiled or run yet, and the page not tried on a device), tier order, consent off by default and stale when the words change, nothing sent without consent, only the id and prompt sent, the service's reasons as plain errors. Service tests (Node, recorded real answers): forced model and zero data retention, limits, refusals, no content in logs. Seen once on a device: one 59 second English note on the owner's iPad without Apple Intelligence (v0.1.201, 23 December 2026), where the transcript and the debrief appeared. Other languages, long notes, no connection and the limits not tried"
    ],
    "places": [
     "Settings tab"
@@ -3355,9 +3355,9 @@
    "title": "Saying when a device cannot debrief",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Model/DebriefReach.swift, RecordView, NoteDetailView, Note.stateLine: on a device without Apple Intelligence (an A16 iPad), or with it switched off or still downloading, the record screen says before the first recording that notes are recorded and transcribed with no debrief, until \"Got it\"; the first-visit line and the empty Library stop promising a debrief; a note says why it has none and...",
+   "summary": "Model/DebriefReach.swift, RecordView, NoteDetailView, Note.stateLine: with Apple Intelligence switched off, still downloading or unavailable, the record screen says before the first recording that notes are recorded and transcribed with no debrief, until \"Got it\" (a device that cannot have it gets no card there: see the online debrief row); the first-visit line and the empty Library stop promising...",
    "detail": [
-    "Model/DebriefReach.swift, RecordView, NoteDetailView, Note.stateLine: on a device without Apple Intelligence (an A16 iPad), or with it switched off or still downloading, the record screen says before the first recording that notes are recorded and transcribed with no debrief, until \"Got it\"; the first-visit line and the empty Library stop promising a debrief; a note says why it has none and whether running it again would help now; its row says \"Transcript only: no Apple Intelligence here\"; the button reads \"Transcribe again\" where no debrief can be written",
+    "Model/DebriefReach.swift, RecordView, NoteDetailView, Note.stateLine: with Apple Intelligence switched off, still downloading or unavailable, the record screen says before the first recording that notes are recorded and transcribed with no debrief, until \"Got it\" (a device that cannot have it gets no card there: see the online debrief row); the first-visit line and the empty Library stop promising a debrief; a note says why it has none and whether running it again would help now; its row says \"Transcript only: no Apple Intelligence here\"; the button reads \"Transcribe again\" where no debrief can be written",
     "Unit tests: the model's reasons read back from a note, and each row's words. Not yet seen on a device"
    ],
    "places": [
@@ -4266,10 +4266,10 @@
    "title": "A welcome on the first launch",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/Guide/WelcomeView.swift: three pages (what the app does, what to try first, where things are), once, never in a sample launch; the modifier welcomeOnFirstLaunch()",
+   "summary": "UI/Guide/WelcomeView.swift: three pages (what the app does, what to try first, where things are), once, never in a sample launch, followed on a device that cannot have Apple Intelligence by the page that asks about online debriefs; the modifier welcomeOnFirstLaunch()",
    "detail": [
-    "UI/Guide/WelcomeView.swift: three pages (what the app does, what to try first, where things are), once, never in a sample launch; the modifier welcomeOnFirstLaunch()",
-    "No test; not shown until the shell attaches the modifier"
+    "UI/Guide/WelcomeView.swift: three pages (what the app does, what to try first, where things are), once, never in a sample launch, followed on a device that cannot have Apple Intelligence by the page that asks about online debriefs; the modifier welcomeOnFirstLaunch()",
+    "Unit tests for when the page is due only; the sheet is not tried on a device"
    ],
    "places": [],
    "issues": [],

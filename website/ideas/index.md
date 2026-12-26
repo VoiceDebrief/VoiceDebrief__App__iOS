@@ -87,7 +87,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Debrief on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The note page, debrief first, and a debrief from the words a note has | Feature | VoiceDebrief | A note: Clean text; Notes, then a note |   | [reality file](../built/index.md) |
-| Online debrief for devices without Apple Intelligence, opt-in, text only | Feature | VoiceDebrief | Settings tab |   | [reality file](../built/index.md) |
+| Online debrief for devices without Apple Intelligence, after a yes, text only | Feature | VoiceDebrief | Settings tab |   | [reality file](../built/index.md) |
 | A debrief without Apple Intelligence, local model spike | Feature | VoiceDebrief | Settings: Diagnostics | [v0.1.155](../versions/v0.1.155/index.md) [v0.1.161](../versions/v0.1.161/index.md) | [reality file](../built/index.md) |
 | Record and Note controls | Feature | VoiceDebrief | A note: the send bar; Notes, then a note; Record tab |   | [reality file](../built/index.md) |
 | Saying when a device cannot debrief | Feature | VoiceDebrief | Notes, then a note; Record tab |   | [reality file](../built/index.md) |
