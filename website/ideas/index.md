@@ -87,7 +87,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Debrief on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The note page, debrief first, and a debrief from the words a note has | Feature | VoiceDebrief | A note: Clean text; Notes, then a note |   | [reality file](../built/index.md) |
-| Online debrief for devices without Apple Intelligence, after a yes, text only | Feature | VoiceDebrief | Settings tab |   | [reality file](../built/index.md) |
+| Online debrief for devices without Apple Intelligence, after a yes, text only | Feature | VoiceDebrief | Settings tab; The repository: CI |   | [reality file](../built/index.md) |
 | A debrief without Apple Intelligence, local model spike | Feature | VoiceDebrief | Settings: Diagnostics | [v0.1.155](../versions/v0.1.155/index.md) [v0.1.161](../versions/v0.1.161/index.md) | [reality file](../built/index.md) |
 | Record and Note controls | Feature | VoiceDebrief | A note: the send bar; Notes, then a note; Record tab |   | [reality file](../built/index.md) |
 | Saying when a device cannot debrief | Feature | VoiceDebrief | Notes, then a note; Record tab |   | [reality file](../built/index.md) |
@@ -111,7 +111,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Text styles and fixed words | Feature | VoiceDebrief | A note: Clean text; Notes, then a note; Settings: Experiments, Your words |   | [reality file](../built/index.md) |
 | Rescue of silent recordings | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Keeping every note (review of 18 December 2026) | Feature | VoiceDebrief | A note: Clean text; Notes tab; Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
-| Stopping while the speech model downloads; a recorder that stopped; a full device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| Stopping while the speech model downloads; a recorder that stopped; a full device | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Finishing after Stop, and leaving the app | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | A failed transcript, and what a vault copy holds | Feature | VoiceDebrief | Notes, then a note; Vaults tab; Settings: Save to a vault |   | [reality file](../built/index.md) |
 | From the owner's iPad test of 18 December 2026 | Feature | VoiceDebrief | The repository: pictures of every screen |   | [reality file](../built/index.md) |
@@ -196,7 +196,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | SGit Vaults, link control (11 December 2026, released in v0.1.181) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the freeze on send fixed (12 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the dashboard after the owner's first good sends (12 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Recording with the screen locked or the app in the background | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| Recording with the screen locked or the app in the background | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | The access key on the Create screen | Feature | SGit Vaults | SGit Vaults: the Create sheet |   | [reality file](../sgit-app/built/index.md) |
 | Drag and drop | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 | A folder tree on a wide screen | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |

@@ -206,6 +206,8 @@ struct TalkButton: View {
     /// What is said once the note is finished.
     private func afterwards(_ to: Recipient?, id: String) -> String {
         guard let to else {
+            // Said here: the card that would show the notice has gone.
+            if session.isHeld(id) { return session.notice ?? "The picture or line could not be saved." }
             return OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: DebriefReach.current == .online)
         }
         if session.isHeld(id) {

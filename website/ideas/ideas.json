@@ -3114,7 +3114,7 @@
    "summary": "UI/RootView.swift, UI/AppPlaces.swift, UI/RecordView.swift, UI/SettingsView.swift: a tab bar on iPhone and a sidebar on iPad and Mac, both the system's own. Notes is what was called Library. Every other part is a row in Settings: Contacts, Vaults, Identity, Your words and the Guide, and, under Show advanced features by the same rule as before, Inbox, Agents, Live and updates, Play, Credit, Your...",
    "detail": [
     "UI/RootView.swift, UI/AppPlaces.swift, UI/RecordView.swift, UI/SettingsView.swift: a tab bar on iPhone and a sidebar on iPad and Mac, both the system's own. Notes is what was called Library. Every other part is a row in Settings: Contacts, Vaults, Identity, Your words and the Guide, and, under Show advanced features by the same rule as before, Inbox, Agents, Live and updates, Play, Credit, Your activity, Lab, What this build does, Diagnostics and the vault engine's steps (with the switch off the activity log stays, as \"Activity log and Share logs\"). The Settings tab and the Inbox row carry the number of decisions waiting while the agents part is in use. Record is one column on every device: the microphone, who it is for (a \"For\" menu with Add a person), the language, one line saying where the note goes, then recent notes and All notes; Import is at the top. The green Home bar, the...",
-    "Unit tests: each part is listed once with the switch off, with a part in use and on, hidden parts are not listed, the place and page each part and each sample screen opens on, the older names on release cards, where Back returns to. Not compiled and not tried on a device; the Guide's pictures still show the earlier layout"
+    "Unit tests: each part is listed once with the switch off, with a part in use and on, hidden parts are not listed, the place and page each part and each sample screen opens on, the older names on release cards, where Back returns to. Not tried on a device; the Guide's pictures still show the earlier layout"
    ],
    "places": [
     "Record tab",
@@ -3136,7 +3136,7 @@
    "summary": "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it...",
    "detail": [
     "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it; otherwise \"No notes match\". The search runs on the device, away from the main thread, after a short pause in typing; the activity log counts that a search was made, never the words",
-    "Unit tests (NoteSearchTests): case and accents, several words, no match, long text and the line shown, fixed words, an old note, 300 long notes and the added line. Not compiled and not tried on a device; speed on a device is unmeasured"
+    "Unit tests (NoteSearchTests): case and accents, several words, no match, long text and the line shown, fixed words, an old note, 300 long notes and the added line. Not tried on a device; speed on a device is unmeasured"
    ],
    "places": [
     "A note: Clean text",
@@ -3157,7 +3157,7 @@
    "summary": "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving...",
    "detail": [
     "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving nothing shows a filled red bar pinned at the top and a VoiceOver announcement; the note that the recording is being kept from the live audio now shows beside live words too. With little room (a short phone such as 375 by 667, a phone on its side, large text, the keyboard up for the line) only the buttons, the silent-microphone bar and one line with the state and the time are pinned and the header scrolls (the line and the clipboard offer go while typing); paused counts as needing more room, and on...",
-    "Unit tests (RecordingScreenTests): the timer's text, the spoken time, the state words, when the header stops being pinned, when the page follows the words. Not compiled and not tried on a device"
+    "Unit tests (RecordingScreenTests): the timer's text, the spoken time, the state words, when the header stops being pinned, when the page follows the words. Not tried on a device"
    ],
    "places": [
     "Record tab"
@@ -3290,10 +3290,11 @@
    "summary": "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, OnlineDebriefPage in UI/Guide/WelcomeView.swift, the service in services/online-debrief (a Vercel function): off until a yes. A device that cannot have Apple Intelligence is asked on one page, once, at the end of the welcome, or alone at the next opening for an install...",
    "detail": [
     "Engine/OnlineDebrief.swift, Model/OnlineDebriefConsent.swift, DebriefTier.online, the Debriefs section of UI/SettingsView.swift, OnlineDebriefPage in UI/Guide/WelcomeView.swift, the service in services/online-debrief (a Vercel function): off until a yes. A device that cannot have Apple Intelligence is asked on one page, once, at the end of the welcome, or alone at the next opening for an install that never answered or whose yes was to earlier wording; the page has the consent sheet's words, \"Agree and continue\" and a smaller \"Not now\"; switched off or \"Not now\" is not asked again. There is no alert at launch and no card on Record. Switching it on in Settings shows a sheet naming who receives the transcript text (Anthropic's Claude Haiku 5.5 via OpenRouter, zero-data-retention routing, nothing stored by us). When Apple's model is not there and it is on, the debrief prompt (the transcript...",
-    "Unit tests (app): when the page is shown (OnlineDebriefPageTests, not compiled or run yet, and the page not tried on a device), tier order, consent off by default and stale when the words change, nothing sent without consent, only the id and prompt sent, the service's reasons as plain errors. Service tests (Node, recorded real answers): forced model and zero data retention, limits, refusals, no content in logs. Seen once on a device: one 59 second English note on the owner's iPad without Apple Intelligence (v0.1.201, 23 December 2026), where the transcript and the debrief appeared. Other languages, long notes, no connection and the limits not tried"
+    "Unit tests (app): when the page is shown (OnlineDebriefPageTests, run in CI, the page not tried on a device), tier order, consent off by default and stale when the words change, nothing sent without consent, only the id and prompt sent, the service's reasons as plain errors. Service tests (Node, recorded real answers): forced model and zero data retention, limits, refusals, no content in logs. Seen once on a device: one 59 second English note on the owner's iPad without Apple Intelligence (v0.1.201, 23 December 2026), where the transcript and the debrief appeared. Other languages, long notes, no connection and the limits not tried"
    ],
    "places": [
-    "Settings tab"
+    "Settings tab",
+    "The repository: CI"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
@@ -3799,9 +3800,11 @@
    "summary": "Engine/DebriefSession.swift, Engine/LiveTranscriber.swift, Engine/VoiceRecorder.swift, UI/TalkButton.swift: a recording's start is over once the recorder runs. The live words start separately, so Stop, Pause, Discard and a call work while Apple's speech model is being downloaded (the live card says it is downloading and the recording is being kept), and a start that answers late opens neither the...",
    "detail": [
     "Engine/DebriefSession.swift, Engine/LiveTranscriber.swift, Engine/VoiceRecorder.swift, UI/TalkButton.swift: a recording's start is over once the recorder runs. The live words start separately, so Stop, Pause, Discard and a call work while Apple's speech model is being downloaded (the live card says it is downloading and the recording is being kept), and a start that answers late opens neither the microphone nor its backup file. Everything from here on about a stopped recorder acts only once the recorder has been found not writing, or will not carry on after a pause; a recording whose recorder keeps running is stopped and rescued as it was before. Found not writing for about a second while the screen says Recording: while the live audio is still being written (counted in frames, so a quiet room counts) the recording goes on from it and says so; when that stops too, or the device is full...",
-    "Unit tests (RecordingStartTests, RecorderStoppedRescueTests) with a stand-in recorder and speech model and invented tones, not compiled or run yet; nothing tests the run of a note after a kill, only the joining it uses. Never tried on a device: a real download, a real full device, a recorder stopped by iOS"
+    "Unit tests (RecordingStartTests, RecorderStoppedRescueTests) with a stand-in recorder and speech model and invented tones, run in CI, not on a device; nothing tests the run of a note after a kill, only the joining it uses. Never tried on a device: a real download, a real full device, a recorder stopped by iOS"
    ],
-   "places": [],
+   "places": [
+    "The repository: CI"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
@@ -3915,7 +3918,7 @@
    "summary": "DebriefSession.isRecordingNote and isUnderWay, Model/NoteMark.swift, Model/Briefing.swift: the note being recorded says \"Recording now\" in Notes, Recent and on its page; the briefing does not count it, or a note being written up or waiting, as interrupted; the Inbox row of a note being written up says so",
    "detail": [
     "DebriefSession.isRecordingNote and isUnderWay, Model/NoteMark.swift, Model/Briefing.swift: the note being recorded says \"Recording now\" in Notes, Recent and on its page; the briefing does not count it, or a note being written up or waiting, as interrupted; the Inbox row of a note being written up says so",
-    "Unit tests (RecordingNowTests). Not compiled and not tried on a device"
+    "Unit tests (RecordingNowTests). Not tried on a device"
    ],
    "places": [
     "Record tab: the briefing card"
@@ -4347,7 +4350,7 @@
    "summary": "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer) where features show it, and \"Just me\" (kept, not sent to a person); it can be changed until Send and is...",
    "detail": [
     "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer) where features show it, and \"Just me\" (kept, not sent to a person); it can be changed until Send and is remembered. Never chosen, it is Claude (developer) where shown, else Just me; a contact who was removed is Just me, never someone else, also during a recording. The card's words, its button, the line after sending and the VoiceOver labels name the receiver held by the session, which is who it goes to. A recording cut off by a call goes by itself only to Claude (developer). Hold the button for Messages to Claude while the agents part is in use. While it shows, every scrolling page leaves room at...",
-    "Unit tests (TalkReceiverTests): the choice, a removed contact, the words, the change to nobody and the removal during a recording. Not compiled and not tried on a device"
+    "Unit tests (TalkReceiverTests): the choice, a removed contact, the words, the change to nobody and the removal during a recording. Not tried on a device"
    ],
    "places": [
     "Settings: Experiments, the Lab"
@@ -4367,7 +4370,7 @@
    "summary": "UI/Appearance.swift, Settings, Appearance: System (the default), Light or Dark for the whole app, set on each window so that sheets and alerts follow, at once and at the next launch. The share card keeps its own dark look, and the share sheet extension and the launch screen follow the device",
    "detail": [
     "UI/Appearance.swift, Settings, Appearance: System (the default), Light or Dark for the whole app, set on each window so that sheets and alerts follow, at once and at the next launch. The share card keeps its own dark look, and the share sheet extension and the launch screen follow the device",
-    "Unit tests (AppearanceTests): the styles, and setting and taking back a window's. Not compiled and not tried on a device"
+    "Unit tests (AppearanceTests): the styles, and setting and taking back a window's. Not tried on a device"
    ],
    "places": [],
    "issues": [],
@@ -5807,11 +5810,13 @@
    "title": "Recording with the screen locked or the app in the background",
    "status": "built-untried",
    "why": "The reality file, Not built: unverified: written, not yet proven by a run.",
-   "summary": ": never tried on a device. The audio background mode was only a build setting, which was not shown to reach the built app; it is now in VoiceDebrief-Info.plist, and a unit test reads it back from the built app (not compiled or run yet)",
+   "summary": ": never tried on a device. The audio background mode was only a build setting, which was not shown to reach the built app; it is now in VoiceDebrief-Info.plist, and a unit test reads it back from the built app (run in CI, not on a device)",
    "detail": [
-    ": never tried on a device. The audio background mode was only a build setting, which was not shown to reach the built app; it is now in VoiceDebrief-Info.plist, and a unit test reads it back from the built app (not compiled or run yet)"
+    ": never tried on a device. The audio background mode was only a build setting, which was not shown to reach the built app; it is now in VoiceDebrief-Info.plist, and a unit test reads it back from the built app (run in CI, not on a device)"
    ],
-   "places": [],
+   "places": [
+    "The repository: CI"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
