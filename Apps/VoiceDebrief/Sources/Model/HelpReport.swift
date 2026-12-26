@@ -48,9 +48,32 @@ enum HelpReport {
         return out
     }
 
+    /// What the app writes when a debrief was tried and did not arrive is a `.degraded` step, or a kept
+    /// reason. A skip on purpose (too short, for a person, transcript only) says "Too short" or "Not written",
+    /// and a device with no model is not a failure either.
     private static func debriefFailed(_ note: Note) -> Bool {
-        if note.debriefWait != nil { return true }
-        return note.run.steps.last(where: { $0.name == "Debrief" })?.outcome == .failed
+        guard note.transcriptOnly != true, let why = DebriefOffer.failureText(note) else { return false }
+        // Asked online and never heard back: that one did fail.
+        return !why.hasPrefix("Not written") || why.hasPrefix("Not written online again")
+    }
+
+    /// Why a report did not go, in words about a report and in Help's language.
+    static func notSent(_ error: any Error, language: HelpLanguage) -> String {
+        let english = language == .en
+        switch error as? DeveloperLane.SendError {
+        case .refused(404)?:
+            return english ? "The inbox refused the report: its link may be out of date."
+                : "A caixa de entrada recusou o relatório: a ligação pode estar desatualizada."
+        case .refused(let status)?:
+            return english ? "The inbox refused the report (status \(status))."
+                : "A caixa de entrada recusou o relatório (estado \(status))."
+        case .tooLarge?:
+            return english ? "The report is too large for the inbox."
+                : "O relatório é grande demais para a caixa de entrada."
+        case nil:
+            return english ? "The report did not go. Check the connection and try again."
+                : "O relatório não seguiu. Verifique a ligação e tente outra vez."
+        }
     }
 
     /// Exactly what goes.
@@ -65,7 +88,7 @@ enum HelpReport {
             lines.append("Device: \(facts.device)")
             lines.append("System: \(facts.system)")
             lines.append("Debriefs: \(facts.debriefs)")
-            lines.append("Recent failures: \(facts.errors.isEmpty ? "none recorded" : "")")
+            lines.append("Failures: \(facts.errors.isEmpty ? "none recorded" : "")")
             lines.append(contentsOf: facts.errors.map { "- \($0)" })
         }
         return lines.joined(separator: "\n") + "\n"

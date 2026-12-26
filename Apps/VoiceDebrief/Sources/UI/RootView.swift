@@ -18,6 +18,8 @@ struct RootView: View {
     /// (a part may have pages of its own between it and the next).
     @State private var settingsPath: NavigationPath
     @State private var openPages: [OpenPage]
+    /// Counts Help's "Open Notes": Notes then shows its list, not the note page it was left on.
+    @State private var notesListAsked = 0
     /// The recording under way and the link of the contact it is for, to know whether the choice on Record was
     /// for it and whether it was kept (audit L8).
     @State private var recordingFor: (noteId: String, link: String?)?
@@ -64,6 +66,12 @@ struct RootView: View {
                                     shortBar: heightClass == .compact)
     }
 
+    /// `go`, from Help: asking for Notes means its list.
+    private func openFromHelp(_ tab: RootTab) {
+        if tab == .library { notesListAsked += 1 }
+        go(tab)
+    }
+
     /// Opens any part of the app. A part that is not a main place opens on top of Settings.
     private func go(_ tab: RootTab) {
         let fromSettings = place == .settings
@@ -96,7 +104,7 @@ struct RootView: View {
                 launched(.record) { RecordView(session: session, book: book, go: { go($0) }) }.tracked("record")
             }
             Tab(RootTab.library.title, systemImage: RootTab.library.symbol, value: RootTab.library) {
-                launched(.library) { LibraryView(session: session, book: book, go: { go($0) }) }.tracked("library")
+                launched(.library) { LibraryView(session: session, book: book, go: { go($0) }, listAsked: notesListAsked) }.tracked("library")
             }
             Tab(RootTab.settings.title, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
                 launched(.settings) { settings }
@@ -127,7 +135,7 @@ struct RootView: View {
         #endif
         .environment(\.features, features)
         // For the question mark's sheet.
-        .helpDoors(store: core.store, open: go)
+        .helpDoors(store: core.store, open: openFromHelp)
         // A tap on "Your debrief is ready": Notes opens it.
         .onChange(of: NoteOpener.shared.noteId, initial: true) { _, id in
             if id != nil { place = .library }
@@ -299,7 +307,7 @@ struct RootView: View {
         case .activity: ActivityView()
         case .lab: LabView(store: session.store)
         case .about: StatusView()
-        case .help: HelpView(go: { go($0) })
+        case .help: HelpView(go: { openFromHelp($0) })
         case .record, .library, .settings: EmptyView()
         }
     }
