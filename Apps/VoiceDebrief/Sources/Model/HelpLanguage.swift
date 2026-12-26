@@ -70,7 +70,7 @@ enum HelpSubject: String, CaseIterable, Hashable, Sendable {
     var answerIds: [String] {
         switch self {
         case .recording: ["record", "pause", "discard", "lost", "call", "live", "headphones", "import", "language", "talk", "home"]
-        case .debriefs: ["transcript", "debrief", "again", "styles", "infographic", "ipad", "model"]
+        case .debriefs: ["transcript", "debrief", "listen", "voices", "again", "styles", "infographic", "ipad", "model"]
         case .otherApps: ["otherapps", "fromwhatsapp", "fromsignal", "frommessages", "notify"]
         case .sending: ["sendto", "share", "email", "sendin", "readin", "translate", "sent", "picture", "addperson", "invite", "claude", "reply"]
         case .finding: ["find", "findperson", "project", "week", "delete", "rename", "hiddenempty"]

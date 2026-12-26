@@ -221,5 +221,11 @@ enum HelpPortuguese {
         HelpWording("rename", "Como mudo o título de uma nota?",
                     "Abra a nota e toque em Edit title. Escreva o título que quer e toque em Save. Use the automatic title volta ao título feito pela app.",
                     words: ["renomear", "nome", "título", "mudar", "alterar"]),
+        HelpWording("listen", "Como ouço um debrief?",
+                    "Abra a nota e toque em Listen. Em Notes e Your week, Listen to yesterday lê as notas do último dia, sem as que são para uma pessoa ou só transcrição. Uma gravação para a leitura de imediato. Ainda não experimentado num aparelho.",
+                    words: ["ouvir", "escutar", "alta", "ontem", "leitura"]),
+        HelpWording("voices", "Como mudo a voz e a velocidade da leitura?",
+                    "Em Settings, abra Voice and speed e escolha uma voz para cada idioma. Mais vozes juntam-se nas Definições do aparelho, em Acessibilidade. O sistema pode usar outra voz que não a escolhida.",
+                    words: ["vozes", "rápido", "devagar", "sotaque", "pronúncia"]),
     ]
 }

@@ -45,5 +45,11 @@ extension HelpBook {
         HelpAnswer("rename", "How do I rename a note?",
                    "Open the note and press Edit title. Type the title you want and press Save. Use the automatic title goes back to the one the app made.",
                    words: ["title", "name", "edit", "change", "heading"], opens: .library, label: "Open Notes"),
+        HelpAnswer("listen", "How do I listen to a debrief?",
+                   "Open the note and press Listen. In Notes and Your week, Listen to yesterday reads the last day's notes, leaving out those for a person or kept as transcript only. A recording stops it at once. Not yet tried on a device.",
+                   words: ["aloud", "spoken", "listening", "yesterday", "headphones"], opens: .library, label: "Open Notes"),
+        HelpAnswer("voices", "How do I change the voice and speed of reading?",
+                   "In Settings, open Voice and speed and pick a voice for each language. More voices are added in the device's own Settings, under Accessibility. The system may use another voice than the one you choose.",
+                   words: ["voices", "faster", "slower", "accent", "enhanced", "premium"], opens: .settings, label: "Open Settings"),
     ]
 }

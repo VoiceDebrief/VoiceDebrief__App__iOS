@@ -284,6 +284,18 @@ struct LaunchedScreen: View {
                                mailReady: true, languageId: "pt", sampleAnswers: SampleData.portuguese)
                         .overlay(alignment: .topLeading) { LaunchMarker() }
                 }
+        case .noteListen:
+            // The note with its Listen sheet open, at the first item. Nothing is said.
+            NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+                .sheet(isPresented: .constant(true)) {
+                    if let note = sample.store.note(sample.noteId(for: sample.screen) ?? ""),
+                       let request = ListenRequest.note(note, playsAtOnce: false) {
+                        ListenSheet(request: request)
+                            .overlay(alignment: .topLeading) { LaunchMarker() }
+                    }
+                }
+        case .settingsVoice:
+            ListenVoicesView(store: sample.store)
         case .noteEmail:
             // The note with its Email sheet open, for an invented person. Nothing is opened or sent from it.
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
