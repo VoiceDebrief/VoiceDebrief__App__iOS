@@ -88,9 +88,9 @@ struct ShareSheetView: View {
                     }
                 }
                 if !form.record.languages.isEmpty {
-                    HStack {
+                    // The language under its label: a long name beside it ran over the line below on an iPhone.
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Language spoken")
-                        Spacer()
                         Picker("Language spoken", selection: $form.localeId) {
                             Text("As VoiceDebrief has it").tag("")
                             ForEach(form.languages, id: \.self) { Text(ShareForm.name($0)).tag($0) }

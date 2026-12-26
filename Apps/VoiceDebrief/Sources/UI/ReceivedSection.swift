@@ -127,6 +127,7 @@ struct ReceivedSection: View {
             }
         } label: {
             Label("Heard as \(LocaleNames.name(note.run.localeId)). Wrong language?", systemImage: "globe")
+                .multilineTextAlignment(.leading)
         }
         .disabled(note.processing || session.workingText(for: noteId) != nil || session.isRecordingNote(noteId)
                   || session.store.audioURL(for: noteId) == nil)

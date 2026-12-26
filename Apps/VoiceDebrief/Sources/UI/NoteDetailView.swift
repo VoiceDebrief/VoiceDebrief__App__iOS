@@ -46,8 +46,9 @@ struct NoteDetailView: View {
         let words = ShownWordsCache.of(note)
         return List {
             headerSection(note, making: making)
-            if note.cameFromShare { ReceivedSection(noteId: noteId, session: session) }
             debriefSections(note, making: making)
+            // Under the debrief, which is what the person came for. Who it is from is also said at the top.
+            if note.cameFromShare { ReceivedSection(noteId: noteId, session: session) }
             if !making { InfographicSection(noteId: noteId, session: session, player: player, audio: audio) }
 
             if let url = audio, !making, !isRecording(noteId) {
@@ -289,6 +290,11 @@ struct NoteDetailView: View {
 
     @ViewBuilder private func whereKept(_ note: Note) -> some View {
         let sent = note.sends?.last
+        if note.isReceived, let name = note.fromName {
+            Label("From \(name)", systemImage: "person")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
         Label(Self.statusLine(note, deviceWord: deviceWord),
               systemImage: sent == nil ? Icon.onDevice : Icon.sent)
             .font(.footnote)
