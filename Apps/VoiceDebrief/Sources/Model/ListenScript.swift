@@ -16,7 +16,7 @@ struct ListenItem: Equatable, Sendable {
 /// What one listening is made from.
 struct ListenContent: Equatable, Sendable {
     var heading: String
-    /// All that may go on the lock screen: never the note's words.
+    /// All that may go on the lock screen: never the debrief. A note's title may be taken from its words, so it goes there only when the person allows it.
     var lockTitle: String
     var items: [ListenItem]
     /// The suggested reply, read only when it is asked for.

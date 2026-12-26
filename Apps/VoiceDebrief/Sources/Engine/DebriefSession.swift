@@ -405,6 +405,14 @@ final class DebriefSession {
         if interrupted { sayInterrupted(stopped, for: recipient, sending: sending) }
     }
 
+    /// A recording stopped a reading, left it the audio session, and then did not start: other apps get their
+    /// audio back. Never while a recording runs, and only if the session is still as the reading set it.
+    private static func letGoOfListeningAudio() {
+        let session = AVAudioSession.sharedInstance()
+        guard !VoiceRecorder.noteRecording, session.category == .playback, session.mode == .spokenAudio else { return }
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
     /// Starts the recorder for a new note; false if it did not start.
     private func beginRecording(localeId: String, for recipient: Recipient?) async -> Bool {
         notice = nil
@@ -423,11 +431,13 @@ final class DebriefSession {
         // A voice note always gets the microphone: whatever else is listening (a field's dictation, the Lab,
         // the game) is stopped first, and waited for, so that two clients never share the input. That is the
         // pattern behind the silent notes.
+        let wasListening = ListenPlayer.active != nil
         await MicrophoneTurn.shared.takeBackForRecording()
         // The note and its file exist before recording starts: see NoteStore.begin.
         guard let (note, audio) = store.begin(source: "Recorded here", localeId: localeId) else {
             failure = store.problem ?? "A place for the recording could not be made."
             UsageLog.shared.action("record.no-place-for-note")
+            if wasListening { Self.letGoOfListeningAudio() }
             return false
         }
         startingNoteId = note.id
@@ -465,6 +475,7 @@ final class DebriefSession {
             store.delete(note.id)
             failure = error.localizedDescription
             UsageLog.shared.action("record.start-failed", detail: UsageLog.facts(of: error))
+            if wasListening { Self.letGoOfListeningAudio() }
             return false
         }
         meter = Task { [weak self] in

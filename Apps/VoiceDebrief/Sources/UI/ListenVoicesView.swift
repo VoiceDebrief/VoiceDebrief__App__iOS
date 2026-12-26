@@ -42,7 +42,7 @@ struct ListenVoicesView: View {
         } header: {
             Text("Listening")
         } footer: {
-            Text("Off, the lock screen says only that a debrief is being read. The note's words are never put there.")
+            Text("Off, the lock screen says only that a debrief is being read. On, it shows the note's title, which may be taken from its words. The debrief itself is never put there.")
         }
     }
 
