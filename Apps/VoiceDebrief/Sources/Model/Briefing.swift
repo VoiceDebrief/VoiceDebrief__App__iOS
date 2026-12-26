@@ -9,7 +9,9 @@ struct Briefing: Equatable, Sendable {
 
     var isEmpty: Bool { lines.isEmpty && upgradedTo == nil }
 
-    static func make(notes: [Note], since lastOpened: Date?, lastVersion: String?, version: String, now: Date = Date()) -> Briefing {
+    /// `underWay` holds the notes being recorded, written up or waiting: none of them was interrupted.
+    static func make(notes: [Note], since lastOpened: Date?, lastVersion: String?, version: String,
+                     underWay: Set<String> = [], now: Date = Date()) -> Briefing {
         var lines: [String] = []
         let upgraded = (lastVersion != nil && lastVersion != version) ? version : nil
         guard let lastOpened else { return Briefing(lines: [], upgradedTo: upgraded) }
@@ -20,7 +22,7 @@ struct Briefing: Equatable, Sendable {
             let length = minutes >= 1 ? ", \(Int(minutes.rounded())) min in all" : ""
             lines.append(new.count == 1 ? "1 new note since you last looked\(length)." : "\(new.count) new notes since you last looked\(length).")
         }
-        let interrupted = notes.filter { $0.processing }
+        let interrupted = notes.filter { $0.processing && !underWay.contains($0.id) }
         if !interrupted.isEmpty {
             lines.append(interrupted.count == 1
                 ? "1 note was interrupted: its recording is kept; open it to run it again."

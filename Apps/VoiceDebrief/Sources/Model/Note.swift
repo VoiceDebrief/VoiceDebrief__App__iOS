@@ -122,7 +122,11 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
         return nil
     }
 
-    /// "On this device", or the plain reason the note is not finished.
+    /// What is said of a note while its recording is being made: it is not finished, and not interrupted.
+    static let recordingNow = "Recording now"
+
+    /// "On this device", or the plain reason the note is not finished. A note being recorded now is not known
+    /// to the note itself: ask `DebriefSession.isRecordingNote`.
     var stateLine: String {
         if processing { return "Interrupted: open it to run it again" }
         if transcriptFailure != nil { return "Not transcribed" }

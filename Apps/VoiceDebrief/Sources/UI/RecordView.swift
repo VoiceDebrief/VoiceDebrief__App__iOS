@@ -201,7 +201,8 @@ struct RecordView: View {
                 briefing = Briefing.make(notes: session.store.notes,
                                          since: lastOpened > 0 ? Date(timeIntervalSince1970: lastOpened) : nil,
                                          lastVersion: lastVersion.isEmpty ? nil : lastVersion,
-                                         version: version)
+                                         version: version,
+                                         underWay: Set(session.store.notes.map(\.id).filter { session.isUnderWay($0) }))
                 lastOpened = Date().timeIntervalSince1970
                 lastVersion = version
             }
@@ -667,7 +668,8 @@ struct RecordView: View {
                 VStack(spacing: 0) {
                     ForEach(notes) { note in
                         NavigationLink(value: note.id) {
-                            NoteRow(note: note, working: session.workingText(for: note.id), showsDay: true)
+                            NoteRow(note: note, working: session.workingText(for: note.id),
+                                    recording: session.isRecordingNote(note.id), showsDay: true)
                                 .padding(.vertical, 10)
                                 .padding(.horizontal, 16)
                                 .contentShape(Rectangle())
@@ -1053,6 +1055,8 @@ struct VoiceMark: View {
 struct NoteRow: View {
     let note: Note
     var working: String?
+    /// True for the note whose recording is being made now.
+    var recording = false
     /// True where notes from different days sit together (Recent), so the day is said.
     var showsDay = false
     /// In a search, the words around what matched, when that is not in the title.
@@ -1079,7 +1083,7 @@ struct NoteRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 // At most one mark, in words and its colour (the design; Model/NoteMark.swift).
-                NoteMarkPill(mark: NoteMark.of(note, working: working))
+                NoteMarkPill(mark: NoteMark.of(note, working: working, recording: recording))
             }
             Spacer(minLength: 8)
             if working != nil {
@@ -1099,7 +1103,7 @@ struct NoteRow: View {
         var parts = [day + time]
         if let seconds = note.run.audioSeconds { parts.append(Timecode.length(seconds: seconds)) }
         // What is working, and a failed send, are said by the mark below; the rest is said here.
-        if working == nil, note.stateLine != "On this device" { parts.append(note.stateLine) }
+        if working == nil, !recording, note.stateLine != "On this device" { parts.append(note.stateLine) }
         if working == nil, note.sendProblem == nil {
             if let to = note.pendingSend?.name { parts.append("Waiting to send to \(to)") }
             else if let sent = note.sends?.last { parts.append("Sent to \(sent.to) \(sent.at.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)))") }

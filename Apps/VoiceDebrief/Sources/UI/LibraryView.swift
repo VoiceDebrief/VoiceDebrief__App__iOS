@@ -81,6 +81,7 @@ struct LibraryView: View {
                         ForEach(group.notes) { note in
                             NavigationLink(value: note.id) {
                                 NoteRow(note: note, working: session.workingText(for: note.id),
+                                        recording: session.isRecordingNote(note.id),
                                         match: words.isEmpty ? nil : searched?.matches[note.id]?.snippet)
                             }
                             // Not while it is being recorded, written up or compressed (audit M1).

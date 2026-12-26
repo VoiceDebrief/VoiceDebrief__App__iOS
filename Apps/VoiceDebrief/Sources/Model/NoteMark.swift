@@ -23,7 +23,8 @@ enum NoteMark: Equatable, Sendable {
     }
 
     /// In order: what is happening now, then what went wrong, then what is unfinished, then where it is kept.
-    static func of(_ note: Note, working: String?) -> NoteMark {
+    static func of(_ note: Note, working: String?, recording: Bool = false) -> NoteMark {
+        if recording { return .working(Note.recordingNow) }
         if let working, !working.isEmpty { return .working(working) }
         if note.sendProblem != nil { return .failed(note.pendingSend.map { "Not sent to \($0.name)" } ?? "Not sent") }
         if note.saveProblem != nil { return .failed("Not saved to the vault") }

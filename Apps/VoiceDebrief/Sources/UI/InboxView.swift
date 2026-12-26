@@ -143,7 +143,7 @@ struct InboxView: View {
             NavigationLink(value: note.id) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(note.title).font(.callout.weight(.semibold)).lineLimit(2)
-                    Text(Self.status(of: note, answered: !answers.isEmpty))
+                    Text(Self.status(of: note, answered: !answers.isEmpty, underWay: session.isUnderWay(note.id)))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -159,13 +159,13 @@ struct InboxView: View {
 
     /// One short status for a row. "Waiting for Claude's reply" only when the note went to Claude
     /// (developer), the one recipient whose answers come back here, and nothing has come back yet.
-    static func status(of note: Note, answered: Bool) -> String {
+    static func status(of note: Note, answered: Bool, underWay: Bool = false) -> String {
         if let to = note.pendingSend?.name { return "Waiting to send to \(to)" }
         if note.sendProblem != nil { return "Not sent" }
         if !answered, (note.sends ?? []).contains(where: { $0.to == RecipientStore.builtInName }) {
             return "Waiting for Claude's reply"
         }
-        if note.processing { return "Interrupted" }
+        if note.processing { return underWay ? "Being written up" : "Interrupted" }
         if note.run.debrief != nil { return "Transcript and debrief ready" }
         if note.run.transcript?.isEmpty == false { return "Transcript only" }
         return note.stateLine
