@@ -22,6 +22,7 @@ final class SampleWorld {
         SampleNetwork.start()
         world.addSampleRecipient()
         world.addSampleSenders()
+        world.addSampleProjects()
         world.prepareGame()
         world.preparing = Task { await world.prepareVault() }
         return world
@@ -122,6 +123,16 @@ final class SampleWorld {
             $0.remember(sender: SampleData.recipientName, localeId: SampleData.localeId)
             $0.remember(language: SampleData.localeId)
         }
+    }
+
+    /// Two invented projects with notes in them, only for the screens that picture projects.
+    func addSampleProjects() {
+        guard set == .full, screen == .libraryProjects || screen == .projectPage else { return }
+        let projects = ProjectStore.shared
+        if let allotment = projects.add(name: "Allotment (invented)", colour: .green, symbol: .leaf) {
+            store.addToProject([noteIds[.finished], noteIds[.received], noteIds[.transcriptOnly]].compactMap { $0 }, allotment.id)
+        }
+        projects.add(name: "Friends (invented)", colour: .orange, symbol: .people)
     }
 
     /// The share sheet as it shows two files where debriefs are written online. Nothing was shared.
@@ -248,6 +259,8 @@ struct LaunchedScreen: View {
         switch sample.screen {
         case .noteFinished, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued, .noteReceived:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+        case .projectPage:
+            ProjectPageView(projectId: ProjectStore.shared.all.first?.id ?? "", session: sample.session) {}
         case .shareSheet:
             // The extension's own view, over the app, with invented files. It does nothing here.
             Color.clear
