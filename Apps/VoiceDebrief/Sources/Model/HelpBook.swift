@@ -249,7 +249,7 @@ enum HelpBook {
                    "A name you give to sort notes, such as Friends or a client. In Notes, press the folder button to make one, then press and hold a note to put it in. A note can be in several. Removing a project deletes no note.",
                    words: ["projects", "folder", "group", "sort", "organise", "label", "category"], opens: .library, label: "Open Notes"),
         HelpAnswer("findperson", "How do I find a note from Maria?",
-                   "In Notes, type her name in the search field. To see only the notes from her or sent to her, choose her under Person, in the row of filters, or in the folder button's menu before you have a project.",
+                   "In Notes, type her name in the search field. To see the notes from her, sent to her, or whose infographic gives her a task or step, choose her under Person, in the row of filters, or in the folder button's menu before you have a project.",
                    words: ["person", "someone", "contact", "filter", "narrow", "date", "received", "sent"], opens: .library, label: "Open Notes"),
         HelpAnswer("headphones", "Can I finish a recording without touching the device?",
                    "Yes. Say send this now, or stop recording, at the end of what you say, or press your headphone button. It only counts at the very end of a sentence, so the words inside a sentence do not stop anything.",

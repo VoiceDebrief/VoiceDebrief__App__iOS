@@ -146,7 +146,9 @@ struct RootView: View {
         // contact chosen on Record alone.
         .onChange(of: session.recordingNote) { _, id in
             // The project chosen on Record goes on the note as it starts, and back to none once it is kept.
-            NextProject.shared.recordingChanged(id, store: store, projects: ProjectStore.shared)
+            // Not on one made with the talk button, whose card does not show the choice.
+            NextProject.shared.recordingChanged(id, talking: UserDefaults.standard.bool(forKey: "vd.talking"),
+                                                store: store, projects: ProjectStore.shared)
             if let id {
                 recordingFor = (id, session.recordingRecipient?.link)
             } else {

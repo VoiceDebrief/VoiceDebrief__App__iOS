@@ -96,6 +96,12 @@ struct ProjectTests {
         store.delete(first.id)
         next.recordingChanged(nil, store: store, projects: projects)
         #expect(next.projectId == made.id)
+        // Made with the talk button, which does not show the choice: not in the project, and the choice stays.
+        let talked = try #require(store.begin(source: "Recorded here", localeId: "en-GB")).note
+        next.recordingChanged(talked.id, talking: true, store: store, projects: projects)
+        next.recordingChanged(nil, talking: true, store: store, projects: projects)
+        #expect(store.note(talked.id)?.projectIds == nil)
+        #expect(next.projectId == made.id)
         // Kept: back to none.
         let second = try #require(store.begin(source: "Recorded here", localeId: "en-GB")).note
         next.recordingChanged(second.id, store: store, projects: projects)

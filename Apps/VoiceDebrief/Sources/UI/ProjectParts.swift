@@ -267,7 +267,7 @@ struct RecordProjectChoice: View {
 
     @ViewBuilder private func label(_ chosen: Project?) -> some View {
         if let chosen {
-            RecordPill(title: "Next note in \(chosen.name)", systemImage: chosen.symbol.image)
+            RecordPill(title: "Next recording in \(chosen.name)", systemImage: chosen.symbol.image)
         } else {
             Label("Project: none", systemImage: "folder")
                 .font(.footnote)
