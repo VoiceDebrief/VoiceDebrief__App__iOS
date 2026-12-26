@@ -18,6 +18,7 @@ struct NoteDetailView: View {
     @State private var fixingLine: String?
     @State private var askingOnline = false
     @State private var editingTitle = false
+    @State private var emailing = false
     @State private var titleDraft = ""
     @AppStorage(OnlineDebriefConsent.enabledKey) private var onlineOn = false
     @AppStorage(OnlineDebriefConsent.versionKey) private var onlineVersion = 0
@@ -158,6 +159,7 @@ struct NoteDetailView: View {
                 }
                 .presentationDetents([.medium, .large])
             }
+            .sheet(isPresented: $emailing) { EmailSheet(noteId: noteId, session: session) }
             .sheet(item: Binding(get: { fixingLine.map(FixTarget.init) }, set: { fixingLine = $0?.line })) { target in
                 FixWordView(line: target.line, fixes: note.fixes ?? [:]) { heard, right in
                     var all = note.fixes ?? [:]
@@ -343,6 +345,10 @@ struct NoteDetailView: View {
             if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: note.run.leaving.debrief ?? debrief) }
             if hasWords {
                 ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
+            }
+            if EmailRules.hasSomething(note) {
+                Button { emailing = true } label: { Label("Email", systemImage: "envelope") }
+                    .disabled(note.processing || session.workingText(for: noteId) != nil || isRecording(noteId))
             }
         } label: {
             Label("Share", systemImage: "square.and.arrow.up")

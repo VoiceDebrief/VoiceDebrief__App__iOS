@@ -270,6 +270,7 @@ struct RecipientDetailView: View {
                 Text("Anybody with this code can send to \(recipient.name). Nobody can read with it.")
             }
             if !recipients.isBuiltIn(recipient) {
+                ContactEmailSection(recipient: recipient)
                 Section {
                     Button("Remove", role: .destructive) {
                         recipients.remove(recipient)

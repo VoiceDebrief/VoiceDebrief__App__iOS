@@ -152,7 +152,7 @@ enum SampleData {
     /// The note a note screen opens.
     static func kind(for screen: LaunchScreen) -> Kind? {
         switch screen {
-        case .noteFinished: return .finished
+        case .noteFinished, .noteEmail: return .finished
         case .noteTranscript: return .transcriptOnly
         case .noteInterrupted: return .interrupted
         case .noteWorking, .noteQueued: return .working

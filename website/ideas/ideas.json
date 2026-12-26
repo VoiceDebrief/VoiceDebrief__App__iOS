@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 167,
+  "built-untried": 168,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3039,6 +3039,24 @@
     "Notes, then a note",
     "The repository: CI"
    ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.debrief.or.an.infographic.by.email",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A debrief or an infographic by email",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/Email.swift, Engine/EmailBook.swift, UI/EmailSheet.swift, UI/EmailSystemSheet.swift, Tests/EmailTests.swift: \"Email\" in a note's Share menu, for a note with a debrief or an infographic. A sheet chooses what goes (debrief as text and infographic as a PDF on; recording and transcript off each time, the recording with its size and a warning when large) and who it is for: Apple's contact picker...",
+   "detail": [
+    "Model/Email.swift, Engine/EmailBook.swift, UI/EmailSheet.swift, UI/EmailSystemSheet.swift, Tests/EmailTests.swift: \"Email\" in a note's Share menu, for a note with a debrief or an infographic. A sheet chooses what goes (debrief as text and infographic as a PDF on; recording and transcript off each time, the recording with its size and a warning when large) and who it is for: Apple's contact picker (email addresses only; the app does not ask for access to contacts), a typed address, or one kept in the app. Apple Mail's draft opens filled in and the person presses Send; where Apple Mail has no account the share sheet opens instead. The sheet says email is not encrypted the way the app's own sending is. An address is kept only on request, alone or for a contact (also added, changed and removed on the contact's page), in email-addresses.json on the device, never in the contact's link or QR...",
+    "Not compiled here and never tried on a device. The screens run has a picture note.email, with an invented person"
+   ],
+   "places": [],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",

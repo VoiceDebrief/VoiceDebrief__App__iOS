@@ -9,13 +9,21 @@ final class RecipientStore {
     // Seam for the screenshots (issue 016, work/screens): a launch with -VDSampleData (debug builds
     // only) keeps this in the sample's temporary folder, never in the real file.
     static let shared: RecipientStore = {
-        if let file = LaunchOptions.sampleFile("recipients.json") { return RecipientStore(file: file) }
-        return RecipientStore()
+        let store: RecipientStore
+        if let file = LaunchOptions.sampleFile("recipients.json") {
+            store = RecipientStore(file: file)
+        } else {
+            store = RecipientStore()
+        }
+        // A removed contact takes its kept email address with it.
+        store.onRemove = { EmailBook.shared.removeContact($0.link) }
+        return store
     }()
     static let builtInName = "Claude (developer)"
 
     let file: URL
     private(set) var added: [Recipient] = []
+    @ObservationIgnored var onRemove: (@MainActor (Recipient) -> Void)?
 
     nonisolated static var defaultFile: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "recipients.json")
@@ -58,6 +66,7 @@ final class RecipientStore {
     func remove(_ recipient: Recipient) {
         added.removeAll { $0.link == recipient.link }
         write()
+        onRemove?(recipient)
     }
 
     private func write() {

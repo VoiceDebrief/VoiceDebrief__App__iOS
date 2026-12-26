@@ -221,6 +221,16 @@ struct LaunchedScreen: View {
         switch sample.screen {
         case .noteFinished, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+        case .noteEmail:
+            // The note with its Email sheet open, for an invented person. Nothing is opened or sent from it.
+            NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+                .sheet(isPresented: .constant(true)) {
+                    EmailSheet(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session,
+                               person: EmailPerson(name: SampleData.recipientName, address: "maria@example.com"),
+                               mailReady: true)
+                        // The root's marker is hidden from a UI test while a sheet is up.
+                        .overlay(alignment: .topLeading) { LaunchMarker() }
+                }
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas:
             // The infographic's part of the note page on its own, so that the picture shows all of it.
             List {
