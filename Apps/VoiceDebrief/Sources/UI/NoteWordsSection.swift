@@ -4,32 +4,49 @@ import UIKit
 /// A note's words as shown, made once for what it was made from and not again on each redraw.
 @MainActor
 enum ShownWordsCache {
-    private struct Entry {
-        let lines: [TranscriptLine]
-        let fixes: [String: String]
-        let kept: [String]
-        let rules: WordRules
-        let terms: [GlossaryTerm]
+    /// Made again when the transcript, the note's fixes or kept words, the rules or Your words change.
+    final class Entry {
+        fileprivate let raw: [TranscriptLine]
+        fileprivate let fixes: [String: String]
+        fileprivate let kept: [String]
+        fileprivate let rules: WordRules
+        fileprivate let terms: [GlossaryTerm]
         let shown: ShownWords
-        let suggestions: [WordSuggestion]
+        private(set) lazy var suggestions = WordSuggestion.find(in: shown.lines, terms: terms, keptKeys: kept)
+        private(set) lazy var fingerprint = InfographicWords.fingerprint(shown.lines)
+        private var texts: [TextStyle: String] = [:]
+
+        fileprivate init(note: Note, rules: WordRules, terms: [GlossaryTerm]) {
+            raw = note.run.transcript?.lines ?? []
+            fixes = note.fixes ?? [:]
+            kept = note.keptAsHeard ?? []
+            self.rules = rules
+            self.terms = terms
+            shown = note.shownWords(rules)
+        }
+
+        /// The transcript as copied or shared.
+        func text(of note: Note, style: TextStyle) -> String {
+            if let made = texts[style] { return made }
+            let made = note.transcriptText(style: style, shown: shown.lines)
+            texts[style] = made
+            return made
+        }
     }
 
     private static var held: [String: Entry] = [:]
 
-    static func of(_ note: Note) -> (shown: ShownWords, suggestions: [WordSuggestion]) {
-        let store = GlossaryStore.shared
-        let lines = note.run.transcript?.lines ?? []
-        let fixes = note.fixes ?? [:], kept = note.keptAsHeard ?? []
+    static func of(_ note: Note, from glossary: GlossaryStore? = nil) -> Entry {
+        let store = glossary ?? GlossaryStore.shared
         if let entry = held[note.id], entry.rules == store.rules, entry.terms == store.terms,
-           entry.fixes == fixes, entry.kept == kept, entry.lines == lines {
-            return (entry.shown, entry.suggestions)
+           entry.fixes == note.fixes ?? [:], entry.kept == note.keptAsHeard ?? [],
+           entry.raw == note.run.transcript?.lines ?? [] {
+            return entry
         }
-        let shown = note.shownWords(store.rules)
-        let suggestions = WordSuggestion.find(in: shown.lines, terms: store.terms, keptKeys: kept)
+        let entry = Entry(note: note, rules: store.rules, terms: store.terms)
         if held.count >= 4 { held = [:] }
-        held[note.id] = Entry(lines: lines, fixes: fixes, kept: kept, rules: store.rules, terms: store.terms,
-                              shown: shown, suggestions: suggestions)
-        return (shown, suggestions)
+        held[note.id] = entry
+        return entry
     }
 }
 
@@ -59,12 +76,13 @@ enum OrdinaryWord {
 @MainActor
 enum NoteWords {
     /// Fixes a word. `everyNote` puts it in Your words instead, to be changed in every note.
-    static func fix(_ noteId: String, store: NoteStore, heard: String, right: String, everyNote: Bool) {
+    static func fix(_ noteId: String, store: NoteStore, heard: String, right: String, everyNote: Bool,
+                    glossary: GlossaryStore? = nil) {
         guard let note = store.note(noteId) else { return }
         let key = WordRules.key(heard)
         var fixes = (note.fixes ?? [:]).filter { WordRules.key($0.key) != key }
         if everyNote {
-            GlossaryStore.shared.remember(right, heard: [heard])
+            (glossary ?? GlossaryStore.shared).remember(right, heard: [heard])
         } else {
             fixes[heard.lowercased()] = right
         }

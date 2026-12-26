@@ -113,12 +113,17 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
 
     /// The whole transcript as copied or shared: in paragraphs, styled as the page shows it.
     func transcriptText(style: TextStyle, words: WordRules = .none) -> String {
-        var rest = shownWords(words).lines[...]
+        transcriptText(style: style, shown: shownWords(words).lines)
+    }
+
+    /// The same, from lines already made (`ShownWords`).
+    func transcriptText(style: TextStyle, shown lines: [TranscriptLine]) -> String {
+        var rest = lines[...]
         return Paragraphs.group(run.transcript?.lines ?? [])
             .map { paragraph in
-                let shown = Array(rest.prefix(paragraph.count))
+                let part = Array(rest.prefix(paragraph.count))
                 rest = rest.dropFirst(paragraph.count)
-                return style.apply(pieces: shown.map(\.text)).filter { !$0.isEmpty }.joined(separator: " ")
+                return style.apply(pieces: part.map(\.text)).filter { !$0.isEmpty }.joined(separator: " ")
             }
             .joined(separator: "\n\n")
     }

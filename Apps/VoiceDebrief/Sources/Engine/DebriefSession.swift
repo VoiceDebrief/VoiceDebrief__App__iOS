@@ -1401,9 +1401,8 @@ final class DebriefSession {
         written.words = InfographicWords.fingerprint(shown.lines)
         let names = WordPrompt.relevant(terms, in: shown.lines)
         let listed = WordPrompt.block(names)
-        let asRead = Transcript(localeId: transcript.localeId, lines: transcript.lines.map {
-            TranscriptLine(startMs: $0.startMs, endMs: $0.endMs, text: rules.apply($0.text).text)
-        })
+        // The lines shown, so that what is sent, what is read on screen and the fingerprint are one.
+        let asRead = Transcript(localeId: transcript.localeId, lines: shown.lines)
         debriefingOn = tier
         let hub = LocalModelHub.shared
         var localRuns: [LocalRunStats] = []

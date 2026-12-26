@@ -10,6 +10,9 @@ struct GlossaryTerm: Codable, Equatable, Sendable, Identifiable {
     /// The forms the person said to change in every note (`WordRules`). Absent in older files, where
     /// `heardAs` stays what it was: a hint for the clean text. Optional, so both ways still read.
     var changes: [String]? = nil
+    /// The person added or saved it since Your words are used everywhere. Only these, and words with a form
+    /// switched on, are listed for a model that writes a debrief or an infographic. Absent in older files.
+    var chosen: Bool? = nil
 
     var id: String { word.lowercased() }
 }
@@ -88,6 +91,9 @@ struct CleanText: Codable, Equatable, Sendable {
     var contextSize: Int?
     /// False while passages are still being written.
     var finished: Bool
+    /// The words the model was given (`InfographicWords.fingerprint`): the passages' `heard` is the note as it
+    /// read then, fixes and Your words put in. Absent in older clean texts, made from the words as heard.
+    var words: String? = nil
 
     var seconds: Double { passages.reduce(0) { $0 + $1.seconds } }
     var openQuestions: Int { passages.reduce(0) { $0 + $1.questions.filter { $0.answer == nil }.count } }

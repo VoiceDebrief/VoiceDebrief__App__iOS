@@ -28,9 +28,8 @@ final class InfographicMaker {
     private(set) var working: Set<String> = []
     private(set) var problems: [String: String] = [:]
     /// Apple's model. Replaced by tests.
-    @ObservationIgnored var onDevice: @Sendable ([TranscriptLine], Int) async throws -> InfoDraft = { lines, contextSize in
-        let names = await MainActor.run { WordPrompt.relevant(GlossaryStore.shared.terms, in: lines) }
-        return try await InfographicModel.draft(lines: lines, contextSize: contextSize, names: names)
+    @ObservationIgnored var onDevice: @Sendable ([TranscriptLine], Int, [String]) async throws -> InfoDraft = { lines, contextSize, names in
+        try await InfographicModel.draft(lines: lines, contextSize: contextSize, names: names)
     }
 
     static let localModelLeftOut = "The local model cannot be relied on for the facts in an infographic, so it is not used."
@@ -53,15 +52,15 @@ final class InfographicMaker {
             done()
         }
         do {
+            let names = WordPrompt.relevant(terms, in: lines)
             let choice = session.debriefChoice()
             let draft: InfoDraft
             switch choice.tier {
             case .apple:
-                draft = try await onDevice(lines, choice.contextSize ?? LocalModelFacts.contextSize)
+                draft = try await onDevice(lines, choice.contextSize ?? LocalModelFacts.contextSize, names)
             case .online:
                 guard allowOnline else { throw InfographicError.refused(Self.notPromised) }
-                draft = try await online(lines, noteId: noteId, session: session, askedAt: now,
-                                         names: WordPrompt.relevant(terms, in: lines))
+                draft = try await online(lines, noteId: noteId, session: session, askedAt: now, names: names)
             case .local:
                 throw InfographicError.noModel(Self.localModelLeftOut)
             case .none:

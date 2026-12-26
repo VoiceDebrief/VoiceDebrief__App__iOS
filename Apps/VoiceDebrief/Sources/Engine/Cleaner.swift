@@ -27,9 +27,12 @@ final class GlossaryStore {
         }
     }
 
-    func add(_ word: String, heardAs: [String]) {
+    /// `chosen` is false where the word is kept in passing (an answer to a question about the clean text).
+    func add(_ word: String, heardAs: [String], chosen: Bool = true) {
         let before = terms.count
         terms = Glossary.adding(word, heardAs: heardAs, to: terms)
+        let id = word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if chosen, let index = terms.firstIndex(where: { $0.id == id }) { terms[index].chosen = true }
         write()
         if terms.count > before { CreditLedger.shared.charge(.glossaryWord) }
     }
@@ -52,6 +55,7 @@ final class GlossaryStore {
         if let twin = terms.indices.first(where: { $0 != index && terms[$0].id == new.id }) {
             terms[twin].heardAs = Glossary.variants(from: (terms[twin].heardAs + new.heardAs).joined(separator: ","))
             terms[twin].changes = (terms[twin].changes ?? []) + (new.changes ?? [])
+            terms[twin].chosen = true
             terms.remove(at: index)
         } else {
             terms[index] = new
@@ -93,8 +97,10 @@ final class Cleaner {
             workingNoteId = nil
             progress = ""
         }
-        var result = CleanText(passages: Passages.split(note.shownWords(WordRules(terms: glossary)).lines), madeAt: Date(),
-                               glossaryWords: glossary.map(\.word), contextSize: OnDeviceModel.contextSize, finished: false)
+        let given = note.shownWords(WordRules(terms: glossary)).lines
+        var result = CleanText(passages: Passages.split(given), madeAt: Date(),
+                               glossaryWords: glossary.map(\.word), contextSize: OnDeviceModel.contextSize, finished: false,
+                               words: InfographicWords.fingerprint(given))
         store.setClean(noteId, result)
         for index in result.passages.indices {
             progress = "Passage \(index + 1) of \(result.passages.count)"
@@ -127,6 +133,6 @@ final class Cleaner {
               let q = clean.passages[p].questions.firstIndex(where: { $0.id == question.id }) else { return }
         clean.passages[p].questions[q].answer = answer
         store.setClean(noteId, clean)
-        glossary.add(answer, heardAs: [question.phrase])
+        glossary.add(answer, heardAs: [question.phrase], chosen: false)
     }
 }

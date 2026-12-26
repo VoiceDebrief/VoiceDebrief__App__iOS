@@ -233,7 +233,7 @@ private struct WordEditView: View {
         all.removeAll { $0.text == name }
         let changes = all.filter(\.change).map(\.text)
         GlossaryStore.shared.replace(term, with: GlossaryTerm(word: name, heardAs: all.map(\.text),
-                                                              changes: changes.isEmpty ? nil : changes))
+                                                              changes: changes.isEmpty ? nil : changes, chosen: true))
         dismiss()
     }
 }

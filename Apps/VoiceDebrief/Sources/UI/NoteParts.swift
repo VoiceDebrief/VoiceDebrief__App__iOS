@@ -309,19 +309,28 @@ struct TranscriptSection: View {
         var out = AttributedString()
         var first = true
         for (index, (line, piece)) in zip(paragraph, pieces).enumerated() where !piece.isEmpty {
-            var part = AttributedString(piece)
+            var part = marked(piece, words: index < marks.count ? marks[index] : [])
             if playable { part.link = URL(string: scheme + String(line.startMs)) }
-            for word in Set(index < marks.count ? marks[index] : []) {
-                var from = part.startIndex
-                while let found = part[from...].range(of: word, options: .caseInsensitive) {
-                    part[found].swiftUI.underlineStyle = Text.LineStyle(pattern: .dot)
-                    from = found.upperBound
-                }
-            }
             if !first { out.append(AttributedString(" ")) }
             out.append(part)
             first = false
         }
+        return out
+    }
+
+    /// A phrase with a dotted line under each of these, as whole words.
+    static func marked(_ piece: String, words: [String]) -> AttributedString {
+        let found = Set(words).flatMap { WordRules.ranges(of: $0, in: piece) }.sorted { $0.lowerBound < $1.lowerBound }
+        var out = AttributedString()
+        var done = piece.startIndex
+        for range in found where range.lowerBound >= done {
+            out.append(AttributedString(String(piece[done..<range.lowerBound])))
+            var word = AttributedString(String(piece[range]))
+            word.swiftUI.underlineStyle = Text.LineStyle(pattern: .dot)
+            out.append(word)
+            done = range.upperBound
+        }
+        out.append(AttributedString(String(piece[done...])))
         return out
     }
 }

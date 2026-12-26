@@ -87,6 +87,29 @@ struct WordRules: Equatable, Sendable {
         tokens(phrase).map(\.key).joined(separator: " ")
     }
 
+    /// Where a word or name stands in a text as whole words, without case or accents; a possessive's
+    /// ending is left outside.
+    static func ranges(of phrase: String, in text: String) -> [Range<String.Index>] {
+        let wanted = tokens(phrase).map(\.key)
+        let found = tokens(text)
+        guard let last = wanted.last, found.count >= wanted.count else { return [] }
+        var out: [Range<String.Index>] = []
+        var index = 0
+        while index <= found.count - wanted.count {
+            let part = found[index..<(index + wanted.count)]
+            let end = part[part.endIndex - 1]
+            let possessive = end.key == last + "'s"
+            if part.dropLast().map(\.key) == Array(wanted.dropLast()), end.key == last || possessive {
+                let upper = possessive ? text.index(end.range.upperBound, offsetBy: -2) : end.range.upperBound
+                out.append(part[part.startIndex].range.lowerBound..<upper)
+                index += wanted.count
+            } else {
+                index += 1
+            }
+        }
+        return out
+    }
+
     // MARK: Applying
 
     struct Change: Equatable, Sendable {
@@ -232,12 +255,22 @@ extension Note {
 
     /// True when the debrief shown was written from words that now read differently: a word was added to or
     /// taken from Your words, or fixed here, since. Nothing is written again by itself.
-    func debriefIsFromEarlierWords(_ shown: ShownWords) -> Bool {
+    func debriefIsFromEarlierWords(_ shown: ShownWords, fingerprint: String? = nil) -> Bool {
         guard run.debrief != nil, run.transcript?.isEmpty == false, !processing else { return false }
-        if let made = debriefWords { return made != InfographicWords.fingerprint(shown.lines) }
+        if let made = debriefWords { return made != (fingerprint ?? InfographicWords.fingerprint(shown.lines)) }
         // A debrief from before the app kept this: only Your words can be told apart.
         return shown.changes.contains { !$0.byHand }
     }
+
+    /// The same for the clean text, whose passages keep the words as they read when it was written.
+    func cleanTextIsFromEarlierWords(_ shown: ShownWords, fingerprint: String? = nil) -> Bool {
+        guard let clean, run.transcript?.isEmpty == false else { return false }
+        if let made = clean.words { return made != (fingerprint ?? InfographicWords.fingerprint(shown.lines)) }
+        // An older one was written from the words as heard.
+        return !shown.changes.isEmpty
+    }
+
+    static let earlierCleanLine = "This clean text was written before the words of this note changed. Write it again to use them as they are now."
 
     static let earlierWordsLine = "This debrief was written before the words of this note changed. It is not written again by itself."
 }
@@ -277,7 +310,8 @@ enum WordPrompt {
         }
         var out: [String] = []
         var size = 0
-        for term in terms {
+        // A word added before Your words were used everywhere, and never switched on since, changes nothing here.
+        for term in terms where term.chosen == true || term.changes?.isEmpty == false {
             guard out.count < mostTerms, let word = safe(term.word), said.contains(WordRules.key(word)),
                   size + word.count <= mostCharacters else { continue }
             out.append(word)
@@ -326,14 +360,35 @@ extension Glossary {
             forms = forms.map { String($0.dropLast(2)) }
         }
         forms.removeAll { $0 == word }
-        var out = adding(word, heardAs: forms, to: terms)
+        var out = adding(word, heardAs: forms, to: respelled(word, in: terms))
         guard let index = out.firstIndex(where: { $0.id == word.lowercased() }) else { return out }
+        out[index].chosen = true
         for form in forms {
             let key = WordRules.key(form)
             guard !key.isEmpty else { continue }
             for other in out.indices { out[other].changes?.removeAll { WordRules.key($0) == key } }
             out[index].changes = (out[index].changes ?? []) + [form]
         }
+        return out
+    }
+
+    /// The spelling just typed wins over one already kept that differs only in capitals or accents, and two
+    /// such entries become one.
+    private static func respelled(_ word: String, in terms: [GlossaryTerm]) -> [GlossaryTerm] {
+        let key = WordRules.key(word)
+        let same = terms.indices.filter { WordRules.key(terms[$0].word) == key }
+        guard !key.isEmpty, let first = same.first else { return terms }
+        var out = terms
+        var kept = terms[first]
+        kept.word = word
+        for other in same.dropFirst() {
+            kept.heardAs += terms[other].heardAs
+            if let more = terms[other].changes { kept.changes = (kept.changes ?? []) + more }
+        }
+        kept.heardAs = variants(from: kept.heardAs.joined(separator: ",")).filter { $0 != word }
+        kept.changes?.removeAll { $0 == word }
+        out[first] = kept
+        for other in same.dropFirst().reversed() { out.remove(at: other) }
         return out
     }
 

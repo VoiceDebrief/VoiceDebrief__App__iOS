@@ -117,7 +117,7 @@ struct NoteDetailView: View {
             DebriefSection(run: note.run, device: deviceWord, checklistKey: noteId,
                            working: writing,
                            problem: note.earlierDebriefReason
-                               ?? (note.debriefIsFromEarlierWords(ShownWordsCache.of(note).shown) ? Note.earlierWordsLine : nil))
+                               ?? (debriefIsOlder(note) ? Note.earlierWordsLine : nil))
         } else if !making {
             NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since()),
                              device: deviceWord, working: writing,
@@ -125,6 +125,11 @@ struct NoteDetailView: View {
                              writeOnline: { askingOnline = true },
                              keepOnly: { session.store.keepTranscriptOnly(noteId, $0) })
         }
+    }
+
+    private func debriefIsOlder(_ note: Note) -> Bool {
+        let words = ShownWordsCache.of(note)
+        return note.debriefIsFromEarlierWords(words.shown, fingerprint: words.fingerprint)
     }
 
     private func dialogs(_ note: Note, _ content: some View) -> some View {
@@ -347,7 +352,7 @@ struct NoteDetailView: View {
         return Menu {
             if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: note.run.leaving.debrief ?? debrief) }
             if hasWords {
-                ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work, words: GlossaryStore.shared.rules)) { Label("Share the transcript", systemImage: "text.alignleft") }
+                ShareLink(item: ShownWordsCache.of(note).text(of: note, style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
             }
             if EmailRules.hasSomething(note) {
                 Button { emailing = true } label: { Label("Email", systemImage: "envelope") }

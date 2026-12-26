@@ -249,7 +249,7 @@ struct LiveMemoDetail: View {
     private var desk: AgentsDesk { AgentsDesk.shared }
 
     private var words: String {
-        note.shownWords(GlossaryStore.shared.rules).text
+        ShownWordsCache.of(note).shown.text
     }
 
     var body: some View {

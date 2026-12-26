@@ -74,7 +74,7 @@ struct EmailSheet: View {
             if available.debrief { Toggle("Debrief, as text", isOn: $choice.debrief) }
             if available.infographic {
                 Toggle("Infographic, as a PDF", isOn: $choice.infographic)
-                if let info = note.infographic, info.words != InfographicWords.fingerprint(InfographicWords.lines(of: note, words: GlossaryStore.shared.rules)) {
+                if let info = note.infographic, info.words != ShownWordsCache.of(note).fingerprint {
                     Label("The infographic was made from earlier words.", systemImage: Icon.warning)
                         .font(.footnote)
                         .foregroundStyle(DS.Palette.amber)

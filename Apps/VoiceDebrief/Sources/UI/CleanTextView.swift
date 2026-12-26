@@ -14,6 +14,12 @@ struct CleanTextSection: View {
     var body: some View {
         Section {
             if let clean = note.clean {
+                let now = ShownWordsCache.of(note)
+                if note.cleanTextIsFromEarlierWords(now.shown, fingerprint: now.fingerprint) {
+                    Label(Note.earlierCleanLine, systemImage: Icon.warning)
+                        .font(.footnote)
+                        .foregroundStyle(DS.Palette.amber)
+                }
                 if clean.passages.count > 0 {
                     Toggle("Show what was changed", isOn: $showingChanges)
                 }
@@ -47,12 +53,12 @@ struct CleanTextSection: View {
     private var footer: String {
         if !OnDeviceModel.status.isAvailable { return OnDeviceModel.status.text }
         guard let clean = note.clean else {
-            return "Rewrites the note as full sentences, a passage at a time, using your own words from Settings. Nothing is left out on purpose, and the transcript as heard is kept."
+            return "Rewrites the note as full sentences, a passage at a time, using your own words from Settings. It reads the note with your fixes and Your words put in. Nothing is left out on purpose, and the transcript as heard is kept."
         }
         var parts = ["\(clean.passages.count) passage\(clean.passages.count == 1 ? "" : "s") in \(Timecode.duration(seconds: clean.seconds))"]
         parts.append(clean.glossaryWords.isEmpty ? "no words of yours were given to the model" : "your words given to the model: \(clean.glossaryWords.joined(separator: ", "))")
         if clean.openQuestions > 0 { parts.append("\(clean.openQuestions) question\(clean.openQuestions == 1 ? "" : "s") for you") }
-        return parts.joined(separator: "; ") + ". A model wrote this: it can change what you meant. The transcript below is what was heard."
+        return parts.joined(separator: "; ") + ". A model wrote this: it can change what you meant. Check it against the audio."
     }
 }
 
@@ -105,7 +111,7 @@ private struct QuestionRow: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(question.question, systemImage: "questionmark.circle.fill")
                 .font(.callout.weight(.semibold))
-            Text("Heard: \(question.phrase)")
+            Text("In the note: \(question.phrase)")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if let given = question.answer {
