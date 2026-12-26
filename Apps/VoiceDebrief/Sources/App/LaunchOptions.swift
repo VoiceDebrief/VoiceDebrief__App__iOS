@@ -88,6 +88,10 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// Notes narrowed to one invented project, and a project's page.
     case libraryProjects = "library.projects"
     case projectPage = "project.page"
+    /// Your week on one page, the page before a week is sent, and a week with one note.
+    case week
+    case weekBefore = "week.before"
+    case weekQuiet = "week.quiet"
     /// The share sheet's view, shown in the app for its picture.
     case shareSheet = "share.sheet"
     case noteInfographicNumbers = "note.infographic-numbers"
@@ -120,7 +124,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
-        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived, .noteTranslated, .noteSendIn: return .library
+        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived, .noteTranslated, .noteSendIn: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide

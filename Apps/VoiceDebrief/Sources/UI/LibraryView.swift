@@ -140,6 +140,15 @@ struct LibraryView: View {
         }
     }
 
+    /// The one quiet way to the week's page: not while choosing, searching or narrowing.
+    @ViewBuilder private var weekRow: some View {
+        if !session.store.notes.isEmpty, selected == nil, words.isEmpty, !narrowing.isNarrowing {
+            NavigationLink(value: WeekRoute(projectId: nil)) {
+                Label("Your week", systemImage: "calendar")
+            }
+        }
+    }
+
     @ViewBuilder private func row(_ note: Note) -> some View {
         if let chosen = selected {
             Button {
@@ -208,6 +217,7 @@ struct LibraryView: View {
 
     private var list: some View {
         List {
+            weekRow
             filterRows
             filteredEmpty
             ForEach(NoteGrouping.byDay(shown), id: \.label) { group in
@@ -297,6 +307,9 @@ struct LibraryView: View {
                 NoteDetailView(noteId: id, session: session, book: book)
                     // A view of its own for each note: what is on screen for one does not carry to the next.
                     .id(id)
+            }
+            .navigationDestination(for: WeekRoute.self) { route in
+                WeekView(session: session, projectId: route.projectId)
             }
             .navigationDestination(for: ProjectRoute.self) { route in
                 switch route {

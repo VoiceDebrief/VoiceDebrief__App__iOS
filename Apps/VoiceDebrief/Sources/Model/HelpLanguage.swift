@@ -73,7 +73,7 @@ enum HelpSubject: String, CaseIterable, Hashable, Sendable {
         case .debriefs: ["transcript", "debrief", "again", "styles", "infographic", "ipad", "model"]
         case .otherApps: ["otherapps", "fromwhatsapp", "fromsignal", "frommessages", "notify"]
         case .sending: ["sendto", "share", "email", "sendin", "readin", "translate", "sent", "picture", "addperson", "invite", "claude", "reply"]
-        case .finding: ["find", "findperson", "project", "delete", "hiddenempty"]
+        case .finding: ["find", "findperson", "project", "week", "delete", "hiddenempty"]
         case .words: ["yourwords", "fixword"]
         case .privacy: ["privacy", "online", "vault", "savevault", "createvault", "passkey"]
         case .trouble: ["nodebrief", "notranscript", "wronglanguage", "wrongnames", "notinshare", "nothingonline", "micoff", "storage", "silent", "diagnostics", "tellus"]

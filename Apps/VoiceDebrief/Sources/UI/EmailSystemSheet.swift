@@ -179,7 +179,8 @@ struct SystemSheet: UIViewControllerRepresentable {
                 }
                 let mail = MFMailComposeViewController()
                 mail.mailComposeDelegate = self
-                mail.setToRecipients([draft.to])
+                // With no address the person fills in To in the draft.
+                if !draft.to.isEmpty { mail.setToRecipients([draft.to]) }
                 mail.setSubject(draft.subject)
                 mail.setMessageBody(draft.html, isHTML: true)
                 for file in draft.files {

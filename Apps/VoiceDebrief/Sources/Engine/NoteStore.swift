@@ -482,6 +482,8 @@ final class NoteStore {
     func delete(_ id: String) {
         try? FileManager.default.removeItem(at: folder(id))
         notes.removeAll { $0.id == id }
+        // Its words leave any week's page that was made from it.
+        WeekStore.shared.forget(noteId: id)
     }
 }
 

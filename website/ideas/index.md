@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 177 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 178 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -75,6 +75,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The same vaults on every device | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Secrets as files in vaults | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Questions for the owner, by voice | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
+| Your week on one page | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | An infographic of a note | Feature | VoiceDebrief | Notes, then a note; The repository: CI |   | [reality file](../built/index.md) |
 | A debrief or an infographic by email | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Choosing the Mac for a hand-started build | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |

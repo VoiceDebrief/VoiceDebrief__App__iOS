@@ -23,6 +23,7 @@ final class SampleWorld {
         world.addSampleRecipient()
         world.addSampleSenders()
         world.addSampleProjects()
+        world.addSampleWeek()
         world.prepareGame()
         world.preparing = Task { await world.prepareVault() }
         return world
@@ -259,6 +260,9 @@ struct LaunchedScreen: View {
         switch sample.screen {
         case .noteFinished, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued, .noteReceived:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+        case .week, .weekBefore, .weekQuiet:
+            WeekView(session: sample.session, day: SampleWeek.day, choice: sample.screen == .weekQuiet ? .last : .this,
+                     sampleReach: .online, openBefore: sample.screen == .weekBefore)
         case .projectPage:
             ProjectPageView(projectId: ProjectStore.shared.all.first?.id ?? "", session: sample.session) {}
         case .shareSheet:

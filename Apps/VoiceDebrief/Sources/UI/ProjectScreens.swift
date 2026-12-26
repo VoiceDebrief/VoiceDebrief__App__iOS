@@ -87,6 +87,9 @@ struct ProjectPageView: View {
                     record()
                 }
                 .disabled(session.recordingNote != nil)
+                NavigationLink(value: WeekRoute(projectId: project.id)) {
+                    Label("This project's week", systemImage: "calendar")
+                }
             }
             taskSection
             noteSections(notes)

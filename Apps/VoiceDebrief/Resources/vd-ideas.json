@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 177,
+  "built-untried": 178,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3022,6 +3022,24 @@
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/secrets/index.html",
    "source": "A secrets manager made of people and vaults"
+  },
+  {
+   "id": "feature.your.week.on.one.page",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Your week on one page",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/Week.swift, Model/WeekDue.swift, Model/WeekDraft.swift, Engine/WeekStore.swift, Engine/WeekMaker.swift, Engine/WeekModel.swift, UI/WeekView.swift, UI/WeekPosterView.swift, UI/WeekBeforeView.swift, UI/WeekExport.swift: from \"Your week\" at the top of Notes and from a project's page, this week or last week (by the device calendar), all notes or one project; the person's own notes, with a switch...",
+   "detail": [
+    "Model/Week.swift, Model/WeekDue.swift, Model/WeekDraft.swift, Engine/WeekStore.swift, Engine/WeekMaker.swift, Engine/WeekModel.swift, UI/WeekView.swift, UI/WeekPosterView.swift, UI/WeekBeforeView.swift, UI/WeekExport.swift: from \"Your week\" at the top of Notes and from a project's page, this week or last week (by the device calendar), all notes or one project; the person's own notes, with a switch for voice notes from others, off at first. With no model and nothing sent: decisions and tasks from debriefs (and checked items from infographics), still to do with the dated ones first (a date is worked out only from words that are certain, English and Portuguese) and the same ticks as each note's page (three tasks then See all on iPhone), minutes and notes by day, up to three figures from infographics, people already known to the app who are named, and open questions from infographics. An...",
+    "Tests/WeekTests.swift (dates, weeks and year ends, what is on the page, the check, the store, request sizes), screenshots week, week.before, week.quiet from an invented week. Not compiled when written; not run on a device; no model has been asked about a week"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
   },
   {
    "id": "feature.an.infographic.of.a.note",

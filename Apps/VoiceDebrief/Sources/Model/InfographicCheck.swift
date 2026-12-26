@@ -430,6 +430,23 @@ struct InfographicCheck {
         return found
     }
 
+    // MARK: One thing at a time, for the week's page
+
+    /// A figure the note's transcript holds, labelled with words it allows, at the first line that says it.
+    func figure(value: String, label: String) -> InfoNumber? {
+        guard let mention = amount(value), let words = text(label) else { return nil }
+        let at = saidByLine.firstIndex { matches(mention, in: $0, day: false) }
+        return InfoNumber(value: Self.format(mention, language: language), label: words, atMs: at.map { lines[$0].startMs })
+    }
+
+    /// A statement or question that shares words with the note.
+    func point(_ raw: String) -> InfoPoint? {
+        guard let words = text(raw), let place = grounded(words, line: nil) else { return nil }
+        return InfoPoint(text: words, atMs: place.atMs)
+    }
+
+    func headline(_ raw: String) -> String? { text(raw, limit: Self.headlineLimit) }
+
     // MARK: Times
 
     /// Lines are numbered from 1. A line that does not exist gives no time.

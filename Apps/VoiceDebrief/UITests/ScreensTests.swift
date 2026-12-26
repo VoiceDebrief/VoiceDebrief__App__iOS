@@ -32,6 +32,7 @@ final class ScreensTests: XCTestCase {
         "library.projects", "project.page",
         "note.translated", "note.send-in",
         "help", "help.howto", "help.report",
+        "week", "week.before", "week.quiet",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -108,6 +109,10 @@ final class ScreensTests: XCTestCase {
     @MainActor func test55_help() { shoot("help") }
     @MainActor func test56_help_howto() { shoot("help.howto") }
     @MainActor func test57_help_report() { shoot("help.report") }
+    // Your week from an invented week, the page before a week is sent, and a week with one note.
+    @MainActor func test58_week() { shoot("week", wait: 5) }
+    @MainActor func test59_week_before() { shoot("week.before", wait: 5) }
+    @MainActor func test60_week_quiet() { shoot("week.quiet", wait: 5) }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -129,7 +134,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 57)
+        XCTAssertEqual(Self.shots.count, 60)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
