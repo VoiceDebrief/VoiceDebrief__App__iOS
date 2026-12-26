@@ -189,7 +189,8 @@ struct LibraryView: View {
     }
 
     private var addSelectedMenu: some View {
-        let ids = Array(selected ?? [])
+        // Only those on screen: one chosen and then filtered away is not put anywhere unseen.
+        let ids = shown.map(\.id).filter { selected?.contains($0) == true }
         return Menu("Add to project") {
             ForEach(projects) { project in
                 Button(project.name, systemImage: project.symbol.image) {
