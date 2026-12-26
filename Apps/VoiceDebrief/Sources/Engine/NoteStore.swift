@@ -121,12 +121,16 @@ final class NoteStore {
 
     /// A new note from an audio file, which is moved into the note's folder. Returns nil, and says
     /// why in `problem`, if the note or its audio could not be kept; the audio is then left where it was.
-    func create(audioAt url: URL, source: String, localeId: String, now: Date = Date()) -> Note? {
+    func create(audioAt url: URL, source: String, localeId: String, now: Date = Date(),
+                received: ReceivedNote? = nil, transcriptOnly: Bool = false) -> Note? {
         let id = Note.newId(at: now)
         let ext = url.pathExtension.isEmpty ? "m4a" : url.pathExtension.lowercased()
         let audioName = "audio.\(ext)"
-        let note = Note(id: id, createdAt: now, run: DebriefRun(source: source, localeId: localeId),
+        var note = Note(id: id, createdAt: now, run: DebriefRun(source: source, localeId: localeId),
                         audioName: audioName, processing: true)
+        // In the first write, so that a note cut off here is never treated as one of the person's own.
+        note.received = received
+        note.transcriptOnly = transcriptOnly ? true : nil
         let manager = FileManager.default
         do {
             try manager.createDirectory(at: folder(id), withIntermediateDirectories: true)
@@ -306,6 +310,16 @@ final class NoteStore {
     func setTitle(_ id: String, _ title: String?) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
         notes[index].customTitle = NoteTitle.tidied(title)
+        write(notes[index])
+    }
+
+    /// Who a voice note from another app is from; nil or blank takes the name off.
+    func setSender(_ id: String, _ name: String?) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        var received = notes[index].received
+            ?? ReceivedNote(sharedAt: notes[index].createdAt, onlineByItself: false)
+        received.from = ShareAppRecord.tidy(name)
+        notes[index].received = received
         write(notes[index])
     }
 

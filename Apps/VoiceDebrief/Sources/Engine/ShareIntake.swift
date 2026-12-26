@@ -28,7 +28,7 @@ final class ShareIntake {
         guard let session, let inbox = ShareInbox.shared(), !inbox.waiting().isEmpty else { return }
         Task { @MainActor in
             let localeId = await Self.localeId()
-            session.takeShared(from: inbox, localeId: localeId)
+            session.takeShared(from: inbox, localeId: localeId, shelf: ShareShelf.shared())
         }
     }
 

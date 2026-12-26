@@ -11,7 +11,8 @@ final class ShareViewController: UIViewController {
         super.viewDidLoad()
         let model = ShareModel(context: extensionContext)
         self.model = model
-        let host = UIHostingController(rootView: ShareSheetView(model: model))
+        let host = UIHostingController(rootView: ShareSheetView(form: model.form, keep: { model.keep() },
+                                                               cancel: { model.cancel() }, done: { model.done() }))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]

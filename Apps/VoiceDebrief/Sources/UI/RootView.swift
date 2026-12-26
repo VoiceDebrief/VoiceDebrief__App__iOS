@@ -165,10 +165,15 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             // Voice notes shared from another app (WhatsApp) while VoiceDebrief was in the background.
             if phase == .active, !isSampleLaunch { ShareIntake.shared.takeWaiting() }
+            // What the share sheet says about debriefs follows the settings as they are on leaving.
+            if !isSampleLaunch { ShareRecordKeeper.refresh() }
         }
         .task {
             // Voice notes left in the share inbox by the share extension become notes (never in a sample launch).
-            if !isSampleLaunch { ShareIntake.shared.start(session: session) }
+            if !isSampleLaunch {
+                ShareRecordKeeper.refresh()
+                ShareIntake.shared.start(session: session)
+            }
             // Not when a second iPad window opens during a recording: the choice belongs to that recording.
             if session.recordingNote == nil {
                 // A Talk to Claude recording cannot survive a relaunch; do not let its flag outlive it.

@@ -24,6 +24,25 @@ struct ShareParcel: Codable, Equatable, Sendable {
     /// The length in seconds, if the extension could tell.
     var seconds: Double?
     var receivedAt: Date
+    // All optional, so that parcels already waiting still read.
+    /// Who the person said it is from.
+    var from: String? = nil
+    /// The language chosen on the share sheet.
+    var localeId: String? = nil
+    var transcriptOnly: Bool? = nil
+    /// What the sheet said about the debrief (`ShareTold`).
+    var told: String? = nil
+    /// Its place among the files shared together.
+    var order: Int? = nil
+}
+
+/// What the person chose on the share sheet, for one file.
+struct ShareDetails: Equatable, Sendable {
+    var from: String? = nil
+    var localeId: String? = nil
+    var transcriptOnly = false
+    var told: ShareTold? = nil
+    var order: Int? = nil
 }
 
 struct ShareInbox: Sendable {
@@ -68,7 +87,7 @@ struct ShareInbox: Sendable {
     /// parcel and writes its record. Without `move` the source is not touched.
     @discardableResult
     func keep(fileAt source: URL, originalName: String, typeIdentifier: String, seconds: Double?,
-              move: Bool = false, now: Date = Date()) throws -> ShareParcel {
+              move: Bool = false, now: Date = Date(), details: ShareDetails = ShareDetails()) throws -> ShareParcel {
         let manager = FileManager.default
         try manager.createDirectory(at: root, withIntermediateDirectories: true)
         // The record keeps whole seconds (ISO 8601), so the parcel in hand must too, to compare equal.
@@ -82,8 +101,13 @@ struct ShareInbox: Sendable {
             let target = partial.appending(path: fileName)
             if move { try manager.moveItem(at: source, to: target) } else { try manager.copyItem(at: source, to: target) }
             let size = (try? manager.attributesOfItem(atPath: target.path)[.size] as? Int) ?? 0
-            let parcel = ShareParcel(id: id, fileName: fileName, originalName: originalName,
+            var parcel = ShareParcel(id: id, fileName: fileName, originalName: originalName,
                                      typeIdentifier: typeIdentifier, bytes: size, seconds: seconds, receivedAt: now)
+            parcel.from = details.from
+            parcel.localeId = details.localeId
+            parcel.transcriptOnly = details.transcriptOnly ? true : nil
+            parcel.told = details.told?.rawValue
+            parcel.order = details.order
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -96,7 +120,7 @@ struct ShareInbox: Sendable {
         }
     }
 
-    /// Every complete parcel, oldest first, with its file. A folder without a readable record, or whose file
+    /// Every complete parcel, oldest first (files shared together in the order shared), with its file. A folder without a readable record, or whose file
     /// is missing, is left alone (and not listed): it is never deleted by guesswork.
     func waiting() -> [(parcel: ShareParcel, file: URL)] {
         let manager = FileManager.default
@@ -113,8 +137,7 @@ struct ShareInbox: Sendable {
             found.append((parcel: parcel, file: file))
         }
         return found.sorted {
-            $0.parcel.receivedAt < $1.parcel.receivedAt
-                || ($0.parcel.receivedAt == $1.parcel.receivedAt && $0.parcel.id < $1.parcel.id)
+            ($0.parcel.receivedAt, $0.parcel.order ?? 0, $0.parcel.id) < ($1.parcel.receivedAt, $1.parcel.order ?? 0, $1.parcel.id)
         }
     }
 

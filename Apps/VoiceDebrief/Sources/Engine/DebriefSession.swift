@@ -1015,13 +1015,16 @@ final class DebriefSession {
     // MARK: From the share sheet
 
     /// Takes every voice note waiting in the share inbox (put there by the share extension) into the library,
-    /// one note each, and puts them in line for the pipeline: transcript, debrief, then saving or sending as
-    /// the settings say (`onNoteReady`). A parcel leaves the inbox only once its note is written, so a file is
-    /// never lost; if the app stops in between, the next opening may make the note twice, never zero times.
+    /// one note each, in the order shared, and puts them in line for the pipeline: transcript, debrief, then
+    /// saving or sending as the settings say (`onNoteReady`). A parcel leaves the inbox only once its note is
+    /// written, so a file is never lost; if the app stops in between, the next opening may make the note twice,
+    /// never zero times. One that cannot be read does not stop the others.
     @discardableResult
-    func takeShared(from inbox: ShareInbox, localeId: String) -> [String] {
+    func takeShared(from inbox: ShareInbox, localeId: String, shelf: ShareShelf? = nil, now: Date = Date()) -> [String] {
         var made: [String] = []
-        for (parcel, file) in inbox.waiting() {
+        let waiting = inbox.waiting()
+        for (index, entry) in waiting.enumerated() {
+            let (parcel, file) = entry
             var ext = file.pathExtension.lowercased()
             if ext.isEmpty { ext = OggOpus.looksLikeOgg(fileAt: file) ? "opus" : "m4a" }
             let copy = FileManager.default.temporaryDirectory.appending(path: "shared-\(parcel.id).\(ext)")
@@ -1032,21 +1035,34 @@ final class DebriefSession {
                 failure = "A shared voice note (\(parcel.originalName)) could not be read. It is kept and will be tried again."
                 continue
             }
-            let source = AudioSniffer.sourceLine(name: parcel.originalName, container: AudioSniffer.sniff(fileAt: copy), prefix: "Shared: ")
-            guard let note = store.create(audioAt: copy, source: source, localeId: localeId) else {
+            let source = AudioSniffer.sourceLine(name: parcel.originalName, container: AudioSniffer.sniff(fileAt: copy), prefix: Received.sourcePrefix)
+            let from = ShareAppRecord.tidy(parcel.from)
+            // The sheet's choice, else the one remembered for this name, else Record's.
+            let remembered = from.flatMap { shelf?.read()?.sender(named: $0)?.localeId }
+            let language = parcel.localeId ?? remembered ?? localeId
+            let told = parcel.told.flatMap(ShareTold.init(rawValue:))
+            let received = ReceivedNote(sharedAt: parcel.receivedAt, from: from, onlineByItself: told?.mayGoOnline == true)
+            // A second apart, so that the library keeps the order they were shared in.
+            let created = now.addingTimeInterval(Double(index - (waiting.count - 1)))
+            guard let note = store.create(audioAt: copy, source: source, localeId: language, now: created,
+                                          received: received, transcriptOnly: parcel.transcriptOnly == true) else {
                 try? FileManager.default.removeItem(at: copy)
                 failure = store.problem ?? "A shared voice note could not be kept. It will be tried again."
                 continue
             }
             inbox.remove(parcel.id)
+            shelf?.change {
+                $0.remember(sender: from, localeId: language)
+                $0.remember(language: language)
+            }
             CreditLedger.shared.charge(.importFile, noteId: note.id)
             enqueue(note.id)
             made.append(note.id)
         }
         if !made.isEmpty {
             notice = made.count == 1
-                ? "A voice note shared from another app is in the library and is being debriefed."
-                : "\(made.count) voice notes shared from other apps are in the library and are being debriefed."
+                ? "A voice note shared from another app is in the library and is being written up."
+                : "\(made.count) voice notes shared from other apps are in the library and are being written up."
         }
         return made
     }
@@ -1320,6 +1336,13 @@ final class DebriefSession {
         if words < DebriefPrompt.minimumWords {
             finish(&current, outcome: .degraded, since: started,
                    note: "Too short to summarise (\(words) words): the transcript is the whole note.")
+            publish(finished: true)
+            return
+        }
+        // "Transcript only", chosen on the share sheet: no model writes one until the person asks.
+        if askedRuns[noteId] == nil, let kept = store.note(noteId), kept.received != nil, kept.transcriptOnly == true {
+            finish(&current, outcome: .degraded, since: started,
+                   note: "Not written: you chose the transcript only for this voice note.")
             publish(finished: true)
             return
         }
