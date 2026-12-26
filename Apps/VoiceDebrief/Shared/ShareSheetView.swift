@@ -130,7 +130,7 @@ struct ShareSheetView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             if !notKept.isEmpty {
-                Label("Not kept: \(notKept.joined(separator: ", ")). Share again from the other app.", systemImage: "exclamationmark.triangle")
+                Label("Not kept: \(notKept.joined(separator: ", ")). It is still in the other app.", systemImage: "exclamationmark.triangle")
                     .font(.footnote)
             }
             Button("Done", action: done)
