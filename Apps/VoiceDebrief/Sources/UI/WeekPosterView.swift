@@ -10,6 +10,8 @@ struct WeekPosterView: View {
     /// On a phone only the first tasks, until "See all".
     var fewTasks = false
     var now = Date()
+    /// For the PDF: told where each item ends.
+    var cut: ((CGFloat) -> Void)? = nil
     /// The note and time being played, as `WeekPosterView.moment`.
     var playing: String? = nil
     /// Notes whose recording is here.
@@ -40,7 +42,7 @@ struct WeekPosterView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
-            header
+            header.background(mark)
             if twoColumns {
                 HStack(alignment: .top, spacing: 28) {
                     decided.frame(maxWidth: .infinity, alignment: .topLeading)
@@ -50,8 +52,8 @@ struct WeekPosterView: View {
                 decided
                 toDo
             }
-            days
-            figures
+            days.background(mark)
+            figures.background(mark)
             if twoColumns {
                 HStack(alignment: .top, spacing: 28) {
                     people.frame(maxWidth: .infinity, alignment: .topLeading)
@@ -69,6 +71,19 @@ struct WeekPosterView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(ink)
         .background(ground)
+        .coordinateSpace(name: Self.space)
+    }
+
+    private static let space = "week.poster"
+
+    /// Marks the bottom of an item as a place a PDF page may end.
+    @ViewBuilder private var mark: some View {
+        if let cut {
+            GeometryReader { proxy in
+                let _ = cut(proxy.frame(in: .named(Self.space)).maxY)
+                Color.clear
+            }
+        }
     }
 
     private func wrapping(_ text: String) -> some View {
@@ -179,6 +194,7 @@ struct WeekPosterView: View {
         } side: {
             chip(point.noteId, point.atMs, ground: chipGround, ink: chipInk)
         }
+        .background(mark)
     }
 
     // MARK: Decided
@@ -214,7 +230,7 @@ struct WeekPosterView: View {
             VStack(alignment: .leading, spacing: 12) {
                 heading("Still to do").foregroundStyle(soft)
                 ForEach(shown) { task in
-                    taskRow(task)
+                    taskRow(task).background(mark)
                     if task.id != shown.last?.id { Rectangle().fill(rule).frame(height: 1) }
                 }
                 if shown.count < page.tasks.count {
@@ -378,6 +394,7 @@ struct WeekPosterView: View {
                         ForEach(rows[index]) { one in personCell(one) }
                         if rows[index].count < across { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                     }
+                    .background(mark)
                     ForEach(rows[index].filter { $0.name == person }) { one in personNotes(one) }
                 }
             }

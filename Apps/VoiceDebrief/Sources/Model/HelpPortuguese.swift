@@ -157,7 +157,7 @@ enum HelpPortuguese {
                     "Abra Settings, depois Vaults, e toque em Create a vault. Um cofre neste aparelho não precisa de conta nem de token. O token só é preciso para o enviar para um servidor.",
                     words: ["novo", "criar", "cofre", "token", "servidor"]),
         HelpWording("privacy", "A minha voz sai deste aparelho?",
-                    "As transcrições são feitas neste aparelho. O áudio sai se o enviar ou partilhar, se um cofre que o tem for para um servidor, ou na cópia de segurança do aparelho, se ligada. As notas vão sozinhas para o cofre, salvo se desligar isso em Settings. O debrief online envia só o texto da transcrição.",
+                    "As transcrições são feitas aqui. O áudio sai se o enviar ou partilhar, um cofre que o tem for para um servidor, ou na cópia de segurança do aparelho. As notas vão para o cofre, salvo se desligar em Settings. Online, debriefs e infografias enviam a transcrição; a semana envia debriefs, factos ou transcrições.",
                     words: ["privacidade", "nuvem", "internet", "seguro", "segredo", "dados", "servidor", "quem", "ver", "notas", "guardam", "áudio", "privado"]),
         HelpWording("online", "Funciona offline, sem internet?",
                     "Gravar, transcrever e Notes funcionam sem rede, tal como os debriefs do modelo da Apple ou de um modelo local. O debrief online, enviar, cofres em servidor e as primeiras transferências de um idioma ou modelo precisam de ligação.",

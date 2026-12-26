@@ -42,6 +42,13 @@ final class WeekStore {
         if changed { write() }
     }
 
+    /// A project was removed: the pages kept for it go.
+    func forget(projectId: String) {
+        let before = all.count
+        all.removeAll { $0.key.split(separator: "|").dropFirst().first.map(String.init) == projectId }
+        if all.count != before { write() }
+    }
+
     private func write() {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

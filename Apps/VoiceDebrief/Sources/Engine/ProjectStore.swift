@@ -63,6 +63,7 @@ final class ProjectStore {
     func remove(_ id: String) {
         all.removeAll { $0.id == id }
         write()
+        WeekStore.shared.forget(projectId: id)
     }
 
     func move(from offsets: IndexSet, to destination: Int) {

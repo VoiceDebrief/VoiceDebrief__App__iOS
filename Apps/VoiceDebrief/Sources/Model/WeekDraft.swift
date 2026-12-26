@@ -21,7 +21,14 @@ struct WeekMaterial: Equatable, Sendable {
 
     /// Nil when the note has nothing to read.
     static func of(_ note: Note, lines: [TranscriptLine], calendar: Calendar) -> WeekMaterial? {
-        let day = WeekDates.text(note.createdAt, "EEEE d MMMM", calendar: calendar)
+        guard var material = words(of: note, lines: lines) else { return nil }
+        material.day = WeekDates.text(note.createdAt, "EEEE d MMMM", calendar: calendar)
+        material.items = WeekBuilder.items(of: note, lines: lines)
+        return material
+    }
+
+    /// What would be read of a note, without its day and items: all a fingerprint needs.
+    static func words(of note: Note, lines: [TranscriptLine]) -> WeekMaterial? {
         let kind: Kind
         var text = ""
         if let debrief = note.run.debrief {
@@ -43,8 +50,7 @@ struct WeekMaterial: Equatable, Sendable {
             text = lines.map(\.text).joined(separator: "\n")
         }
         guard !text.isEmpty else { return nil }
-        return WeekMaterial(noteId: note.id, day: day, kind: kind, text: text,
-                            items: WeekBuilder.items(of: note, lines: lines), fromOthers: note.isReceived)
+        return WeekMaterial(noteId: note.id, day: "", kind: kind, text: text, fromOthers: note.isReceived)
     }
 }
 
@@ -264,13 +270,14 @@ struct WeekCheck {
         }
     }
 
-    /// Only pairs of the same sort, the same owner and much the same words are joined, so that nothing a
-    /// note says can make a task disappear into another.
+    /// Only pairs of the same sort, the same owner and the same words (`WeekWords.exact`) are joined: one
+    /// name, number or extra word apart and both are shown, so that nothing a note says can make a task
+    /// disappear into another.
     static func joins(_ pairs: [[String]], request: WeekRequest, items: [String: WeekItem]) -> [[String]] {
         pairs.compactMap { pair in
             guard pair.count == 2, let one = request.items[pair[0]], let two = request.items[pair[1]], one != two,
                   let a = items[one], let b = items[two], a.kind == b.kind, a.owner == b.owner,
-                  WeekWords.same(a.text, b.text, atLeast: 0.5) else { return nil }
+                  WeekWords.exact(a.text) == WeekWords.exact(b.text) else { return nil }
             return [one, two]
         }
     }
@@ -285,6 +292,8 @@ struct WeekBefore: Equatable, Sendable {
         var length: String
     }
 
+    /// The week and scope as they were when the page opened: what is made is kept under it.
+    var key = ""
     var range: String
     var read: [Row] = []
     var minutes = 0
@@ -329,9 +338,10 @@ struct WeekBefore: Equatable, Sendable {
             + "takes \(requests)."
     }
 
-    static func make(_ notes: [Note], range: String, lines: (Note) -> [TranscriptLine], title: (Note) -> String,
-                     calendar: Calendar) -> WeekBefore {
+    static func make(_ notes: [Note], key: String = "", range: String, lines: (Note) -> [TranscriptLine],
+                     title: (Note) -> String, calendar: Calendar) -> WeekBefore {
         var out = WeekBefore(range: range)
+        out.key = key
         var materials: [WeekMaterial] = []
         var seconds = 0.0
         for note in notes {
