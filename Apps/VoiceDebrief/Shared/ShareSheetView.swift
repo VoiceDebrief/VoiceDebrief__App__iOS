@@ -4,9 +4,9 @@ import SwiftUI
 /// written, "Debrief in VoiceDebrief" and Cancel.
 struct ShareSheetView: View {
     @Bindable var form: ShareForm
-    var keep: () -> Void = {}
-    var cancel: () -> Void = {}
-    var done: () -> Void = {}
+    var keep: @MainActor () -> Void = {}
+    var cancel: @MainActor () -> Void = {}
+    var done: @MainActor () -> Void = {}
 
     var body: some View {
         NavigationStack {

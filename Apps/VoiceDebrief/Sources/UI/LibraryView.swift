@@ -11,7 +11,7 @@ struct LibraryView: View {
     /// because the recording goes with it.
     @State private var deleting: String?
     @State private var query = ""
-    @State private var path: [String] = []
+    @State private var path = NavigationPath()
     /// Only the voice notes from other apps. A screenshots launch may open with it on.
     @State private var receivedOnly = LaunchOptions.screen() == .libraryReceived
     @State private var searcher = NoteSearcher()
@@ -133,8 +133,11 @@ struct LibraryView: View {
             .navigationTitle("Notes")
             .onChange(of: NoteOpener.shared.noteId, initial: true) { _, id in
                 guard let id else { return }
-                path = [id]
-                NoteOpener.shared.noteId = nil
+                var opened = NavigationPath()
+                opened.append(id)
+                path = opened
+                // Cleared after this update, so that the tab switch in `RootView` has seen it.
+                Task { @MainActor in NoteOpener.shared.noteId = nil }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your notes")
             .task(id: Asked(words: words, notes: session.store.notes)) { await search() }

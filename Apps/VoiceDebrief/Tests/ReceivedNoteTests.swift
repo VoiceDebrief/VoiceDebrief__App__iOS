@@ -38,6 +38,8 @@ struct ReceivedNoteTests {
     @Test func beingFromSomebodyIsNotBeingForAPerson() {
         let note = Self.note(ReceivedNote(sharedAt: Self.shared, from: "Maria (invented)", onlineByItself: true))
         #expect(note.fromName == "Maria (invented)")
+        #expect(!note.keepsReceivedWordsOnly)
+        #expect(Self.note(ReceivedNote(sharedAt: Self.shared, onlineByItself: true), transcriptOnly: true).keepsReceivedWordsOnly)
         #expect(!note.isForAPerson)
         #expect(note.personName == nil)
     }

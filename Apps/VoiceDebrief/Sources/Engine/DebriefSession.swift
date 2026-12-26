@@ -1343,8 +1343,9 @@ final class DebriefSession {
             publish(finished: true)
             return
         }
-        // "Transcript only", chosen on the share sheet: no model writes one until the person asks.
-        if askedRuns[noteId] == nil, let kept = store.note(noteId), kept.received != nil, kept.transcriptOnly == true {
+        // "Transcript only", chosen on the share sheet: no model writes one until the person asks
+        // for the debrief itself. Running the note again, in another language for one, is not that.
+        if store.note(noteId)?.keepsReceivedWordsOnly == true {
             finish(&current, outcome: .degraded, since: started,
                    note: "Not written: you chose the transcript only for this voice note.")
             publish(finished: true)

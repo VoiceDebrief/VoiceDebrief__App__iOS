@@ -48,5 +48,7 @@ enum Received {
 
 extension Note {
     var isReceived: Bool { received != nil || run.source.hasPrefix(Received.sourcePrefix) }
+    /// "Transcript only" was chosen for this voice note from another app.
+    var keepsReceivedWordsOnly: Bool { received != nil && transcriptOnly == true }
     var fromName: String? { ShareAppRecord.tidy(received?.from) }
 }

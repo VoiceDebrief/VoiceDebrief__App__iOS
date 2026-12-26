@@ -468,7 +468,7 @@ struct NoteDetailView: View {
     private func rerunTitle(_ note: Note) -> String {
         let hasWords = note.run.transcript?.isEmpty == false
         let now = DebriefReach.current
-        let keptOffline = now == .online && (note.isForAPerson || note.transcriptOnly == true)
+        let keptOffline = note.keepsReceivedWordsOnly || now == .online && (note.isForAPerson || note.transcriptOnly == true)
         if now.canDebrief && !keptOffline {
             return hasWords ? "Transcribe and debrief again" : "Transcribe and debrief"
         }
