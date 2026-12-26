@@ -139,7 +139,7 @@ enum SampleData {
         var out = [interrupted, transcriptOnly, finished]
         switch screen {
         case .library, .recordWorking, .noteWorking, .noteQueued: out += [working, waiting]
-        case .recordRecording: out.append(recording)
+        case .recordRecording, .libraryTalking: out.append(recording)
         case .noteInfographicNumbers: out.append(infographicSample(.numbers))
         case .noteInfographicPlan: out.append(infographicSample(.plan))
         case .noteInfographicMeeting: out.append(infographicSample(.meeting))

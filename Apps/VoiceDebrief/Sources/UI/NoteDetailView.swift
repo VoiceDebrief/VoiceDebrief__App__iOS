@@ -236,6 +236,9 @@ struct NoteDetailView: View {
                             }
                         }
                     }
+                } else if isRecording(noteId) {
+                    Label(Note.recordingNow, systemImage: Icon.working)
+                        .font(.callout)
                 } else if note.processing {
                     Label(session.store.audioURL(for: noteId) != nil
                           ? "This note was interrupted before it finished. The recording is kept."
@@ -243,7 +246,7 @@ struct NoteDetailView: View {
                         .foregroundStyle(DS.Palette.amber)
                         .font(.callout)
                     // An interrupted note is put back in line once by itself; after that it is up to the person.
-                    if !isRecording(noteId) { transcribeNowButton(note) }
+                    transcribeNowButton(note)
                 } else {
                     whereKept(note)
                     notTranscribed(note)
@@ -419,7 +422,7 @@ struct NoteDetailView: View {
         }
     }
 
-    private func isRecording(_ id: String) -> Bool { session.recordingNote == id }
+    private func isRecording(_ id: String) -> Bool { session.isRecordingNote(id) }
 
     private var deviceWord: String {
         switch UIDevice.current.userInterfaceIdiom {

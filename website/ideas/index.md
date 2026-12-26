@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 165 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 167 |
 | In progress | Begun: part of it is built or a release has touched it. | 44 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -88,7 +88,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Transcript on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Debrief on the device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The note page, debrief first, and a debrief from the words a note has | Feature | VoiceDebrief | A note: Clean text; Notes, then a note |   | [reality file](../built/index.md) |
-| Online debrief for devices without Apple Intelligence, opt-in, text only | Feature | VoiceDebrief | Settings tab |   | [reality file](../built/index.md) |
+| Online debrief for devices without Apple Intelligence, after a yes, text only | Feature | VoiceDebrief | Settings tab; The repository: CI |   | [reality file](../built/index.md) |
 | A debrief without Apple Intelligence, local model spike | Feature | VoiceDebrief | Settings: Diagnostics | [v0.1.155](../versions/v0.1.155/index.md) [v0.1.161](../versions/v0.1.161/index.md) | [reality file](../built/index.md) |
 | Record and Note controls | Feature | VoiceDebrief | A note: the send bar; Notes, then a note; Record tab |   | [reality file](../built/index.md) |
 | Saying when a device cannot debrief | Feature | VoiceDebrief | Notes, then a note; Record tab |   | [reality file](../built/index.md) |
@@ -112,12 +112,13 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Text styles and fixed words | Feature | VoiceDebrief | A note: Clean text; Notes, then a note; Settings: Experiments, Your words |   | [reality file](../built/index.md) |
 | Rescue of silent recordings | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Keeping every note (review of 18 December 2026) | Feature | VoiceDebrief | A note: Clean text; Notes tab; Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
-| Stopping while the speech model downloads; a recorder that stopped; a full device | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| Stopping while the speech model downloads; a recorder that stopped; a full device | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Finishing after Stop, and leaving the app | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | A failed transcript, and what a vault copy holds | Feature | VoiceDebrief | Notes, then a note; Vaults tab; Settings: Save to a vault |   | [reality file](../built/index.md) |
 | From the owner's iPad test of 18 December 2026 | Feature | VoiceDebrief | The repository: pictures of every screen |   | [reality file](../built/index.md) |
 | The speech language from the preferred languages | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | An interrupted note picked up again | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| A note being recorded is not listed as interrupted | Feature | VoiceDebrief | Record tab: the briefing card |   | [reality file](../built/index.md) |
 | The session owns who a recording is for | Feature | VoiceDebrief | Settings: Recipients; Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
 | Live with Claude | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | The Inbox | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
@@ -137,7 +138,8 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | A welcome on the first launch | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Where the work happens | Feature | VoiceDebrief | Record tab; Settings: Recipients; Settings: Diagnostics |   | [reality file](../built/index.md) |
 | Finish by voice or by a button off the screen | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Talk to Claude | Feature | VoiceDebrief | Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
+| The floating Talk button, to anyone | Feature | VoiceDebrief | Settings: Experiments, the Lab |   | [reality file](../built/index.md) |
+| Light or dark | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Agents | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Every section in plain sight | Feature | VoiceDebrief | Settings tab |   | [reality file](../built/index.md) |
 | A "Show advanced features" switch in Settings (issue 061). Off, the developer-facing parts are hidden and nothing is deleted: Play, Credit, the Lab, Your activity as a tab, What this build does, Claude (developer), engine steps and counters, Tune this screen, and Diagnostics unless the local model's files are on the device. Inbox, Agents and Claude's cards stay while in use. Off on a new install, on for one already in use, decided at the first launch that has it. : not tried on a device | Feature | VoiceDebrief | The balance in the top bar; Settings: Experiments, the Lab; Settings: Diagnostics | [v0.1.201](../versions/v0.1.201/index.md) | [reality file](../built/index.md) |
@@ -195,7 +197,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | SGit Vaults, link control (11 December 2026, released in v0.1.181) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the freeze on send fixed (12 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | SGit Vaults, the dashboard after the owner's first good sends (12 December 2026) | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Recording with the screen locked or the app in the background | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| Recording with the screen locked or the app in the background | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | The access key on the Create screen | Feature | SGit Vaults | SGit Vaults: the Create sheet |   | [reality file](../sgit-app/built/index.md) |
 | Drag and drop | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
 | A folder tree on a wide screen | Feature | SGit Vaults | SGit Vaults: a vault |   | [reality file](../sgit-app/built/index.md) |
