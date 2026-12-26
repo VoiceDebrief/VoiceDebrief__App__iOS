@@ -50,6 +50,15 @@ enum OnlineRule {
         if note.pendingSend == nil, let held = note.heldFor { return "Not written online: the note was for \(held) and has not been sent." }
         if let name = note.personName { return "Not written online: the note is for \(name), who reads the transcript." }
         if note.transcriptOnly == true { return "Not written online: you chose to keep only the transcript of this note." }
+        if askedAt == nil, let received = note.received {
+            // What the sheet said holds for the person's own voice as for anyone's.
+            if !received.onlineByItself {
+                return "Not written online by itself: the share sheet did not say this voice note would go online."
+            }
+            if let since = consentSince, received.sharedAt < since {
+                return "Not written by itself: this voice note was shared before you said yes to the online debrief."
+            }
+        }
         if let since = consentSince, (askedAt ?? note.createdAt) < since {
             return "Not written by itself: this note was made before the app recorded your yes to the online debrief."
         }

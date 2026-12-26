@@ -1,6 +1,6 @@
 # 053: Receive a voice note from the share sheet (WhatsApp)
 
-**Status:** open: built on `work/share`, waiting for the owner's identifiers and a device. Asked for by the owner on
+**Status:** open: built on `work/share` and `work/received-notes`, waiting for the owner's identifiers and a device. Asked for by the owner on
 17 November 2026: forward a voice note from WhatsApp into VoiceDebrief through the iOS share sheet. The relaunch
 article promises it ("notes received from the share sheet, WhatsApp voice notes too").
 
@@ -24,6 +24,21 @@ article promises it ("notes received from the share sheet, WhatsApp voice notes 
 What it does not do: open the app by itself. Apple gives a share extension no supported way to open its app, so the
 sheet says to open VoiceDebrief. A notification ("tap to debrief") would need the app to ask for permission first;
 not done.
+
+## 26 December 2026: debriefs of voice notes other people send
+
+Built on `work/received-notes`, not compiled or run on a device: several files at once, true words about where the
+debrief is written (from a record the app leaves in the App Group), Transcript only where the text could go online,
+an optional name and the language, a debrief made for a message received with a suggested reply, From and a Received
+filter in Notes, a local notification, and a help page. A voice note goes online by itself only if the sheet said it
+would or could, and the yes came before it was shared.
+
+- Language: the Speech framework (`SpeechAnalyzer`, `SpeechTranscriber`) takes a locale and offers no way found here
+  to detect the language of speech, so it is chosen, remembered by name, and a note can be run again in another.
+- A background task (`BGAppRefreshTask`, `BGProcessingTask`) could perhaps start the transcription before the app is
+  opened, at a time iOS chooses. It needs `BGTaskSchedulerPermittedIdentifiers` and a background mode in the app's
+  plist; not added. Nothing can be started from the extension itself.
+- "Whose voice is it?" on the sheet and on the note: Someone else (the default, never remembered) or Mine, for one's own Voice Memo.
 
 ## Signing, and what the owner must do
 

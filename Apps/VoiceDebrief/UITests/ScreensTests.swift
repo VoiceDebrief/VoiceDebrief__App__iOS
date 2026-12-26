@@ -28,7 +28,7 @@ final class ScreensTests: XCTestCase {
         "guide", "guide.feature", "guide.card", "play", "play.game",
         "note.infographic-numbers", "note.infographic-plan",
         "note.infographic-meeting", "note.infographic-ideas",
-        "library.talking", "online.page", "note.email",
+        "library.talking", "online.page", "note.email", "note.received", "library.received", "share.sheet",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -91,6 +91,10 @@ final class ScreensTests: XCTestCase {
     @MainActor func test46_online_page() { shoot("online.page") }
     // The Email sheet on a finished note, for an invented person.
     @MainActor func test47_note_email() { shoot("note.email", wait: 5) }
+    // A voice note from another app: its page, Notes showing only those, and the share sheet's view.
+    @MainActor func test48_note_received() { shoot("note.received", wait: 6) }
+    @MainActor func test49_library_received() { shoot("library.received") }
+    @MainActor func test50_share_sheet() { shoot("share.sheet", wait: 5) }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -112,7 +116,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 47)
+        XCTAssertEqual(Self.shots.count, 50)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 

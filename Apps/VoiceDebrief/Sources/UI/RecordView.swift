@@ -1101,6 +1101,7 @@ struct NoteRow: View {
                 : note.createdAt.formatted(.dateTime.day().month(.abbreviated)) + " "
         }
         var parts = [day + time]
+        if let from = note.fromName { parts.insert("From \(from)", at: 0) }
         if let seconds = note.run.audioSeconds { parts.append(Timecode.length(seconds: seconds)) }
         // What is working, and a failed send, are said by the mark below; the rest is said here.
         if working == nil, !recording, note.stateLine != "On this device" { parts.append(note.stateLine) }

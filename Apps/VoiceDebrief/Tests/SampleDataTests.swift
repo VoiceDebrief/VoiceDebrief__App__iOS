@@ -34,7 +34,7 @@ struct SampleDataTests {
 
     @Test func everySampleNoteSaysItIsInvented() {
         for sample in [SampleData.finished, SampleData.transcriptOnly, SampleData.interrupted, SampleData.working,
-                       SampleData.waiting, SampleData.recording] {
+                       SampleData.waiting, SampleData.recording, SampleData.received] {
             #expect(sample.run.source == SampleData.source)
             if let first = sample.run.transcript?.lines.first?.text {
                 #expect(first.lowercased().contains("invented sample"))
@@ -72,6 +72,15 @@ struct SampleDataTests {
         #expect(world.book.remotes.map(\.name) == [SampleData.serverName])
         #expect(world.book.localRoot.path.hasPrefix(world.root.path))
         #expect(world.book.localRoot != VaultBook.localFolder)
+    }
+
+    @Test func theReceivedScreensHaveANoteFromAnInventedPerson() throws {
+        let world = SampleWorld(set: .full, screen: .noteReceived)
+        let id = try #require(world.noteId(for: .noteReceived))
+        let note = try #require(world.store.note(id))
+        #expect(note.isReceived && !note.isForAPerson)
+        #expect(note.fromName == SampleData.recipientName)
+        #expect(DebriefPrompt.hasAllSections(note.run.debrief ?? "", of: DebriefPrompt.receivedSections))
     }
 
     @Test func theRecordingScreenIsARecordingWithoutAMicrophone() {

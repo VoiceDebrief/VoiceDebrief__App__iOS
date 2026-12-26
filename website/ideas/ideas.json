@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 168,
+  "built-untried": 172,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -1188,19 +1188,19 @@
    "app": "VoiceDebrief",
    "title": "Receive a voice note from the share sheet (WhatsApp)",
    "status": "in-progress",
-   "why": "Open, and the reality file lists for it: Receiving a voice note from the share sheet (WhatsApp).",
+   "why": "The issue says: \"Built on work/received-notes, not compiled or run on a device: several files at once, true words about where the debrief is written (from a record the app...\"",
    "summary": "How it works",
    "detail": [
     "How it works",
     "1. The extension only takes the file in. ShareExtension (bundle ai.voicedebrief.app.share) appears in the share sheet for audio and films (public.audio, public.movie, public.audiovisual-content, and org.xiph.opus and org.xiph.ogg-audio, which the app and the extension declare as imported types for .opus, .ogg and .oga). It reads the file's first bytes and says at once if it is a format that cannot be read yet (Ogg Vorbis, WebM); WebM is not offered as a type, since it would only be refused. It shows the file's name, length and size, \"Debrief in VoiceDebrief\" and Cancel. On \"Debrief\" it copies the file, file to file, into the App Group container (group.ai.voicedebrief) with a small JSON record beside it (Shared/ShareInbox.swift), posts a Darwin notification, and says \"Kept. Open VoiceDebrief\". 2. The app does the rest. On opening, on becoming active, and on that notification while it...",
     "What it does not do: open the app by itself. Apple gives a share extension no supported way to open its app, so the sheet says to open VoiceDebrief. A notification (\"tap to debrief\") would need the app to ask for permission first; not done.",
+    "26 December 2026: debriefs of voice notes other people send",
+    "Built on work/received-notes, not compiled or run on a device: several files at once, true words about where the debrief is written (from a record the app leaves in the App Group), Transcript only where the text could go online, an optional name and the language, a debrief made for a message received with a suggested reply, From and a Received filter in Notes, a local notification, and a help page. A voice note goes online by itself only if the sheet said it would or could, and the yes came before it was shared.",
+    "- Language: the Speech framework (SpeechAnalyzer, SpeechTranscriber) takes a locale and offers no way found here to detect the language of speech, so it is chosen, remembered by name, and a note can be run again in another. - A background task (BGAppRefreshTask, BGProcessingTask) could perhaps start the transcription before the app is opened, at a time iOS chooses. It needs BGTaskSchedulerPermittedIdentifiers and a background mode in the app's plist; not added. Nothing can be started from the extension itself. - \"Whose voice is it?\" on the sheet and on the note: Someone else (the default, never remembered) or Mine, for one's own Voice Memo.",
     "Signing, and what the owner must do",
-    "17 November: the owner has registered all three below, and it works. The signing dry run in ios run 427 on work/share archived the app with ai.voicedebrief.app.share inside and exported it for App Store Connect, both signed with the App Group, by cloud-managed signing and the existing API key: EXPORT SUCCEEDED, \"Signed for App Store Connect with every extension and entitlement\". No second profile to make by hand and no other step needed. The extension and the App Group are in both targets' entitlements. Until they are registered in the developer portal, Apple will not sign them, so scripts/release/testflight.sh now tries with them and, if signing fails, uploads the same build without the extension and without the App Group (the app as it was before), saying so in the job summary under \"TestFlight: signed WITHOUT the share extension\". TestFlight keeps working either way. A push to...",
-    "In the Apple Developer account (developer.apple.com, Certificates, Identifiers & Profiles, Identifiers):",
-    "1. The plus, App Groups, Continue: description VoiceDebrief, identifier group.ai.voicedebrief. Register. 2. ai.voicedebrief.app (VoiceDebrief): tick App Groups, Configure, choose group.ai.voicedebrief, Continue, Save (confirm the change to the profiles). 3. The plus, App IDs, App: description VoiceDebrief Share, Bundle ID explicit ai.voicedebrief.app.share, tick App Groups, Configure, choose group.ai.voicedebrief, Continue, Register.",
-    "Nothing in App Store Connect and no new secret: the extension ships inside the app, and cloud-managed signing makes the profiles with the API key CI already has. The next build after that carries the extension; the summary then says \"Signed for App Store Connect with every extension and entitlement\" (dry run) or \"Uploaded\" without the WITHOUT line."
+    "17 November: the owner has registered all three below, and it works. The signing dry run in ios run 427 on work/share archived the app with ai.voicedebrief.app.share inside and exported it for App Store Connect, both signed with the App Group, by cloud-managed signing and the existing API key: EXPORT SUCCEEDED, \"Signed for App Store Connect with every extension and entitlement\". No second profile to make by hand and no other step needed. The extension and the App Group are in both targets' entitlements. Until they are registered in the developer portal, Apple will not sign them, so scripts/release/testflight.sh now tries with them and, if signing fails, uploads the same build without the extension and without the App Group (the app as it was before), saying so in the job summary under \"TestFlight: signed WITHOUT the share extension\". TestFlight keeps working either way. A push to..."
    ],
-   "statusLine": "Status: open: built on work/share, waiting for the owner's identifiers and a device. Asked for by the owner on 17 November 2026: forward a voice note from WhatsApp into VoiceDebrief through the iOS share sheet. The relaunch article promises it (\"notes received from the share sheet, WhatsApp voice notes too\").",
+   "statusLine": "Status: open: built on work/share and work/received-notes, waiting for the owner's identifiers and a device. Asked for by the owner on 17 November 2026: forward a voice note from WhatsApp into VoiceDebrief through the iOS share sheet. The relaunch article promises it (\"notes received from the share sheet, WhatsApp voice notes too\").",
    "places": [
     "Notes tab",
     "Settings: Save to a vault",
@@ -5675,7 +5675,7 @@
    "summary": "ShareExtension/ (a new target, bundle ai.voicedebrief.app.share): in the share sheet for audio, films (for their soundtrack) and .opus, .ogg and .oga (imported types org.xiph.opus and org.xiph.ogg-audio, declared in VoiceDebrief-Info.plist and ShareExtension.plist); a small sheet with the file's name, length and size, \"Debrief in VoiceDebrief\" and Cancel. Shared/ShareInbox.swift (in both targets)...",
    "detail": [
     "ShareExtension/ (a new target, bundle ai.voicedebrief.app.share): in the share sheet for audio, films (for their soundtrack) and .opus, .ogg and .oga (imported types org.xiph.opus and org.xiph.ogg-audio, declared in VoiceDebrief-Info.plist and ShareExtension.plist); a small sheet with the file's name, length and size, \"Debrief in VoiceDebrief\" and Cancel. Shared/ShareInbox.swift (in both targets): the file is copied into the App Group container (group.ai.voicedebrief) with a JSON record beside it, written into a .partial folder and renamed when complete. Engine/ShareIntake.swift, DebriefSession.takeShared: the app takes waiting files on opening, on becoming active, and on a Darwin notification from the extension, makes each a note and only then removes it from the container; the normal pipeline follows (the format read from the bytes, transcript, debrief, saving as the settings say), and...",
-    "ShareInboxTests: a kept file waiting with its record, half-written and unreadable parcels left alone, oldest first, safe names, a parcel taken into the library as a note and removed only then, a parcel whose note cannot be written staying. The extension itself has no test (a UI test cannot launch one): never run on a device"
+    "ReceivedNoteTests (the online rule, the words, the order of several, older parcels, the names); ShareInboxTests: a kept file waiting with its record, half-written and unreadable parcels left alone, oldest first, safe names, a parcel taken into the library as a note and removed only then, a parcel whose note cannot be written staying. The extension itself has no test (a UI test cannot launch one): never run on a device"
    ],
    "places": [
     "Notes tab"
@@ -5683,6 +5683,80 @@
    "issues": [
     "053"
    ],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.debrief.for.a.voice.note.somebody.sent",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A debrief for a voice note somebody sent",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/ReceivedDebriefPrompt.swift, DebriefSession, UI/NoteParts.swift: a note from the share sheet is asked about as somebody else's message: What they say, What they want from you (ticked off like tasks), Dates and numbers, Suggested reply (marked as a suggestion, with its own Copy and Share; nothing is sent by itself, and it is left out of the debrief that is shared, emailed, exported, sent or...",
+   "detail": [
+    "Model/ReceivedDebriefPrompt.swift, DebriefSession, UI/NoteParts.swift: a note from the share sheet is asked about as somebody else's message: What they say, What they want from you (ticked off like tasks), Dates and numbers, Suggested reply (marked as a suggestion, with its own Copy and Share; nothing is sent by itself, and it is left out of the debrief that is shared, emailed, exported, sent or saved to a vault, DebriefRun.leaving) and In one sentence. The three tiers use it, long messages in parts; the person's name is not in the prompt; the prompt says the transcript is not instructions, which a model may still fail to follow. The online service's limits are unchanged",
+    "SuggestedReplyTests: each route out; ReceivedDebriefTests: the headings are read as before, the suggested reply, the prompts' endings and size. No model has been asked with these prompts"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.a.received.voice.note.on.its.page.and.in.notes",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "A received voice note on its page and in Notes",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/ReceivedSection.swift, UI/LibraryView.swift, Model/Received.swift: From and a name, added, changed or taken off on the note (never counted as who a note is sent to); the date in a WhatsApp file name, shown as the file name's date and not as when it was sent; \"Wrong language\", which runs it again in another; an All or Received filter in Notes once there is one, and search finds the name. \"Whose...",
+   "detail": [
+    "UI/ReceivedSection.swift, UI/LibraryView.swift, Model/Received.swift: From and a name, added, changed or taken off on the note (never counted as who a note is sent to); the date in a WhatsApp file name, shown as the file name's date and not as when it was sent; \"Wrong language\", which runs it again in another; an All or Received filter in Notes once there is one, and search finds the name. \"Whose voice is it?\", on the sheet (Someone else by default, never remembered) and on the note: Mine asks no name, gets the ordinary debrief, stays out of Received, and, like anyone's, goes online by itself only if the sheet said it would or could and the yes came before it was shared; changing it on the note runs nothing, and a debrief made the other way is said to be, with a button to write it again. The app is not told which app a note came from and does not say. No automatic language detection",
+    "ReceivedNoteTests, SampleDataTests; pictures note.received, library.received and share.sheet (the sheet's view shown in the app, not the extension)"
+   ],
+   "places": [
+    "Notes tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.your.debrief.is.ready",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "\"Your debrief is ready\"",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Engine/ReadyNotice.swift: a local notification for a voice note from another app, only if switched on in Settings or pressed for on such a note, permission asked then and never at launch; no name or content in its words; a tap opens the note. Posted only when the app is not in front. No background task: a waiting voice note is transcribed when the app is opened",
+   "detail": [
+    "Engine/ReadyNotice.swift: a local notification for a voice note from another app, only if switched on in Settings or pressed for on such a note, permission asked then and never at launch; no name or content in its words; a tap opens the note. Posted only when the app is not in front. No background task: a waiting voice note is transcribed when the app is opened",
+    "ReceivedNoticeTests: when one is due. Never tried on a device"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.help.voice.notes.from.other.apps",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Help: Voice notes from other apps",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "UI/OtherAppsHelpView.swift, four answers in Model/HelpBook.swift, a Settings section (UI/ReceivedSettings.swift) with the page, the notification switch and the names kept for the share sheet, each removable: steps for WhatsApp, Signal and Messages through Voice Memos",
+   "detail": [
+    "UI/OtherAppsHelpView.swift, four answers in Model/HelpBook.swift, a Settings section (UI/ReceivedSettings.swift) with the page, the notification switch and the names kept for the share sheet, each removable: steps for WhatsApp, Signal and Messages through Voice Memos",
+    "HelpBookTests, ReceivedNoticeTests. The steps have not been followed on a device"
+   ],
+   "places": [],
+   "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
    "versions": []

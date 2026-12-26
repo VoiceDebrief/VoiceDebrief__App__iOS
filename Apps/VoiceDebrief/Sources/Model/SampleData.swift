@@ -11,7 +11,7 @@ enum SampleData {
     static let source = "Sample data, not a recording"
 
     enum Kind: String, CaseIterable, Sendable {
-        case finished, transcriptOnly, interrupted, working, waiting, recording
+        case finished, transcriptOnly, interrupted, working, waiting, recording, received
         case infographicNumbers, infographicPlan, infographicMeeting, infographicIdeas
     }
 
@@ -22,6 +22,7 @@ enum SampleData {
         let run: DebriefRun
         let processing: Bool
         var infographic: Infographic? = nil
+        var received: ReceivedNote? = nil
         /// How long the silent recording written for this note is.
         var recordedSeconds: Double { run.audioSeconds ?? (kind == .interrupted ? 132 : 0.5) }
     }
@@ -68,6 +69,48 @@ enum SampleData {
             StepRecord(name: "Debrief", outcome: .done, seconds: 6.8, note: "One request"),
         ]
         return Sample(kind: .finished, secondsAgo: 25 * 60, run: run, processing: false)
+    }
+
+    /// A voice note from another app, from an invented person, with the debrief such a note gets.
+    static var received: Sample {
+        var run = DebriefRun(source: source, localeId: localeId)
+        run.audioSeconds = 38
+        run.transcript = Transcript(localeId: localeId, lines: lines([
+            (0, "Invented sample: a voice message that nobody sent, typed for a screenshot."),
+            (7, "Hi, it is about Saturday. The van can only come at half past nine, not at eight."),
+            (17, "Could you tell me by Thursday whether someone can open the gate on the lane side?"),
+            (27, "And the hire is sixty pounds, which I have paid, so half of it is yours when you can."),
+        ], last: 38))
+        run.debrief = """
+            ## What they say
+            - Invented sample, made up for screenshots.
+            - The van on Saturday can only come at 9.30, not at 8.
+            - They have paid the hire.
+
+            ## What they want from you
+            - Say by Thursday whether someone can open the lane gate.
+            - Pay half of the £60 hire when you can.
+
+            ## Dates and numbers
+            - Saturday, 9.30: the van
+            - Thursday: answer about the gate
+            - £60: the hire
+
+            ## Suggested reply
+            Thanks, noted that the van comes at 9.30. I will let you know about the gate by Thursday.
+
+            ## In one sentence
+            Invented sample: the van moves to 9.30 on Saturday and they need to know about the gate.
+            """
+        run.sections = 1
+        run.debriefHasAllSections = true
+        run.steps = [
+            StepRecord(name: "Transcript", outcome: .done, seconds: 1.2, note: "4 lines"),
+            StepRecord(name: "Debrief", outcome: .done, seconds: 5.9, note: "One request"),
+        ]
+        var sample = Sample(kind: .received, secondsAgo: 12 * 60, run: run, processing: false)
+        sample.received = ReceivedNote(sharedAt: Date(timeIntervalSince1970: 0), from: recipientName, onlineByItself: false)
+        return sample
     }
 
     /// A note too short to summarise: the transcript is the whole note, as the pipeline leaves it.
@@ -144,6 +187,7 @@ enum SampleData {
         case .noteInfographicPlan: out.append(infographicSample(.plan))
         case .noteInfographicMeeting: out.append(infographicSample(.meeting))
         case .noteInfographicIdeas: out.append(infographicSample(.ideas))
+        case .noteReceived, .libraryReceived: out.append(received)
         default: break
         }
         return out
@@ -154,6 +198,7 @@ enum SampleData {
         switch screen {
         case .noteFinished, .noteEmail: return .finished
         case .noteTranscript: return .transcriptOnly
+        case .noteReceived: return .received
         case .noteInterrupted: return .interrupted
         case .noteWorking, .noteQueued: return .working
         case .noteInfographicNumbers: return .infographicNumbers

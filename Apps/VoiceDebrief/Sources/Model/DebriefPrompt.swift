@@ -164,8 +164,9 @@ enum DebriefPrompt {
         """
     }
 
-    /// Whether a debrief has the three headings, in order. A model that drifts is reported, not hidden.
-    static func hasAllSections(_ markdown: String) -> Bool {
+    /// Whether a debrief has its headings (`sections`, or `receivedSections`), in order. A model that drifts is
+    /// reported, not hidden.
+    static func hasAllSections(_ markdown: String, of sections: [String] = DebriefPrompt.sections) -> Bool {
         var from = markdown.startIndex
         for heading in sections {
             guard let found = markdown.range(of: heading, range: from..<markdown.endIndex) else { return false }

@@ -79,6 +79,11 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case noteWorking = "note.working"
     case noteQueued = "note.queued"
     case noteEmail = "note.email"
+    /// A voice note from another app, and Notes showing only those.
+    case noteReceived = "note.received"
+    case libraryReceived = "library.received"
+    /// The share sheet's view, shown in the app for its picture.
+    case shareSheet = "share.sheet"
     case noteInfographicNumbers = "note.infographic-numbers"
     case noteInfographicPlan = "note.infographic-plan"
     case noteInfographicMeeting = "note.infographic-meeting"
@@ -104,8 +109,8 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     var tab: RootTab {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
-        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued: return .record
-        case .library, .libraryTalking, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail: return .library
+        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
+        case .library, .libraryTalking, .libraryReceived, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
@@ -118,7 +123,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// on a stand-in for that first screen, so the tab bar and the back button are the real ones.
     var isPushed: Bool {
         switch self {
-        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .vaults, .settings: return false
+        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .libraryReceived, .vaults, .settings: return false
         // The Guide and Play are their own tabs, shown as they are: the Guide opens its own item.
         case .guide, .guideFeature, .guideCard, .play, .playGame: return false
         default: return true

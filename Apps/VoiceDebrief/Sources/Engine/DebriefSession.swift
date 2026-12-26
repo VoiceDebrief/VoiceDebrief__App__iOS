@@ -29,6 +29,10 @@ final class DebriefSession {
     let store: NoteStore
     /// Called once a note is finished and its audio is in its final form: the moment to save it elsewhere.
     var onNoteReady: ((String) -> Void)?
+    /// Tells a person who is not looking that a debrief is ready (`ReadyNotice`). Replaced by tests.
+    @ObservationIgnored var tellReady: @MainActor (Note, Bool) -> Void = { note, inFront in
+        ReadyNotice.shared.noteReady(note, appInFront: inFront)
+    }
     /// What the record screen shows. Recording and processing are kept apart, so that a recording can
     /// start while the last note is still being written up (review round 1, issue 030); a recording in
     /// progress is what the screen shows first.
@@ -1015,13 +1019,16 @@ final class DebriefSession {
     // MARK: From the share sheet
 
     /// Takes every voice note waiting in the share inbox (put there by the share extension) into the library,
-    /// one note each, and puts them in line for the pipeline: transcript, debrief, then saving or sending as
-    /// the settings say (`onNoteReady`). A parcel leaves the inbox only once its note is written, so a file is
-    /// never lost; if the app stops in between, the next opening may make the note twice, never zero times.
+    /// one note each, in the order shared, and puts them in line for the pipeline: transcript, debrief, then
+    /// saving or sending as the settings say (`onNoteReady`). A parcel leaves the inbox only once its note is
+    /// written, so a file is never lost; if the app stops in between, the next opening may make the note twice,
+    /// never zero times. One that cannot be read does not stop the others.
     @discardableResult
-    func takeShared(from inbox: ShareInbox, localeId: String) -> [String] {
+    func takeShared(from inbox: ShareInbox, localeId: String, shelf: ShareShelf? = nil, now: Date = Date()) -> [String] {
         var made: [String] = []
-        for (parcel, file) in inbox.waiting() {
+        let waiting = inbox.waiting()
+        for (index, entry) in waiting.enumerated() {
+            let (parcel, file) = entry
             var ext = file.pathExtension.lowercased()
             if ext.isEmpty { ext = OggOpus.looksLikeOgg(fileAt: file) ? "opus" : "m4a" }
             let copy = FileManager.default.temporaryDirectory.appending(path: "shared-\(parcel.id).\(ext)")
@@ -1032,21 +1039,36 @@ final class DebriefSession {
                 failure = "A shared voice note (\(parcel.originalName)) could not be read. It is kept and will be tried again."
                 continue
             }
-            let source = AudioSniffer.sourceLine(name: parcel.originalName, container: AudioSniffer.sniff(fileAt: copy), prefix: "Shared: ")
-            guard let note = store.create(audioAt: copy, source: source, localeId: localeId) else {
+            let source = AudioSniffer.sourceLine(name: parcel.originalName, container: AudioSniffer.sniff(fileAt: copy), prefix: Received.sourcePrefix)
+            let mine = parcel.mine == true
+            let from = mine ? nil : ShareAppRecord.tidy(parcel.from)
+            // The sheet's choice, else the one remembered for this name, else Record's.
+            let remembered = from.flatMap { shelf?.read()?.sender(named: $0)?.localeId }
+            let language = parcel.localeId ?? remembered ?? localeId
+            let told = parcel.told.flatMap(ShareTold.init(rawValue:))
+            let received = ReceivedNote(sharedAt: parcel.receivedAt, from: from, onlineByItself: told?.mayGoOnline == true,
+                                        mine: mine ? true : nil)
+            // A second apart, so that the library keeps the order they were shared in.
+            let created = now.addingTimeInterval(Double(index - (waiting.count - 1)))
+            guard let note = store.create(audioAt: copy, source: source, localeId: language, now: created,
+                                          received: received, transcriptOnly: parcel.transcriptOnly == true) else {
                 try? FileManager.default.removeItem(at: copy)
                 failure = store.problem ?? "A shared voice note could not be kept. It will be tried again."
                 continue
             }
             inbox.remove(parcel.id)
+            shelf?.change {
+                $0.remember(sender: from, localeId: language)
+                $0.remember(language: language)
+            }
             CreditLedger.shared.charge(.importFile, noteId: note.id)
             enqueue(note.id)
             made.append(note.id)
         }
         if !made.isEmpty {
             notice = made.count == 1
-                ? "A voice note shared from another app is in the library and is being debriefed."
-                : "\(made.count) voice notes shared from other apps are in the library and are being debriefed."
+                ? "A voice note shared from another app is in the library and is being written up."
+                : "\(made.count) voice notes shared from other apps are in the library and are being written up."
         }
         return made
     }
@@ -1323,6 +1345,14 @@ final class DebriefSession {
             publish(finished: true)
             return
         }
+        // "Transcript only", chosen on the share sheet: no model writes one until the person asks
+        // for the debrief itself. Running the note again, in another language for one, is not that.
+        if store.note(noteId)?.keepsReceivedWordsOnly == true {
+            finish(&current, outcome: .degraded, since: started,
+                   note: "Not written: you chose the transcript only for this voice note.")
+            publish(finished: true)
+            return
+        }
         // Apple's model when it is there; else the local model, if the person downloaded it (issue 054).
         let choice = debriefChoice()
         current.modelTier = choice.tier.rawValue
@@ -1414,6 +1444,8 @@ final class DebriefSession {
             localRuns.append(reply.stats)
             return reply.text
         }
+        // A voice note from another person is somebody else's words, and is asked about differently.
+        let received = store.note(noteId)?.isReceived == true
         do {
             let voice = DebriefPrompt.voice(forLocale: transcript.localeId)
             let budget = Chunker.characterBudget(contextSize: contextSize)
@@ -1422,18 +1454,25 @@ final class DebriefSession {
                                         byteBudget: tier == .online ? OnlineDebriefFacts.partBytes : .max)
             written.sections = chunks.count
             if chunks.count <= 1 {
-                written.text = try await ask(DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
+                written.text = try await ask(received
+                    ? DebriefPrompt.receivedDebrief(transcript: transcript.timedText, voice: voice)
+                    : DebriefPrompt.debrief(transcript: transcript.timedText, voice: voice))
             } else {
                 var notes: [String] = []
                 for (index, chunk) in chunks.enumerated() {
                     setWorking("Reading part \(index + 1) of \(chunks.count)")
-                    let prompt = DebriefPrompt.notes(section: index + 1, of: chunks.count,
-                                                     transcript: Transcript.timedText(chunk), voice: voice)
+                    let text = Transcript.timedText(chunk)
+                    let prompt = received
+                        ? DebriefPrompt.receivedNotes(section: index + 1, of: chunks.count, transcript: text, voice: voice)
+                        : DebriefPrompt.notes(section: index + 1, of: chunks.count, transcript: text, voice: voice)
                     let part = try await ask(prompt)
                     notes.append("Part \(index + 1):\n" + part)
                 }
                 setWorking("Writing the debrief")
-                written.text = try await ask(DebriefPrompt.merge(notes: notes.joined(separator: "\n\n"), voice: voice))
+                let joined = notes.joined(separator: "\n\n")
+                written.text = try await ask(received
+                    ? DebriefPrompt.receivedMerge(notes: joined, voice: voice)
+                    : DebriefPrompt.merge(notes: joined, voice: voice))
             }
         } catch {
             written.error = error
@@ -1454,7 +1493,8 @@ final class DebriefSession {
         }
         run.debrief = debrief
         CreditLedger.shared.charge(.debrief, noteId: noteId)
-        run.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief)
+        let received = store.note(noteId)?.isReceived == true
+        run.debriefHasAllSections = DebriefPrompt.hasAllSections(debrief, of: received ? DebriefPrompt.receivedSections : DebriefPrompt.sections)
         run.onlineShortening = nil
         run.onlineShorteningCut = nil
         var note = OnlineDebrief.requestsText(parts: written.sections, shortening: written.shortening)
@@ -1471,7 +1511,7 @@ final class DebriefSession {
             note += String(format: "; local model, loaded in %.1f s, ", stats.loadSeconds) + stats.speedText
         }
         finish(&run, outcome: run.debriefHasAllSections ? .done : .degraded, since: started,
-               note: run.debriefHasAllSections ? note : note + "; the model did not keep the three headings")
+               note: run.debriefHasAllSections ? note : note + "; the model did not keep the headings")
     }
 
     nonisolated static func isOffline(_ error: any Error) -> Bool {
@@ -1599,7 +1639,10 @@ final class DebriefSession {
             return
         }
         // Saved to a vault as a run again is: as a new copy, if automatic saving is on.
-        if store.addDebrief(noteId, from: made) { onNoteReady?(noteId) }
+        if store.addDebrief(noteId, from: made) {
+            if let note = store.note(noteId) { tellReady(note, appIsInFront()) }
+            onNoteReady?(noteId)
+        }
     }
 
     /// Once a note is finished, its WAV recording is replaced by a small .m4a. The WAV stays if that fails.
@@ -1715,6 +1758,7 @@ final class DebriefSession {
                 startShare(noteId: noteId, lane: lane, to: waiting.name)
             }
         }
+        if let note = store.note(noteId) { tellReady(note, appIsInFront()) }
         onNoteReady?(noteId)
     }
 

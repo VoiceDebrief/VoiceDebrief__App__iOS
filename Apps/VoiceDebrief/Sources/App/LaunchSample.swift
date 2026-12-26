@@ -21,6 +21,7 @@ final class SampleWorld {
         let world = SampleWorld(set: set, screen: LaunchOptions.screen() ?? .record, root: LaunchOptions.sampleRoot)
         SampleNetwork.start()
         world.addSampleRecipient()
+        world.addSampleSenders()
         world.prepareGame()
         world.preparing = Task { await world.prepareVault() }
         return world
@@ -53,6 +54,7 @@ final class SampleWorld {
             try? SampleData.silence(seconds: sample.recordedSeconds).write(to: made.audio)
             store.update(made.note.id, run: sample.run, processing: sample.processing)
             store.setInfographic(made.note.id, sample.infographic)
+            if let received = sample.received { store.setReceived(made.note.id, received) }
             ids[sample.kind] = made.note.id
         }
         // The finished note was sent to somebody twenty minutes ago, so a note can show where it went.
@@ -110,6 +112,31 @@ final class SampleWorld {
         if screen == .libraryTalking {
             session.showSample(receiver: RecipientStore.shared.added.first { $0.name == SampleData.recipientName })
         }
+    }
+
+    /// Invented names and languages in the sample's own share record, never the real App Group.
+    func addSampleSenders() {
+        guard set == .full else { return }
+        ShareRecordKeeper.shelf?.change {
+            $0.remember(sender: "João (invented)", localeId: "pt-PT")
+            $0.remember(sender: SampleData.recipientName, localeId: SampleData.localeId)
+            $0.remember(language: SampleData.localeId)
+        }
+    }
+
+    /// The share sheet as it shows two files where debriefs are written online. Nothing was shared.
+    static var sampleShare: ShareForm {
+        let form = ShareForm()
+        form.apply(ShareAppRecord(debriefs: .online, receivers: ShareRecordKeeper.receivers,
+                                  languages: ["en-GB", "pt-PT"],
+                                  senders: [ShareSender(name: SampleData.recipientName, localeId: "en-GB"),
+                                            ShareSender(name: "João (invented)", localeId: "pt-PT")]))
+        form.items = [ShareForm.Item(id: 0, name: "PTT-20261117-WA0003.opus", seconds: 42, bytes: 38_000),
+                      ShareForm.Item(id: 1, name: "PTT-20261117-WA0004.opus", seconds: 17, bytes: 16_000)]
+        form.from = SampleData.recipientName
+        form.nameChanged()
+        form.state = .ready
+        return form
     }
 
     func noteId(for screen: LaunchScreen) -> String? {
@@ -219,8 +246,15 @@ struct LaunchedScreen: View {
     @ViewBuilder
     private var destination: some View {
         switch sample.screen {
-        case .noteFinished, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued:
+        case .noteFinished, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued, .noteReceived:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+        case .shareSheet:
+            // The extension's own view, over the app, with invented files. It does nothing here.
+            Color.clear
+                .sheet(isPresented: .constant(true)) {
+                    ShareSheetView(form: SampleWorld.sampleShare)
+                        .overlay(alignment: .topLeading) { LaunchMarker() }
+                }
         case .noteEmail:
             // The note with its Email sheet open, for an invented person. Nothing is opened or sent from it.
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)

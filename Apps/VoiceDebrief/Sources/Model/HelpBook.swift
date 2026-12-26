@@ -114,6 +114,19 @@ enum HelpBook {
         HelpAnswer("silent", "Why is my recording silent?",
                    "Something else may have held the microphone. While you record, the app keeps a backup of what it heard and uses it if the main file is silent. If a note is silent anyway, run it again from its more menu.",
                    words: ["silence", "nothing", "empty", "blank", "zero", "words", "quiet", "no sound"]),
+        // Voice notes from other apps (OtherAppsHelp shows these four as one page)
+        HelpAnswer("otherapps", "How do I use voice notes from other apps?",
+                   "Share the voice note and choose VoiceDebrief, looking under More if needed. Say whose voice it is, its language and, if you like, who it is from. Then open VoiceDebrief. It goes online to be debriefed by itself only if the share sheet said it could.",
+                   words: ["received", "somebody", "forward", "import", "share sheet", "friend"]),
+        HelpAnswer("fromwhatsapp", "How do I bring in a WhatsApp voice note?",
+                   "In WhatsApp, press and hold the voice note, choose Forward, then press the share icon and choose VoiceDebrief. If a name differs, look for Share. Then open VoiceDebrief.",
+                   words: ["whatsapp", "forward", "received"]),
+        HelpAnswer("fromsignal", "How do I bring in a Signal voice note?",
+                   "In Signal, press and hold the voice message, then press the share icon and choose VoiceDebrief. If a name differs, look for Share or Forward. Then open VoiceDebrief.",
+                   words: ["signal", "received"]),
+        HelpAnswer("frommessages", "How do I bring in a voice message from Messages?",
+                   "In Messages, press and hold the audio message and choose Save to Voice Memos. Open Voice Memos, choose the recording, then Share, and choose VoiceDebrief. A name may differ on your device. Then open VoiceDebrief.",
+                   words: ["imessage", "messages", "voice memos", "received"]),
         // Notes and transcripts
         HelpAnswer("find", "Where do I find my saved notes?",
                    "Every note is in Notes, newest first, grouped by day. Type in Search your notes to find one by any word in it. The latest five also show on Record, under the record button.",
@@ -179,7 +192,7 @@ enum HelpBook {
                    "On Record, tap For and then Add a person, or open Contacts in Settings and add one there. Scan their QR code, choose a QR picture, or paste their invite link. They need to use sgit for it to work, and the app does not read your address book.",
                    words: ["contact", "friend", "invite", "qr", "scan", "link", "new"], opens: .contacts, label: "Open Contacts"),
         HelpAnswer("invite", "How do other people add me?",
-                   "In Settings, Contacts, My invite shows a QR code and link for your identity. It works for people who use sgit. The app cannot receive notes from other people yet.",
+                   "In Settings, Contacts, My invite shows a QR code and link for your identity. It works for people who use sgit. The app cannot receive notes through sgit yet.",
                    words: ["my", "qr", "share", "receive", "identity"], opens: .contacts, label: "Open Contacts"),
         // Vaults and privacy
         HelpAnswer("vault", "What is a vault?",
@@ -198,7 +211,7 @@ enum HelpBook {
                    "Recording, the transcript and Notes work offline, as do debriefs from Apple's model or a local model. The online debrief, sending, server vaults and first downloads of a language or model need a connection.",
                    words: ["offline", "wifi", "network", "airplane", "connection", "internet"]),
         HelpAnswer("passkey", "What is my identity?",
-                   "A key pair you make in Identity, in Settings, that says who you are. It is kept in iCloud Keychain, so it can reach your other Apple devices. The app cannot receive notes from other people yet.",
+                   "A key pair you make in Identity, in Settings, that says who you are. It is kept in iCloud Keychain, so it can reach your other Apple devices. The app cannot receive notes through sgit yet.",
                    words: ["key", "passkey", "account", "login", "sign in", "who", "profile"], opens: .identity, label: "Open Identity"),
         // Devices and settings
         HelpAnswer("ipad", "Why can't I get a debrief on this device?",
