@@ -135,6 +135,40 @@ struct HelpPageTests {
         #expect(HelpBook.best(for: question, in: HelpBook.answers(.pt), language: .pt).first?.id == id)
     }
 
+    /// Questions the review of Help asked for, and ordinary ones besides.
+    @Test(arguments: [
+        ("the app is not working", "tellus"), ("why is it not sending", "nothingonline"),
+        ("who can see my notes", "privacy"), ("do you keep my audio", "privacy"),
+        ("how do I back up my notes", "savevault"), ("how do I rename a note", "rename"), ("where are my notes", "find"),
+        ("how much does it cost", "cost"), ("my recording has no sound", "silent"), ("how do I add a contact", "addperson"),
+        ("is it private", "privacy"), ("how do I create a vault", "createvault"),
+        ("how do I translate a note", "translate"), ("where do I see answers from Claude", "reply"),
+        ("which iPads can write a debrief", "ipad"), ("how do I stop a recording without touching it", "headphones"),
+        ("I cannot record", "micoff")
+    ])
+    func moreEnglishQuestionsFindTheirAnswer(question: String, id: String) {
+        #expect(HelpBook.best(for: question).first?.id == id)
+    }
+
+    @Test(arguments: [
+        ("a app não funciona", "tellus"), ("porque não envia", "nothingonline"),
+        ("quem pode ver as minhas notas", "privacy"), ("guardam o meu áudio", "privacy"),
+        ("como faço uma cópia de segurança das notas", "savevault"), ("não consigo gravar", "micoff"),
+        ("como mudo o nome de uma nota", "rename"), ("onde estão as minhas notas", "find"), ("quanto custa", "cost"),
+        ("a gravação não tem som", "silent"), ("como adiciono um contacto", "addperson"), ("é privado", "privacy"),
+        ("como crio um cofre", "createvault"), ("como traduzo uma nota", "translate"),
+        ("onde vejo as respostas do Claude", "reply"), ("como mudo o idioma", "language"),
+        ("como partilho um debrief", "share")
+    ])
+    func morePortugueseQuestionsFindTheirAnswer(question: String, id: String) {
+        #expect(HelpBook.best(for: question, in: HelpBook.answers(.pt), language: .pt).first?.id == id)
+    }
+
+    @Test func theWordNoteAloneSaysNothing() {
+        #expect(HelpBook.best(for: "note").isEmpty)
+        #expect(HelpBook.best(for: "nota", in: HelpBook.answers(.pt), language: .pt).isEmpty)
+    }
+
     @Test func everyPortugueseQuestionFindsItselfFirst() {
         let book = HelpBook.answers(.pt)
         for item in book {
@@ -172,7 +206,8 @@ struct HelpPageTests {
     @Test func theReportNeverHoldsANotesWords() {
         var run = DebriefRun(source: "Secretfile.opus", localeId: "en-GB")
         run.transcript = Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 1000, text: "Secretword about Secretname")])
-        run.steps = [StepRecord(name: "Debrief", outcome: .failed, seconds: 1, note: "Secretreason")]
+        // As the app writes a try that gave nothing: degraded, not failed.
+        run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 1, note: "Secretreason")]
         var note = Note(id: "secretid", createdAt: Date(), run: run, audioName: nil, processing: false)
         note.customTitle = "Secrettitle"
         note.sendProblem = "Secretname did not receive it"
@@ -185,6 +220,30 @@ struct HelpPageTests {
         let text = HelpReport.text(words: "It stopped.", facts: facts)
         #expect(text.contains("It stopped.") && text.contains("Send failed: 1"))
         #expect(!text.lowercased().contains("secret"))
+    }
+
+    @Test(arguments: [
+        ("No answer.", 1),
+        ("Not written online again by itself: the app was closed or put to sleep before an answer came, so the request may have been counted.", 1),
+        ("Too short to summarise (4 words): the transcript is the whole note.", 0),
+        ("Not written: the note was for Ana, who reads the transcript.", 0),
+        ("Not written: you chose the transcript only for this voice note.", 0),
+        ("This device does not support Apple Intelligence.", 0)
+    ])
+    func onlyATryThatGaveNothingIsAFailure(note stepNote: String, count: Int) {
+        var run = DebriefRun(source: "a.m4a", localeId: "en-GB")
+        run.steps = [StepRecord(name: "Debrief", outcome: .degraded, seconds: 0, note: stepNote)]
+        let note = Note(id: "a", createdAt: Date(), run: run, audioName: nil, processing: false)
+        #expect(HelpReport.errorKinds(notes: [note], events: []).count == count)
+    }
+
+    @Test func aReportThatDidNotGoIsCalledAReport() {
+        let errors: [any Error] = [DeveloperLane.SendError.refused(404), DeveloperLane.SendError.refused(500),
+                                   DeveloperLane.SendError.tooLarge, URLError(.notConnectedToInternet)]
+        for error in errors {
+            #expect(HelpReport.notSent(error, language: .en).contains("report"))
+            #expect(HelpReport.notSent(error, language: .pt).contains("relatório"))
+        }
     }
 
     @Test func withoutFactsOnlyThePersonsWordsGo() {

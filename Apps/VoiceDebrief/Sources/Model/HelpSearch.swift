@@ -16,10 +16,12 @@ extension HelpBook {
             return stem(term, language: language)
         })
         guard !asked.isEmpty else { return [] }
+        // Nearly every answer is about a note, so that word alone says nothing.
+        let mere = stem(language == .pt ? "nota" : "note", language: language)
         let scored: [(HelpAnswer, Int, Int)] = book.enumerated().compactMap { index, item in
-            let inQuestion = Set(tokens(item.question, language: language)).intersection(asked).count
-            let inWords = Set(tokens(item.words.joined(separator: " "), language: language)).intersection(asked).count
-            let score = inQuestion * 3 + inWords * 2
+            let inQuestion = Set(tokens(item.question, language: language)).intersection(asked)
+            let inWords = Set(tokens(item.words.joined(separator: " "), language: language)).intersection(asked)
+            let score = inQuestion.union(inWords) == [mere] ? 0 : inQuestion.count * 3 + inWords.count * 2
             return score > 0 ? (item, score, index) : nil
         }
         return scored

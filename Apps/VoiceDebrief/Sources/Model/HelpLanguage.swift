@@ -36,15 +36,15 @@ enum HelpLanguage: String, CaseIterable, Sendable {
         switch self {
         case .en:
             ["a", "an", "the", "i", "me", "my", "we", "you", "your", "it", "is", "are", "am", "do", "does", "did", "can",
-             "could", "how", "what", "where", "when", "why", "which", "who", "to", "of", "in", "on", "at", "for", "with",
+             "could", "how", "what", "when", "why", "which", "who", "to", "of", "in", "on", "at", "for", "with",
              "and", "or", "this", "that", "there", "here", "be", "get", "make", "want", "need", "please", "should", "would",
              "will", "if", "so", "about", "from", "app", "voicedebrief"]
         case .pt:
             ["o", "a", "os", "as", "um", "uma", "uns", "umas", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
-             "e", "ou", "que", "como", "onde", "quando", "porque", "porques", "por", "para", "com", "se", "eu", "me", "meu",
+             "e", "ou", "que", "como", "quando", "porque", "porques", "por", "para", "com", "se", "eu", "me", "meu",
              "minha", "meus", "minhas", "sim", "ha", "ser", "esta", "estou", "estao", "sao", "posso", "pode", "podem",
              "quero", "preciso", "fazer", "faco", "faz", "este", "esse", "essa", "isso", "isto", "aqui", "app",
-             "voicedebrief", "ao", "aos", "mais", "ja", "qual", "quais", "sobre", "tem", "ter", "foi", "meter", "ver"]
+             "voicedebrief", "ao", "aos", "mais", "ja", "qual", "quais", "sobre", "tem", "ter", "foi", "meter"]
         }
     }
 
@@ -73,7 +73,7 @@ enum HelpSubject: String, CaseIterable, Hashable, Sendable {
         case .debriefs: ["transcript", "debrief", "again", "styles", "infographic", "ipad", "model"]
         case .otherApps: ["otherapps", "fromwhatsapp", "fromsignal", "frommessages", "notify"]
         case .sending: ["sendto", "share", "email", "sendin", "readin", "translate", "sent", "picture", "addperson", "invite", "claude", "reply"]
-        case .finding: ["find", "findperson", "project", "delete", "hiddenempty"]
+        case .finding: ["find", "findperson", "project", "delete", "rename", "hiddenempty"]
         case .words: ["yourwords", "fixword"]
         case .privacy: ["privacy", "online", "vault", "savevault", "createvault", "passkey"]
         case .trouble: ["nodebrief", "notranscript", "wronglanguage", "wrongnames", "notinshare", "nothingonline", "micoff", "storage", "silent", "diagnostics", "tellus"]

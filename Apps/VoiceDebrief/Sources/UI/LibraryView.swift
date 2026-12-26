@@ -7,6 +7,8 @@ struct LibraryView: View {
     let book: VaultBook
     /// Opens another part: the empty list's button opens Record.
     var go: (RootTab) -> Void = { _ in }
+    /// Goes up each time the list itself is asked for.
+    var listAsked = 0
     /// The note a swipe asked to delete, waiting for the answer: a swipe asks first, as the note page does,
     /// because the recording goes with it.
     @State private var deleting: String?
@@ -251,6 +253,7 @@ struct LibraryView: View {
                 Text("A copy saved to a vault stays in the vault.")
             }
             .navigationTitle("Notes")
+            .onChange(of: listAsked) { _, _ in path = NavigationPath() }
             .onChange(of: NoteOpener.shared.noteId, initial: true) { _, id in
                 guard let id else { return }
                 var opened = NavigationPath()

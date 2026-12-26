@@ -31,13 +31,16 @@ final class HelpReader {
 struct HelpPage<Content: View>: View {
     @ViewBuilder let content: (HelpReader) -> Content
     @State private var reader = HelpReader()
+    @AppStorage(HelpLanguage.key) private var choice = ""
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.m) {
                 if let problem = reader.problem {
-                    Text(problem).font(.footnote).foregroundStyle(DS.Palette.amber)
+                    // The speaker's reasons are in English; in another language the page says its own.
+                    Text(HelpLanguage.resolve(choice: choice) == .pt
+                         ? "Não foi lido em voz alta: a app está a gravar, a ouvir ou a falar." : problem).font(.footnote).foregroundStyle(DS.Palette.amber)
                 }
                 content(reader)
             }
@@ -195,7 +198,7 @@ struct HelpAnswerCard: View {
 
     @ViewBuilder private var hidden: some View {
         if let tab = item.opens, !features.showsTab(tab) {
-            Text(Features.turnOn(to: "open \(tab.title)")).font(.footnote).foregroundStyle(.secondary)
+            Text(language == .pt ? "Ative Show advanced features em Settings para abrir \(tab.title)." : Features.turnOn(to: "open \(tab.title)")).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
