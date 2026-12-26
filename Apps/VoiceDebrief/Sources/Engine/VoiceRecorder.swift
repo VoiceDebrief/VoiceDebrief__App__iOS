@@ -124,6 +124,8 @@ final class VoiceRecorder: VoiceRecording {
             AVLinearPCMIsFloatKey: false,
             AVLinearPCMIsBigEndianKey: false,
         ]
+        // Anything being read aloud stops before the session is the recording's.
+        ListenPlayer.active?.recordingTakesOver()
         do {
             try session.setCategory(.record, mode: .default)
             try session.setActive(true)

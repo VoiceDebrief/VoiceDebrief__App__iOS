@@ -23,6 +23,7 @@ struct NoteDetailView: View {
     @State private var emailing = false
     @State private var sharingIn: ShareIn?
     @State private var reader = Translator(asksOnce: true)
+    @State private var listening: ListenRequest?
     @State private var showingOriginal = false
     @AppStorage(ReadLanguage.key) private var readSetting = ""
     @State private var titleDraft = ""
@@ -53,6 +54,7 @@ struct NoteDetailView: View {
         return List {
             headerSection(note, making: making)
             NoteProjectsSection(noteId: noteId, store: session.store)
+            if note.run.debrief != nil, !making { listenSection(note) }
             debriefSections(note, making: making)
             // Under the debrief, which is what the person came for. Who it is from is also said at the top.
             if note.cameFromShare { ReceivedSection(noteId: noteId, session: session) }
@@ -112,6 +114,26 @@ struct NoteDetailView: View {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) { moreMenu(note) }
         }
+    }
+
+    private func listenSection(_ note: Note) -> some View {
+        Section {
+            ListenButton(title: "Listen", disabled: session.recordingNote != nil) { listen(note) }
+        }
+    }
+
+    /// The translation when that is what is on screen, the original otherwise.
+    private func listen(_ note: Note) {
+        guard let debrief = note.run.debrief, let target = shownLanguage(note) else {
+            listening = ListenRequest.note(note)
+            return
+        }
+        let lines = DebriefTranslation.lines(
+            DebriefTranslation.parts(DebriefPrompt.withoutSuggestedReply(debrief), to: target),
+            answers: reader.answers, from: TranslationTarget.id(ofLocale: note.run.localeId), to: target,
+            names: KnownNames.of(note))
+        listening = ListenRequest.note(note, translated: lines,
+                                       translatedLocaleId: LanguageList.shared.target(target).localeId)
     }
 
     /// Translates the debrief when it is read in another language ("Read debriefs in").
@@ -228,6 +250,7 @@ struct NoteDetailView: View {
                 .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $emailing) { EmailSheet(noteId: noteId, session: session) }
+            .sheet(item: $listening) { ListenSheet(request: $0) }
             .sheet(item: $sharingIn) { EmailSheet(noteId: noteId, session: session, shareOnly: true, languageId: $0.languageId) }
             .sheet(item: Binding(get: { fixingLine.map(FixTarget.init) }, set: { fixingLine = $0?.line })) { target in
                 FixWordView(line: target.line, fixes: note.fixes ?? [:], rules: GlossaryStore.shared.rules) { heard, right, everyNote in

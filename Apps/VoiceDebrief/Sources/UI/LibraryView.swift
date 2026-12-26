@@ -22,6 +22,7 @@ struct LibraryView: View {
     @State private var selected: Set<String>?
     @State private var editing: ProjectEditing?
     @State private var choosingDates = false
+    @State private var listening: ListenRequest?
     @State private var searcher = NoteSearcher()
     /// The last search's words and result; nil when nothing is being searched for.
     @State private var searched: Searched?
@@ -151,6 +152,16 @@ struct LibraryView: View {
         }
     }
 
+    /// Yesterday's notes read aloud, or the last day's with any: shown where the week's row is.
+    @ViewBuilder private var roundUpRow: some View {
+        if selected == nil, words.isEmpty, !narrowing.isNarrowing,
+           let label = ListenRequest.roundUpLabel(session.store.notes, now: Date()) {
+            ListenButton(title: label, disabled: session.recordingNote != nil) {
+                listening = ListenRequest.roundUp({ session.store.notes }, now: Date())
+            }
+        }
+    }
+
     @ViewBuilder private func row(_ note: Note) -> some View {
         if let chosen = selected {
             Button {
@@ -220,6 +231,7 @@ struct LibraryView: View {
     private var list: some View {
         List {
             weekRow
+            roundUpRow
             filterRows
             filteredEmpty
             ForEach(NoteGrouping.byDay(shown), id: \.label) { group in
@@ -288,6 +300,7 @@ struct LibraryView: View {
                     selected = nil
                 }
             }
+            .sheet(item: $listening) { ListenSheet(request: $0) }
             .sheet(isPresented: $choosingDates) { DateRangeSheet { filter.date = $0 } }
             // A count of searches, never the words.
             .onChange(of: words.isEmpty) { _, empty in

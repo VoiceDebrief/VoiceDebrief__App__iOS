@@ -14,6 +14,13 @@ final class NotePlayer {
     private var loadedURL: URL?
     private var ticker: Task<Void, Never>?
 
+    /// The player that was last started, so that reading aloud can pause it.
+    private static weak var sounding: NotePlayer?
+
+    static func hush() {
+        if let player = sounding, player.isPlaying { player.toggle() }
+    }
+
     /// Reads the file's length without playing it. A recording that was cut off and repaired still has one.
     func load(_ url: URL) {
         guard url != loadedURL else { return }
@@ -45,6 +52,8 @@ final class NotePlayer {
                 problem = "Finish the recording first: playing now would stop the microphone."
                 return
             }
+            ListenPlayer.active?.stop()
+            Self.sounding = self
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
             try? AVAudioSession.sharedInstance().setActive(true)
             player.play()

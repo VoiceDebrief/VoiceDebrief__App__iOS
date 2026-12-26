@@ -45,6 +45,8 @@ struct SettingsView: View {
             }
             .task { await LanguageList.shared.load() }
 
+            listeningSection
+
             if DebriefReach.appleReach != .ready { OnlineDebriefSection() }
 
             Section {
@@ -66,6 +68,18 @@ struct SettingsView: View {
         }
         .readableWidth()
         .navigationTitle("Settings")
+    }
+
+    private var listeningSection: some View {
+        Section {
+            NavigationLink {
+                ListenVoicesView(store: session.store)
+            } label: {
+                Label("Voice and speed", systemImage: "headphones")
+            }
+        } footer: {
+            Text("For Listen on a note and the round-up in Notes: the system's voices on this device read them.")
+        }
     }
 
     private var savingSection: some View {

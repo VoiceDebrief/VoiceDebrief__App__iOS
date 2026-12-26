@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 178,
+  "built-untried": 179,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3022,6 +3022,26 @@
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/sgit-app/secrets/index.html",
    "source": "A secrets manager made of people and vaults"
+  },
+  {
+   "id": "feature.listen.to.a.debrief",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Listen to a debrief",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/ListenScript.swift, Engine/ListenPlayer.swift, UI/ListenViews.swift, UI/ListenVoicesView.swift: \"Listen\" on a note with a debrief opens a page that reads it aloud with the system's voices on the device, in the language of the text on screen (the translation when that is shown), with play, pause, carry on (the item is said again from its start), back and on by one item, stop, and the item...",
+   "detail": [
+    "Model/ListenScript.swift, Engine/ListenPlayer.swift, UI/ListenViews.swift, UI/ListenVoicesView.swift: \"Listen\" on a note with a debrief opens a page that reads it aloud with the system's voices on the device, in the language of the text on screen (the translation when that is shown), with play, pause, carry on (the item is said again from its start), back and on by one item, stop, and the item being read marked. The text is made fit for the ear: each heading once, the one sentence first, no markdown, tasks said as still to do or done (words for English, Portuguese, Spanish, French, German, Italian and Dutch; in other languages ticked tasks are left out), figures and dates as written, lines a translation marks to check said as such. A suggested reply is read only when asked for, announced as a suggestion. \"Listen to yesterday\" (or the last day before today with notes), in Notes and Your...",
+    "Tests/ListenScriptTests.swift (text in English, Portuguese and Spanish, order, the round-up's choice of notes, the voice choice) and Tests/ListenPlayerTests.swift (the rules with a recording, with a stand-in voice and audio). No sound, call, locked screen or lock screen control has been tried on a device"
+   ],
+   "places": [
+    "Notes, then a note"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
   },
   {
    "id": "feature.your.week.on.one.page",

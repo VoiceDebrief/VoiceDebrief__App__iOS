@@ -30,6 +30,7 @@ struct WeekView: View {
     /// Whether this week has voice notes from others, so that the switch for them is worth showing.
     @State private var hasOthers = false
     @State private var player = NotePlayer()
+    @State private var listening: ListenRequest?
     @State private var playing: String?
     @State private var before: WeekBefore?
     @State private var asking = false
@@ -78,6 +79,7 @@ struct WeekView: View {
         ScrollView {
             VStack(spacing: 14) {
                 choices
+                roundUpButton
                 if hasMade { madeOrNot }
                 if let page { content(page) }
             }
@@ -98,6 +100,18 @@ struct WeekView: View {
         }
         .onDisappear { player.stop() }
         .sheet(isPresented: $asking) { beforeSheet }
+        .sheet(item: $listening) { ListenSheet(request: $0) }
+    }
+
+    @ViewBuilder private var roundUpButton: some View {
+        if let label = ListenRequest.roundUpLabel(session.store.notes, now: now, projectId: projectId) {
+            ListenButton(title: label, disabled: session.recordingNote != nil) { listenToDay() }
+                .buttonStyle(.bordered)
+        }
+    }
+
+    private func listenToDay() {
+        listening = ListenRequest.roundUp({ session.store.notes }, now: now, projectId: projectId, includeOthers: others)
     }
 
     // MARK: Making the page
