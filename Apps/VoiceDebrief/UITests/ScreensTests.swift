@@ -31,6 +31,7 @@ final class ScreensTests: XCTestCase {
         "library.talking", "online.page", "note.email", "note.received", "library.received", "share.sheet",
         "library.projects", "project.page",
         "note.translated", "note.send-in",
+        "help", "help.howto", "help.report",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -103,6 +104,10 @@ final class ScreensTests: XCTestCase {
     // A debrief read in another language, and the Email sheet with a language chosen. Invented translations.
     @MainActor func test53_note_translated() { shoot("note.translated", wait: 5) }
     @MainActor func test54_note_send_in() { shoot("note.send-in", wait: 5) }
+    // Help, one how-to, and "Tell us what went wrong" with invented text.
+    @MainActor func test55_help() { shoot("help") }
+    @MainActor func test56_help_howto() { shoot("help.howto") }
+    @MainActor func test57_help_report() { shoot("help.report") }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -124,7 +129,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 54)
+        XCTAssertEqual(Self.shots.count, 57)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 

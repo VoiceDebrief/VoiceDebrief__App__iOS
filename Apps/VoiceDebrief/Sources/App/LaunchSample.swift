@@ -323,6 +323,12 @@ struct LaunchedScreen: View {
             TrafficView(log: sample.book.log)
         case .about:
             StatusView()
+        case .help:
+            HelpView()
+        case .helpHowTo:
+            HelpHowToView(id: HelpHowTo.record.id, go: { _ in })
+        case .helpReport:
+            HelpReportView(words: "Invented: the debrief did not appear after I recorded a short note.", addFacts: true)
         default:
             EmptyView()
         }
