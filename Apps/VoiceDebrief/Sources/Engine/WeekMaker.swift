@@ -32,7 +32,8 @@ final class WeekMaker {
     static let notPromised = "The online service would be needed now, and the screen had not said so. Nothing was sent. Press again to go on."
 
     /// `ids` are the week's notes as the screen listed them. `allowOnline` is true only after the page that
-    /// says what is sent and its button.
+    /// says what is sent and its button: that yes is for these notes, this once, and no setting or consent
+    /// record is read or changed by it.
     func make(key: String, ids: [String], session: DebriefSession, store: WeekStore, allowOnline: Bool,
               now: Date = Date(), calendar: Calendar = .current) async {
         guard !working.contains(key) else { return }
@@ -61,26 +62,31 @@ final class WeekMaker {
             }
             guard !materials.isEmpty else { throw WeekError.nothingToRead }
             var made = MadeWeek(key: key, at: now, online: online)
+            // The line at the top comes from the person's own notes only, so that nobody else's words choose it.
+            let own = Set(materials.filter { !$0.fromOthers }.map(\.noteId))
             let check = WeekCheck(lines: lines, locales: locales)
             let answered: [(WeekRequest, WeekDraft)]
+            let ownRequests: Int
             let ask: (String) async throws -> WeekDraft
             if online {
                 let send = sender(materials.map(\.noteId), session: session, askedAt: now)
                 ask = send
-                let requests = WeekPrompt.requests(materials, budget: WeekLimits.onlineBudget, wrap: WeekPrompt.online,
-                                                   fits: WeekLimits.fitsOnline)
-                answered = try await answers(requests, partial: &made.partial, ask: send)
+                let plan = WeekPrompt.plan(materials, budget: WeekLimits.onlineBudget, wrap: WeekPrompt.online,
+                                           fits: WeekLimits.fitsOnline)
+                ownRequests = plan.own
+                answered = try await answers(plan.requests, partial: &made.partial, ask: send)
             } else {
                 let onDevice = onDevice
                 ask = { try await onDevice($0) }
                 let budget = WeekLimits.deviceBudget(contextSize: choice.contextSize ?? LocalModelFacts.contextSize)
-                var requests = WeekPrompt.requests(materials, budget: budget, wrap: WeekModel.wrap)
+                var plan = WeekPrompt.plan(materials, budget: budget, wrap: WeekModel.wrap)
                 do {
-                    answered = try await answers(requests, partial: &made.partial, ask: ask)
+                    answered = try await answers(plan.requests, partial: &made.partial, ask: ask)
                 } catch ModelError.tooLong {
-                    requests = WeekPrompt.requests(materials, budget: budget / 2, wrap: WeekModel.wrap)
-                    answered = try await answers(requests, partial: &made.partial, ask: ask)
+                    plan = WeekPrompt.plan(materials, budget: budget / 2, wrap: WeekModel.wrap)
+                    answered = try await answers(plan.requests, partial: &made.partial, ask: ask)
                 }
+                ownRequests = plan.own
             }
             var items: [String: WeekItem] = [:]
             for material in materials {
@@ -90,14 +96,16 @@ final class WeekMaker {
                 check.apply(draft, request: request, to: &made)
                 made.joins += WeekCheck.joins(draft.same, request: request, items: items)
             }
-            var line = answered.first?.1.line ?? ""
-            if answered.count > 1 {
+            let lineAnswers = answered.prefix(ownRequests).map(\.1.line)
+            var line = lineAnswers.first ?? ""
+            if lineAnswers.count > 1 {
                 // One more request, for one line over the parts. Without it the page has no line, not a part's.
-                let parts = answered.map(\.1.line).filter { !$0.isEmpty }
+                let parts = lineAnswers.filter { !$0.isEmpty }
                 let prompt = online ? WeekPrompt.combine(parts) : WeekModel.wrap(WeekPrompt.combine(parts))
                 line = (try? await ask(prompt))?.line ?? ""
             }
-            made.headline = check.headline(line)
+            made.headline = WeekCheck(lines: lines.filter { own.contains($0.key) },
+                                      locales: locales.filter { own.contains($0.key) }).headline(line)
             guard !made.headline.isEmpty || !made.figures.isEmpty || !made.open.isEmpty || !made.joins.isEmpty
             else { throw WeekError.nothingHeld }
             for material in materials { made.sources[material.noteId] = material.fingerprint }
@@ -135,16 +143,15 @@ final class WeekMaker {
         let check: OnlineDebrief.Check = {
             for id in ids {
                 guard let note = store.note(id) else { throw WeekError.refused("A note of this week is no longer on this device, so nothing more was sent.") }
-                if WeekRules.leftOut(note) != nil
-                    || OnlineRule.refusal(note, askedAt: askedAt, consentSince: OnlineDebriefConsent.since(defaults)) != nil {
+                // Pressed for, note by note: held, for a person and transcript only still refuse.
+                if WeekRules.leftOut(note) != nil || OnlineRule.refusal(note, askedAt: askedAt, consentSince: nil) != nil {
                     throw WeekError.refused("A note of this week may no longer be sent, so nothing more was sent.")
                 }
             }
         }
         return { prompt in
             // Never made shorter on the way: that would lose which note each thing came from.
-            guard WeekLimits.fitsOnline(prompt) else { throw OnlineDebriefError.tooLong }
-            let reply = try await OnlineDebrief.respond(to: prompt, transport: transport, defaults: defaults, maySend: check)
+            let reply = try await OnlineDebrief.respondThisOnce(to: prompt, transport: transport, defaults: defaults, maySend: check)
             guard let draft = WeekPrompt.read(reply.text) else { throw WeekError.unreadable }
             return draft
         }

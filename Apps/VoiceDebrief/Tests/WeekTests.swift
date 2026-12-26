@@ -261,3 +261,89 @@ struct WeekDraftTests {
         #expect(WeekPrompt.read("no object") == nil)
     }
 }
+
+/// Counts what is sent and answers with words typed here for the plumbing, not a model's.
+private final class WeekTransport: OnlineTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var bodies: [Data] = []
+    let status: Int
+    init(status: Int) { self.status = status }
+    var sent: [String] { lock.lock(); defer { lock.unlock() }; return bodies.map { String(decoding: $0, as: UTF8.self) } }
+    func post(_ body: Data) async throws -> (status: Int, data: Data) {
+        lock.lock(); bodies.append(body); lock.unlock()
+        return (status, Data(#"{"text":"{\\"line\\":\\"Invented line about the hall\\"}"}"#.utf8))
+    }
+}
+
+@Suite("Your week: the yes is for that week, that once")
+@MainActor
+struct WeekConsentTests {
+    private func world(status: Int, tier: DebriefTier) throws -> (DebriefSession, WeekTransport, WeekStore, [String], UserDefaults) {
+        let root = FileManager.default.temporaryDirectory.appending(path: "week-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let store = NoteStore(root: root)
+        var ids: [String] = []
+        for (words, person) in [("We agreed about the hall", nil), ("This one is for you", "Priya")] as [(String, String?)] {
+            let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+            try Data([0]).write(to: audio)
+            let note = try #require(store.create(audioAt: audio, source: "Invented", localeId: "en-GB"))
+            var run = DebriefRun(source: "Invented", localeId: "en-GB")
+            run.transcript = Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 1000, text: words)])
+            store.update(note.id, run: run, processing: false)
+            if let person { store.recordSend(note.id, to: person) }
+            ids.append(note.id)
+        }
+        let session = DebriefSession(store: store)
+        let name = "vd.test.week.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let transport = WeekTransport(status: status)
+        session.consentDefaults = defaults
+        session.onlineTransport = transport
+        session.debriefChoice = { DebriefTierChoice(tier: tier, contextSize: 4096, reason: "Invented.") }
+        session.yourWords = { [] }
+        return (session, transport, WeekStore(file: root.appending(path: "weeks.json")), ids, defaults)
+    }
+
+    private func consent(_ defaults: UserDefaults) -> [String] {
+        [OnlineDebriefConsent.enabledKey, OnlineDebriefConsent.versionKey, OnlineDebriefConsent.sinceKey]
+            .map { "\(defaults.object(forKey: $0) ?? "unset")" }
+    }
+
+    @Test(arguments: [200, 500])
+    func aYesSendsTheListedNotesAndChangesNoConsent(status: Int) async throws {
+        let (session, transport, weeks, ids, defaults) = try world(status: status, tier: .none)
+        let was = consent(defaults)
+        await WeekMaker().make(key: "k", ids: ids, session: session, store: weeks, allowOnline: true)
+        #expect(consent(defaults) == was)
+        #expect(!OnlineDebriefConsent.isCurrent(defaults))
+        #expect(transport.sent.count == 1)
+        #expect(transport.sent.allSatisfy { $0.contains("about the hall") && !$0.contains("for you") })
+        #expect((weeks.made("k") != nil) == (status == 200))
+    }
+
+    @Test func aNoSendsNothingAndChangesNoConsent() async throws {
+        let (session, transport, weeks, ids, defaults) = try world(status: 200, tier: .none)
+        let was = consent(defaults)
+        await WeekMaker().make(key: "k", ids: ids, session: session, store: weeks, allowOnline: false)
+        #expect(consent(defaults) == was && transport.sent.isEmpty && weeks.made("k") == nil)
+    }
+
+    @Test func othersVoiceNotesNeverChooseTheLineAtTheTop() {
+        let mine = WeekMaterial(noteId: "a", day: "Monday", kind: .transcript, text: "mine")
+        let theirs = WeekMaterial(noteId: "b", day: "Monday", kind: .transcript, text: "theirs", fromOthers: true)
+        let plan = WeekPrompt.plan([theirs, mine], budget: WeekLimits.onlineBudget, wrap: { $0 })
+        #expect(plan.own == 1 && plan.requests.count == 2)
+        #expect(Array(plan.requests[0].notes.values) == ["a"] && Array(plan.requests[1].notes.values) == ["b"])
+        #expect(WeekPrompt.plan([theirs], budget: WeekLimits.onlineBudget, wrap: { $0 }).own == 0)
+    }
+
+    @Test func aCopyLeavesOutWhatWasForAPersonWithoutCountingIt() {
+        let mine = Made.note("a", on: Made.day(2026, 3, 10), said: ["mine"], debrief: Made.debrief(tasks: ["[me] Mine"]))
+        var theirs = Made.note("b", on: Made.day(2026, 3, 10), said: ["yours"], debrief: Made.debrief(tasks: ["[me] Yours"]))
+        theirs.heldFor = "Priya"
+        #expect(Made.page([mine, theirs]).tasks.count == 2)
+        let copy = Made.page(WeekRules.shareable([mine, theirs]))
+        #expect(copy.tasks.map(\.text) == ["Mine"])
+        #expect(!copy.madeLine(shared: true).contains("person"))
+        #expect(WeekRules.heldBackLine(1).contains("1 note "))
+    }
+}

@@ -5,8 +5,6 @@ import SwiftUI
 struct WeekBeforeView: View {
     let before: WeekBefore
     let device: String
-    /// There is no current yes to online debriefs: this press gives one, so its words are shown too.
-    let needsYes: Bool
     let send: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -76,10 +74,9 @@ struct WeekBeforeView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("This \(device) would read your week online").font(.headline).foregroundStyle(DS.Palette.amber)
                     Text(before.sends).font(.subheadline)
-                    if needsYes {
-                        Text("Saying yes also switches on online debriefs, as follows.").font(.subheadline.weight(.semibold))
-                        Text(OnlineDebriefConsent.sheetMessage).font(.footnote)
-                    }
+                    Text("The service keeps no copy of the text and is set to use providers that do not keep or train on it.")
+                        .font(.subheadline)
+                    Text(WeekBefore.thisOnce).font(.subheadline.weight(.semibold))
                 }
             }
         }

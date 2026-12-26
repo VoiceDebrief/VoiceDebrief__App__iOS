@@ -53,6 +53,14 @@ enum WeekRules {
         return nil
     }
 
+    /// The notes a shared or emailed copy is made from: none meant for a person, held or transcript only.
+    static func shareable(_ notes: [Note]) -> [Note] { notes.filter { leftOut($0) == nil } }
+
+    /// Said before a copy goes, when the screen shows notes the copy will not have. Never in the copy.
+    static func heldBackLine(_ count: Int) -> String {
+        "A shared or emailed copy leaves out \(count == 1 ? "1 note" : "\(count) notes") on this screen: notes meant for a person or kept as transcript only, and anything a model wrote from them."
+    }
+
     static func key(span: WeekSpan, scope: WeekScope, calendar: Calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: span.start)
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)|\(scope.projectId ?? "all")|\(scope.includeOthers ? "others" : "own")"

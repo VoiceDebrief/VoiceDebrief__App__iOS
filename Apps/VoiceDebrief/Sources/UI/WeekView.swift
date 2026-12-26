@@ -20,6 +20,12 @@ struct WeekView: View {
     @State private var projectId: String?
     @State private var others = false
     @State private var page: WeekPage?
+    /// The page as a shared or emailed copy has it, and how many notes on screen it leaves out.
+    @State private var copy: WeekPage?
+    @State private var heldBack = 0
+    /// A model's page is kept for this week, and whether the one without it is being looked at instead.
+    @State private var hasMade = false
+    @State private var plain = false
     @State private var recordings: Set<String> = []
     /// Whether this week has voice notes from others, so that the switch for them is worth showing.
     @State private var hasOthers = false
@@ -60,17 +66,19 @@ struct WeekView: View {
         let words: [GlossaryTerm]
         let contacts: [String]
         let made: MadeWeek?
+        let plain: Bool
     }
 
     private var inputs: Inputs {
         Inputs(notes: session.store.notes, choice: choice, scope: scope, words: GlossaryStore.shared.terms,
-               contacts: RecipientStore.shared.added.map(\.name), made: WeekStore.shared.made(key))
+               contacts: RecipientStore.shared.added.map(\.name), made: WeekStore.shared.made(key), plain: plain)
     }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
                 choices
+                if hasMade { madeOrNot }
                 if let page { content(page) }
             }
             .padding(.horizontal, 12)
@@ -82,7 +90,7 @@ struct WeekView: View {
         .navigationTitle("Your week")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: inputs) { rebuild() }
-        .task(id: page) { export() }
+        .task(id: copy) { export() }
         .onAppear {
             // Ticks may have changed on a note's own page.
             rebuild()
@@ -99,28 +107,39 @@ struct WeekView: View {
     private func rebuild() {
         let notes = weekNotes
         let rules = GlossaryStore.shared.rules
-        let made = WeekStore.shared.made(key)
-        let built = WeekBuilder.page(
-            notes, span: span, made: made, contacts: RecipientStore.shared.added.map(\.name),
-            ticked: { Set(UserDefaults.standard.stringArray(forKey: TaskTicks.key($0)) ?? []) },
-            lines: { ShownWordsCache.of($0).shown.lines },
-            title: { $0.title(using: rules) },
-            fingerprint: { WeekMaterial.of($0, lines: ShownWordsCache.of($0).shown.lines, calendar: .current)?.fingerprint },
-            calendar: .current)
+        let stored = WeekStore.shared.made(key)
+        let made = plain ? nil : stored
+        let contacts = RecipientStore.shared.added.map(\.name)
+        func build(_ notes: [Note]) -> WeekPage {
+            WeekBuilder.page(
+                notes, span: span, made: made, contacts: contacts,
+                ticked: { Set(UserDefaults.standard.stringArray(forKey: TaskTicks.key($0)) ?? []) },
+                lines: { ShownWordsCache.of($0).shown.lines },
+                title: { $0.title(using: rules) },
+                fingerprint: { WeekMaterial.of($0, lines: ShownWordsCache.of($0).shown.lines, calendar: .current)?.fingerprint },
+                calendar: .current)
+        }
+        let built = build(notes)
+        let shareable = WeekRules.shareable(notes)
+        let shared = shareable.count == notes.count ? built : build(shareable)
         if built != page { page = built }
+        if shared != copy { copy = shared }
+        // An online page never had them.
+        heldBack = built.made == .online ? 0 : notes.count - shareable.count
+        hasMade = stored != nil
         recordings = Set(notes.map(\.id).filter { session.store.audioURL(for: $0) != nil })
         hasOthers = WeekRules.notes(session.store.notes, span: span, scope: WeekScope(projectId: projectId, includeOthers: true))
             .contains(where: \.isReceived)
     }
 
     private func export() {
-        guard let page, page.noteCount > 0 else {
+        guard let copy, copy.noteCount > 0 else {
             png = nil
             pdf = nil
             return
         }
-        png = WeekExport.png(page, now: now).map { WeekPNG(data: $0) }
-        pdf = WeekExport.pdf(page, now: now).map { WeekPDF(data: $0) }
+        png = WeekExport.png(copy, now: now).map { WeekPNG(data: $0) }
+        pdf = WeekExport.pdf(copy, now: now).map { WeekPDF(data: $0) }
     }
 
     // MARK: The choices
@@ -153,6 +172,15 @@ struct WeekView: View {
             }
             .font(.subheadline.weight(.semibold))
         }
+    }
+
+    /// One tap between the page a model added to and the one without it. Both are kept; nothing is sent.
+    private var madeOrNot: some View {
+        Picker("Page", selection: $plain) {
+            Text("With the model").tag(false)
+            Text("Without a model").tag(true)
+        }
+        .pickerStyle(.segmented)
     }
 
     // MARK: The page
@@ -213,6 +241,11 @@ struct WeekView: View {
     // MARK: Sharing
 
     @ViewBuilder private func sharing(_ page: WeekPage) -> some View {
+        if heldBack > 0 {
+            small(copy?.noteCount == 0
+                  ? "Everything here is from notes meant for a person or kept as transcript only, so there is nothing to share or email."
+                  : WeekRules.heldBackLine(heldBack))
+        }
         if png != nil || pdf != nil {
             HStack(spacing: 10) {
                 Menu {
@@ -269,7 +302,7 @@ struct WeekView: View {
     }
 
     @ViewBuilder private func making(_ page: WeekPage) -> some View {
-        let label = page.made == .byHand ? "Add the main points with a model" : "Make it again"
+        let label = hasMade ? "Make it again" : "Add the main points with a model"
         if maker.working.contains(key) {
             HStack(spacing: 12) {
                 ProgressView()
@@ -316,15 +349,17 @@ struct WeekView: View {
     }
 
     private func make(allowOnline: Bool) {
-        let ids = weekNotes.map(\.id)
+        // Online, only the notes the page before listed.
+        let ids = allowOnline ? (before?.read.map(\.id) ?? []) : weekNotes.map(\.id)
         let key = key
+        // The page about to be made is the one to show.
+        plain = false
         Task { await maker.make(key: key, ids: ids, session: session, store: .shared, allowOnline: allowOnline) }
     }
 
     @ViewBuilder private var beforeSheet: some View {
         if let before {
-            WeekBeforeView(before: before, device: device, needsYes: !OnlineDebriefConsent.isCurrent()) {
-                if !OnlineDebriefConsent.isCurrent() { OnlineDebriefConsent.accept() }
+            WeekBeforeView(before: before, device: device) {
                 make(allowOnline: true)
             }
             #if DEBUG

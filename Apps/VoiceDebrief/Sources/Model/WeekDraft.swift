@@ -12,6 +12,8 @@ struct WeekMaterial: Equatable, Sendable {
     var kind: Kind
     var text: String
     var items: [WeekItem] = []
+    /// Somebody else's voice note.
+    var fromOthers = false
 
     var fingerprint: String {
         SHA256.hash(data: Data("\(kind.rawValue)\n\(text)".utf8)).map { String(format: "%02x", $0) }.joined()
@@ -42,7 +44,7 @@ struct WeekMaterial: Equatable, Sendable {
         }
         guard !text.isEmpty else { return nil }
         return WeekMaterial(noteId: note.id, day: day, kind: kind, text: text,
-                            items: WeekBuilder.items(of: note, lines: lines))
+                            items: WeekBuilder.items(of: note, lines: lines), fromOthers: note.isReceived)
     }
 }
 
@@ -164,6 +166,15 @@ enum WeekPrompt {
         }
         close()
         return out
+    }
+
+    /// The requests for a week: the person's own notes first, others' voice notes in requests of their own, so
+    /// that the line at the top can be asked of the person's own alone. `own` is how many are theirs.
+    static func plan(_ materials: [WeekMaterial], budget: Int, wrap: @escaping (String) -> String,
+                     fits: @escaping (String) -> Bool = { _ in true }) -> (requests: [WeekRequest], own: Int) {
+        let mine = requests(materials.filter { !$0.fromOthers }, budget: budget, wrap: wrap, fits: fits)
+        let others = requests(materials.filter { $0.fromOthers }, budget: budget, wrap: wrap, fits: fits)
+        return (mine + others, mine.count)
     }
 
     /// Cut at line ends into pieces of at most `limit` characters; a longer line is cut inside.
@@ -301,6 +312,9 @@ struct WeekBefore: Equatable, Sendable {
         return parts.joined(separator: " ")
     }
 
+    /// What the yes is, said by the button.
+    static let thisOnce = "Your yes is for this week, this once. It changes no setting: new notes get online debriefs only if you have switched that on. Every note listed here goes, older ones too, and no other."
+
     /// Exactly what goes, who gets it, and what it costs.
     var sends: String {
         var what: [String] = []
@@ -341,9 +355,10 @@ struct WeekBefore: Equatable, Sendable {
             }
         }
         out.minutes = seconds > 0 ? max(1, Int((seconds / 60).rounded())) : 0
-        let parts = WeekPrompt.requests(materials, budget: WeekLimits.onlineBudget, wrap: WeekPrompt.online,
-                                        fits: WeekLimits.fitsOnline).count
-        out.requests = parts > 1 ? parts + 1 : parts
+        let plan = WeekPrompt.plan(materials, budget: WeekLimits.onlineBudget, wrap: WeekPrompt.online,
+                                   fits: WeekLimits.fitsOnline)
+        // One more for the line at the top when the person's own notes take several.
+        out.requests = plan.requests.count + (plan.own > 1 ? 1 : 0)
         return out
     }
 }

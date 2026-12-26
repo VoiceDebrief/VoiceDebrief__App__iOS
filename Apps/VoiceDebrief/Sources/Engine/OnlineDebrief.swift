@@ -75,6 +75,16 @@ enum OnlineDebrief {
         return reply
     }
 
+    /// One request on a yes given for it alone, on the screen that listed what goes ("Your week"). It reads
+    /// and writes no consent and switches nothing on. Never made shorter on the way: it goes as it is or not.
+    static func respondThisOnce(to prompt: String, transport: OnlineTransport = URLSessionTransport(),
+                                defaults: UserDefaults = .standard,
+                                maySend: @escaping Check) async throws -> OnlineReply {
+        guard fits(prompt, installId: OnlineDebriefConsent.installId(defaults)) else { throw OnlineDebriefError.tooLong }
+        return try await send(prompt, installId: OnlineDebriefConsent.installId(defaults), transport: transport,
+                              defaults: defaults, thisOnce: true, maySend: maySend)
+    }
+
     /// How a note was read, for its run: the parts, or the requests when the text had to be shortened.
     static func requestsText(parts: Int, shortening: Int) -> String {
         if parts > 1 { return "Read in \(parts) parts" }
@@ -201,9 +211,9 @@ enum OnlineDebrief {
     }
 
     private static func send(_ prompt: String, installId: String, transport: OnlineTransport, defaults: UserDefaults,
-                             maySend: @escaping Check) async throws -> OnlineReply {
+                             thisOnce: Bool = false, maySend: @escaping Check) async throws -> OnlineReply {
         // Switched off, or the note sent to somebody, while it was being read: nothing more goes.
-        guard OnlineDebriefConsent.isCurrent(defaults) else { throw OnlineDebriefError.notConsented }
+        guard thisOnce || OnlineDebriefConsent.isCurrent(defaults) else { throw OnlineDebriefError.notConsented }
         try await maySend()
         let payload = try body(prompt, installId: installId)
         let result: (status: Int, data: Data)
