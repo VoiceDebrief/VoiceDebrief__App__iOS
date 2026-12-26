@@ -18,7 +18,7 @@ private enum Made {
     }
 
     static func note(_ id: String, on date: Date, said: [String], debrief: String? = nil, seconds: Double = 60) -> Note {
-        var run = DebriefRun(source: "Invented", localeId: "en-GB")
+        var run = DebriefRun(source: "Recorded here", localeId: "en-GB")
         run.audioSeconds = seconds
         run.transcript = Transcript(localeId: "en-GB", lines: said.enumerated().map {
             TranscriptLine(startMs: $0.offset * 10_000, endMs: ($0.offset + 1) * 10_000, text: $0.element)
@@ -58,6 +58,7 @@ struct WeekDueTests {
         ("Pay it before Monday", 16), ("Call the plumber tomorrow morning", 11), ("Confirm the order today", 10),
         ("Enviar o orçamento até quinta-feira", 12), ("Ligar amanhã de manhã", 11), ("Responder até sexta", 13),
         ("Ligar na segunda-feira", 16), ("Finish it by the day after tomorrow", 12), ("Book it by Thursday 12 March", 12),
+        ("Send it by Friday at 5", 13), ("Send it by Friday at 10:15", 13), ("Enviar até sexta às 17h", 13),
     ])
     func aDayThatIsSaidPlainly(text: String, day: Int) {
         #expect(due(text) == start(2026, 3, day), "\(text)")
@@ -75,6 +76,10 @@ struct WeekDueTests {
         "Move the fair to 2 April", "Start after Friday", "Read what was said on Monday", "Buy a second marquee",
         "Segunda opinião sobre o telhado", "Até sexta que vem", "Not before Friday", "Review Friday's notes",
         "Pay by 31 April", "Do it by Tuesday", "Send the minutes",
+        "Send it by Friday next week", "Send it by Friday the 20th", "Send it by Friday of next week",
+        "Enviar até sexta da próxima semana", "Enviar até sexta, dia 20", "Next week by Friday",
+        "Na próxima semana, até sexta", "The call we had Monday", "We met Tuesday", "We spoke on Friday",
+        "Discussed it Thursday", "Falámos na segunda-feira", "Reunimos na sexta", "Tivemos a chamada na segunda-feira",
     ])
     func anythingElseIsNotGuessed(text: String) {
         #expect(due(text) == nil, "\(text)")
@@ -133,6 +138,47 @@ struct WeekPageTests {
         #expect(page.days[1].count == 1 && page.days[1].minutes == 1)
     }
 
+    @Test func aNameOrAWordApartKeepsBothTasksAndTheirTicks() {
+        let note = Made.note("a", on: Made.day(2026, 3, 10), said: ["calls"],
+                             debrief: Made.debrief(decisions: ["Pay Marta", "Pay Pedro", "Pay the Marta"],
+                                                   tasks: ["[me] Call Sam about the hall", "[me] Call Tom about the hall",
+                                                           "[me] Send the invoice to Marta", "[me] Send the invoice to Pedro"]))
+        let page = Made.page([note], ticked: ["a": ["[me] Call Sam about the hall"]])
+        #expect(page.decisions.map(\.text) == ["Pay Pedro", "Pay the Marta"])
+        #expect(page.tasks.count == 4)
+        #expect(page.tasks.filter(\.done).map(\.text) == ["Call Sam about the hall"])
+    }
+
+    @Test(arguments: ["Shared: voice.opus", "meeting.m4a"])
+    func whatWasSharedOrImportedGivesNoDay(source: String) {
+        var note = Made.note("a", on: Made.day(2026, 3, 10), said: ["call"],
+                             debrief: Made.debrief(tasks: ["[me] Call tomorrow"]))
+        note.run.source = source
+        #expect(Made.page([note]).tasks.map(\.due) == [nil])
+        note.run.source = "Recorded here"
+        #expect(Made.page([note]).tasks.first?.due != nil)
+    }
+
+    @Test func aNameThatIsAWordNeedsToBeSeenInsideASentence() {
+        func people(_ said: [String]) -> [String] {
+            let note = Made.note("a", on: Made.day(2026, 3, 10), said: said)
+            return WeekBuilder.people(in: [note], contacts: ["Will", "Mark"], lines: ["a": note.run.transcript?.lines ?? []])
+                .map(\.name)
+        }
+        #expect(people(["Will you send it.", "Mark the date."]).isEmpty)
+        #expect(people(["Will you send it.", "Then ask Will."]) == ["Will"])
+    }
+
+    @Test @MainActor func aRemovedProjectsKeptPageGoes() {
+        let file = FileManager.default.temporaryDirectory.appending(path: "week-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = WeekStore(file: file)
+        store.keep(MadeWeek(key: "2026-3-9|p|own", at: Made.day(2026, 3, 12), online: false))
+        store.keep(MadeWeek(key: "2026-3-9|all|own", at: Made.day(2026, 3, 12), online: false))
+        store.forget(projectId: "p")
+        #expect(store.all.map(\.key) == ["2026-3-9|all|own"])
+    }
+
     @Test func somebodyElsesNoteGivesNoDay() {
         var theirs = Made.note("a", on: Made.day(2026, 3, 10), said: ["send it by Friday"],
                                debrief: "## What they want from you\n- Send it by Friday")
@@ -188,6 +234,18 @@ struct WeekDraftTests {
     private let lines = [TranscriptLine(startMs: 0, endMs: 5000, text: "We have raised £840 so far"),
                          TranscriptLine(startMs: 5000, endMs: 9000, text: "Who locks up the hall on the night")]
 
+    @Test func questionsThatDifferByANameAreBothKept() {
+        let said = [TranscriptLine(startMs: 0, endMs: 5000, text: "Should Sam lock up the hall on Friday night"),
+                    TranscriptLine(startMs: 5000, endMs: 9000, text: "Should Tom lock up the hall on Friday night")]
+        var draft = WeekDraft()
+        draft.open = [.init(text: "Should Sam lock up the hall?", note: 1), .init(text: "Should Tom lock up the hall?", note: 1),
+                      .init(text: "Should Tom lock up hall?", note: 1)]
+        var made = MadeWeek(key: "k", at: Date(), online: true)
+        WeekCheck(lines: ["a": said], locales: ["a": "en-GB"])
+            .apply(draft, request: WeekRequest(prompt: "", notes: [1: "a"], items: [:]), to: &made)
+        #expect(made.open.map(\.text) == ["Should Sam lock up the hall?", "Should Tom lock up the hall?"])
+    }
+
     @Test func whatFailsTheCheckIsLeftOut() {
         let request = WeekRequest(prompt: "", notes: [1: "a"], items: [:])
         var draft = WeekDraft()
@@ -212,6 +270,25 @@ struct WeekDraftTests {
         let request = WeekRequest(prompt: "", notes: [:], items: ["T1": items[0].id, "T2": items[1].id, "T3": items[2].id])
         let joins = WeekCheck.joins([["T1", "T2"], ["T1", "T3"], ["T1", "T9"], ["T1"]], request: request, items: byId)
         #expect(joins == [[items[0].id, items[1].id]])
+    }
+
+    @Test(arguments: [
+        ("Send the invoice to Marta", "Send the invoice to Pedro"), ("Call Sam", "Call Sam's bank about the hall"),
+        ("Order 12 chairs", "Order 20 chairs"), ("Tell Sam to call Tom", "Tell Tom to call Sam"), ("Book room A", "Book room"),
+    ])
+    func whenInDoubtBothAreShown(one: String, two: String) {
+        let items = [one, two].enumerated().map {
+            WeekItem(kind: .task, text: $0.element, owner: "You", noteId: "a", atMs: nil, raw: "\($0.offset)")
+        }
+        let request = WeekRequest(prompt: "", notes: [:], items: ["T1": items[0].id, "T2": items[1].id])
+        let byId = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        #expect(WeekCheck.joins([["T1", "T2"]], request: request, items: byId).isEmpty)
+    }
+
+    @Test func theWeekAskedForIsTheOneThePageBeforeOpenedOn() {
+        let before = WeekBefore.make([], key: "2026-3-9|all|own", range: "9 to 15 March", lines: { _ in [] },
+                                     title: { $0.id }, calendar: Made.calendar)
+        #expect(before.key == "2026-3-9|all|own")
     }
 
     @Test func aDebriefIsSentAndItsTranscriptAndReplyAreNot() throws {
@@ -266,11 +343,15 @@ struct WeekDraftTests {
 private final class WeekTransport: OnlineTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var bodies: [Data] = []
-    let status: Int
-    init(status: Int) { self.status = status }
+    private let statuses: [Int]
+    /// The status of each request in turn; the last one stands for the rest.
+    init(_ statuses: [Int]) { self.statuses = statuses }
     var sent: [String] { lock.lock(); defer { lock.unlock() }; return bodies.map { String(decoding: $0, as: UTF8.self) } }
     func post(_ body: Data) async throws -> (status: Int, data: Data) {
-        lock.lock(); bodies.append(body); lock.unlock()
+        lock.lock()
+        let status = statuses[min(bodies.count, statuses.count - 1)]
+        bodies.append(body)
+        lock.unlock()
         return (status, Data(#"{"text":"{\"line\":\"Invented line about the hall\"}"}"#.utf8))
     }
 }
@@ -278,7 +359,8 @@ private final class WeekTransport: OnlineTransport, @unchecked Sendable {
 @Suite("Your week: the yes is for that week, that once")
 @MainActor
 struct WeekConsentTests {
-    private func world(status: Int, tier: DebriefTier) throws -> (DebriefSession, WeekTransport, WeekStore, [String], UserDefaults) {
+    private func world(status: Int = 200, tier: DebriefTier, statuses: [Int]? = nil, long: Bool = false,
+                       shared: Bool = false) throws -> (DebriefSession, WeekTransport, WeekStore, [String], UserDefaults) {
         let root = FileManager.default.temporaryDirectory.appending(path: "week-\(UUID().uuidString)", directoryHint: .isDirectory)
         let store = NoteStore(root: root)
         var ids: [String] = []
@@ -287,15 +369,26 @@ struct WeekConsentTests {
             try Data([0]).write(to: audio)
             let note = try #require(store.create(audioAt: audio, source: "Invented", localeId: "en-GB"))
             var run = DebriefRun(source: "Invented", localeId: "en-GB")
-            run.transcript = Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 1000, text: words)])
+            let text = long && person == nil ? String(repeating: words + ". ", count: 3000) : words
+            run.transcript = Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 1000, text: text)])
             store.update(note.id, run: run, processing: false)
             if let person { store.recordSend(note.id, to: person) }
+            ids.append(note.id)
+        }
+        if shared {
+            let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+            try Data([0]).write(to: audio)
+            let note = try #require(store.create(audioAt: audio, source: "Shared: theirs.wav", localeId: "en-GB",
+                                                 received: ReceivedNote(sharedAt: Date(), onlineByItself: false)))
+            var run = DebriefRun(source: "Shared: theirs.wav", localeId: "en-GB")
+            run.transcript = Transcript(localeId: "en-GB", lines: [TranscriptLine(startMs: 0, endMs: 1000, text: "Their words")])
+            store.update(note.id, run: run, processing: false)
             ids.append(note.id)
         }
         let session = DebriefSession(store: store)
         let name = "vd.test.week.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
-        let transport = WeekTransport(status: status)
+        let transport = WeekTransport(statuses ?? [status])
         session.consentDefaults = defaults
         session.onlineTransport = transport
         session.debriefChoice = { DebriefTierChoice(tier: tier, contextSize: 4096, reason: "Invented.") }
@@ -318,6 +411,25 @@ struct WeekConsentTests {
         #expect(transport.sent.count == 1)
         #expect(transport.sent.allSatisfy { $0.contains("about the hall") && !$0.contains("for you") })
         #expect((weeks.made("k") != nil) == (status == 200))
+    }
+
+    @Test func aFailureHalfwayIsSaidAndOnlyWhatWasReadIsCounted() async throws {
+        let (session, transport, weeks, ids, _) = try world(tier: .none, statuses: [200, 500], shared: true)
+        let maker = WeekMaker()
+        await maker.make(key: "k", ids: ids, session: session, store: weeks, allowOnline: true)
+        let made = try #require(weeks.made("k"))
+        #expect(transport.sent.count == 2)
+        #expect(made.partial && Array(made.sources.keys) == [ids[0]] && made.unread == [ids[2]])
+        #expect(maker.problems["k"]?.hasPrefix("Only part of the week was read. ") == true)
+        #expect(maker.problems["k"]?.contains("transcript") == false)
+    }
+
+    @Test func thereIsNoLineAtTheTopUnlessEveryOwnPartAnswered() async throws {
+        let (session, transport, weeks, ids, _) = try world(tier: .none, statuses: [200, 500], long: true)
+        let maker = WeekMaker()
+        await maker.make(key: "k", ids: ids, session: session, store: weeks, allowOnline: true)
+        #expect(transport.sent.count == 2)
+        #expect(weeks.made("k") == nil && maker.problems["k"] != nil)
     }
 
     @Test func aNoSendsNothingAndChangesNoConsent() async throws {
@@ -345,5 +457,17 @@ struct WeekConsentTests {
         #expect(copy.tasks.map(\.text) == ["Mine"])
         #expect(!copy.madeLine(shared: true).contains("person"))
         #expect(WeekRules.heldBackLine(1).contains("1 note "))
+    }
+}
+
+@Suite("Your week: the shared copy")
+@MainActor
+struct WeekExportTests {
+    @Test func aLongPdfBreaksBetweenItems() {
+        #expect(WeekExport.pages(height: 900, cuts: [100], limit: 1000) == [0...900])
+        #expect(WeekExport.pages(height: 2500, cuts: [400, 950, 1100, 1900, 2400], limit: 1000) == [0...950, 950...1900, 1900...2500])
+        #expect(WeekExport.scale(height: 1000) == 2)
+        #expect(WeekExport.scale(height: 8192) == 1)
+        #expect(WeekExport.scale(height: 20_000) == nil)
     }
 }

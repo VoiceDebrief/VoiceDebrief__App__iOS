@@ -57,6 +57,16 @@ enum WeekRules {
     static func shareable(_ notes: [Note]) -> [Note] { notes.filter { leftOut($0) == nil } }
 
     /// Said before a copy goes, when the screen shows notes the copy will not have. Never in the copy.
+    /// Only a recording made in the app has a day that is known to be the day it was said.
+    static func recordingDayKnown(_ note: Note) -> Bool {
+        var here = note.run.source == "Recorded here"
+        #if DEBUG
+        // The invented sample notes' dates are the ones they were written for.
+        here = here || note.run.source == SampleData.source
+        #endif
+        return here && !note.cameFromShare
+    }
+
     static func heldBackLine(_ count: Int) -> String {
         "A shared or emailed copy leaves out \(count == 1 ? "1 note" : "\(count) notes") on this screen: notes meant for a person or kept as transcript only, and anything a model wrote from them."
     }
@@ -112,14 +122,15 @@ enum WeekWords {
         Set(InfographicCheck.words(text).filter { $0.count >= 4 || $0.contains(where: \.isNumber) })
     }
 
-    /// The same thing said twice: nearly all the words shared, and the same numbers.
-    static func same(_ a: String, _ b: String, atLeast share: Double = 0.75) -> Bool {
-        let x = content(a), y = content(b)
-        if InfographicCheck.words(a) == InfographicCheck.words(b) { return true }
-        guard !x.isEmpty, !y.isEmpty else { return false }
-        func numbers(_ set: Set<String>) -> Set<String> { set.filter { $0.contains(where: \.isNumber) } }
-        guard numbers(x) == numbers(y) else { return false }
-        return Double(x.intersection(y).count) / Double(x.union(y).count) >= share
+    private static let articles: Set<String> = ["a", "an", "the", "o", "os", "as", "um", "uma"]
+
+    /// What two items must share to be one without anybody judging: every word, short ones too, in the same
+    /// order. Capitals, accents, punctuation, "'s" and articles (not a last word, as in "room A") do not count.
+    static func exact(_ text: String) -> String {
+        let words = InfographicCheck.words(text)
+        return words.enumerated()
+            .filter { $0.offset == words.count - 1 || !articles.contains($0.element) }
+            .map(\.element).joined(separator: " ")
     }
 
     static func moment(of claim: String, in lines: [TranscriptLine]) -> Int? {
@@ -214,6 +225,8 @@ struct MadeWeek: Codable, Equatable, Sendable {
     /// Each note read, with a fingerprint of the words that were read.
     var sources: [String: String] = [:]
     var partial = false
+    /// The notes a part-read week did not get to.
+    var unread: [String]? = nil
     /// Invented, for the screenshots.
     var sample = false
 
@@ -313,7 +326,7 @@ enum WeekBuilder {
                 guard case .bullet(let text) = block, let decision = DebriefMarkdown.splitDecision(text), !decision.rest.isEmpty
                 else { continue }
                 var atMs: Int?
-                if let index = spare.firstIndex(where: { WeekWords.same($0.text, decision.rest, atLeast: 0.5) }) {
+                if let index = spare.firstIndex(where: { WeekWords.exact($0.text) == WeekWords.exact(decision.rest) }) {
                     atMs = spare.remove(at: index).atMs
                 }
                 decisions.append(WeekItem(kind: .decision, text: decision.rest, owner: "", noteId: note.id,
@@ -322,7 +335,7 @@ enum WeekBuilder {
             var seen = Set<String>()
             for raw in DebriefMarkdown.tasks(in: debrief) where seen.insert(raw).inserted {
                 let (owner, what) = owned(raw, received: note.isReceived)
-                let timed = graphic?.tasks.first { WeekWords.same($0.what, what, atLeast: 0.5) }?.atMs
+                let timed = graphic?.tasks.first { WeekWords.exact($0.what) == WeekWords.exact(what) }?.atMs
                 tasks.append(WeekItem(kind: .task, text: what, owner: owner, noteId: note.id,
                                       atMs: timed ?? WeekWords.moment(of: what, in: lines), raw: raw))
             }
@@ -351,7 +364,8 @@ enum WeekBuilder {
     /// The page. `notes` is `WeekRules.notes`; `made` is what a model added for this week, if anything.
     static func page(_ notes: [Note], span: WeekSpan, made: MadeWeek?, contacts: [String], ticked: @escaping (String) -> Set<String>,
                      lines: (Note) -> [TranscriptLine], title: (Note) -> String,
-                     fingerprint: (Note) -> String?, calendar: Calendar) -> WeekPage {
+                     fingerprint: (Note) -> String?, calendar: Calendar,
+                     itemsOf: ((Note, [TranscriptLine]) -> [WeekItem])? = nil) -> WeekPage {
         var page = WeekPage(span: span, range: WeekDates.range(span, calendar: calendar))
         var shown = notes
         if let made {
@@ -380,7 +394,7 @@ enum WeekBuilder {
             said[note.id] = words
             page.sources[note.id] = WeekSource(noteId: note.id, day: WeekDates.text(note.createdAt, "EEE", calendar: calendar),
                                                title: title(note))
-            items += self.items(of: note, lines: words)
+            items += itemsOf?(note, words) ?? self.items(of: note, lines: words)
         }
 
         // What the model said is the same: the later one stands for both.
@@ -392,8 +406,11 @@ enum WeekBuilder {
             for other in present.dropLast() { into[other] = keep }
         }
 
-        var decisions: [WeekPoint] = []
-        var tasks: [WeekTask] = []
+        // Said twice in the same words by the same owner: the later one stands, with both ticks.
+        var decisions: [WeekPoint?] = []
+        var tasks: [WeekTask?] = []
+        var decisionAt: [String: Int] = [:]
+        var taskAt: [String: Int] = [:]
         var ticks: [String: Set<String>] = [:]
         func isTicked(_ tick: WeekTick) -> Bool {
             if let held = ticks[tick.noteId] { return held.contains(tick.raw) }
@@ -408,25 +425,30 @@ enum WeekBuilder {
         for note in shown {
             for item in items where item.noteId == note.id && into[item.id] == nil {
                 if item.kind == .decision {
-                    decisions.removeAll { WeekWords.same($0.text, item.text, atLeast: 1) }
+                    let said = WeekWords.exact(item.text)
+                    if let index = decisionAt[said] { decisions[index] = nil }
+                    decisionAt[said] = decisions.count
                     decisions.append(WeekPoint(text: item.text, noteId: item.noteId, atMs: item.atMs))
                 } else {
                     var all = [WeekTick(noteId: item.noteId, raw: item.raw)] + (extra[item.id] ?? [])
-                    if let index = tasks.firstIndex(where: { $0.owner == item.owner && WeekWords.same($0.text, item.text, atLeast: 1) }) {
-                        all += tasks.remove(at: index).ticks
+                    let said = item.owner + "\n" + WeekWords.exact(item.text)
+                    if let index = taskAt[said], let earlier = tasks[index] {
+                        all += earlier.ticks
+                        tasks[index] = nil
                     }
+                    taskAt[said] = tasks.count
                     var task = WeekTask(text: item.text, owner: item.owner, noteId: item.noteId,
-                                        // Somebody else's note is dated when it arrived, not when it was
-                                        // said: no day is worked out from it.
-                                        due: note.isReceived ? nil : WeekDue.date(in: item.text, said: note.createdAt, calendar: calendar),
+                                        // What was shared in or imported is dated when it arrived, not
+                                        // when it was said: no day is worked out from it.
+                                        due: !WeekRules.recordingDayKnown(note) ? nil : WeekDue.date(in: item.text, said: note.createdAt, calendar: calendar),
                                         atMs: item.atMs, ticks: all)
                     task.done = all.contains(where: isTicked)
                     tasks.append(task)
                 }
             }
         }
-        page.decisions = decisions
-        page.tasks = urgentFirst(tasks)
+        page.decisions = decisions.compactMap { $0 }
+        page.tasks = urgentFirst(tasks.compactMap { $0 })
 
         page.days = (0..<7).map { offset in
             let day = calendar.date(byAdding: .day, value: offset, to: span.start) ?? span.start.addingTimeInterval(Double(offset) * 86_400)
@@ -443,12 +465,14 @@ enum WeekBuilder {
             page.open = made.open.filter { ids.contains($0.noteId) }
             var now: [String: String] = [:]
             for note in shown { now[note.id] = fingerprint(note) }
+            // What a model did not get to is not a change.
+            for id in made.unread ?? [] { now[id] = nil }
             page.older = now != made.sources
         }
         if page.figures.isEmpty { page.figures = figures(of: shown) }
         for note in shown {
             for question in note.infographic?.questions ?? []
-            where !page.open.contains(where: { WeekWords.same($0.text, question.text, atLeast: 0.5) }) {
+            where !page.open.contains(where: { WeekWords.exact($0.text) == WeekWords.exact(question.text) }) {
                 page.open.append(WeekPoint(text: question.text, noteId: note.id, atMs: question.atMs))
             }
         }
@@ -513,13 +537,23 @@ enum WeekBuilder {
         var found: [String: [String]] = [:]
         var spoken: Set<String> = []
         let wanted = names.mapValues { WordRules.tokens($0).map(\.key) }
-        for note in notes {
-            let text = (lines[note.id] ?? []).map(\.text).joined(separator: " ")
+        let texts = notes.map { (lines[$0.id] ?? []).map(\.text).joined(separator: " ") }
+        // "Will" or "Mark" opening a sentence may be the word: such a name counts only where the week also
+        // has it with a capital inside a sentence.
+        var inside: Set<String> = []
+        for text in texts {
+            for token in WordRules.tokens(text) where CommonWords.listed.contains(token.key) && text[token.range].first?.isUppercase == true {
+                let before = text[..<token.range.lowerBound].last { !$0.isWhitespace && !"\"'“‘(".contains($0) }
+                if let before, !".!?…".contains(before) { inside.insert(token.key) }
+            }
+        }
+        for (note, text) in zip(notes, texts) {
             let tokens = WordRules.tokens(text)
             let certain = Set(NoteIndex.certain(note).map { ProjectRules.key($0) })
             for (key, parts) in wanted {
                 var said = false
-                if let first = parts.first, tokens.count >= parts.count {
+                let unsure = parts.count == 1 && CommonWords.listed.contains(parts[0]) && !inside.contains(parts[0])
+                if !unsure, let first = parts.first, tokens.count >= parts.count {
                     for start in 0...(tokens.count - parts.count) where tokens[start].key == first {
                         // A name is written with a capital: "will" and "mark" are words.
                         if tokens[start..<(start + parts.count)].map(\.key) == parts, text[tokens[start].range].first?.isUppercase == true {

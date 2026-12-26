@@ -1,3 +1,4 @@
+import Combine
 import MessageUI
 import SwiftUI
 import UIKit
@@ -34,8 +35,8 @@ struct WeekView: View {
     @State private var playing: String?
     @State private var before: WeekBefore?
     @State private var asking = false
-    @State private var png: WeekPNG?
-    @State private var pdf: WeekPDF?
+    /// Changes when the day does, so that a page left open is made again.
+    @State private var today = Date()
     @State private var mail: SystemRequest?
     @State private var problem: String?
     @Environment(\.horizontalSizeClass) private var width
@@ -68,11 +69,15 @@ struct WeekView: View {
         let contacts: [String]
         let made: MadeWeek?
         let plain: Bool
+        let span: WeekSpan
+        let today: Date
+        let projects: [String]
     }
 
     private var inputs: Inputs {
         Inputs(notes: session.store.notes, choice: choice, scope: scope, words: GlossaryStore.shared.terms,
-               contacts: RecipientStore.shared.added.map(\.name), made: WeekStore.shared.made(key), plain: plain)
+               contacts: RecipientStore.shared.added.map(\.name), made: WeekStore.shared.made(key), plain: plain,
+               span: span, today: Calendar.current.startOfDay(for: day ?? today), projects: ProjectStore.shared.all.map(\.id))
     }
 
     var body: some View {
@@ -92,7 +97,9 @@ struct WeekView: View {
         .navigationTitle("Your week")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: inputs) { rebuild() }
-        .task(id: copy) { export() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            today = Date()
+        }
         .onAppear {
             // Ticks may have changed on a note's own page.
             rebuild()
@@ -119,19 +126,28 @@ struct WeekView: View {
     private var weekNotes: [Note] { WeekRules.notes(session.store.notes, span: span, scope: scope) }
 
     private func rebuild() {
+        // A removed project has no week of its own any more.
+        if let id = projectId, ProjectStore.shared.project(id) == nil { projectId = nil }
         let notes = weekNotes
         let rules = GlossaryStore.shared.rules
         let stored = WeekStore.shared.made(key)
         let made = plain ? nil : stored
         let contacts = RecipientStore.shared.added.map(\.name)
+        var items: [String: [WeekItem]] = [:]
         func build(_ notes: [Note]) -> WeekPage {
             WeekBuilder.page(
                 notes, span: span, made: made, contacts: contacts,
                 ticked: { Set(UserDefaults.standard.stringArray(forKey: TaskTicks.key($0)) ?? []) },
                 lines: { ShownWordsCache.of($0).shown.lines },
                 title: { $0.title(using: rules) },
-                fingerprint: { WeekMaterial.of($0, lines: ShownWordsCache.of($0).shown.lines, calendar: .current)?.fingerprint },
-                calendar: .current)
+                fingerprint: { WeekMaterial.words(of: $0, lines: ShownWordsCache.of($0).shown.lines)?.fingerprint },
+                calendar: .current,
+                itemsOf: { note, lines in
+                    if let held = items[note.id] { return held }
+                    let found = WeekBuilder.items(of: note, lines: lines)
+                    items[note.id] = found
+                    return found
+                })
         }
         let built = build(notes)
         let shareable = WeekRules.shareable(notes)
@@ -144,16 +160,6 @@ struct WeekView: View {
         recordings = Set(notes.map(\.id).filter { session.store.audioURL(for: $0) != nil })
         hasOthers = WeekRules.notes(session.store.notes, span: span, scope: WeekScope(projectId: projectId, includeOthers: true))
             .contains(where: \.isReceived)
-    }
-
-    private func export() {
-        guard let copy, copy.noteCount > 0 else {
-            png = nil
-            pdf = nil
-            return
-        }
-        png = WeekExport.png(copy, now: now).map { WeekPNG(data: $0) }
-        pdf = WeekExport.pdf(copy, now: now).map { WeekPDF(data: $0) }
     }
 
     // MARK: The choices
@@ -260,11 +266,12 @@ struct WeekView: View {
                   ? "Everything here is from notes meant for a person or kept as transcript only, so there is nothing to share or email."
                   : WeekRules.heldBackLine(heldBack))
         }
-        if png != nil || pdf != nil {
+        if let copy, copy.noteCount > 0 {
             HStack(spacing: 10) {
+                // Drawn when pressed, not on each change.
                 Menu {
-                    if let png { ShareLink("Share as a picture", item: png, preview: SharePreview("Your week")) }
-                    if let pdf { ShareLink("Share as a PDF", item: pdf, preview: SharePreview("Your week")) }
+                    Button("Share as a picture") { share(copy, picture: true) }
+                    Button("Share as a PDF") { share(copy, picture: false) }
                 } label: {
                     Label("Share", systemImage: Icon.share).frame(maxWidth: .infinity, minHeight: 32)
                 }
@@ -279,24 +286,40 @@ struct WeekView: View {
         }
     }
 
+    private func share(_ copy: WeekPage, picture: Bool) {
+        problem = nil
+        guard let data = picture ? WeekExport.png(copy, now: now) : WeekExport.pdf(copy, now: now) else {
+            problem = picture ? "The picture could not be made. Try the PDF." : "The PDF could not be made, so nothing was opened."
+            return
+        }
+        open(data, name: picture ? "Your week.png" : "Your week.pdf", text: "My week, \(copy.range)")
+    }
+
+    private func open(_ data: Data, name: String, text: String) {
+        do {
+            let folder = try ShareFolder.make()
+            let url = folder.appending(path: name)
+            try data.write(to: url)
+            mail = SystemRequest(.share(ShareDraft(text: text, files: [url], folder: folder)))
+        } catch {
+            problem = "The file could not be prepared, so nothing was opened."
+        }
+    }
+
     /// Apple's Mail draft with the page as a PDF and nobody in To; without a Mail account, the share sheet.
     private func email(_ page: WeekPage) {
         problem = nil
-        guard let data = pdf?.data else { return }
+        guard let copy, let data = WeekExport.pdf(copy, now: now) else {
+            problem = "The PDF could not be made, so nothing was opened."
+            return
+        }
         let subject = "My week, \(page.range)"
         if MFMailComposeViewController.canSendMail() {
             let file = MailDraft.File(data: data, type: "application/pdf", name: "Your week.pdf")
             mail = SystemRequest(.mail(MailDraft(to: "", subject: subject, html: "<p>\(subject).</p>", files: [file])))
             return
         }
-        do {
-            let folder = try ShareFolder.make()
-            let url = folder.appending(path: "Your week.pdf")
-            try data.write(to: url)
-            mail = SystemRequest(.share(ShareDraft(text: subject, files: [url], folder: folder)))
-        } catch {
-            problem = "The PDF could not be prepared, so nothing was opened."
-        }
+        open(data, name: "Your week.pdf", text: subject)
     }
 
     // MARK: Asking a model
@@ -326,7 +349,7 @@ struct WeekView: View {
             switch reach {
             case .ready:
                 makeButton(label) { make(allowOnline: false) }
-                small("Apple's model on this \(device) reads the week's debriefs. Nothing is sent.")
+                small("Apple's model on this \(device) reads the week's debriefs, or where a note has none, its infographic or transcript. Nothing is sent.")
             case .online, .notOnThisDevice, .localModel:
                 makeButton(label) { ask() }
                 small("Online only on this \(device). You see what would be sent first; nothing goes until you press there.")
@@ -356,7 +379,7 @@ struct WeekView: View {
 
     private func ask() {
         let rules = GlossaryStore.shared.rules
-        before = WeekBefore.make(weekNotes, range: WeekDates.range(span, calendar: .current),
+        before = WeekBefore.make(weekNotes, key: key, range: WeekDates.range(span, calendar: .current),
                                  lines: { ShownWordsCache.of($0).shown.lines },
                                  title: { $0.title(using: rules) }, calendar: .current)
         asking = true
@@ -365,7 +388,8 @@ struct WeekView: View {
     private func make(allowOnline: Bool) {
         // Online, only the notes the page before listed.
         let ids = allowOnline ? (before?.read.map(\.id) ?? []) : weekNotes.map(\.id)
-        let key = key
+        // Online, the week and scope are those of the page before, as the notes are.
+        let key = allowOnline ? (before?.key ?? key) : key
         // The page about to be made is the one to show.
         plain = false
         Task { await maker.make(key: key, ids: ids, session: session, store: .shared, allowOnline: allowOnline) }

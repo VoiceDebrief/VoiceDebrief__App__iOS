@@ -31,7 +31,25 @@ enum WeekDue {
         "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12,
     ]
     /// Words about what already happened: a day named in such a sentence is not a day to do it by.
-    private static let past: Set<String> = ["was", "were", "said", "did", "ago", "yesterday", "ontem", "disse", "foi", "since", "desde"]
+    private static let past: Set<String> = [
+        "was", "were", "said", "did", "ago", "yesterday", "since", "had", "met", "spoke", "talked", "discussed",
+        "ontem", "disse", "disseram", "dissemos", "foi", "foram", "fomos", "fui", "desde", "tive", "teve", "tivemos",
+        "tiveram", "tinha", "tinhamos", "estive", "esteve", "estivemos", "falei", "falou", "falamos", "falaram",
+        "conversei", "conversou", "conversamos", "discuti", "discutiu", "discutimos", "discutiram", "reuni",
+        "reuniu", "reunimos", "encontrei", "encontrou", "encontramos", "vi", "vimos",
+    ]
+    /// Anywhere before a weekday, these mean it may not be the nearest one.
+    private static let anotherWeek: Set<String> = [
+        "next", "following", "week", "weeks", "fortnight", "month", "semana", "semanas", "quinzena", "mes",
+        "proxima", "proximo", "seguinte",
+    ]
+    /// And after it, these too.
+    private static let anotherWeekAfter: Set<String> = anotherWeek.union(["after", "depois", "vem"])
+    private static let ordinalWords: Set<String> = [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh",
+        "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth",
+        "twentieth", "thirtieth",
+    ]
     private static let blockingBefore: Set<String> = [
         "next", "last", "every", "each", "following", "previous", "not", "or", "after", "from",
         "proxima", "proximo", "passada", "passado", "ultima", "ultimo", "cada", "toda", "todo", "todas", "todos",
@@ -62,7 +80,29 @@ enum WeekDue {
         guard !words.contains(where: past.contains) else { return nil }
         let found = merged(expressions(words), words: words)
         guard found.count == 1, let one = found.first, accepted(one, words: words) else { return nil }
+        if case .weekday = one.kind, mayBeAnotherDay(one, words: words) { return nil }
         return resolve(one.kind, said: calendar.startOfDay(for: said), calendar: calendar)
+    }
+
+    /// "Friday next week", "Friday the 20th", "sexta, dia 20": a weekday that is perhaps not the nearest.
+    private static func mayBeAnotherDay(_ found: Found, words: [String]) -> Bool {
+        if words[..<found.from].contains(where: anotherWeek.contains) { return true }
+        for index in found.to..<words.count {
+            let word = words[index]
+            if anotherWeekAfter.contains(word) { return true }
+            if ordinalWords.contains(word), !(word == "first" && index + 1 < words.count && words[index + 1] == "thing") { return true }
+            if dayNumber(word) != nil, !isClock(index, words) { return true }
+        }
+        return false
+    }
+
+    /// "at 5", "5 pm", "17 h", and the minutes of "10:15".
+    private static func isClock(_ index: Int, _ words: [String]) -> Bool {
+        guard words[index].allSatisfy(\.isNumber) else { return false }
+        let before = index > 0 ? words[index - 1] : ""
+        let after = index + 1 < words.count ? words[index + 1] : ""
+        if before == "at" || before == "as" || ["am", "pm", "h", "horas"].contains(after) { return true }
+        return !before.isEmpty && before.allSatisfy(\.isNumber)
     }
 
     private static func dayNumber(_ word: String) -> Int? {
