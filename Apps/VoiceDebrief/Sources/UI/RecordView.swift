@@ -1071,7 +1071,7 @@ struct NoteRow: View {
                 .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(note.title)
+                Text(note.title(using: GlossaryStore.shared.rules))
                     .font(.body)
                     .lineLimit(2)
                 if let match {

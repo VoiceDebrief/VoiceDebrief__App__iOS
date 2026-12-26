@@ -14,6 +14,12 @@ struct CleanTextSection: View {
     var body: some View {
         Section {
             if let clean = note.clean {
+                let now = ShownWordsCache.of(note)
+                if note.cleanTextIsFromEarlierWords(now.shown, fingerprint: now.fingerprint) {
+                    Label(Note.earlierCleanLine, systemImage: Icon.warning)
+                        .font(.footnote)
+                        .foregroundStyle(DS.Palette.amber)
+                }
                 if clean.passages.count > 0 {
                     Toggle("Show what was changed", isOn: $showingChanges)
                 }
@@ -47,12 +53,12 @@ struct CleanTextSection: View {
     private var footer: String {
         if !OnDeviceModel.status.isAvailable { return OnDeviceModel.status.text }
         guard let clean = note.clean else {
-            return "Rewrites the note as full sentences, a passage at a time, using your own words from Settings. Nothing is left out on purpose, and the transcript as heard is kept."
+            return "Rewrites the note as full sentences, a passage at a time, using your own words from Settings. It reads the note with your fixes and Your words put in. Nothing is left out on purpose, and the transcript as heard is kept."
         }
         var parts = ["\(clean.passages.count) passage\(clean.passages.count == 1 ? "" : "s") in \(Timecode.duration(seconds: clean.seconds))"]
         parts.append(clean.glossaryWords.isEmpty ? "no words of yours were given to the model" : "your words given to the model: \(clean.glossaryWords.joined(separator: ", "))")
         if clean.openQuestions > 0 { parts.append("\(clean.openQuestions) question\(clean.openQuestions == 1 ? "" : "s") for you") }
-        return parts.joined(separator: "; ") + ". A model wrote this: it can change what you meant. The transcript below is what was heard."
+        return parts.joined(separator: "; ") + ". A model wrote this: it can change what you meant. Check it against the audio."
     }
 }
 
@@ -105,7 +111,7 @@ private struct QuestionRow: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(question.question, systemImage: "questionmark.circle.fill")
                 .font(.callout.weight(.semibold))
-            Text("Heard: \(question.phrase)")
+            Text("In the note: \(question.phrase)")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if let given = question.answer {
@@ -151,58 +157,5 @@ enum CleanTextStyle {
             out += part
         }
         return out
-    }
-}
-
-/// The speaker's own words: what the model is told to expect, and what the speech model tends to
-/// hear in their place.
-struct GlossaryView: View {
-    private let glossary = GlossaryStore.shared
-    @State private var word = ""
-    @State private var heardAs = ""
-
-    var body: some View {
-        Form {
-            Section {
-                TextField("A word or name you use", text: $word)
-                    .voiceInput($word)
-                    .autocorrectionDisabled()
-                TextField("Heard as (optional, separated by commas)", text: $heardAs)
-                    .voiceInput($heardAs)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                Button("Add") {
-                    glossary.add(word, heardAs: Glossary.variants(from: heardAs, word: word))
-                    word = ""
-                    heardAs = ""
-                }
-                .disabled(word.trimmingCharacters(in: .whitespaces).isEmpty)
-            } footer: {
-                Text("Apple's speech model cannot be given your words in advance, so they are given to the model that writes the clean text. Answering one of its questions adds a word here, and so does fixing a word in a transcript (press and hold a paragraph).")
-            }
-            Section("Your words") {
-                if glossary.terms.isEmpty {
-                    Text("None yet").foregroundStyle(.secondary)
-                }
-                ForEach(glossary.terms) { term in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(term.word)
-                        if !term.heardAs.isEmpty {
-                            Text("Heard as: \(term.heardAs.joined(separator: ", "))")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .onDelete { offsets in
-                    for term in offsets.map({ glossary.terms[$0] }) {
-                        glossary.remove(term)
-                        CreditLedger.shared.charge(.removeWord)
-                    }
-                }
-            }
-        }
-        .readableWidth()
-        .navigationTitle("Your words")
     }
 }

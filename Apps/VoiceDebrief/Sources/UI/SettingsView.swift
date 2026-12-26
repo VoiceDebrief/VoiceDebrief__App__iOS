@@ -19,7 +19,7 @@ struct SettingsView: View {
             } header: {
                 Text("Your things")
             } footer: {
-                Text("Contacts: people, devices and agent sessions a note can be sent to. Vaults: encrypted copies that you own. Identity: your keys and devices. Your words: names the clean text should know.")
+                Text("Contacts: people, devices and agent sessions a note can be sent to. Vaults: encrypted copies that you own. Identity: your keys and devices. Your words: names and terms to spell right.")
             }
 
             Section {

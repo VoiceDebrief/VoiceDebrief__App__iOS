@@ -244,8 +244,8 @@ struct NoDebriefSection: View {
 /// a paragraph pressed and held offers to fix a word in it.
 struct TranscriptSection: View {
     let transcript: Transcript
-    /// The note's words fixed by hand, applied to what is shown.
-    var fixes: [String: String] = [:]
+    /// The same lines as they are shown, with the person's words in place (`ShownWords`).
+    let shown: ShownWords
     /// Called with a phrase's start when it is tapped. Nil when there is no recording to play.
     var onPhrase: ((Int) -> Void)? = nil
     /// Called with a paragraph's words when "Fix a word" is chosen. Nil where words cannot be fixed.
@@ -255,9 +255,11 @@ struct TranscriptSection: View {
 
     var body: some View {
         let paragraphs = Paragraphs.group(transcript.lines)
+        // Where each paragraph starts, to take the same lines from those shown.
+        let starts = paragraphs.reduce(into: [0]) { $0.append(($0.last ?? 0) + $1.count) }
         Section {
-            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
-                row(paragraph)
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { index, paragraph in
+                row(paragraph, from: starts[index])
             }
         } header: {
             header
@@ -266,8 +268,10 @@ struct TranscriptSection: View {
         }
     }
 
-    private func row(_ paragraph: [TranscriptLine]) -> some View {
-        Text(Self.text(paragraph, style: style, fixes: fixes, playable: onPhrase != nil))
+    private func row(_ paragraph: [TranscriptLine], from start: Int) -> some View {
+        let range = start..<min(shown.lines.count, start + paragraph.count)
+        return Text(Self.text(Array(shown.lines[range]), style: style, marks: Array(shown.marks[range]),
+                              playable: onPhrase != nil))
             .font(.system(.body, design: .serif))
             .lineSpacing(3)
             // The phrases are links so that each can be tapped; they read as ordinary words.
@@ -308,7 +312,7 @@ struct TranscriptSection: View {
         if onPhrase != nil { parts.append("Tap a phrase to hear it.") }
         if onFix != nil { parts.append("Press and hold a paragraph to fix a word.") }
         parts.append("The text style changes what is shown and shared, not the recording's own words.")
-        if !fixes.isEmpty { parts.append("\(fixes.count) fixed by you.") }
+        if !shown.changes.isEmpty { parts.append("A dotted line marks a word changed by you or Your words.") }
         return parts.joined(separator: " ")
     }
 
@@ -319,18 +323,35 @@ struct TranscriptSection: View {
         return text.hasPrefix(scheme) ? Int(text.dropFirst(scheme.count)) : nil
     }
 
-    /// One paragraph as shown, each phrase carrying where it starts.
-    static func text(_ paragraph: [TranscriptLine], style: TextStyle, fixes: [String: String], playable: Bool) -> AttributedString {
+    /// One paragraph as shown, each phrase carrying where it starts, and the words put in underlined.
+    static func text(_ paragraph: [TranscriptLine], style: TextStyle, fixes: [String: String] = [:],
+                     marks: [[String]] = [], playable: Bool) -> AttributedString {
         let pieces = Note.shownPieces(paragraph, style: style, fixes: fixes)
         var out = AttributedString()
         var first = true
-        for (line, piece) in zip(paragraph, pieces) where !piece.isEmpty {
-            var part = AttributedString(piece)
+        for (index, (line, piece)) in zip(paragraph, pieces).enumerated() where !piece.isEmpty {
+            var part = marked(piece, words: index < marks.count ? marks[index] : [])
             if playable { part.link = URL(string: scheme + String(line.startMs)) }
             if !first { out.append(AttributedString(" ")) }
             out.append(part)
             first = false
         }
+        return out
+    }
+
+    /// A phrase with a dotted line under each of these, as whole words.
+    static func marked(_ piece: String, words: [String]) -> AttributedString {
+        let found = Set(words).flatMap { WordRules.ranges(of: $0, in: piece) }.sorted { $0.lowerBound < $1.lowerBound }
+        var out = AttributedString()
+        var done = piece.startIndex
+        for range in found where range.lowerBound >= done {
+            out.append(AttributedString(String(piece[done..<range.lowerBound])))
+            var word = AttributedString(String(piece[range]))
+            word.swiftUI.underlineStyle = Text.LineStyle(pattern: .dot)
+            out.append(word)
+            done = range.upperBound
+        }
+        out.append(AttributedString(String(piece[done...])))
         return out
     }
 }

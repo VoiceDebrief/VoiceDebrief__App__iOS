@@ -74,11 +74,11 @@ struct NoteSearchTests {
         #expect(NoteSearch.snippet(of: text, around: range) == "Call the garage")
     }
 
-    @Test func fixedWordsAreWhatIsSearched() {
+    @Test func aFixedWordIsFoundByEitherForm() {
         // The second line: the title is the first line, and is searched as the list shows it.
         let fixed = note(said: ["Before we leave.", "Put it in the volt."], fixes: ["volt": "vault"])
         #expect(match(fixed, "vault") != nil)
-        #expect(match(fixed, "volt") == nil)
+        #expect(match(fixed, "volt")?.snippet?.hasPrefix("Heard: ") == true)
     }
 
     @Test func eitherApostropheAndStrayPunctuationAreAccepted() {

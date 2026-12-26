@@ -238,6 +238,7 @@ final class NoteStore {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
         if notes[index].run.transcript != run.transcript {
             notes[index].clean = nil; notes[index].fixes = nil; notes[index].debriefWait = nil   // made from the old words
+            notes[index].keptAsHeard = nil; notes[index].debriefWords = nil
         }
         if run.debrief != nil { notes[index].debriefWait = nil; notes[index].transcriptOnly = nil }
         notes[index].run = run
@@ -346,7 +347,7 @@ final class NoteStore {
         guard let index = notes.firstIndex(where: { $0.id == id }), notes[index].earlier == nil else { return }
         let note = notes[index]
         guard note.run.transcript?.isEmpty == false || note.run.debrief != nil || note.clean != nil || note.fixes != nil else { return }
-        notes[index].earlier = EarlierRun(run: note.run, clean: note.clean, fixes: note.fixes)
+        notes[index].earlier = EarlierRun(run: note.run, clean: note.clean, fixes: note.fixes, keptAsHeard: note.keptAsHeard)
         write(notes[index])
     }
 
@@ -361,6 +362,7 @@ final class NoteStore {
             if !newWords {
                 notes[index].clean = kept.clean
                 notes[index].fixes = kept.fixes
+                notes[index].keptAsHeard = kept.keptAsHeard
             }
         }
         notes[index].earlier = nil
@@ -421,6 +423,20 @@ final class NoteStore {
     func setFixes(_ id: String, _ fixes: [String: String]?) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
         notes[index].fixes = (fixes?.isEmpty ?? true) ? nil : fixes
+        write(notes[index])
+    }
+
+    /// Sets what this note keeps as heard (nil clears it), and writes it.
+    func setKeptAsHeard(_ id: String, _ kept: [String]?) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].keptAsHeard = (kept?.isEmpty ?? true) ? nil : kept
+        write(notes[index])
+    }
+
+    /// The words the note's debrief was just written from.
+    func setDebriefWords(_ id: String, _ fingerprint: String) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].debriefWords = fingerprint
         write(notes[index])
     }
 

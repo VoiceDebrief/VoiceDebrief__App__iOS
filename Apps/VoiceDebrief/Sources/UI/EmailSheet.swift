@@ -81,7 +81,7 @@ struct EmailSheet: View {
             if available.debrief { Toggle("Debrief, as text", isOn: $choice.debrief) }
             if available.infographic {
                 Toggle("Infographic, as a PDF", isOn: $choice.infographic)
-                if let info = note.infographic, info.words != InfographicWords.fingerprint(InfographicWords.lines(of: note)) {
+                if let info = note.infographic, info.words != ShownWordsCache.of(note).fingerprint {
                     Label("The infographic was made from earlier words.", systemImage: Icon.warning)
                         .font(.footnote)
                         .foregroundStyle(DS.Palette.amber)
@@ -102,7 +102,7 @@ struct EmailSheet: View {
     }
 
     private func subjectSection(_ note: Note, chosen: EmailChoice) -> some View {
-        let suggested = EmailRules.suggestedSubject(note, choice: chosen)
+        let suggested = EmailRules.suggestedSubject(note, choice: chosen, words: GlossaryStore.shared.rules)
         return Section("Subject") {
             TextField("Subject", text: Binding(get: { typedSubject ?? suggested },
                                                set: { typedSubject = $0 == suggested ? nil : $0 }), axis: .vertical)
@@ -242,8 +242,8 @@ struct EmailSheet: View {
         outcome = nil
         problem = nil
         let debrief = chosen.debrief ? EmailRules.debrief(of: note) : nil
-        let transcript = chosen.transcript ? note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work) : nil
-        let subject = EmailRules.subject(typed: typedSubject, note: note, choice: chosen)
+        let transcript = chosen.transcript ? note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work, words: GlossaryStore.shared.rules) : nil
+        let subject = EmailRules.subject(typed: typedSubject, note: note, choice: chosen, words: GlossaryStore.shared.rules)
         var pdf: Data?
         if chosen.infographic {
             pdf = infographicPDF(note)

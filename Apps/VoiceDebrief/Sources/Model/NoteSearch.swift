@@ -4,7 +4,7 @@ import Foundation
 /// debrief, clean text, transcript or who it was sent to), ignoring case and accents. It runs on the device;
 /// the words asked for are never written down.
 enum NoteSearch {
-    enum Place: Equatable, Sendable { case title, line, from, debrief, clean, transcript, sentTo }
+    enum Place: Equatable, Sendable { case title, line, from, debrief, clean, transcript, heard, sentTo }
 
     /// One part of a note: as shown (on one line), and folded for comparing.
     struct Field: Sendable {
@@ -58,8 +58,10 @@ enum NoteSearch {
 
     /// The parts of a note, in the order a matching line is taken from them. The added line is not part of the
     /// note's own record, so the caller gives it. The debrief's headings are left out: every debrief has them.
-    static func fields(of note: Note, line: String?) -> [Field] {
-        var out: [Field?] = [Field(.title, note.title)]
+    static func fields(of note: Note, line: String?, rules: WordRules = .none) -> [Field] {
+        let title = note.title(using: rules)
+        var out: [Field?] = [Field(.title, title)]
+        if title != note.title { out.append(Field(.title, note.title)) }
         if let line { out.append(Field(.line, line)) }
         if let name = note.fromName { out.append(Field(.from, name)) }
         if let debrief = note.run.debrief {
@@ -73,9 +75,12 @@ enum NoteSearch {
         }
         if let clean = note.clean { out.append(Field(.clean, clean.text)) }
         if let lines = note.run.transcript?.lines {
-            let fixes = note.fixes ?? [:]
-            let heard = lines.map { Corrections.apply(Note.withoutHesitations($0.text), fixes: fixes) }
-            out.append(Field(.transcript, heard.joined(separator: " ")))
+            let shown = note.shownWords(rules)
+            out.append(Field(.transcript, shown.text))
+            // Found by the word as heard too, where it is shown another way.
+            if !shown.changes.isEmpty {
+                out.append(Field(.heard, lines.map { Note.withoutHesitations($0.text) }.joined(separator: " ")))
+            }
         }
         var names: Set<String> = []
         for send in note.sends ?? [] where names.insert(send.to).inserted {
@@ -99,7 +104,8 @@ enum NoteSearch {
         if field.place == .from { return "From \(field.text)" }
         let range = field.text.range(of: word, options: comparing)
             ?? field.text.startIndex..<field.text.startIndex
-        return snippet(of: field.text, around: range)
+        let found = snippet(of: field.text, around: range)
+        return field.place == .heard ? "Heard: " + found : found
     }
 
     /// The words either side of what was found, cut between words, with a mark where text is left out.
@@ -123,13 +129,19 @@ enum NoteSearch {
 /// until the note changes.
 actor NoteSearcher {
     private var cache: [String: (note: Note, fields: [NoteSearch.Field])] = [:]
+    /// The rules the held text was made with.
+    private var rules = WordRules()
 
     /// The notes whose text is held.
     var cachedIds: Set<String> { Set(cache.keys) }
 
     /// The notes that match, by id. Nil if a newer search cancelled this one. `root` is the library's folder:
     /// the added line is read from the note's own folder each time, because it can be removed.
-    func search(_ words: [String], in notes: [Note], root: URL) -> [String: NoteSearch.Match]? {
+    func search(_ words: [String], in notes: [Note], root: URL, rules: WordRules = .none) -> [String: NoteSearch.Match]? {
+        if rules != self.rules {
+            self.rules = rules
+            cache = [:]
+        }
         // A deleted note's text is not kept.
         let present = Set(notes.map(\.id))
         cache = cache.filter { present.contains($0.key) }
@@ -140,7 +152,7 @@ actor NoteSearcher {
             if let kept = cache[note.id], kept.note == note {
                 fields = kept.fields
             } else {
-                fields = NoteSearch.fields(of: note, line: nil)
+                fields = NoteSearch.fields(of: note, line: nil, rules: rules)
                 cache[note.id] = (note, fields)
             }
             let file = root.appending(path: note.id, directoryHint: .isDirectory).appending(path: "line.txt")

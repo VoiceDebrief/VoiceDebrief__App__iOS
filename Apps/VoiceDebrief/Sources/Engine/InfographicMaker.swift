@@ -28,8 +28,8 @@ final class InfographicMaker {
     private(set) var working: Set<String> = []
     private(set) var problems: [String: String] = [:]
     /// Apple's model. Replaced by tests.
-    @ObservationIgnored var onDevice: @Sendable ([TranscriptLine], Int) async throws -> InfoDraft = { lines, contextSize in
-        try await InfographicModel.draft(lines: lines, contextSize: contextSize)
+    @ObservationIgnored var onDevice: @Sendable ([TranscriptLine], Int, [String]) async throws -> InfoDraft = { lines, contextSize, names in
+        try await InfographicModel.draft(lines: lines, contextSize: contextSize, names: names)
     }
 
     static let localModelLeftOut = "The local model cannot be relied on for the facts in an infographic, so it is not used."
@@ -40,7 +40,9 @@ final class InfographicMaker {
     func make(_ noteId: String, session: DebriefSession, allowOnline: Bool, now: Date = Date()) async {
         guard !working.contains(noteId), session.workingText(for: noteId) == nil,
               let note = session.store.note(noteId), !note.processing else { return }
-        let lines = InfographicWords.lines(of: note)
+        let terms = session.yourWords()
+        let rules = WordRules(terms: terms)
+        let lines = InfographicWords.lines(of: note, words: rules)
         guard !lines.isEmpty else { return }
         working.insert(noteId)
         problems[noteId] = nil
@@ -50,21 +52,22 @@ final class InfographicMaker {
             done()
         }
         do {
+            let names = WordPrompt.relevant(terms, in: lines)
             let choice = session.debriefChoice()
             let draft: InfoDraft
             switch choice.tier {
             case .apple:
-                draft = try await onDevice(lines, choice.contextSize ?? LocalModelFacts.contextSize)
+                draft = try await onDevice(lines, choice.contextSize ?? LocalModelFacts.contextSize, names)
             case .online:
                 guard allowOnline else { throw InfographicError.refused(Self.notPromised) }
-                draft = try await online(lines, noteId: noteId, session: session, askedAt: now)
+                draft = try await online(lines, noteId: noteId, session: session, askedAt: now, names: names)
             case .local:
                 throw InfographicError.noModel(Self.localModelLeftOut)
             case .none:
                 throw InfographicError.noModel(choice.reason)
             }
             guard var made = InfographicCheck(lines: lines, localeId: note.run.transcript?.localeId ?? note.run.localeId)
-                .make(draft, title: session.store.note(noteId)?.title ?? note.title) else { throw InfographicError.notEnough }
+                .make(draft, title: (session.store.note(noteId) ?? note).title(using: rules)) else { throw InfographicError.notEnough }
             made.online = choice.tier == .online
             session.store.setInfographic(noteId, made)
         } catch {
@@ -74,7 +77,8 @@ final class InfographicMaker {
 
     /// One request for each part of a long note. The text is never made shorter first, as that would lose the
     /// lines and the exact numbers. Asked before every request whether the note may still go.
-    private func online(_ lines: [TranscriptLine], noteId: String, session: DebriefSession, askedAt: Date) async throws -> InfoDraft {
+    private func online(_ lines: [TranscriptLine], noteId: String, session: DebriefSession, askedAt: Date,
+                        names: [String]) async throws -> InfoDraft {
         let store = session.store
         let defaults = session.consentDefaults
         let transport = session.onlineTransport
@@ -87,7 +91,7 @@ final class InfographicMaker {
         try check()
         var parts: [InfoDraft] = []
         var failure: (any Error)?
-        for request in try Self.requests(lines, installId: OnlineDebriefConsent.installId(defaults)) {
+        for request in try Self.requests(lines, installId: OnlineDebriefConsent.installId(defaults), names: names) {
             do {
                 let reply = try await OnlineDebrief.respond(to: request, transport: transport, defaults: defaults, maySend: check)
                 let cut = (reply.outTokens ?? 0) >= OnlineDebriefFacts.maxAnswerTokens
@@ -112,14 +116,14 @@ final class InfographicMaker {
     }
 
     /// The prompts for a note, each within the service's limits.
-    static func requests(_ lines: [TranscriptLine], installId: String) throws -> [String] {
+    static func requests(_ lines: [TranscriptLine], installId: String, names: [String] = []) throws -> [String] {
         // Room is left for the instructions and the line numbers.
         let chunks = Chunker.chunks(lines, budget: Chunker.characterBudget(contextSize: OnlineDebriefFacts.contextSize) - 3000,
                                     byteBudget: OnlineDebriefFacts.partBytes - 6000)
         var out: [String] = []
         var first = 1
         func add(_ part: [TranscriptLine], first: Int) throws {
-            let prompt = InfographicPrompt.online(part, first: first)
+            let prompt = WordPrompt.adding(names, to: InfographicPrompt.online(part, first: first))
             if OnlineDebrief.fits(prompt, installId: installId) {
                 out.append(prompt)
                 return

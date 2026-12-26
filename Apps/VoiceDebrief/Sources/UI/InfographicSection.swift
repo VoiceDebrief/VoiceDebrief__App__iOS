@@ -92,7 +92,7 @@ struct InfographicSection: View {
                 png = InfographicExport.png(info, layout: layout, seconds: note.run.audioSeconds).map { InfographicPNG(data: $0) }
                 pdf = InfographicExport.pdf(info, layout: layout, seconds: note.run.audioSeconds).map { InfographicPDF(data: $0) }
             }
-        if info.words != InfographicWords.fingerprint(InfographicWords.lines(of: note)) {
+        if info.words != ShownWordsCache.of(note).fingerprint {
             Label("Made from the earlier words. Make it again to use the words as they are now.", systemImage: Icon.warning)
                 .font(.footnote)
                 .foregroundStyle(DS.Palette.amber)

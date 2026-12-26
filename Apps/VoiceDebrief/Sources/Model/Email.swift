@@ -36,7 +36,7 @@ enum EmailRules {
 
     /// The subject offered. A title the person typed is theirs and stands. Otherwise the title is made from
     /// the debrief or the first words of the transcript, and it is used only if that text is switched on.
-    static func suggestedSubject(_ note: Note, choice: EmailChoice) -> String {
+    static func suggestedSubject(_ note: Note, choice: EmailChoice, words: WordRules = .none) -> String {
         if let own = NoteTitle.tidied(note.customTitle) { return own }
         var going = note
         if !choice.debrief { going.run.debrief = nil }
@@ -45,12 +45,12 @@ enum EmailRules {
         var bare = note
         bare.run.debrief = nil
         bare.run.transcript = nil
-        return going.title == bare.title ? neutralSubject : oneLine(going.title)
+        return going.title == bare.title ? neutralSubject : oneLine(going.title(using: words))
     }
 
     /// What goes: what was typed in the sheet, else the suggestion.
-    static func subject(typed: String?, note: Note, choice: EmailChoice) -> String {
-        let line = oneLine(typed ?? suggestedSubject(note, choice: choice))
+    static func subject(typed: String?, note: Note, choice: EmailChoice, words: WordRules = .none) -> String {
+        let line = oneLine(typed ?? suggestedSubject(note, choice: choice, words: words))
         return line.isEmpty ? neutralSubject : line
     }
 

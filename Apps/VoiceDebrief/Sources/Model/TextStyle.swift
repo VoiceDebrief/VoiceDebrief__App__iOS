@@ -76,15 +76,9 @@ enum TextStyle: String, CaseIterable, Identifiable, Sendable {
 
 /// Words the person has fixed in one note: what was heard (lowercased) and what it should be.
 enum Corrections {
+    /// Whole words only, without case or accents (`WordRules`).
     static func apply(_ text: String, fixes: [String: String]) -> String {
-        var out = text
-        for (wrong, right) in fixes.sorted(by: { $0.key < $1.key }) {
-            let pattern = "(?<![\\p{L}\\p{N}'’])" + NSRegularExpression.escapedPattern(for: wrong) + "(?![\\p{L}\\p{N}'’])"
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { continue }
-            out = regex.stringByReplacingMatches(in: out, range: NSRange(out.startIndex..., in: out),
-                                                 withTemplate: NSRegularExpression.escapedTemplate(for: right))
-        }
-        return out
+        WordRules().forNote(fixes: fixes).apply(text).text
     }
 
     /// The words of a line the person can tap: no punctuation, no hesitation marks, each once.
@@ -92,7 +86,9 @@ enum Corrections {
         var seen = Set<String>()
         var out: [String] = []
         for piece in line.split(whereSeparator: { $0.isWhitespace }) where !Note.isHesitationMark(piece) {
-            let word = piece.trimmingCharacters(in: .punctuationCharacters)
+            // As `WordRules` cuts words, so that what is picked is what is matched.
+            let whole = String(piece)
+            let word = WordRules.tokens(whole).first.map { String(whole[$0.range]) } ?? ""
             if !word.isEmpty, seen.insert(word.lowercased()).inserted { out.append(word) }
         }
         return out

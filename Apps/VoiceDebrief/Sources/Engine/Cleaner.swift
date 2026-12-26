@@ -15,20 +15,52 @@ final class GlossaryStore {
 
     let file: URL
     private(set) var terms: [GlossaryTerm] = []
+    /// What is changed in every note, made when the words change rather than on each redraw.
+    private(set) var rules = WordRules()
 
     init(file: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: "glossary.json")) {
         self.file = file
         if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([GlossaryTerm].self, from: data) {
             terms = saved
+            rules = WordRules(terms: saved)
         }
     }
 
-    func add(_ word: String, heardAs: [String]) {
+    /// `chosen` is false where the word is kept in passing (an answer to a question about the clean text).
+    func add(_ word: String, heardAs: [String], chosen: Bool = true) {
         let before = terms.count
         terms = Glossary.adding(word, heardAs: heardAs, to: terms)
+        let id = word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if chosen, let index = terms.firstIndex(where: { $0.id == id }) { terms[index].chosen = true }
         write()
         if terms.count > before { CreditLedger.shared.charge(.glossaryWord) }
+    }
+
+    /// Adds the word, and has these forms of it changed in every note. The screen has asked first where a
+    /// form is an ordinary word.
+    func remember(_ word: String, heard: [String]) {
+        let before = terms.count
+        terms = Glossary.remembering(word, heard: heard, in: terms)
+        write()
+        if terms.count > before { CreditLedger.shared.charge(.glossaryWord) }
+    }
+
+    /// A word as edited, in the place of the one it was.
+    func replace(_ old: GlossaryTerm, with new: GlossaryTerm) {
+        guard let index = terms.firstIndex(where: { $0.id == old.id }) else { return }
+        // Renamed to a word already there: the two become one.
+        let keys = Set((new.changes ?? []).map(WordRules.key))
+        for other in terms.indices where other != index { terms[other].changes?.removeAll { keys.contains(WordRules.key($0)) } }
+        if let twin = terms.indices.first(where: { $0 != index && terms[$0].id == new.id }) {
+            terms[twin].heardAs = Glossary.variants(from: (terms[twin].heardAs + new.heardAs).joined(separator: ","))
+            terms[twin].changes = (terms[twin].changes ?? []) + (new.changes ?? [])
+            terms[twin].chosen = true
+            terms.remove(at: index)
+        } else {
+            terms[index] = new
+        }
+        write()
     }
 
     func remove(_ term: GlossaryTerm) {
@@ -37,6 +69,7 @@ final class GlossaryStore {
     }
 
     private func write() {
+        rules = WordRules(terms: terms)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -56,6 +89,7 @@ final class Cleaner {
 
     func isWorking(on noteId: String) -> Bool { workingNoteId == noteId }
 
+    /// The model reads the words as the note shows them.
     func run(noteId: String, store: NoteStore, glossary: [GlossaryTerm]) async {
         guard workingNoteId == nil, let note = store.note(noteId), let transcript = note.run.transcript, !transcript.isEmpty else { return }
         workingNoteId = noteId
@@ -63,8 +97,10 @@ final class Cleaner {
             workingNoteId = nil
             progress = ""
         }
-        var result = CleanText(passages: Passages.split(transcript.lines), madeAt: Date(),
-                               glossaryWords: glossary.map(\.word), contextSize: OnDeviceModel.contextSize, finished: false)
+        let given = note.shownWords(WordRules(terms: glossary)).lines
+        var result = CleanText(passages: Passages.split(given), madeAt: Date(),
+                               glossaryWords: glossary.map(\.word), contextSize: OnDeviceModel.contextSize, finished: false,
+                               words: InfographicWords.fingerprint(given))
         store.setClean(noteId, result)
         for index in result.passages.indices {
             progress = "Passage \(index + 1) of \(result.passages.count)"
@@ -97,6 +133,6 @@ final class Cleaner {
               let q = clean.passages[p].questions.firstIndex(where: { $0.id == question.id }) else { return }
         clean.passages[p].questions[q].answer = answer
         store.setClean(noteId, clean)
-        glossary.add(answer, heardAs: [question.phrase])
+        glossary.add(answer, heardAs: [question.phrase], chosen: false)
     }
 }
