@@ -344,7 +344,7 @@ struct NoteDetailView: View {
     private func shareMenu(_ note: Note) -> some View {
         let hasWords = note.run.transcript?.isEmpty == false
         return Menu {
-            if let debrief = note.run.debrief, !debrief.isEmpty { DebriefShareButton(debrief: note.run.leaving.debrief ?? debrief) }
+            if let debrief = note.run.leaving.debrief, !debrief.isEmpty { DebriefShareButton(debrief: debrief) }
             if hasWords {
                 ShareLink(item: note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work)) { Label("Share the transcript", systemImage: "text.alignleft") }
             }

@@ -116,7 +116,7 @@ enum HelpBook {
                    words: ["silence", "nothing", "empty", "blank", "zero", "words", "quiet", "no sound"]),
         // Voice notes from other apps (OtherAppsHelp shows these four as one page)
         HelpAnswer("otherapps", "How do I use voice notes from other apps?",
-                   "Share the voice note from the other app and choose VoiceDebrief. Say whose voice it is, Someone else or Mine, its language, and who it is from if you like. Then open VoiceDebrief, where it is written up. If VoiceDebrief is not offered, look under More.",
+                   "Share the voice note and choose VoiceDebrief, looking under More if needed. Say whose voice it is, its language and, if you like, who it is from. Then open VoiceDebrief. It goes online to be debriefed by itself only if the share sheet said it could.",
                    words: ["received", "somebody", "forward", "import", "share sheet", "friend"]),
         HelpAnswer("fromwhatsapp", "How do I bring in a WhatsApp voice note?",
                    "In WhatsApp, press and hold the voice note, choose Forward, then press the share icon and choose VoiceDebrief. If a name differs, look for Share. Then open VoiceDebrief.",

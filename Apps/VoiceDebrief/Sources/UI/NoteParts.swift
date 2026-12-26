@@ -27,11 +27,11 @@ struct DebriefSection: View {
         var inActions = false
         var skipping = false
         var out: [(block: DebriefBlock, inActions: Bool)] = []
-        for block in DebriefMarkdown.blocks(run.debrief ?? "") {
+        // The suggested reply has its own place below, marked as a suggestion.
+        for block in DebriefMarkdown.blocks(DebriefPrompt.withoutSuggestedReply(run.debrief ?? "")) {
             if case .heading(let text) = block {
                 inActions = DebriefMarkdown.isActionsHeading(text)
-                // The suggested reply has its own place below, marked as a suggestion.
-                skipping = (shownFirst && text.lowercased().hasSuffix("in one sentence")) || DebriefPrompt.isReplyHeading(text)
+                skipping = shownFirst && text.lowercased().hasSuffix("in one sentence")
             }
             if !skipping { out.append((block, inActions)) }
         }

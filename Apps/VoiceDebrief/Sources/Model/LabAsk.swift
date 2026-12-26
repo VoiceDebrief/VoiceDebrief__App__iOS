@@ -59,9 +59,9 @@ struct LabWorld: Equatable, Sendable {
         var found: [String] = []
         for block in DebriefMarkdown.blocks(debrief) {
             switch block {
-            case .heading(let text): inActions = text.lowercased() == "actions"
+            case .heading(let text): inActions = DebriefMarkdown.isActionsHeading(text)
             case .bullet(let text):
-                if inActions, !text.lowercased().hasPrefix("none mentioned"), !text.isEmpty { found.append(plain(text)) }
+                if inActions, !DebriefMarkdown.isNoActions(text), !text.isEmpty { found.append(plain(text)) }
             case .paragraph: break
             }
         }

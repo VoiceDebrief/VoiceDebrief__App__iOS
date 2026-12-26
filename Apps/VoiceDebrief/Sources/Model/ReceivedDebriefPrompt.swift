@@ -97,20 +97,43 @@ extension DebriefPrompt {
     }
 
     /// The suggested reply in a debrief, on its own; nil when there is none.
-    static func suggestedReply(in debrief: String) -> String? {
+    static func suggestedReply(in debrief: String) -> String? { splitReply(debrief).reply }
+
+    /// A debrief without its suggested reply: what may leave the app. The reply is words the person might say,
+    /// not part of what was said, so it never goes with the debrief; it has its own Copy and Share.
+    static func withoutSuggestedReply(_ debrief: String) -> String { splitReply(debrief).rest }
+
+    /// The debrief cut in two: everything but the reply's section, and the reply. A model that writes the
+    /// heading a little differently (bold, a colon, the reply on the same line) is still recognised.
+    static func splitReply(_ debrief: String) -> (rest: String, reply: String?) {
+        var rest: [String] = []
+        var reply: [String] = []
         var inReply = false
-        var out: [String] = []
-        for block in DebriefMarkdown.blocks(debrief) {
-            switch block {
-            case .heading(let text): inReply = isReplyHeading(text)
-            case .bullet(let text), .paragraph(let text): if inReply { out.append(text) }
+        var found = false
+        for line in debrief.components(separatedBy: .newlines) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let bare = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: "#*: "))
+            let name = bare.lowercased()
+            let inline = ["suggested reply:", "resposta sugerida:"].first { name.hasPrefix($0) }
+            if isReplyHeading(name) || inline != nil || trimmed.hasPrefix("#") && (name.contains("reply") || name.contains("resposta")) {
+                inReply = true
+                found = true
+                if let inline { reply.append(bare.dropFirst(inline.count).trimmingCharacters(in: CharacterSet(charactersIn: "* "))) }
+                continue
             }
+            // The next heading ends it, with or without its marks.
+            if inReply, trimmed.hasPrefix("#") || receivedSections.contains(where: { $0.dropFirst(3).lowercased() == name }) {
+                inReply = false
+            }
+            if inReply { reply.append(DebriefMarkdown.clean(trimmed)) } else { rest.append(line) }
         }
-        let text = out.joined(separator: "\n").trimmingCharacters(in: CharacterSet(charactersIn: "\"“” \n"))
-        return text.isEmpty ? nil : text
+        guard found else { return (debrief, nil) }
+        let text = reply.joined(separator: "\n").trimmingCharacters(in: CharacterSet(charactersIn: "\"“” \n"))
+        return (rest.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines), text.isEmpty ? nil : text)
     }
 
     static func isReplyHeading(_ heading: String) -> Bool {
-        heading.lowercased().trimmingCharacters(in: .whitespaces) == replyHeading.lowercased()
+        let name = heading.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "#*: "))
+        return name == replyHeading.lowercased() || name == "resposta sugerida"
     }
 }

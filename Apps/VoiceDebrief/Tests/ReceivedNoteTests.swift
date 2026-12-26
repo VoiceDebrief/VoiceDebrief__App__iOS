@@ -127,10 +127,15 @@ struct ReceivedNoteTests {
         let id = try #require(session.takeShared(from: inbox, localeId: "en-GB").first)
         let note = try #require(store.note(id))
         #expect(note.cameFromShare && !note.isReceived && note.fromName == nil)
-        // As an own recording: after the yes it goes, whatever the sheet said; before it, not by itself.
-        #expect(OnlineRule.refusal(note, askedAt: nil, consentSince: Self.shared.addingTimeInterval(-60)) == nil)
-        #expect(OnlineRule.refusal(note, askedAt: nil, consentSince: Self.shared.addingTimeInterval(60)) != nil)
-        // Changed on the note: somebody else's again, and then only what the sheet said counts.
+        // The sheet said "on this device": it waits for the person's press, own voice or not.
+        let before = Self.shared.addingTimeInterval(-60)
+        #expect(OnlineRule.refusal(note, askedAt: nil, consentSince: before) != nil)
+        #expect(OnlineRule.refusal(note, askedAt: Date(), consentSince: before) == nil)
+        // Where the sheet said online it goes, if the yes came before it was shared.
+        let told = Self.note(ReceivedNote(sharedAt: Self.shared, onlineByItself: true, mine: true))
+        #expect(OnlineRule.refusal(told, askedAt: nil, consentSince: before) == nil)
+        #expect(OnlineRule.refusal(told, askedAt: nil, consentSince: Self.shared.addingTimeInterval(60)) != nil)
+        // Changed on the note: somebody else's again, and what the sheet said still counts.
         store.setMine(id, false)
         let other = try #require(store.note(id))
         #expect(other.isReceived)

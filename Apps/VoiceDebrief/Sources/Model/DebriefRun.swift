@@ -76,13 +76,17 @@ struct DebriefRun: Codable, Equatable, Sendable {
 }
 
 extension DebriefRun {
-    /// The run as it leaves the app (export, share, send, vault copy): an earlier debrief kept beside a
-    /// newer transcript says so at its head.
+    /// The run as it leaves the app (export, share, email, send, vault copy): without the suggested reply,
+    /// and an earlier debrief kept beside a newer transcript says so at its head.
     var leaving: DebriefRun {
-        guard let debrief, !debrief.hasPrefix(EarlierRun.keptDebrief), let step = steps.last(where: { $0.name == "Debrief" }),
-              step.note.hasPrefix(EarlierRun.keptDebrief) else { return self }
+        guard let debrief else { return self }
         var run = self
-        run.debrief = EarlierRun.keptDebrief + "\n\n" + debrief
+        var told = DebriefPrompt.withoutSuggestedReply(debrief)
+        if !told.hasPrefix(EarlierRun.keptDebrief), let step = steps.last(where: { $0.name == "Debrief" }),
+           step.note.hasPrefix(EarlierRun.keptDebrief) {
+            told = EarlierRun.keptDebrief + "\n\n" + told
+        }
+        run.debrief = told
         return run
     }
 }
