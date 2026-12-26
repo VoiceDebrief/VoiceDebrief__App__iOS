@@ -210,7 +210,8 @@ struct InfographicStorageTests {
         let odd = try reread { $0["infographic"] = ["kind": "something new", "steps": "not a list", "headline": "h"] }
         #expect(odd.infographic?.headline == "h")
         #expect(odd.infographic?.layout == nil)
-        #expect(try reread { $0["infographic"] = 7 }.infographic?.layout == nil)
+        let number = try reread { $0["infographic"] = 7 }
+        #expect(number.infographic?.layout == nil)
     }
 }
 
