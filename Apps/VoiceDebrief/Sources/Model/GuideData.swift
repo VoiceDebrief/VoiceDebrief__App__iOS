@@ -107,8 +107,8 @@ enum ReleaseCard {
             let names = tab == .record ? [tab.title, "Home"] : tab == .library ? [tab.title, "Library"] : [tab.title]
             for name in names {
                 let pattern = "\\b" + NSRegularExpression.escapedPattern(for: name) + "\\b"
-                // "notes" is an ordinary word: only "Notes", with its capital, names the place.
-                let options: String.CompareOptions = name == "Notes" ? [.regularExpression] : [.regularExpression, .caseInsensitive]
+                // "notes" and "help" are ordinary words: only "Notes" and "Help", with their capitals, name the place.
+                let options: String.CompareOptions = name == "Notes" || name == "Help" ? [.regularExpression] : [.regularExpression, .caseInsensitive]
                 if let r = joined.range(of: pattern, options: options) {
                     found.append((joined.distance(from: joined.startIndex, to: r.lowerBound), tab))
                     break

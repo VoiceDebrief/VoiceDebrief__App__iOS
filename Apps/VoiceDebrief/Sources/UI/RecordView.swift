@@ -154,6 +154,7 @@ struct RecordView: View {
                     }
                 }
             }
+            .helpButton(.record, shown: !isRecording)
             // The shared vault's report says whether a newer build is waiting, and carries Claude's replies.
             .task { await AgentsDesk.shared.refresh(book: book) }
             .task(id: watchesAgents) {

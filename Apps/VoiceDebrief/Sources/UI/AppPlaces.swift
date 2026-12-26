@@ -32,6 +32,9 @@ enum TalkButtonPlace {
 
 /// The parts listed in Settings, in their groups. Each part is listed once; a hidden part is not listed.
 enum SettingsLayout {
+    /// The first row, in a group of its own.
+    static let first: [RootTab] = [.help]
+
     static let yourThings: [RootTab] = [.contacts, .vaults, .identity, .words]
 
     static func help(_ features: Features) -> [RootTab] {
@@ -45,7 +48,7 @@ enum SettingsLayout {
     }
 
     static func all(_ features: Features) -> [RootTab] {
-        yourThings + help(features) + advanced(features)
+        first + yourThings + help(features) + advanced(features)
     }
 
     static func title(_ part: RootTab, _ features: Features) -> String {

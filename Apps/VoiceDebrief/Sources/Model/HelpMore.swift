@@ -1,0 +1,43 @@
+import Foundation
+
+/// The answers added with the Help page: what to do when something goes wrong, and parts that had none.
+extension HelpBook {
+    static let more: [HelpAnswer] = [
+        HelpAnswer("email", "How do I email a debrief?",
+                   "Open the note, press Share, then Email. Choose what goes and who it is for, and press Open the draft, then send it in Mail. Without a Mail account, use the share sheet. Email has not yet been tried on a device.",
+                   words: ["mail", "address", "draft", "pdf", "attach"], opens: .library, label: "Open Notes"),
+        HelpAnswer("infographic", "Can a note be made into an infographic?",
+                   "On a note with a transcript, press Make an infographic. A model picks out figures, decisions and tasks, and the app draws them. Check them against the audio. This has not yet been tried on a device.",
+                   words: ["picture", "chart", "diagram", "timeline", "visual"], opens: .library, label: "Open Notes"),
+        HelpAnswer("talk", "What is the round button in the corner?",
+                   "It records a note from screens other than Record. Tap it, talk, and tap again. It goes to whoever its card shows after To:, or stays with you if that says Just me.",
+                   words: ["talk", "floating", "waveform", "anywhere"]),
+        HelpAnswer("notify", "Can it tell me when a debrief is ready?",
+                   "In Settings, switch on Tell me when a debrief is ready. It is for voice notes from other apps and names nobody. The notification has not yet been tried on a device.",
+                   words: ["notification", "alert", "notify", "ready"], opens: .settings, label: "Open Settings"),
+        HelpAnswer("notranscript", "Why is there no transcript?",
+                   "Open the note: it says why, and Transcribe now tries again. The first time, a language may need a download, so be online. Check that the language on Record is the one you spoke.",
+                   words: ["missing", "failed", "empty", "transcribed", "none"], opens: .library, label: "Open Notes"),
+        HelpAnswer("wronglanguage", "Why is my note in the wrong language?",
+                   "Choose the language you spoke on Record, then open the note, press the three dots and transcribe it again. For a voice note from another app, press Wrong language? on its page.",
+                   words: ["gibberish", "nonsense", "heard", "mixed"], opens: .record, label: "Go to Record"),
+        HelpAnswer("wrongnames", "Why are names written wrongly?",
+                   "Open the note, press and hold the paragraph and choose Fix a word, then switch on Remember this for every note. You can also add the name under Your words, in Settings, with how it is heard.",
+                   words: ["name", "wrong", "spelt", "misspelled", "spelling", "company", "person", "mishear", "misheard"], opens: .words, label: "Open Your words"),
+        HelpAnswer("notinshare", "Why is VoiceDebrief not in the share list?",
+                   "In the share sheet, scroll the row of apps to the end, press More and switch on VoiceDebrief. Share the recording itself, not a text message. Sharing from other apps has not been tried on a device.",
+                   words: ["whatsapp", "signal", "missing", "appear", "icon", "sheet"]),
+        HelpAnswer("nothingonline", "Why does nothing go online?",
+                   "Check that this device has a connection. A send tries again up to five times and when the network returns. Without Apple Intelligence, a debrief goes online only after you switch on Write debriefs online in Settings.",
+                   words: ["stuck", "waiting", "send", "connection", "network", "upload"], opens: .settings, label: "Open Settings"),
+        HelpAnswer("micoff", "Why is the microphone off?",
+                   "Open the device's Settings app, choose VoiceDebrief and switch Microphone on, then come back to Record. If a call or another app is using the microphone, end that first.",
+                   words: ["permission", "allow", "allowed", "denied", "mic", "record"], opens: .record, label: "Go to Record"),
+        HelpAnswer("storage", "What if my device is full?",
+                   "The app does not start a recording when there is no room, and warns when there is little. Free some space, then try again. It deletes none of your notes to make room.",
+                   words: ["storage", "space", "room", "memory", "disk"]),
+        HelpAnswer("tellus", "How do I tell you what went wrong?",
+                   "Choose Tell us what went wrong on the Help page. Write or say what happened and read the exact text that will go. Then share it, copy it or send it to the developer.",
+                   words: ["something", "wrong", "feedback", "complain", "contact", "support", "bug", "broken"]),
+    ]
+}

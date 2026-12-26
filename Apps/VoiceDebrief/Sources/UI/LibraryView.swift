@@ -44,6 +44,9 @@ struct LibraryView: View {
 
     private var projects: [Project] { ProjectStore.shared.all }
 
+    /// The question mark is not there while selecting, nor while recording.
+    private var showsHelp: Bool { selected == nil && session.recordingNote == nil }
+
     /// The filter as it applies now: a removed project, or "Received" with none left, narrows nothing.
     private var narrowing: NoteFilter {
         var now = filter
@@ -289,6 +292,7 @@ struct LibraryView: View {
                     ToolbarItem(placement: .topBarTrailing) { CreditCounter() }
                 }
             }
+            .helpButton(.notes, placement: .topBarLeading, shown: showsHelp)
             .navigationDestination(for: String.self) { id in
                 NoteDetailView(noteId: id, session: session, book: book)
                     // A view of its own for each note: what is on screen for one does not carry to the next.

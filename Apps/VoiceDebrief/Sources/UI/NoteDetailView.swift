@@ -106,6 +106,7 @@ struct NoteDetailView: View {
         }
         .navigationTitle("Note")
         .navigationBarTitleDisplayMode(.inline)
+        .helpButton(.note, shown: session.recordingNote == nil)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { shareMenu(note) }
             ToolbarSpacer(.fixed, placement: .topBarTrailing)

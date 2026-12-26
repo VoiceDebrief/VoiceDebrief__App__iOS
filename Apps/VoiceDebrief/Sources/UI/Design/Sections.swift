@@ -4,7 +4,7 @@ import SwiftUI
 /// bar, the sidebar, Settings and the buttons that open a part.
 extension RootTab: CaseIterable, Identifiable {
     static var allCases: [RootTab] {
-        [.record, .library, .contacts, .vaults, .inbox, .agents, .play, .guide, .identity, .credit, .activity, .lab, .words, .about, .settings]
+        [.record, .library, .contacts, .vaults, .inbox, .agents, .play, .guide, .identity, .credit, .activity, .lab, .words, .about, .settings, .help]
     }
 
     var id: String { rawValue }
@@ -26,6 +26,7 @@ extension RootTab: CaseIterable, Identifiable {
         case .about: "What this build does"
         case .settings: "Settings"
         case .inbox: "Inbox"
+        case .help: "Help"
         }
     }
 
@@ -46,6 +47,7 @@ extension RootTab: CaseIterable, Identifiable {
         case .about: "checklist"
         case .settings: "gearshape"
         case .inbox: "tray.full"
+        case .help: "questionmark.circle"
         }
     }
 
@@ -66,6 +68,7 @@ extension RootTab: CaseIterable, Identifiable {
         case .about: Color(dsHex: 0x12C08A)
         case .settings: Color(dsHex: 0x8A9BB0)
         case .inbox: Color(dsHex: 0x2E9E8F)
+        case .help: Color(dsHex: 0x2F80ED)
         }
     }
 
@@ -73,6 +76,7 @@ extension RootTab: CaseIterable, Identifiable {
     var art: String {
         switch self {
         case .inbox: "VDArt-agents"   // no drawing of its own yet
+        case .help: "VDArt-guide"
         default: "VDArt-\(rawValue)"
         }
     }
@@ -118,7 +122,7 @@ struct Features: Equatable, Sendable {
         case .activity: shows(.activity)
         case .lab: shows(.lab)
         case .about: shows(.about)
-        case .record, .library, .contacts, .vaults, .guide, .identity, .words, .settings: true
+        case .record, .library, .contacts, .vaults, .guide, .identity, .words, .settings, .help: true
         }
     }
 

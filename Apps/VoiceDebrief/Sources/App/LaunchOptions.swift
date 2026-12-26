@@ -58,7 +58,7 @@ enum SampleSet: String, Sendable {
 /// Every part of the app. Three are main places; the rest are pages in Settings (UI/AppPlaces.swift).
 enum RootTab: String, Hashable, Sendable {
     case record, library, vaults, settings
-    case contacts, identity, credit, lab, words, activity, about, guide, agents, play, inbox
+    case contacts, identity, credit, lab, words, activity, about, guide, agents, play, inbox, help
 }
 
 /// Every screen a UI test can open directly. The raw value is the id used in `-VDScreen` and in
@@ -111,6 +111,10 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case guideCard = "guide.card"
     case play
     case playGame = "play.game"
+    /// The Help page, one how-to, and "Tell us what went wrong" with invented text.
+    case help
+    case helpHowTo = "help.howto"
+    case helpReport = "help.report"
 
     var tab: RootTab {
         switch self {
@@ -121,6 +125,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
         case .play, .playGame: return .play
+        case .help, .helpHowTo, .helpReport: return .help
         case .settings, .recipients, .words, .credit, .identity, .lab, .labPrompt, .diagnostics, .traffic, .about: return .settings
         }
     }

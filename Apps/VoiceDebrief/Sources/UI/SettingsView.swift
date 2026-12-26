@@ -16,6 +16,10 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
+                ForEach(SettingsLayout.first) { part in row(part) }
+            }
+
+            Section {
                 ForEach(SettingsLayout.yourThings) { part in row(part) }
             } header: {
                 Text("Your things")
@@ -53,7 +57,7 @@ struct SettingsView: View {
 
             ReceivedSettingsSection()
 
-            Section("Help and logs") {
+            Section("Guide and logs") {
                 ForEach(SettingsLayout.help(features)) { part in row(part) }
                 LabeledContent("Version", value: AppInfo.versionLine())
             }

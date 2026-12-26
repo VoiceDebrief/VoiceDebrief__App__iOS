@@ -105,7 +105,7 @@ struct AdvancedSwitchTests {
         let off = Features(advanced: false)
         #expect(Set(RootTab.allCases.filter { !off.showsTab($0) }) == [.inbox, .agents, .play, .credit, .activity, .lab, .about])
         #expect(RootTab.allCases.allSatisfy { Features(advanced: true).showsTab($0) })
-        #expect(SettingsLayout.all(off) == [.contacts, .vaults, .identity, .words, .guide, .activity])
+        #expect(SettingsLayout.all(off) == [.help, .contacts, .vaults, .identity, .words, .guide, .activity])
         #expect(SettingsLayout.advanced(off).isEmpty)
     }
 

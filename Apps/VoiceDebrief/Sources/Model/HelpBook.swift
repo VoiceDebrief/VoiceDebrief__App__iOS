@@ -36,57 +36,18 @@ struct HelpAnswer: Identifiable, Hashable, Sendable {
     }
 }
 
-/// The help: about forty answers and a plain matcher. It is not a chatbot: no model, no network, nothing stored.
-/// A question, typed or dictated, is matched against the questions below by the words they share, and the best
-/// few are offered. When nothing matches, the whole list is shown.
+/// The help: about sixty answers written by hand. It is not a chatbot: no model, no network, nothing stored.
+/// A question, typed or dictated, is matched against the questions by the words they share (`HelpSearch.swift`),
+/// and the best few are offered. When nothing matches, the page says so and its subjects stay below. Other
+/// languages are the same answers by id (`HelpLanguage.swift`, `HelpPortuguese.swift`).
 enum HelpBook {
-    /// Words that carry no meaning for matching.
-    static let stopWords: Set<String> = [
-        "a", "an", "the", "i", "me", "my", "we", "you", "your", "it", "is", "are", "am", "do", "does", "did", "can",
-        "could", "how", "what", "where", "when", "why", "which", "who", "to", "of", "in", "on", "at", "for", "with",
-        "and", "or", "this", "that", "there", "here", "be", "get", "make", "want", "need", "please", "should", "would",
-        "will", "if", "so", "about", "from", "app", "voicedebrief"
-    ]
+    /// Every answer, in English: the first ones, then those in `HelpMore.swift`.
+    static let all: [HelpAnswer] = first + more
 
-    /// Lower case, letters only, small words and endings removed, so "Recording" and "records" meet.
-    static func tokens(_ text: String) -> [String] {
-        text.lowercased()
-            .components(separatedBy: CharacterSet.letters.inverted)
-            .filter { !$0.isEmpty && !stopWords.contains($0) }
-            .map(stem)
-    }
-
-    static func stem(_ word: String) -> String {
-        var w = word
-        for ending in ["ing", "ed", "es", "s"] where w.hasSuffix(ending) && w.count - ending.count >= 4 {
-            w.removeLast(ending.count)
-            break
-        }
-        // "pause" and "pausing" meet at "paus".
-        if w.hasSuffix("e") && w.count > 4 { w.removeLast() }
-        return w
-    }
-
-    /// The answers that fit a question, best first, at most `limit`. Empty when nothing shares a word.
-    static func best(for question: String, in book: [HelpAnswer] = all, limit: Int = 3) -> [HelpAnswer] {
-        let asked = Set(tokens(question))
-        guard !asked.isEmpty else { return [] }
-        let scored: [(HelpAnswer, Int, Int)] = book.enumerated().compactMap { index, item in
-            let inQuestion = Set(tokens(item.question)).intersection(asked).count
-            let inWords = Set(tokens(item.words.joined(separator: " "))).intersection(asked).count
-            let score = inQuestion * 3 + inWords * 2
-            return score > 0 ? (item, score, index) : nil
-        }
-        return scored
-            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.2 < $1.2 }
-            .prefix(limit)
-            .map(\.0)
-    }
-
-    static let all: [HelpAnswer] = [
+    static let first: [HelpAnswer] = [
         // Recording
         HelpAnswer("record", "How do I record a voice note?",
-                   "On Record, press the big Start recording button and talk. The note is saved while you speak, so nothing is lost if the app is closed. Press Stop when you are done.",
+                   "On Record, press Start recording and talk. The note is saved while you speak. When you are done, press Stop and debrief, or Stop and transcribe where no debrief can be written.",
                    words: ["start", "talk", "speak", "voice", "begin"], opens: .record, label: "Go to Record"),
         HelpAnswer("pause", "How do I pause a recording?",
                    "While you are recording, press Pause. The clock stops while you are paused. Press Carry on to continue in the same note.",
@@ -95,37 +56,37 @@ enum HelpBook {
                    "Press Pause, then Discard. The app asks first and tells you how long the recording is. Once you confirm, it is gone from this device.",
                    words: ["delete", "cancel", "remove", "bin", "abandon", "mistake"]),
         HelpAnswer("lost", "What if the app closes while I am recording?",
-                   "The recording is written to this device as you speak, so what was said is kept. The next time the app opens it repairs the recording and puts it in Notes.",
+                   "The recording is written to this device as you speak. The next time the app opens, it is meant to repair it and put it in Notes. This is tested in code, not yet tried on a device.",
                    words: ["crash", "closed", "lost", "quit", "phone call", "interrupted", "safe"], opens: .library, label: "Open Notes"),
         HelpAnswer("call", "What happens if a phone call comes in?",
-                   "The recording stops and what you said is kept. A note for Claude is sent by itself. A note for a person waits for you to send it from the note page.",
+                   "The recording stops and what you said is kept. A note for Claude is sent by itself. A note for a person waits for you to send it. A real call has not been tried on a device.",
                    words: ["interrupt", "siri", "call", "ring"],
                    part: .claude,
-                   plain: "The recording stops and what you said is kept. A note for a person waits for you to send it from the note page."),
+                   plain: "The recording stops and what you said is kept. A note for a person waits for you to send it from the note page. A real call has not been tried on a device."),
         HelpAnswer("live", "What is the text that appears while I talk?",
-                   "They are a preview from the speech model on this device, grey while unsure and black when settled. The note's real transcript is made from the saved recording after you stop.",
+                   "They are a preview from the speech model on this device, grey while unsure and solid when settled. The note's real transcript is made from the saved recording after you stop.",
                    words: ["live", "preview", "grey", "black", "screen", "words"]),
         HelpAnswer("language", "How do I change the language I speak?",
-                   "On Record, use the language menu under the record button and pick the language you will speak. By default the app follows the first language in your device's Settings.",
+                   "On Record, use the language menu under the record button and pick the language you will speak. By default the app follows your device's preferred languages. The debrief is written in the same language.",
                    words: ["portuguese", "english", "spanish", "locale", "speak", "transcribe"], opens: .record, label: "Go to Record"),
         HelpAnswer("import", "Can I transcribe a recording I already have?",
-                   "Yes. On Record, press Import, then Choose an audio file. It reads WhatsApp voice notes, mp3, m4a, wav, flac and aiff files, and the sound of a video.",
+                   "On Record, press Import, then Choose an audio file. It is built to read WhatsApp voice notes, mp3, m4a, wav, flac and aiff, and the sound of a video. These have not all been tried on a device.",
                    words: ["file", "upload", "audio", "whatsapp", "existing", "import"], opens: .record, label: "Go to Record"),
         HelpAnswer("silent", "Why is my recording silent?",
-                   "Something else may have held the microphone. While you record, the app keeps a backup of what it heard and uses it if the main file is silent. If a note is silent anyway, run it again from its more menu.",
+                   "Something else may have held the microphone. The app keeps a backup of what it heard and uses it if the main file is silent, though that rescue is unproven on a device. Run the note again from its three dots.",
                    words: ["silence", "nothing", "empty", "blank", "zero", "words", "quiet", "no sound"]),
         // Voice notes from other apps (OtherAppsHelp shows these four as one page)
         HelpAnswer("otherapps", "How do I use voice notes from other apps?",
-                   "Share the voice note and choose VoiceDebrief, looking under More if needed. Say whose voice it is, its language and, if you like, who it is from. Then open VoiceDebrief. It goes online to be debriefed by itself only if the share sheet said it could.",
+                   "Share the voice note and choose VoiceDebrief, looking under More if needed. Say whose voice it is, its language and who it is from, press Debrief in VoiceDebrief, then open the app. Sharing in has not been tried on a device.",
                    words: ["received", "somebody", "forward", "import", "share sheet", "friend"]),
         HelpAnswer("fromwhatsapp", "How do I bring in a WhatsApp voice note?",
-                   "In WhatsApp, press and hold the voice note, choose Forward, then press the share icon and choose VoiceDebrief. If a name differs, look for Share. Then open VoiceDebrief.",
+                   "In WhatsApp, press and hold the voice note, choose Forward, then press the share icon and choose VoiceDebrief. If a name differs, look for Share. Then open VoiceDebrief. These steps have not been tried on a device.",
                    words: ["whatsapp", "forward", "received"]),
         HelpAnswer("fromsignal", "How do I bring in a Signal voice note?",
-                   "In Signal, press and hold the voice message, then press the share icon and choose VoiceDebrief. If a name differs, look for Share or Forward. Then open VoiceDebrief.",
+                   "In Signal, press and hold the voice message, then press the share icon and choose VoiceDebrief. If a name differs, look for Share or Forward. Then open VoiceDebrief. These steps have not been tried on a device.",
                    words: ["signal", "received"]),
         HelpAnswer("frommessages", "How do I bring in a voice message from Messages?",
-                   "In Messages, press and hold the audio message and choose Save to Voice Memos. Open Voice Memos, choose the recording, then Share, and choose VoiceDebrief. A name may differ on your device. Then open VoiceDebrief.",
+                   "In Messages, press and hold the audio message and choose Save to Voice Memos. In Voice Memos, choose the recording, then Share, then VoiceDebrief. Names may differ on your device. These steps have not been tried on a device.",
                    words: ["imessage", "messages", "voice memos", "received"]),
         // Notes and transcripts
         HelpAnswer("find", "Where do I find my saved notes?",
@@ -140,13 +101,13 @@ enum HelpBook {
                    part: .diagnostics,
                    plain: "A short write-up of your note: a summary, key points and actions. Apple's model writes it on this device. Where that model is not available, you can switch on an online debrief, which sends the transcript text only."),
         HelpAnswer("nodebrief", "Why does my note have no debrief?",
-                   "Usually Apple's model is missing, switched off or still downloading, and no online or local model is set up. The note keeps its transcript and says why. Notes sent to someone, or under 25 words, get none by themselves.",
+                   "Usually Apple's model is missing, switched off or still downloading, and no online debrief is switched on. Open the note: it says why, and offers Write the debrief where it can. Notes sent to someone, or under 25 words, get none by themselves.",
                    words: ["missing", "none", "transcript only", "intelligence", "apple", "ipad", "why", "blank"]),
         HelpAnswer("again", "How do I run a note again?",
-                   "Open the note, press the more menu with the three dots, and choose Transcribe again. Your earlier transcript is kept until the new one has words. Write the debrief leaves the transcript as it is.",
+                   "Open the note, press the three dots, and choose Transcribe and debrief again, or Transcribe again. Your earlier transcript is kept until the new one has words. Write the debrief again leaves the transcript as it is.",
                    words: ["redo", "retry", "repeat", "again", "reprocess", "wrong", "language"], opens: .library, label: "Open Notes"),
         HelpAnswer("fixword", "How do I fix a word that was heard wrongly?",
-                   "Press and hold the paragraph in the transcript and choose Fix a word. Pick the word and type the right one. Switch on Remember this for every note to put it right everywhere; otherwise only that note changes.",
+                   "Press and hold the paragraph in the transcript and choose Fix a word. Tap the word, type the right one and press Fix it. Switch on Remember this for every note to put it right everywhere.",
                    words: ["correct", "wrong", "mistake", "spelling", "name", "edit", "change"]),
         HelpAnswer("yourwords", "What is the Your words list for?",
                    "Names and terms you use. Ways they are misheard, once you choose, are put right in transcripts, search and new debriefs here, old notes included. What was heard is kept. It does not change what the speech model hears.",
@@ -155,13 +116,13 @@ enum HelpBook {
                    "Three ways to show a transcript: Work keeps capitals and punctuation, Friends is more relaxed, and Quick drops both. It changes how the text is shown and shared, never the saved transcript.",
                    words: ["style", "formal", "casual", "tone", "punctuation", "capitals"]),
         HelpAnswer("translate", "Can I translate a note?",
-                   "Yes. On the note page, open the three dots, choose Translate and pick a language. It runs on this device with Apple's translation, and the first time it may ask to download a language. The translation is shown, not saved.",
+                   "Yes. On the note page, press the three dots, choose Translate and pick a language. Apple's translation on this device does it, and the translation is not saved. It has not yet been tried on a device.",
                    words: ["translation", "language", "portuguese", "spanish", "english"]),
         HelpAnswer("sendin", "Can I send a debrief in another language?",
-                   "Yes. On the note, press Share, then Email or Share in another language, and choose under Send in. Read the translation before it goes. Lines marked to check may differ in a number or name. The note is not changed.",
+                   "Yes. On the note, press Share, then Email or Share in another language, and choose under Send in. Read the translation before it goes, and check any marked line. This has not yet been tried on a device.",
                    words: ["translate", "french", "german", "email", "their"]),
         HelpAnswer("readin", "How do I read debriefs in my own language?",
-                   "In Settings, choose a language under Read debriefs in. A note spoken in another language then shows its debrief translated on this device, with Show the original under it. A suggested reply stays in the sender's language, with its meaning beside it.",
+                   "In Settings, choose a language under Read debriefs in. A note spoken in another language then shows its debrief translated on this device, with Show the original under it. This has not yet been tried on a device.",
                    words: ["translation", "mine", "received", "understand"]),
         HelpAnswer("delete", "How do I delete a note?",
                    "Open the note and press Delete note at the bottom, or swipe a note in Notes. The app asks first. A copy you saved to a vault stays in the vault.",
@@ -182,7 +143,7 @@ enum HelpBook {
                    "The note says Sent to the name, with the time. If the connection fails, the app tries again up to five times and whenever the network returns. It says so while it waits.",
                    words: ["delivered", "arrived", "status", "network", "retry", "failed", "offline"]),
         HelpAnswer("picture", "How do I send a picture?",
-                   "On Record, press Import, then Paste screenshot or Choose picture. Add a line if you like, choose who it is for, and press Send. The picture is encrypted to that person's key.",
+                   "On Record, press Import, then Paste screenshot or Choose picture. Add a line if you like, choose who it is for, and press Send. It is encrypted to that person's key. This has not been tried on a device.",
                    words: ["screenshot", "photo", "image", "paste", "send"], opens: .record, label: "Go to Record"),
         HelpAnswer("claude", "What is Claude (developer)?",
                    "A test recipient built into this build. Notes sent to it go to the developers of the app, encrypted, so they can read what you said and answer you. Nothing is sent unless you choose it.",
@@ -205,41 +166,41 @@ enum HelpBook {
                    "A folder of your own, kept encrypted, where notes can be saved. It lives on this device first, and a server, if you add one, only stores the scrambled copy.",
                    words: ["sgit", "folder", "encrypted", "storage", "backup", "save"], opens: .vaults, label: "Open Vaults"),
         HelpAnswer("savevault", "How do I save a note to a vault?",
-                   "On the note page, open the three dots, press Save to vault and choose one. An encrypted copy is stored there, shared with nobody. The note then shows Saved to the vault. A recording too large is left out, stays on this device, and the note says so.",
+                   "On the note page, press the three dots, then Save to vault, and choose a vault. An encrypted copy is stored there, shared with nobody. The note then says which vault. A recording too large stays on this device.",
                    words: ["store", "keep", "backup", "copy", "archive"], opens: .vaults, label: "Open Vaults"),
         HelpAnswer("createvault", "How do I create a vault?",
-                   "Open Vaults, in Settings, and press the create button. A vault on this device needs no account or token. A token is only needed to push it to a server.",
+                   "Open Settings, then Vaults, and press Create a vault. A vault on this device needs no account or token. A token is only needed to push it to a server.",
                    words: ["new", "make", "start", "create", "token", "server"], opens: .vaults, label: "Open Vaults"),
         HelpAnswer("privacy", "Does my voice leave this device?",
-                   "Transcripts are made on this device. Audio leaves only if you send or share it, or a vault holding it is saved or pushed to a server. Saving to a vault is automatic once you have one, unless switched off in Settings. The optional online debrief sends transcript text only.",
+                   "Transcripts are made on this device. Audio leaves only if you send, share or email it, or a vault holding it goes to a server. Once you have a vault, notes save into it by themselves. The optional online debrief sends transcript text only.",
                    words: ["private", "cloud", "upload", "online", "safe", "secret", "data", "server", "internet"]),
         HelpAnswer("online", "Does it work offline, without internet?",
                    "Recording, the transcript and Notes work offline, as do debriefs from Apple's model or a local model. The online debrief, sending, server vaults and first downloads of a language or model need a connection.",
                    words: ["offline", "wifi", "network", "airplane", "connection", "internet"]),
         HelpAnswer("passkey", "What is my identity?",
-                   "A key pair you make in Identity, in Settings, that says who you are. It is kept in iCloud Keychain, so it can reach your other Apple devices. The app cannot receive notes through sgit yet.",
+                   "A key pair you make under Identity, in Settings, that says who you are. It is kept in iCloud Keychain, though reaching a second device has not been tried. The app cannot receive notes through sgit yet.",
                    words: ["key", "passkey", "account", "login", "sign in", "who", "profile"], opens: .identity, label: "Open Identity"),
         // Devices and settings
         HelpAnswer("ipad", "Why can't I get a debrief on this device?",
-                   "Apple's debriefs need Apple Intelligence, which only some iPads and iPhones have. Without it you still get the recording and transcript. You can switch on the online debrief in Settings, or try the local model in Diagnostics.",
+                   "Apple's debriefs need Apple Intelligence, which only some iPads and iPhones have. You still get the recording and transcript. You can switch on the online debrief in Settings. A local model in Diagnostics has never been run on a device.",
                    words: ["support", "older", "device", "intelligence", "eligible", "compatible", "missing", "ipad", "iphone"],
                    part: .diagnostics,
-                   plain: "Apple's debriefs need Apple Intelligence, which only some iPads and iPhones have. Without it you still get the recording and transcript. You can switch on the online debrief in Settings. A local model is an experiment among the advanced features."),
+                   plain: "Apple's debriefs need Apple Intelligence, which only some iPads and iPhones have. You still get the recording and transcript. You can switch on the online debrief in Settings. A local model is among the advanced features, never run on a device."),
         HelpAnswer("model", "What is the model download?",
-                   "A one gigabyte local model that can write debriefs without Apple Intelligence. It is an experiment, it downloads only when you press Download in Diagnostics, and it has not been proven on every device.",
+                   "A one gigabyte local model meant to write debriefs without Apple Intelligence. It is an experiment, it downloads only when you press its Download button in Diagnostics, and it has never been run on a device.",
                    words: ["local", "download", "mlx", "qwen", "diagnostics", "experiment"], opens: .settings, label: "Open Settings",
                    part: .diagnostics,
-                   plain: "A one gigabyte local model that can write debriefs without Apple Intelligence. It is an experiment and has not been proven on every device. To download it, turn on Show advanced features in Settings, then open Diagnostics."),
+                   plain: "A one gigabyte local model meant to write debriefs without Apple Intelligence. It has never been run on a device. To download it, turn on Show advanced features in Settings, then open Diagnostics."),
         HelpAnswer("lab", "What is the Lab?",
-                   "A set of experiments with voice: try a prompt, voice control, a voice game, labels while you speak, and asking about your notes. Some need Apple Intelligence and are greyed out without it.",
+                   "A set of experiments with voice: try a prompt, voice control, a voice game, labels while you speak, and asking about your notes. Some need Apple Intelligence, and most have not been tried on a device.",
                    words: ["experiments", "game", "play", "try", "test"], opens: .lab, label: "Open the Lab",
                    part: .lab,
                    plain: "The Lab is a set of experiments, hidden while advanced features are off. Turn on Show advanced features in Settings to open it."),
         HelpAnswer("diagnostics", "How do I send a log if something is wrong?",
-                   "Open Settings, then Diagnostics, and press Share this report. It lists what the app did, not what you said. Send it to the developer by any route you like.",
+                   "Open Help and choose Tell us what went wrong: you see the exact text before it goes. For the device report, open Settings, then Diagnostics, and press Share this report. It holds no words from your notes.",
                    words: ["bug", "problem", "error", "crash", "report", "support", "log", "wrong"], opens: .settings, label: "Open Settings",
                    part: .diagnostics,
-                   plain: "Open Settings, then Activity log and Share logs, and press Share logs. It lists what the app did, not what you said. Send it to the developer by any route you like."),
+                   plain: "Open Help and choose Tell us what went wrong: you see the exact text before it goes. You can also open Settings, then Activity log and Share logs, and press Share logs. It holds no words from your notes."),
         HelpAnswer("version", "How do I see what is new?",
                    "Open the Guide, in Settings. It opens on the latest release and has the older versions behind a link. The version number is also shown in Settings and at the top of Notes.",
                    words: ["update", "changes", "release", "version", "latest", "new"], opens: .guide, label: "Open the Guide"),
@@ -252,13 +213,13 @@ enum HelpBook {
                    "Record is always the first place in the bar at the bottom on an iPhone, and in the sidebar on an iPad or Mac. Inside Settings, the back button at the top left goes up one page.",
                    words: ["back", "return", "leave", "main", "start", "lost", "stuck"], opens: .record, label: "Go to Record"),
         HelpAnswer("project", "What is a project?",
-                   "A name you give to sort notes, such as Friends or a client. In Notes, press the folder button to make one, then press and hold a note to put it in. A note can be in several. Removing a project deletes no note.",
+                   "A name you give to sort notes, such as Friends or a client. In Notes, press the folder button and choose New project, then press and hold a note to put it in. A note can be in several. Removing a project deletes no note.",
                    words: ["projects", "folder", "group", "sort", "organise", "label", "category"], opens: .library, label: "Open Notes"),
         HelpAnswer("findperson", "How do I find a note from Maria?",
                    "In Notes, type her name in the search field. To see the notes from her, sent to her, or whose infographic gives her a task or step, choose her under Person, in the row of filters, or in the folder button's menu before you have a project.",
                    words: ["person", "someone", "contact", "filter", "narrow", "date", "received", "sent"], opens: .library, label: "Open Notes"),
         HelpAnswer("headphones", "Can I finish a recording without touching the device?",
-                   "Yes. Say send this now, or stop recording, at the end of what you say, or press your headphone button. It only counts at the very end of a sentence, so the words inside a sentence do not stop anything.",
+                   "Yes. Say send this now, or stop recording, at the end of what you say, then pause. Only words at the very end count. A headphone button is meant to work too, but it is untried.",
                    words: ["voice", "hands", "free", "driving", "command", "airpods", "stop", "ipad", "iphone"]),
     ]
 }

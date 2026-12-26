@@ -126,6 +126,8 @@ struct RootView: View {
         .overlay(alignment: .topLeading) { LaunchMarker() }
         #endif
         .environment(\.features, features)
+        // For the question mark's sheet.
+        .helpDoors(store: core.store, open: go)
         // A tap on "Your debrief is ready": Notes opens it.
         .onChange(of: NoteOpener.shared.noteId, initial: true) { _, id in
             if id != nil { place = .library }
@@ -297,6 +299,7 @@ struct RootView: View {
         case .activity: ActivityView()
         case .lab: LabView(store: session.store)
         case .about: StatusView()
+        case .help: HelpView(go: { go($0) })
         case .record, .library, .settings: EmptyView()
         }
     }

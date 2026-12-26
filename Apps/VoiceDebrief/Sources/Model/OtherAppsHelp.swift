@@ -3,5 +3,9 @@
 enum OtherAppsHelp {
     static let title = "Voice notes from other apps"
     static let ids = ["otherapps", "fromwhatsapp", "fromsignal", "frommessages"]
-    static var answers: [HelpAnswer] { ids.compactMap { id in HelpBook.all.first { $0.id == id } } }
+    static var answers: [HelpAnswer] { answers(in: .en) }
+    static func answers(in language: HelpLanguage) -> [HelpAnswer] {
+        let book = HelpBook.answers(language)
+        return ids.compactMap { id in book.first { $0.id == id } }
+    }
 }
