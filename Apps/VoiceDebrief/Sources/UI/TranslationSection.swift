@@ -4,6 +4,8 @@ import Translation
 /// The translation under a note's transcript. It is not stored: the transcript stays as it was.
 struct TranslationSection: View {
     let state: TranslationState
+    /// The language the note was spoken in.
+    let source: String
     let onClear: () -> Void
 
     var body: some View {
@@ -30,7 +32,7 @@ struct TranslationSection: View {
             } header: {
                 Text("Translation: \(name)")
             } footer: {
-                Text("Translated on this device. The transcript above is unchanged, and the translation is not saved.")
+                Text("Translated on this device from \(source). The transcript above is unchanged, and the translation is not saved.")
             }
         case .failed(let why):
             Section("Translation") {

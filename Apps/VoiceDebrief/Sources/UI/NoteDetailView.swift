@@ -7,6 +7,8 @@ struct NoteDetailView: View {
     let noteId: String
     let session: DebriefSession
     let book: VaultBook
+    /// The sample launch's invented translation; nil in the app.
+    var sample: SampleReading? = nil
     @AppStorage("vd.localeId") private var localeId = ""
     @State private var confirmingDelete = false
     @State private var confirmingRerun = false
@@ -19,6 +21,10 @@ struct NoteDetailView: View {
     @State private var askingOnline = false
     @State private var editingTitle = false
     @State private var emailing = false
+    @State private var sharingIn = false
+    @State private var reader = Translator()
+    @State private var showingOriginal = false
+    @AppStorage(ReadLanguage.key) private var readSetting = ""
     @State private var titleDraft = ""
     @AppStorage(OnlineDebriefConsent.enabledKey) private var onlineOn = false
     @AppStorage(OnlineDebriefConsent.versionKey) private var onlineVersion = 0
@@ -31,7 +37,7 @@ struct NoteDetailView: View {
 
     var body: some View {
         if let note = session.store.note(noteId) {
-            attending(note, sheets(note, dialogs(note, page(note))))
+            attending(note, sheets(note, dialogs(note, reading(note, page(note)))))
         } else {
             ContentUnavailableView("This note is no longer on this device", systemImage: "tray")
         }
@@ -55,7 +61,7 @@ struct NoteDetailView: View {
             }
 
             // Asked for from the menu at the top, so it is shown above the words, not under them.
-            TranslationSection(state: translation) {
+            TranslationSection(state: translation, source: LocaleNames.language(note.run.localeId)) {
                 translation = .idle
                 translationConfig = nil
             }
@@ -105,6 +111,19 @@ struct NoteDetailView: View {
         }
     }
 
+    /// Translates the debrief when it is read in another language ("Read debriefs in").
+    private func reading(_ note: Note, _ content: some View) -> some View {
+        content
+            .translationTask(reader.configuration) { translator in
+                await reader.run(translator)
+            }
+            .task(id: readingJob(note)) {
+                reader.preset = sample?.answers
+                await reader.start(readingJob(note))
+            }
+            .task { await LanguageList.shared.load() }
+    }
+
     /// What this device could do for a debrief now. The stored switches are read so that agreeing redraws.
     private var reach: DebriefReach {
         _ = onlineOn
@@ -114,11 +133,31 @@ struct NoteDetailView: View {
 
     @ViewBuilder private func debriefSections(_ note: Note, making: Bool) -> some View {
         let writing = session.isWritingOnlyTheDebrief(noteId) ? session.workingText(for: noteId) : nil
-        if note.run.debrief != nil {
-            DebriefSection(run: note.run, device: deviceWord, checklistKey: noteId,
-                           working: writing,
-                           problem: note.earlierDebriefReason
-                               ?? (debriefIsOlder(note) ? Note.earlierWordsLine : nil))
+        if let debrief = note.run.debrief {
+            let problem = note.earlierDebriefReason ?? (debriefIsOlder(note) ? Note.earlierWordsLine : nil)
+            let job = readingJob(note)
+            if let job, !showingOriginal, reader.has(job) {
+                TranslatedDebriefSection(debrief: debrief, localeId: note.run.localeId, target: job.target,
+                                         answers: reader.answers, names: KnownNames.of(note), checklistKey: noteId,
+                                         author: DebriefAuthor.line(modelTier: note.run.modelTier, device: deviceWord,
+                                                                    shortened: note.run.onlineShortening != nil),
+                                         showOriginal: { showingOriginal = true })
+                if let problem {
+                    Section { Label(problem, systemImage: Icon.warning).font(.footnote).foregroundStyle(DS.Palette.amber) }
+                }
+            } else {
+                if let job {
+                    Section {
+                        if showingOriginal {
+                            Button("Show in \(LanguageList.shared.target(job.target).menuName)") { showingOriginal = false }
+                        } else {
+                            TranslationStatusRows(translator: reader)
+                        }
+                    }
+                }
+                DebriefSection(run: note.run, device: deviceWord, checklistKey: noteId,
+                               working: writing, problem: problem)
+            }
         } else if !making {
             NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since()),
                              device: deviceWord, working: writing,
@@ -126,6 +165,14 @@ struct NoteDetailView: View {
                              writeOnline: { askingOnline = true },
                              keepOnly: { session.store.keepTranscriptOnly(noteId, $0) })
         }
+    }
+
+    /// Nil when the debrief is read as it was written.
+    private func readingJob(_ note: Note) -> TranslationJob? {
+        guard let debrief = note.run.debrief, !note.processing, session.workingText(for: noteId) == nil,
+              let target = ReadLanguage.target(setting: sample?.languageId ?? readSetting, noteLocaleId: note.run.localeId)
+        else { return nil }
+        return DebriefReading.job(debrief: debrief, localeId: note.run.localeId, target: target)
     }
 
     private func debriefIsOlder(_ note: Note) -> Bool {
@@ -172,6 +219,7 @@ struct NoteDetailView: View {
                 .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $emailing) { EmailSheet(noteId: noteId, session: session) }
+            .sheet(isPresented: $sharingIn) { EmailSheet(noteId: noteId, session: session, shareOnly: true) }
             .sheet(item: Binding(get: { fixingLine.map(FixTarget.init) }, set: { fixingLine = $0?.line })) { target in
                 FixWordView(line: target.line, fixes: note.fixes ?? [:], rules: GlossaryStore.shared.rules) { heard, right, everyNote in
                     NoteWords.fix(noteId, store: session.store, heard: heard, right: right, everyNote: everyNote)
@@ -359,6 +407,8 @@ struct NoteDetailView: View {
             if EmailRules.hasSomething(note) {
                 Button { emailing = true } label: { Label("Email", systemImage: "envelope") }
                     .disabled(note.processing || session.workingText(for: noteId) != nil || isRecording(noteId))
+                Button { sharingIn = true } label: { Label("Share in another language", systemImage: "globe") }
+                    .disabled(note.processing || session.workingText(for: noteId) != nil || isRecording(noteId))
             }
         } label: {
             Label("Share", systemImage: "square.and.arrow.up")
@@ -380,7 +430,7 @@ struct NoteDetailView: View {
                     .disabled(note.processing || session.workingText(for: noteId) != nil)
             }
             Menu {
-                ForEach(TranslationTarget.allCases) { target in
+                ForEach(LanguageList.shared.targets) { target in
                     Button(target.menuName) {
                         Task { await startTranslation(target, note: note) }
                     }
@@ -491,6 +541,12 @@ struct NoteDetailView: View {
     }
 }
 
+
+/// The invented language and translation a sample launch reads a note in.
+struct SampleReading {
+    var languageId: String
+    var answers: [String: String]
+}
 
 /// A line of transcript being fixed, as an item a sheet can be shown for.
 private struct FixTarget: Identifiable {

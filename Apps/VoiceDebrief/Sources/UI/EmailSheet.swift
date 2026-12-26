@@ -1,5 +1,6 @@
 import MessageUI
 import SwiftUI
+import Translation
 import UIKit
 
 /// "Email" on a note: what goes, who it is for, and a button that opens Apple's mail draft. The person
@@ -10,6 +11,14 @@ struct EmailSheet: View {
     let session: DebriefSession
     /// For the sample launch: whether to show the draft button whatever the simulator says.
     private let mailReady: Bool
+    /// "Share in another language": no address and no Mail draft, only the share sheet.
+    private let shareOnly: Bool
+    /// The language it goes in; empty for as written.
+    @State private var languageId: String
+    @State private var both = false
+    @State private var translator = Translator()
+    /// The sample launch's invented translation; nil in the app.
+    private let sampleAnswers: [String: String]?
     @State private var person: EmailPerson?
     /// Never stored: every opening starts from the same choice.
     @State private var choice = EmailChoice()
@@ -28,11 +37,16 @@ struct EmailSheet: View {
 
     private let book = EmailBook.shared
     private let recipients = RecipientStore.shared
+    private let languages = LanguageBook.shared
 
-    init(noteId: String, session: DebriefSession, person: EmailPerson? = nil, mailReady: Bool? = nil) {
+    init(noteId: String, session: DebriefSession, person: EmailPerson? = nil, mailReady: Bool? = nil,
+         shareOnly: Bool = false, languageId: String = "", sampleAnswers: [String: String]? = nil) {
         self.noteId = noteId
         self.session = session
-        self.mailReady = mailReady ?? MFMailComposeViewController.canSendMail()
+        self.shareOnly = shareOnly
+        self.mailReady = !shareOnly && (mailReady ?? MFMailComposeViewController.canSendMail())
+        self.sampleAnswers = sampleAnswers
+        _languageId = State(initialValue: languageId)
         _person = State(initialValue: person)
     }
 
@@ -47,7 +61,7 @@ struct EmailSheet: View {
             }
             .onAppear { ShareFolder.removeLeftOvers() }
             .onChange(of: person) { old, new in choice.personChanged(from: old, to: new) }
-            .navigationTitle("Email")
+            .navigationTitle(shareOnly ? "Share in a language" : "Email")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
@@ -62,14 +76,27 @@ struct EmailSheet: View {
     private func form(_ note: Note) -> some View {
         let available = EmailAvailable.of(note, hasRecording: recordingURL != nil)
         let chosen = choice.limited(to: available)
+        let going = plan(note, chosen: chosen)
+        let made = going.flatMap { translator.has($0.job) && !$0.job.texts.isEmpty ? $0.made(translator.answers) : nil }
         return Form {
             contentsSection(note, available: available, chosen: chosen)
-            subjectSection(note, chosen: chosen)
-            toSection
+            subjectSection(note, chosen: chosen, made: made)
+            if shareOnly { forSection } else { toSection }
+            SendInSection(languageId: Binding(get: { languageId }, set: { languageId = $0; rememberLanguage() }),
+                          both: $both, sourceLocale: note.run.localeId, translator: translator, made: made,
+                          layout: note.infographic?.layout, seconds: note.run.audioSeconds)
         }
+        .translationTask(translator.configuration) { translation in
+            await translator.run(translation)
+        }
+        .task(id: going?.job) {
+            translator.preset = sampleAnswers
+            await translator.start(going?.job)
+        }
+        .task { await LanguageList.shared.load() }
         // Behind the whole form, not in a row: a row is made again as the choice changes.
         .background(SystemSheet(request: pickRequest, onPick: { choose($0) }))
-        .safeAreaInset(edge: .bottom) { bottomBar(note, chosen: chosen) }
+        .safeAreaInset(edge: .bottom) { bottomBar(note, chosen: chosen, plan: going, made: made) }
         .task(id: note.infographic) { pdfBytes = infographicPDF(note)?.count ?? 0 }
     }
 
@@ -101,11 +128,63 @@ struct EmailSheet: View {
         }
     }
 
-    private func subjectSection(_ note: Note, chosen: EmailChoice) -> some View {
-        let suggested = EmailRules.suggestedSubject(note, choice: chosen, words: GlossaryStore.shared.rules)
+    private func subjectSection(_ note: Note, chosen: EmailChoice, made: Outgoing?) -> some View {
+        let suggested = made?.subject ?? EmailRules.suggestedSubject(note, choice: chosen, words: GlossaryStore.shared.rules)
         return Section("Subject") {
             TextField("Subject", text: Binding(get: { typedSubject ?? suggested },
                                                set: { typedSubject = $0 == suggested ? nil : $0 }), axis: .vertical)
+        }
+    }
+
+    // MARK: The language
+
+    /// What is to be translated; nil when it goes as written.
+    private func plan(_ note: Note, chosen: EmailChoice) -> OutgoingPlan? {
+        guard !languageId.isEmpty, languageId != TranslationTarget.id(ofLocale: note.run.localeId) else { return nil }
+        let words = GlossaryStore.shared.rules
+        // A subject the person typed, or their own title, stays as they wrote it.
+        let ours = typedSubject == nil && NoteTitle.tidied(note.customTitle) == nil
+        let subject = ours ? EmailRules.suggestedSubject(note, choice: chosen, words: words) : nil
+        return OutgoingPlan(
+            sourceLocale: note.run.localeId, target: languageId, both: both,
+            debrief: chosen.debrief ? EmailRules.debrief(of: note) : nil,
+            transcript: chosen.transcript ? transcriptText(note) : nil,
+            infographic: chosen.infographic && note.infographic?.layout != nil ? note.infographic : nil,
+            subject: subject == EmailRules.neutralSubject ? nil : subject,
+            names: KnownNames.of(note))
+    }
+
+    private func transcriptText(_ note: Note) -> String {
+        note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work, words: GlossaryStore.shared.rules)
+    }
+
+    /// The key a person's language is kept under; nil for somebody the app does not keep.
+    private func languageKey(_ person: EmailPerson?) -> String? {
+        guard let person else { return nil }
+        return KeptAddresses.holding(person.address, in: KeptAddresses.offered(book.entries, contacts: recipients.added))?.entry.id
+    }
+
+    private func rememberLanguage() {
+        if let key = languageKey(person) { languages.set(languageId, for: key) }
+    }
+
+    /// Takes an address off the list; a language kept for it alone goes too.
+    private func forget(_ entry: EmailEntry) {
+        book.remove(entry)
+        if entry.contact == nil { languages.set(nil, for: entry.id) }
+    }
+
+    /// Where nothing is addressed here: a contact whose language to start from.
+    @ViewBuilder private var forSection: some View {
+        let withLanguage = recipients.added.filter { languages.language(for: $0.link) != nil }
+        if !withLanguage.isEmpty {
+            Section("For") {
+                ForEach(withLanguage) { contact in
+                    Button("\(contact.name): \(LanguageList.shared.target(languages.language(for: contact.link) ?? "").menuName)") {
+                        languageId = languages.language(for: contact.link) ?? ""
+                    }
+                }
+            }
         }
     }
 
@@ -139,7 +218,7 @@ struct EmailSheet: View {
                 ForEach(kept) { item in
                     Button { choose(item.person) } label: { addressLines(item.person) }
                         .swipeActions {
-                            Button("Remove", role: .destructive) { book.remove(item.entry) }
+                            Button("Remove", role: .destructive) { forget(item.entry) }
                         }
                 }
             } header: {
@@ -153,12 +232,16 @@ struct EmailSheet: View {
     @ViewBuilder private func chosenRows(_ person: EmailPerson, kept: [KeptAddress]) -> some View {
         addressLines(person)
         if let held = KeptAddresses.holding(person.address, in: kept) {
-            Button("Stop keeping this address") { book.remove(held.entry) }
+            Button("Stop keeping this address") { forget(held.entry) }
         } else {
             if let contact = KeptAddresses.contact(named: person.name, contacts: recipients.added, entries: book.entries) {
-                Button("Keep with your contact \(contact.name)") { book.keep(person, contact: contact.link) }
+                Button("Keep with your contact \(contact.name)") {
+                    book.keep(person, contact: contact.link)
+                    // The language chosen now, else the one the contact already has.
+                    if languageId.isEmpty { languageId = languages.language(for: contact.link) ?? "" } else { rememberLanguage() }
+                }
             }
-            Button("Keep this address in the app") { book.keep(person) }
+            Button("Keep this address in the app") { book.keep(person); rememberLanguage() }
         }
         Button("Choose someone else") {
             self.person = nil
@@ -177,19 +260,25 @@ struct EmailSheet: View {
 
     private func choose(_ chosen: EmailPerson) {
         person = chosen
+        // Their remembered language is the starting choice, and it is shown in the form.
+        languageId = languageKey(chosen).flatMap { languages.language(for: $0) } ?? ""
         typing = false
         outcome = nil
     }
 
     // MARK: Opening it
 
-    private func bottomBar(_ note: Note, chosen: EmailChoice) -> some View {
+    private func bottomBar(_ note: Note, chosen: EmailChoice, plan: OutgoingPlan?, made: Outgoing?) -> some View {
+        // Nothing goes in a language before its translation is on the screen.
+        let translated = translator.has(plan?.job)
         let wait = EmailRules.waitReason(note, recordingRunning: session.recordingNote != nil,
                                          writing: session.workingText(for: noteId) != nil)
         let main = EmailRoute.main(mailReady: mailReady)
         return VStack(spacing: 8) {
-            small("Email is not encrypted the way the app's own sending is: mail services on the way can read it.")
-            if !mailReady {
+            small(shareOnly ? "What you share is not encrypted the way the app's own sending is."
+                  : "Email is not encrypted the way the app's own sending is: mail services on the way can read it.")
+            if !translated { small("The translation is not ready. Choose As written to send the original.") }
+            if !mailReady, !shareOnly {
                 small("Apple Mail has no account here, so choose the mail app and the person there.")
             }
             if let person {
@@ -200,17 +289,17 @@ struct EmailSheet: View {
             if chosen.isEmpty { small("Switch on at least one thing to send.") }
             if let problem { small(problem) }
             if let outcome { Text(outcome.words).font(.footnote.weight(.semibold)).multilineTextAlignment(.center) }
-            Button { openDraft(note, chosen: chosen, route: main) } label: {
+            Button { openDraft(note, chosen: chosen, route: main, made: made) } label: {
                 Label(mailReady ? "Open the draft" : "Open the share sheet", systemImage: mailReady ? "envelope" : "square.and.arrow.up")
                     .frame(maxWidth: .infinity, minHeight: 32)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(!main.canOpen(nothingChosen: chosen.isEmpty, hasPerson: person != nil, waiting: wait != nil))
+            .disabled(!translated || !main.canOpen(nothingChosen: chosen.isEmpty, hasPerson: person != nil, waiting: wait != nil))
             .background(SystemSheet(request: draftRequest, onOutcome: { finished($0) }))
             if let other = EmailRoute.other(mailReady: mailReady) {
-                Button("Use another app") { openDraft(note, chosen: chosen, route: other) }
+                Button("Use another app") { openDraft(note, chosen: chosen, route: other, made: made) }
                     .font(.footnote)
-                    .disabled(!other.canOpen(nothingChosen: chosen.isEmpty, hasPerson: person != nil, waiting: wait != nil))
+                    .disabled(!translated || !other.canOpen(nothingChosen: chosen.isEmpty, hasPerson: person != nil, waiting: wait != nil))
                     .background(SystemSheet(request: otherRequest, onOutcome: { finished($0) }))
                 small("For Gmail or another mail app: choose the person there.")
             }
@@ -238,16 +327,22 @@ struct EmailSheet: View {
         return InfographicExport.pdf(info, layout: layout, seconds: note.run.audioSeconds)
     }
 
-    private func openDraft(_ note: Note, chosen: EmailChoice, route: EmailRoute) {
+    private func openDraft(_ note: Note, chosen: EmailChoice, route: EmailRoute, made: Outgoing?) {
         outcome = nil
         problem = nil
-        let debrief = chosen.debrief ? EmailRules.debrief(of: note) : nil
-        let transcript = chosen.transcript ? note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work, words: GlossaryStore.shared.rules) : nil
-        let subject = EmailRules.subject(typed: typedSubject, note: note, choice: chosen, words: GlossaryStore.shared.rules)
+        let debrief: String? = made != nil ? made?.debrief : (chosen.debrief ? EmailRules.debrief(of: note) : nil)
+        let transcript: String? = made != nil ? made?.transcript : (chosen.transcript ? transcriptText(note) : nil)
+        let subject = EmailRules.subject(typed: typedSubject ?? made?.subject, note: note, choice: chosen, words: GlossaryStore.shared.rules)
         var pdf: Data?
+        var originalPDF: Data?
         if chosen.infographic {
-            pdf = infographicPDF(note)
-            guard pdf != nil else {
+            if let made, let info = made.infographic, let layout = info.layout {
+                pdf = InfographicExport.pdf(info, layout: layout, seconds: note.run.audioSeconds, labels: made.labels)
+                if both { originalPDF = infographicPDF(note) }
+            } else {
+                pdf = infographicPDF(note)
+            }
+            guard pdf != nil, !(made != nil && both && originalPDF == nil) else {
                 problem = "The infographic could not be made into a PDF, so nothing was opened."
                 return
             }
@@ -260,6 +355,9 @@ struct EmailSheet: View {
                 if let pdf {
                     files.append(.init(data: pdf, type: EmailAttachment.infographicType, name: EmailAttachment.infographicName))
                 }
+                if let originalPDF {
+                    files.append(.init(data: originalPDF, type: EmailAttachment.infographicType, name: EmailAttachment.originalInfographicName))
+                }
                 if chosen.recording, let url = recordingURL {
                     let data = try Data(contentsOf: url, options: .mappedIfSafe)
                     files.append(.init(data: data, type: AttachmentType.of(url), name: EmailAttachment.recordingName(for: url)))
@@ -270,15 +368,20 @@ struct EmailSheet: View {
             } else {
                 var files: [URL] = []
                 if pdf != nil || chosen.recording {
-                    let made = try ShareFolder.make()
-                    folder = made
+                    let scratch = try ShareFolder.make()
+                    folder = scratch
                     if let pdf {
-                        let url = made.appending(path: EmailAttachment.infographicName)
+                        let url = scratch.appending(path: EmailAttachment.infographicName)
                         try pdf.write(to: url)
                         files.append(url)
                     }
+                    if let originalPDF {
+                        let url = scratch.appending(path: EmailAttachment.originalInfographicName)
+                        try originalPDF.write(to: url)
+                        files.append(url)
+                    }
                     if chosen.recording, let source = recordingURL {
-                        let url = made.appending(path: EmailAttachment.recordingName(for: source))
+                        let url = scratch.appending(path: EmailAttachment.recordingName(for: source))
                         try FileManager.default.copyItem(at: source, to: url)
                         files.append(url)
                     }

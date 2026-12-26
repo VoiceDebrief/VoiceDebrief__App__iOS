@@ -16,7 +16,10 @@ final class RecipientStore {
             store = RecipientStore()
         }
         // A removed contact takes its kept email address with it.
-        store.onRemove = { EmailBook.shared.removeContact($0.link) }
+        store.onRemove = {
+            EmailBook.shared.removeContact($0.link)
+            LanguageBook.shared.set(nil, for: $0.link)
+        }
         return store
     }()
     static let builtInName = "Claude (developer)"

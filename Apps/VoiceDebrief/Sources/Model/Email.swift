@@ -205,6 +205,7 @@ enum EmailText {
 /// What is attached, under which name and type.
 enum EmailAttachment {
     static let infographicName = "Infographic.pdf"
+    static let originalInfographicName = "Infographic (original).pdf"
     static let infographicType = "application/pdf"
 
     static func recordingName(for url: URL) -> String {

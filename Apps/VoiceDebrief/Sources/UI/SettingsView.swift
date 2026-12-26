@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(AutoSave.vaultKey) private var saveVault = ""
     @AppStorage(Features.key) private var advanced = false
     @AppStorage(Appearance.key) private var appearance = Appearance.system
+    @AppStorage(ReadLanguage.key) private var readIn = ""
     @Environment(\.features) private var features
 
     var body: some View {
@@ -29,6 +30,16 @@ struct SettingsView: View {
             } footer: {
                 Text("Apple's speech model needs to know the language before it listens. The debrief is written in the same language.")
             }
+
+            Section {
+                Picker("Read debriefs in", selection: $readIn) {
+                    Text("As spoken").tag("")
+                    ForEach(LanguageList.shared.targets) { Text($0.menuName).tag($0.id) }
+                }
+            } footer: {
+                Text("A note in another language shows its debrief translated on this device, one tap from the original. The note itself is not changed.")
+            }
+            .task { await LanguageList.shared.load() }
 
             if DebriefReach.appleReach != .ready { OnlineDebriefSection() }
 

@@ -15,6 +15,8 @@ struct InfographicView: View {
     var play: ((Int) -> Void)? = nil
     /// Something is being recorded, so nothing may be played.
     var playOff = false
+    /// The fixed words, in the language of the picture.
+    var labels = InfographicLabels.english
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -40,16 +42,18 @@ struct InfographicView: View {
     }
 
     private var footer: String {
-        var text = "Made with VoiceDebrief."
-        if info.partial { text += " This covers only part of the note: some of it could not be read." }
-        if info.sample { text += " Invented sample." }
+        var text = labels.made
+        if info.partial { text += " " + labels.partial }
+        if info.sample { text += " " + labels.sample }
+        if !labels.footnote.isEmpty { text += " " + labels.footnote }
         return text
     }
 
     private var kicker: String {
-        guard let seconds, seconds > 0 else { return layout.name }
-        let length = seconds < 60 ? "\(Int(seconds.rounded())) sec note" : "\(Int((seconds / 60).rounded())) min note"
-        return "\(layout.name) · \(length)"
+        guard let seconds, seconds > 0 else { return labels.name(layout) }
+        let length = seconds < 60 ? InfographicLabels.filled(labels.seconds, Int(seconds.rounded()))
+            : InfographicLabels.filled(labels.minutes, Int((seconds / 60).rounded()))
+        return "\(labels.name(layout)) · \(length)"
     }
 
     private struct Colours {
@@ -241,7 +245,7 @@ struct InfographicView: View {
         VStack(alignment: .leading, spacing: 16) {
             if !info.decisions.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Decided").font(.subheadline.weight(.semibold)).opacity(0.85).accessibilityAddTraits(.isHeader)
+                    Text(labels.decided).font(.subheadline.weight(.semibold)).opacity(0.85).accessibilityAddTraits(.isHeader)
                     ForEach(Array(info.decisions.enumerated()), id: \.offset) { _, decision in
                         row(decision.text, atMs: decision.atMs).font(.title3.weight(.semibold))
                     }
@@ -253,7 +257,7 @@ struct InfographicView: View {
             }
             if !info.questions.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Still open").font(.subheadline.weight(.semibold))
+                    Text(labels.open).font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color(dsHex: dark ? 0xF0B429 : 0x8A6300))
                         .accessibilityAddTraits(.isHeader)
                     ForEach(Array(info.questions.enumerated()), id: \.offset) { _, question in
@@ -267,7 +271,7 @@ struct InfographicView: View {
             }
             if !info.tasks.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Who does what").font(.subheadline.weight(.semibold)).foregroundStyle(colours.soft)
+                    Text(labels.who).font(.subheadline.weight(.semibold)).foregroundStyle(colours.soft)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(Array(info.tasks.enumerated()), id: \.offset) { index, task in
                         taskRow(task, index: index)
@@ -315,7 +319,7 @@ struct InfographicView: View {
                 ForEach(Array(orderedIdeas.enumerated()), id: \.offset) { _, idea in
                     VStack(alignment: .leading, spacing: 4) {
                         wrapping(idea.text).font(.headline)
-                        if idea.times > 1 { Text("said \(idea.times) times").font(.subheadline) }
+                        if idea.times > 1 { Text(InfographicLabels.filled(labels.said, idea.times)).font(.subheadline) }
                         chip(idea.atMs)
                     }
                 }
@@ -388,14 +392,14 @@ struct InfographicView: View {
         let drawn = circle(fill, diameter: diameter) {
             VStack(spacing: 4) {
                 Text(idea.text).font(.headline)
-                if idea.times > 1 { Text("said \(idea.times) times").font(.subheadline) }
+                if idea.times > 1 { Text(InfographicLabels.filled(labels.said, idea.times)).font(.subheadline) }
                 if !export, play != nil, idea.atMs != nil {
                     Image(systemName: playing ? "waveform" : "play.fill").font(.caption)
                 }
             }
             .foregroundStyle(ink)
         }
-        let spoken = idea.times > 1 ? "\(idea.text), said \(idea.times) times" : idea.text
+        let spoken = idea.times > 1 ? "\(idea.text), \(InfographicLabels.filled(labels.said, idea.times))" : idea.text
         if !export, let play, let atMs = idea.atMs {
             Button { play(atMs) } label: { drawn }
                 .buttonStyle(.borderless)
