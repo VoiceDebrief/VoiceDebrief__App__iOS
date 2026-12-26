@@ -75,7 +75,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The same vaults on every device | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Secrets as files in vaults | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
 | Questions for the owner, by voice | Design | SGit Vaults |   |   | [design](../sgit-app/secrets/index.md) |
-| An infographic of a note | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
+| An infographic of a note | Feature | VoiceDebrief | Notes, then a note; The repository: CI |   | [reality file](../built/index.md) |
 | Choosing the Mac for a hand-started build | Feature | VoiceDebrief | The repository: CI |   | [reality file](../built/index.md) |
 | Capture without loss | Feature | VoiceDebrief | Notes tab |   | [reality file](../built/index.md) |
 | Library on the device | Feature | VoiceDebrief | Notes, then a note; Notes tab |   | [reality file](../built/index.md) |

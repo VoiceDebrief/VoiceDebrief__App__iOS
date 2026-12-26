@@ -169,6 +169,23 @@ struct InfographicCheckTests {
         #expect(InfographicCheck.dates(in: "Raise £20 June", language: "en").isEmpty)
     }
 
+    @Test func aSmallNumberAwayFromItsMonthIsKept() throws {
+        let lines = spoken(["We want 2 volunteers for the stall in June.", "Then 3 benches.", "The hall opens in May or in April."])
+        var draft = InfoDraft(kind: "meeting", headline: "The stall")
+        draft.decisions = [.init(text: "2 volunteers for the stall in June", line: 1), .init(text: "3 benches in June", line: 2),
+                           .init(text: "June 2 volunteers", line: 1), .init(text: "3 benches", line: 2)]
+        let made = try #require(InfographicCheck(lines: lines, localeId: "en-GB").make(draft, title: "Stall"))
+        #expect(made.decisions.map(\.text) == ["2 volunteers for the stall in June", "3 benches"])
+    }
+
+    @Test func aLabelWithAVerbsEndingKeepsItsNumber() throws {
+        let lines = spoken(["We need £1,200 for the marquee.", "And £300 for the band."])
+        var draft = InfoDraft(kind: "numbers", headline: "The marquee")
+        draft.numbers = [.init(value: "£1,200", label: "Amount Needed", line: 1), .init(value: "£300", label: "For The Band", line: 2)]
+        let made = try #require(InfographicCheck(lines: lines, localeId: "en-GB").make(draft, title: "Fair"))
+        #expect(made.numbers.count == 2)
+    }
+
     @Test func aDateSplitOverTwoLinesAndOneOfThreeWordsAreRead() throws {
         #expect(InfographicCheck.dates(in: "vinte e cinco de maio", language: "pt") == ["maio 25"])
         let lines = spoken(["The roofer comes on the 12th of", "April to look at the shed."])

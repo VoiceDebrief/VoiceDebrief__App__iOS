@@ -260,7 +260,16 @@ struct InfographicCheck {
         if !claimed.isEmpty { return claimed.isSubset(of: saidDates) }
         let named = Set(Self.words(text)).intersection(Self.months).subtracting(Self.eitherVerbOrMonth)
         let days = SpokenNumbers.mentions(in: text, language: language).compactMap(Self.asDay)
-        return named.allSatisfy { month in days.allSatisfy { saidDates.contains("\(month) \($0)") } }
+        // "2 volunteers in June": a number that is not beside its month is no date, so one line holding both will do.
+        for month in named {
+            for day in days where !saidDates.contains("\(month) \(day)") {
+                let together = lines.indices.contains { index in
+                    wordsByLine[index].contains(month) && saidByLine[index].contains { Self.asDay($0) == day }
+                }
+                if !together { return false }
+            }
+        }
+        return true
     }
 
     // MARK: Words from the note
@@ -340,12 +349,14 @@ struct InfographicCheck {
         }
     }
 
-    /// Whether a capitalised word is one the note has: the same, or with or without a final "s". "Will" must
+    /// Whether a capitalised word is one the note has: the same, with or without a final "s", or with a verb's ending ("Needed" for "need"). "Will" must
     /// have been said with a capital inside a sentence, or it is only the verb.
     private func isSaid(_ word: String) -> Bool {
         if word == "will" { return capitalised.contains(word) }
         if vocabulary.contains(word) || vocabulary.contains(word + "s") || Self.stopWords.contains(word) { return true }
-        return word.hasSuffix("s") && vocabulary.contains(String(word.dropLast()))
+        return ["s", "d", "ed", "ing"].contains { ending in
+            word.hasSuffix(ending) && word.count - ending.count >= 3 && vocabulary.contains(String(word.dropLast(ending.count)))
+        }
     }
 
     /// A label, a headline or any other words from the model: nil when they hold a number or a name the note does not.
