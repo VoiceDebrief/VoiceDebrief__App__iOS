@@ -19,6 +19,12 @@ final class SystemRequest {
     var taken = false
 
     init(_ kind: Kind) { self.kind = kind }
+
+    /// The temporary folder a share asks to be shown with.
+    var folder: URL? {
+        if case .share(let draft) = kind { return draft.folder }
+        return nil
+    }
 }
 
 struct MailDraft {
@@ -41,25 +47,36 @@ struct ShareDraft {
     let folder: URL?
 }
 
-/// The temporary folder a share needs: the files under the names they should arrive with.
+/// The temporary folder a share needs: the files under the names they should arrive with. It can hold a
+/// copy of a recording, so it goes when the share ends or its sheet is torn down, and one left behind (the
+/// app was closed) goes after an hour.
+@MainActor
 enum ShareFolder {
-    private static let prefix = "vd-email-"
+    /// Folders a window of this run is still using: never removed as left over.
+    private static var inUse: Set<String> = []
 
-    /// Also removes what an earlier share left behind, if the app was closed before it could.
     static func make() throws -> URL {
-        let manager = FileManager.default
-        let temporary = manager.temporaryDirectory
-        for url in (try? manager.contentsOfDirectory(at: temporary, includingPropertiesForKeys: nil)) ?? []
-        where url.lastPathComponent.hasPrefix(prefix) {
-            try? manager.removeItem(at: url)
-        }
-        let folder = temporary.appending(path: prefix + UUID().uuidString, directoryHint: .isDirectory)
-        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        removeLeftOvers()
+        let name = EmailLeftovers.folderName(made: Date())
+        let folder = FileManager.default.temporaryDirectory.appending(path: name, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        inUse.insert(name)
         return folder
     }
 
     static func remove(_ folder: URL?) {
-        if let folder { try? FileManager.default.removeItem(at: folder) }
+        guard let folder else { return }
+        inUse.remove(folder.lastPathComponent)
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Run when the app starts and when the Email sheet opens.
+    static func removeLeftOvers() {
+        let manager = FileManager.default
+        let names = (try? manager.contentsOfDirectory(atPath: manager.temporaryDirectory.path)) ?? []
+        for name in names where EmailLeftovers.isLeftOver(name, now: Date(), inUse: inUse) {
+            try? manager.removeItem(at: manager.temporaryDirectory.appending(path: name))
+        }
     }
 }
 
@@ -114,13 +131,21 @@ struct SystemSheet: UIViewControllerRepresentable {
         var onPick: (EmailPerson) -> Void = { _ in }
         var onOutcome: (EmailOutcome) -> Void = { _ in }
         private weak var shown: UIViewController?
+        /// The folder of the share this anchor opened, until it is removed.
+        private var folder: URL?
 
         func show(_ request: SystemRequest?, from anchor: UIViewController) {
             guard let request, !request.taken else { return }
             request.taken = true
             // Not while SwiftUI is updating its views.
             Task { @MainActor [weak self, weak anchor] in
-                guard let self, let anchor, anchor.presentedViewController == nil else { return }
+                guard let self, let anchor, anchor.presentedViewController == nil else {
+                    ShareFolder.remove(request.folder)
+                    return
+                }
+                // Nothing is presented here any more, so an earlier share's files are finished with.
+                ShareFolder.remove(self.folder)
+                self.folder = request.folder
                 guard let controller = self.controller(for: request.kind, anchor: anchor) else { return }
                 self.shown = controller
                 anchor.present(controller, animated: true)
@@ -133,6 +158,8 @@ struct SystemSheet: UIViewControllerRepresentable {
                 shown.dismiss(animated: false)
             }
             shown = nil
+            ShareFolder.remove(folder)
+            folder = nil
         }
 
         private func controller(for kind: SystemRequest.Kind, anchor: UIViewController) -> UIViewController? {
@@ -164,11 +191,13 @@ struct SystemSheet: UIViewControllerRepresentable {
                 items.append(contentsOf: draft.files)
                 let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
                 let folder = draft.folder
-                activity.completionWithItemsHandler = { [weak self] _, completed, _, error in
-                    let failed = error != nil
+                activity.completionWithItemsHandler = { [weak self] type, completed, _, error in
+                    // Called too when the person backs out of the chosen app and the sheet stays open.
+                    guard let end = EmailShareEnd.outcome(completed: completed, choseAnApp: type != nil,
+                                                          failed: error != nil) else { return }
                     MainActor.assumeIsolated {
                         ShareFolder.remove(folder)
-                        self?.onOutcome(failed ? .shareFailed : completed ? .shared : .shareClosed)
+                        self?.onOutcome(end)
                     }
                 }
                 activity.popoverPresentationController?.sourceView = anchor.view

@@ -32,9 +32,74 @@ enum EmailRules {
         return nil
     }
 
-    static func subject(_ note: Note) -> String {
-        let title = note.title.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        return title.isEmpty ? "Voice debrief" : title
+    static let neutralSubject = "Voice debrief"
+
+    /// The subject offered. A title the person typed is theirs and stands. Otherwise the title is made from
+    /// the debrief or the first words of the transcript, and it is used only if that text is switched on.
+    static func suggestedSubject(_ note: Note, choice: EmailChoice) -> String {
+        if let own = NoteTitle.tidied(note.customTitle) { return own }
+        var going = note
+        if !choice.debrief { going.run.debrief = nil }
+        if !choice.transcript { going.run.transcript = nil }
+        // A title made from neither is a line about the note's state, not a subject.
+        var bare = note
+        bare.run.debrief = nil
+        bare.run.transcript = nil
+        return going.title == bare.title ? neutralSubject : oneLine(going.title)
+    }
+
+    /// What goes: what was typed in the sheet, else the suggestion.
+    static func subject(typed: String?, note: Note, choice: EmailChoice) -> String {
+        let line = oneLine(typed ?? suggestedSubject(note, choice: choice))
+        return line.isEmpty ? neutralSubject : line
+    }
+
+    private static func oneLine(_ text: String) -> String {
+        text.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+    }
+}
+
+/// The way an email leaves: Apple Mail's draft, or the share sheet and whichever app is chosen there.
+enum EmailRoute: Equatable, Sendable {
+    case mail, share
+
+    /// The main button.
+    static func main(mailReady: Bool) -> EmailRoute { mailReady ? .mail : .share }
+
+    /// The quieter "Use another app", where the main button is Mail's.
+    static func other(mailReady: Bool) -> EmailRoute? { mailReady ? .share : nil }
+
+    /// Only Mail's draft is filled in with an address: in another app the person is chosen there.
+    func canOpen(nothingChosen: Bool, hasPerson: Bool, waiting: Bool) -> Bool {
+        !nothingChosen && !waiting && (self == .share || hasPerson)
+    }
+}
+
+/// What a call of the share sheet's completion means.
+enum EmailShareEnd {
+    /// Nil when the person only backed out of the app they had chosen: the share sheet is still open, its
+    /// files are still needed and there is nothing to report yet.
+    static func outcome(completed: Bool, choseAnApp: Bool, failed: Bool) -> EmailOutcome? {
+        if failed { return .shareFailed }
+        if completed { return .shared }
+        return choseAnApp ? nil : .shareClosed
+    }
+}
+
+/// The names of the temporary folders a share uses. Each carries the time it was made, so that one left
+/// behind can be told by its name (the files' dates are not read).
+enum EmailLeftovers {
+    static let prefix = "vd-email-"
+    static let keptFor: TimeInterval = 3600
+
+    static func folderName(made: Date, id: UUID = UUID()) -> String {
+        "\(prefix)\(Int(made.timeIntervalSince1970))-\(id.uuidString)"
+    }
+
+    static func isLeftOver(_ name: String, now: Date, inUse: Set<String>) -> Bool {
+        guard name.hasPrefix(prefix), !inUse.contains(name),
+              let made = name.dropFirst(prefix.count).split(separator: "-").first.flatMap({ Int($0) }) else { return false }
+        return now.timeIntervalSince1970 - Double(made) > keptFor
     }
 }
 
@@ -53,6 +118,14 @@ struct EmailChoice: Equatable, Sendable {
     }
 
     var isEmpty: Bool { !debrief && !infographic && !recording && !transcript }
+
+    /// The recording and the transcript were switched on for the person chosen then: they go off when that
+    /// person is left for another, or for none.
+    mutating func personChanged(from old: EmailPerson?, to new: EmailPerson?) {
+        guard old != nil, old != new else { return }
+        recording = false
+        transcript = false
+    }
 }
 
 struct EmailAvailable: Equatable, Sendable {

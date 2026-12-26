@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 /// "Email" on a note: what goes, who it is for, and a button that opens Apple's mail draft. The person
-/// presses Send there. Where Apple Mail has no account, the share sheet opens instead.
+/// presses Send there. "Use another app" opens the share sheet with the same content, and where Apple Mail
+/// has no account that is the only way.
 struct EmailSheet: View {
     let noteId: String
     let session: DebriefSession
@@ -16,6 +17,9 @@ struct EmailSheet: View {
     /// The picker is asked for from the form and the draft from the button, each with its own anchor.
     @State private var pickRequest: SystemRequest?
     @State private var draftRequest: SystemRequest?
+    @State private var otherRequest: SystemRequest?
+    /// Nil until the person edits the subject: the suggestion then follows what is switched on.
+    @State private var typedSubject: String?
     @State private var outcome: EmailOutcome?
     @State private var problem: String?
     @State private var pdfBytes = 0
@@ -41,6 +45,8 @@ struct EmailSheet: View {
                     ContentUnavailableView("This note is no longer on this device", systemImage: "tray")
                 }
             }
+            .onAppear { ShareFolder.removeLeftOvers() }
+            .onChange(of: person) { old, new in choice.personChanged(from: old, to: new) }
             .navigationTitle("Email")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -58,6 +64,7 @@ struct EmailSheet: View {
         let chosen = choice.limited(to: available)
         return Form {
             contentsSection(note, available: available, chosen: chosen)
+            subjectSection(note, chosen: chosen)
             toSection
         }
         // Behind the whole form, not in a row: a row is made again as the choice changes.
@@ -91,6 +98,14 @@ struct EmailSheet: View {
             if available.recording {
                 Text("A recording can be a large attachment. It is off each time until you switch it on.")
             }
+        }
+    }
+
+    private func subjectSection(_ note: Note, chosen: EmailChoice) -> some View {
+        let suggested = EmailRules.suggestedSubject(note, choice: chosen)
+        return Section("Subject") {
+            TextField("Subject", text: Binding(get: { typedSubject ?? suggested },
+                                               set: { typedSubject = $0 == suggested ? nil : $0 }), axis: .vertical)
         }
     }
 
@@ -171,26 +186,34 @@ struct EmailSheet: View {
     private func bottomBar(_ note: Note, chosen: EmailChoice) -> some View {
         let wait = EmailRules.waitReason(note, recordingRunning: session.recordingNote != nil,
                                          writing: session.workingText(for: noteId) != nil)
+        let main = EmailRoute.main(mailReady: mailReady)
         return VStack(spacing: 8) {
             small("Email is not encrypted the way the app's own sending is: mail services on the way can read it.")
             if !mailReady {
                 small("Apple Mail has no account here, so choose the mail app and the person there.")
-                if let person {
-                    Button("Copy the address") { UIPasteboard.general.string = person.address }
-                        .font(.footnote)
-                }
+            }
+            if let person {
+                Button("Copy the address") { UIPasteboard.general.string = person.address }
+                    .font(.footnote)
             }
             if let wait { small(wait) }
             if chosen.isEmpty { small("Switch on at least one thing to send.") }
             if let problem { small(problem) }
             if let outcome { Text(outcome.words).font(.footnote.weight(.semibold)).multilineTextAlignment(.center) }
-            Button { openDraft(note, chosen: chosen) } label: {
+            Button { openDraft(note, chosen: chosen, route: main) } label: {
                 Label(mailReady ? "Open the draft" : "Open the share sheet", systemImage: mailReady ? "envelope" : "square.and.arrow.up")
                     .frame(maxWidth: .infinity, minHeight: 32)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(wait != nil || chosen.isEmpty || (mailReady && person == nil))
+            .disabled(!main.canOpen(nothingChosen: chosen.isEmpty, hasPerson: person != nil, waiting: wait != nil))
             .background(SystemSheet(request: draftRequest, onOutcome: { finished($0) }))
+            if let other = EmailRoute.other(mailReady: mailReady) {
+                Button("Use another app") { openDraft(note, chosen: chosen, route: other) }
+                    .font(.footnote)
+                    .disabled(!other.canOpen(nothingChosen: chosen.isEmpty, hasPerson: person != nil, waiting: wait != nil))
+                    .background(SystemSheet(request: otherRequest, onOutcome: { finished($0) }))
+                small("For Gmail or another mail app: choose the person there.")
+            }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
@@ -215,11 +238,12 @@ struct EmailSheet: View {
         return InfographicExport.pdf(info, layout: layout, seconds: note.run.audioSeconds)
     }
 
-    private func openDraft(_ note: Note, chosen: EmailChoice) {
+    private func openDraft(_ note: Note, chosen: EmailChoice, route: EmailRoute) {
         outcome = nil
         problem = nil
         let debrief = chosen.debrief ? EmailRules.debrief(of: note) : nil
         let transcript = chosen.transcript ? note.transcriptText(style: TextStyle(rawValue: styleRaw) ?? .work) : nil
+        let subject = EmailRules.subject(typed: typedSubject, note: note, choice: chosen)
         var pdf: Data?
         if chosen.infographic {
             pdf = infographicPDF(note)
@@ -228,8 +252,9 @@ struct EmailSheet: View {
                 return
             }
         }
+        var folder: URL?
         do {
-            if mailReady {
+            if route == .mail {
                 guard let person else { return }
                 var files: [MailDraft.File] = []
                 if let pdf {
@@ -239,12 +264,11 @@ struct EmailSheet: View {
                     let data = try Data(contentsOf: url, options: .mappedIfSafe)
                     files.append(.init(data: data, type: AttachmentType.of(url), name: EmailAttachment.recordingName(for: url)))
                 }
-                draftRequest = SystemRequest(.mail(MailDraft(to: person.address, subject: EmailRules.subject(note),
+                draftRequest = SystemRequest(.mail(MailDraft(to: person.address, subject: subject,
                                                              html: EmailText.html(debrief: debrief, transcript: transcript),
                                                              files: files)))
             } else {
                 var files: [URL] = []
-                var folder: URL?
                 if pdf != nil || chosen.recording {
                     let made = try ShareFolder.make()
                     folder = made
@@ -259,10 +283,13 @@ struct EmailSheet: View {
                         files.append(url)
                     }
                 }
-                let text = EmailText.plain(title: EmailRules.subject(note), debrief: debrief, transcript: transcript)
-                draftRequest = SystemRequest(.share(ShareDraft(text: text, files: files, folder: folder)))
+                let text = EmailText.plain(title: subject, debrief: debrief, transcript: transcript)
+                let request = SystemRequest(.share(ShareDraft(text: text, files: files, folder: folder)))
+                // Each button has its own anchor, so that an iPad's popover points at the one pressed.
+                if mailReady { otherRequest = request } else { draftRequest = request }
             }
         } catch {
+            ShareFolder.remove(folder)
             problem = "A file could not be prepared, so nothing was opened."
         }
     }

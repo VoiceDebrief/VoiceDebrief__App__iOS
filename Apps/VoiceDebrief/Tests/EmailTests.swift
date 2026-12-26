@@ -37,6 +37,51 @@ struct EmailOfferTests {
         #expect(all.isEmpty)
     }
 
+    @Test func theRecordingAndTranscriptGoOffForANewPerson() {
+        let ana = EmailPerson(name: "Ana", address: "ana@example.com")
+        let ben = EmailPerson(name: "Ben", address: "ben@example.com")
+        let on = EmailChoice(recording: true, transcript: true)
+        for new in [nil, ben] {
+            var choice = on
+            choice.personChanged(from: ana, to: new)
+            #expect(!choice.recording && !choice.transcript && choice.debrief)
+        }
+        // Switched on before anybody was chosen, or the same person again: left as they are.
+        var first = on
+        first.personChanged(from: nil, to: ana)
+        first.personChanged(from: ana, to: ana)
+        #expect(first == on)
+    }
+
+    @Test func anotherAppIsOfferedBesideMailAndNeedsNoAddress() {
+        #expect(EmailRoute.main(mailReady: true) == .mail)
+        #expect(EmailRoute.other(mailReady: true) == .share)
+        #expect(EmailRoute.main(mailReady: false) == .share)
+        #expect(EmailRoute.other(mailReady: false) == nil)
+        #expect(!EmailRoute.mail.canOpen(nothingChosen: false, hasPerson: false, waiting: false))
+        #expect(EmailRoute.share.canOpen(nothingChosen: false, hasPerson: false, waiting: false))
+        #expect(!EmailRoute.share.canOpen(nothingChosen: true, hasPerson: true, waiting: false))
+        #expect(!EmailRoute.share.canOpen(nothingChosen: false, hasPerson: true, waiting: true))
+    }
+
+    @Test func backingOutOfAChosenAppReportsNothing() {
+        #expect(EmailShareEnd.outcome(completed: false, choseAnApp: true, failed: false) == nil)
+        #expect(EmailShareEnd.outcome(completed: false, choseAnApp: false, failed: false) == .shareClosed)
+        #expect(EmailShareEnd.outcome(completed: true, choseAnApp: true, failed: false) == .shared)
+        #expect(EmailShareEnd.outcome(completed: false, choseAnApp: true, failed: true) == .shareFailed)
+    }
+
+    @Test func aShareFolderIsLeftOverAfterAnHourUnlessInUse() {
+        let now = Date(timeIntervalSince1970: 2_000_000)
+        let old = EmailLeftovers.folderName(made: now.addingTimeInterval(-3601))
+        let new = EmailLeftovers.folderName(made: now.addingTimeInterval(-3600))
+        #expect(EmailLeftovers.isLeftOver(old, now: now, inUse: []))
+        #expect(!EmailLeftovers.isLeftOver(old, now: now, inUse: [old]))
+        #expect(!EmailLeftovers.isLeftOver(new, now: now, inUse: []))
+        #expect(!EmailLeftovers.isLeftOver("vd-sample-1", now: now, inUse: []))
+        #expect(!EmailLeftovers.isLeftOver("vd-email-notatime", now: now, inUse: []))
+    }
+
     @Test func noDraftWhileRecordingOrWritingUp() {
         #expect(EmailRules.waitReason(note(), recordingRunning: false, writing: false) == nil)
         #expect(EmailRules.waitReason(note(), recordingRunning: true, writing: false)?.contains("recording") == true)
@@ -65,10 +110,30 @@ struct EmailTextTests {
             == "Roof\n\nActions\n- Ring the roofer\n\nMade with VoiceDebrief")
     }
 
-    @Test func theSubjectIsTheTitleOnOneLine() {
+    @Test func theSubjectNeverCarriesTextThatIsSwitchedOff() {
+        let sentence = note(debrief: "## In one sentence\nThe shed roof leaks.")
+        #expect(EmailRules.suggestedSubject(sentence, choice: EmailChoice()) == "The shed roof leaks")
+        #expect(EmailRules.suggestedSubject(sentence, choice: EmailChoice(debrief: false)) == "Voice debrief")
+        // No sentence in the debrief: the title would be the first words spoken.
+        let words = note()
+        #expect(EmailRules.suggestedSubject(words, choice: EmailChoice()) == "Voice debrief")
+        #expect(EmailRules.suggestedSubject(words, choice: EmailChoice(transcript: true)) == "The roof leaks.")
+        #expect(EmailRules.suggestedSubject(note(debrief: nil), choice: EmailChoice()) == "Voice debrief")
+    }
+
+    @Test func aTitleOfTheirOwnAndATypedSubjectStand() {
         var titled = note()
         titled.customTitle = "Shed roof"
-        #expect(EmailRules.subject(titled) == "Shed roof")
+        let off = EmailChoice(debrief: false)
+        #expect(EmailRules.suggestedSubject(titled, choice: off) == "Shed roof")
+        #expect(EmailRules.subject(typed: "For\nThursday ", note: titled, choice: off) == "For Thursday")
+        #expect(EmailRules.subject(typed: "  ", note: titled, choice: off) == "Voice debrief")
+        #expect(EmailRules.subject(typed: nil, note: titled, choice: off) == "Shed roof")
+    }
+
+    @Test func attachmentNamesCarryNothingOfTheNote() {
+        #expect(EmailAttachment.infographicName == "Infographic.pdf")
+        #expect(EmailAttachment.recordingName(for: URL(fileURLWithPath: "/tmp/The shed roof/audio.wav")) == "Voice note.wav")
     }
 
     @Test func attachmentsHaveSensibleNamesAndTypes() {
@@ -111,7 +176,7 @@ struct EmailTextTests {
 @MainActor
 struct EmailBookTests {
     private func temporary(_ name: String = "email-addresses.json") -> URL {
-        FileManager.default.temporaryDirectory.appending(path: "vd-email-test-\(UUID().uuidString)").appending(path: name)
+        FileManager.default.temporaryDirectory.appending(path: "vd-mailbook-test-\(UUID().uuidString)").appending(path: name)
     }
 
     @Test func keptAddressesAreReadBackAndCanBeRemoved() {
