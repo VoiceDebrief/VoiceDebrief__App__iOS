@@ -52,6 +52,7 @@ final class SampleWorld {
                                          now: now.addingTimeInterval(-sample.secondsAgo)) else { continue }
             try? SampleData.silence(seconds: sample.recordedSeconds).write(to: made.audio)
             store.update(made.note.id, run: sample.run, processing: sample.processing)
+            store.setInfographic(made.note.id, sample.infographic)
             ids[sample.kind] = made.note.id
         }
         // The finished note was sent to somebody twenty minutes ago, so a note can show where it went.
@@ -216,6 +217,15 @@ struct LaunchedScreen: View {
         switch sample.screen {
         case .noteFinished, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+        case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas:
+            // The infographic's part of the note page on its own, so that the picture shows all of it.
+            List {
+                InfographicSection(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session,
+                                   player: NotePlayer(), audio: sample.noteId(for: sample.screen).flatMap { sample.store.audioURL(for: $0) })
+            }
+            .readableWidth()
+            .navigationTitle("Note")
+            .navigationBarTitleDisplayMode(.inline)
         case .vaultDetail:
             if let vault = sample.vault {
                 VaultDetailView(book: sample.book, vault: vault)

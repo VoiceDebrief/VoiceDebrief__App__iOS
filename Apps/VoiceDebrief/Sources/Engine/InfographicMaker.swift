@@ -1,0 +1,119 @@
+import Foundation
+import Observation
+
+enum InfographicError: LocalizedError, Equatable {
+    case unreadable
+    case cutOff
+    case notEnough
+    case noModel(String)
+    case refused(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .unreadable: return "The answer could not be read."
+        case .cutOff: return "The answer was too long and was cut off."
+        case .notEnough: return "There is not enough in this note for an infographic."
+        case .noModel(let why), .refused(let why): return why
+        }
+    }
+}
+
+/// Makes a note's infographic when the person presses for it, and only then. It uses the model the
+/// session would use for a debrief; the local model is left out, as it cannot be relied on for this.
+@MainActor
+@Observable
+final class InfographicMaker {
+    static let shared = InfographicMaker()
+
+    private(set) var working: Set<String> = []
+    private(set) var problems: [String: String] = [:]
+    /// Apple's model. Replaced by tests.
+    @ObservationIgnored var onDevice: @Sendable ([TranscriptLine], Int) async throws -> InfoDraft = { lines, contextSize in
+        try await InfographicModel.draft(lines: lines, contextSize: contextSize)
+    }
+
+    static let localModelLeftOut = "The local model cannot be relied on for the facts in an infographic, so it is not used."
+
+    func make(_ noteId: String, session: DebriefSession, now: Date = Date()) async {
+        guard !working.contains(noteId), session.workingText(for: noteId) == nil,
+              let note = session.store.note(noteId), !note.processing else { return }
+        let lines = InfographicWords.lines(of: note)
+        guard !lines.isEmpty else { return }
+        working.insert(noteId)
+        problems[noteId] = nil
+        let done = session.keepGoing()
+        defer {
+            working.remove(noteId)
+            done()
+        }
+        do {
+            let choice = session.debriefChoice()
+            let draft: InfoDraft
+            switch choice.tier {
+            case .apple:
+                draft = try await onDevice(lines, choice.contextSize ?? LocalModelFacts.contextSize)
+            case .online:
+                draft = try await online(lines, noteId: noteId, session: session, askedAt: now)
+            case .local:
+                throw InfographicError.noModel(Self.localModelLeftOut)
+            case .none:
+                throw InfographicError.noModel(choice.reason)
+            }
+            guard var made = InfographicCheck(lines: lines, localeId: note.run.transcript?.localeId ?? note.run.localeId)
+                .make(draft, title: session.store.note(noteId)?.title ?? note.title) else { throw InfographicError.notEnough }
+            made.online = choice.tier == .online
+            session.store.setInfographic(noteId, made)
+        } catch {
+            problems[noteId] = error.localizedDescription
+        }
+    }
+
+    /// One request for each part of a long note. The text is never made shorter first, as that would lose the
+    /// lines and the exact numbers. Asked before every request whether the note may still go.
+    private func online(_ lines: [TranscriptLine], noteId: String, session: DebriefSession, askedAt: Date) async throws -> InfoDraft {
+        let store = session.store
+        let defaults = session.consentDefaults
+        let transport = session.onlineTransport
+        let check: OnlineDebrief.Check = {
+            guard let note = store.note(noteId) else { throw InfographicError.refused("The note is no longer on this device.") }
+            if let why = InfographicOffer.refusal(note, askedAt: askedAt, consentSince: OnlineDebriefConsent.since(defaults)) {
+                throw InfographicError.refused(why)
+            }
+        }
+        try check()
+        var parts: [InfoDraft] = []
+        for request in try Self.requests(lines, installId: OnlineDebriefConsent.installId(defaults)) {
+            let reply = try await OnlineDebrief.respond(to: request, transport: transport, defaults: defaults, maySend: check)
+            guard let draft = InfographicPrompt.read(reply.text) else {
+                throw (reply.outTokens ?? 0) >= OnlineDebriefFacts.maxAnswerTokens ? InfographicError.cutOff : InfographicError.unreadable
+            }
+            parts.append(draft)
+        }
+        return InfoDraft.merged(parts)
+    }
+
+    /// The prompts for a note, each within the service's limits.
+    static func requests(_ lines: [TranscriptLine], installId: String) throws -> [String] {
+        // Room is left for the instructions and the line numbers.
+        let chunks = Chunker.chunks(lines, budget: Chunker.characterBudget(contextSize: OnlineDebriefFacts.contextSize) - 3000,
+                                    byteBudget: OnlineDebriefFacts.partBytes - 6000)
+        var out: [String] = []
+        var first = 1
+        func add(_ part: [TranscriptLine], first: Int) throws {
+            let prompt = InfographicPrompt.online(part, first: first)
+            if OnlineDebrief.fits(prompt, installId: installId) {
+                out.append(prompt)
+                return
+            }
+            guard part.count > 1 else { throw OnlineDebriefError.tooLong }
+            let half = part.count / 2
+            try add(Array(part[..<half]), first: first)
+            try add(Array(part[half...]), first: first + half)
+        }
+        for chunk in chunks {
+            try add(chunk, first: first)
+            first += chunk.count
+        }
+        return out
+    }
+}

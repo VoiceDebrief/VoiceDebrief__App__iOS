@@ -74,6 +74,10 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case noteInterrupted = "note.interrupted"
     case noteWorking = "note.working"
     case noteQueued = "note.queued"
+    case noteInfographicNumbers = "note.infographic-numbers"
+    case noteInfographicPlan = "note.infographic-plan"
+    case noteInfographicMeeting = "note.infographic-meeting"
+    case noteInfographicIdeas = "note.infographic-ideas"
     case vaults
     case vaultDetail = "vault.detail"
     case settings
@@ -97,6 +101,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .recordRecording, .recordWorking, .recordSending, .noteWorking, .noteQueued: return .record
         case .library, .noteFinished, .noteTranscript, .noteInterrupted: return .library
+        case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
         case .play, .playGame: return .play

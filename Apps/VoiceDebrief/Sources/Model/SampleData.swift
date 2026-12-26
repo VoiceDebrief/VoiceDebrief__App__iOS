@@ -12,6 +12,7 @@ enum SampleData {
 
     enum Kind: String, CaseIterable, Sendable {
         case finished, transcriptOnly, interrupted, working, waiting, recording
+        case infographicNumbers, infographicPlan, infographicMeeting, infographicIdeas
     }
 
     /// One invented note: how long ago it was made, its run, and whether it is still marked as in progress.
@@ -20,6 +21,7 @@ enum SampleData {
         let secondsAgo: TimeInterval
         let run: DebriefRun
         let processing: Bool
+        var infographic: Infographic? = nil
         /// How long the silent recording written for this note is.
         var recordedSeconds: Double { run.audioSeconds ?? (kind == .interrupted ? 132 : 0.5) }
     }
@@ -138,6 +140,10 @@ enum SampleData {
         switch screen {
         case .library, .recordWorking, .noteWorking, .noteQueued: out += [working, waiting]
         case .recordRecording: out.append(recording)
+        case .noteInfographicNumbers: out.append(infographicSample(.numbers))
+        case .noteInfographicPlan: out.append(infographicSample(.plan))
+        case .noteInfographicMeeting: out.append(infographicSample(.meeting))
+        case .noteInfographicIdeas: out.append(infographicSample(.ideas))
         default: break
         }
         return out
@@ -150,6 +156,10 @@ enum SampleData {
         case .noteTranscript: return .transcriptOnly
         case .noteInterrupted: return .interrupted
         case .noteWorking, .noteQueued: return .working
+        case .noteInfographicNumbers: return .infographicNumbers
+        case .noteInfographicPlan: return .infographicPlan
+        case .noteInfographicMeeting: return .infographicMeeting
+        case .noteInfographicIdeas: return .infographicIdeas
         default: return nil
         }
     }

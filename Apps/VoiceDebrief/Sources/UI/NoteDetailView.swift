@@ -44,6 +44,7 @@ struct NoteDetailView: View {
         return List {
             headerSection(note, making: making)
             debriefSections(note, making: making)
+            if !making { InfographicSection(noteId: noteId, session: session, player: player, audio: audio) }
 
             if let url = audio, !making, !isRecording(noteId) {
                 PlayerSection(url: url, player: player, compact: true)

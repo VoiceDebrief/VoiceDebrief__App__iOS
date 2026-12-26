@@ -3024,18 +3024,20 @@
    "source": "A secrets manager made of people and vaults"
   },
   {
-   "id": "feature.infographic.facts.and.their.check",
+   "id": "feature.an.infographic.of.a.note",
    "kind": "feature",
    "app": "VoiceDebrief",
-   "title": "Infographic facts and their check",
+   "title": "An infographic of a note",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Model/Infographic.swift, Model/InfographicDraft.swift, Model/InfographicCheck.swift, Model/SpokenNumbers.swift: the structured data of an infographic and the check of a model's answer against the transcript. On no screen yet in this commit",
+   "summary": "Model/Infographic.swift, Model/InfographicDraft.swift, Model/InfographicCheck.swift, Model/SpokenNumbers.swift, Engine/InfographicModel.swift, Engine/InfographicMaker.swift, UI/InfographicSection.swift, UI/InfographicView.swift, UI/InfographicExport.swift: on a note with words, under the debrief, Make an infographic. A model answers with structured data (Apple's on-device model; without it, the...",
    "detail": [
-    "Model/Infographic.swift, Model/InfographicDraft.swift, Model/InfographicCheck.swift, Model/SpokenNumbers.swift: the structured data of an infographic and the check of a model's answer against the transcript. On no screen yet in this commit",
-    "Not compiled or run"
+    "Model/Infographic.swift, Model/InfographicDraft.swift, Model/InfographicCheck.swift, Model/SpokenNumbers.swift, Engine/InfographicModel.swift, Engine/InfographicMaker.swift, UI/InfographicSection.swift, UI/InfographicView.swift, UI/InfographicExport.swift: on a note with words, under the debrief, Make an infographic. A model answers with structured data (Apple's on-device model; without it, the online service, after the same yes as for debriefs, with the transcript text sent again and counted). The app keeps a number only if the transcript holds it, or works out a percentage or difference itself; a name only if it was said; then draws one of four layouts (numbers, plan, meeting, ideas). Items with a time play the recording from there. Shared as a PNG or a PDF on a press. It can still use a true number or name wrongly. The local model is not used. The infographic stays with the note on...",
+    "Unit tests with invented transcripts and invented model answers: reading numbers, the check, reading an answer, layouts, refusals, older notes. Not compiled or run; no real model has answered it"
    ],
-   "places": [],
+   "places": [
+    "Notes, then a note"
+   ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",
    "source": "The reality file",
@@ -3531,7 +3533,7 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one choice of who it is for (now the For menu) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming the length (no Discard at the top); a...",
    "detail": [
-    "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one choice of who it is for (now the For menu) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming the length (no Discard at the top); a note is one column (title and one status line, player, transcript, topics and debrief, an action row of Share, a Translate menu, Save to vault, and a ⋯ menu with the rarer actions, then collapsed Details); the Inbox opens a note on tap, deletes on swipe after a question, and shows one status per row. The infographic is not built",
+    "UI/RecordView.swift, UI/NoteDetailView.swift, UI/NoteParts.swift (RunSections, RunDetailsSection), UI/RecipientsView.swift (SendStatusView, SendMenuItems, sendAlerts), UI/InboxView.swift: Record has one choice of who it is for (now the For menu) and one caption that follows it; while paused, Discard is a full-size outlined red button with a confirmation naming the length (no Discard at the top); a note is one column (title and one status line, player, transcript, topics and debrief, an action row of Share, a Translate menu, Save to vault, and a ⋯ menu with the rarer actions, then collapsed Details); the Inbox opens a note on tap, deletes on swipe after a question, and shows one status per row",
     "Unit tests: the Inbox status, including that \"Waiting for Claude's reply\" is said only for a note sent to Claude (developer) with no reply, and the note's one status line. Not run on a device. The ScreensTests that tap Discard, developer and Delete now follow the new places (Pause then Discard; the ⋯ menu), unconfirmed until the screens workflow runs"
    ],
    "places": [

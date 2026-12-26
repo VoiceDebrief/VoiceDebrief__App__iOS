@@ -318,6 +318,8 @@ enum SpokenNumbers {
     private static func unit(_ tokens: [Token], from start: Int, to end: Int, mention: inout Mention) -> Int {
         if start > 0, ["£", "€", "$"].contains(tokens[start - 1].text) { mention.currency = tokens[start - 1].text }
         guard end < tokens.count else { return end }
+        // A sign before the next number belongs to that one.
+        if ["£", "€", "$"].contains(tokens[end].text), end + 1 < tokens.count, tokens[end + 1].isDigits { return end }
         let word = tokens[end].text
         let after = end + 1 < tokens.count ? tokens[end + 1].text : ""
         switch word {
@@ -334,8 +336,6 @@ enum SpokenNumbers {
             mention.currency = "€"
             return end + 1
         case "$", "dollar", "dollars", "dólar", "dólares":
-            // "$" before the next number belongs to that one.
-            if word == "$", end + 1 < tokens.count, tokens[end + 1].isDigits { return end }
             mention.currency = "$"
             return end + 1
         default:
