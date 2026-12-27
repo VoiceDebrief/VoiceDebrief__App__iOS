@@ -1,7 +1,7 @@
 import Foundation
 
 /// The rules behind "Your words" everywhere: a mishearing the person has said to change is put right in what
-/// is shown, handed on, searched and given to a model. The stored transcript is never changed. Nothing is
+/// is shown, handed on, sent in the app, searched and given to a model. The stored transcript is never changed. Nothing is
 /// changed for sounding like a word: only for being exactly a form the person kept, ignoring case and accents.
 struct WordRules: Equatable, Sendable {
     /// What was heard, as compared (`WordRules.key`), and what it should be.
@@ -240,6 +240,16 @@ struct ShownWords: Equatable, Sendable {
 extension Note {
     func shownWords(_ rules: WordRules) -> ShownWords {
         ShownWords.make(run.transcript?.lines ?? [], fixes: fixes ?? [:], keptKeys: keptAsHeard ?? [], rules: rules)
+    }
+
+    /// The run as a send in the app carries it: the transcript reads as this note shows it, each line with
+    /// its own times. The stored run is not touched.
+    func runAsShown(_ rules: WordRules) -> DebriefRun {
+        var out = run
+        if let transcript = run.transcript {
+            out.transcript = Transcript(localeId: transcript.localeId, lines: shownWords(rules).lines)
+        }
+        return out
     }
 
     /// The title, with the person's words in place where it is made from the first words spoken.

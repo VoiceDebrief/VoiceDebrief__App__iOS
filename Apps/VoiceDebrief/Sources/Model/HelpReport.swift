@@ -57,26 +57,7 @@ enum HelpReport {
         return !why.hasPrefix("Not written") || why.hasPrefix("Not written online again")
     }
 
-    /// Why a report did not go, in words about a report and in Help's language.
-    static func notSent(_ error: any Error, language: HelpLanguage) -> String {
-        let english = language == .en
-        switch error as? DeveloperLane.SendError {
-        case .refused(404)?:
-            return english ? "The inbox refused the report: its link may be out of date."
-                : "A caixa de entrada recusou o relatório: a ligação pode estar desatualizada."
-        case .refused(let status)?:
-            return english ? "The inbox refused the report (status \(status))."
-                : "A caixa de entrada recusou o relatório (estado \(status))."
-        case .tooLarge?:
-            return english ? "The report is too large for the inbox."
-                : "O relatório é grande demais para a caixa de entrada."
-        case nil:
-            return english ? "The report did not go. Check the connection and try again."
-                : "O relatório não seguiu. Verifique a ligação e tente outra vez."
-        }
-    }
-
-    /// Exactly what goes.
+    /// Exactly what is shared or copied.
     static func text(words: String, facts: HelpReportFacts?) -> String {
         var lines = ["VoiceDebrief: what went wrong", ""]
         let said = words.trimmingCharacters(in: .whitespacesAndNewlines)

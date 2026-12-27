@@ -1,0 +1,69 @@
+import Foundation
+
+/// This device's monthly number of online uses, as the service last answered. Debriefs, infographics and Your
+/// week share it, and a long note takes more than one. The service counts by the month in UTC. It is only ever
+/// shown: nothing is held back because of it, as it may be out of date.
+struct OnlineAllowance: Codable, Equatable, Sendable {
+    /// "2026-12", in UTC.
+    var month: String
+    var used: Int
+    var of: Int
+
+    static let key = "vd.onlineDebrief.allowance"
+
+    var left: Int { max(0, of - used) }
+
+    private static var serviceCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
+    static func month(_ date: Date) -> String {
+        let parts = serviceCalendar.dateComponents([.year, .month], from: date)
+        let month = parts.month ?? 0
+        return "\(parts.year ?? 0)-\(month < 10 ? "0" : "")\(month)"
+    }
+
+    /// "1 January": the day the count starts again after `date`.
+    static func comesBack(after date: Date) -> String {
+        let calendar = serviceCalendar
+        let next = calendar.dateInterval(of: .month, for: date)?.end ?? date
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "d MMMM"
+        return formatter.string(from: next)
+    }
+
+    static func read(_ data: Data) -> OnlineAllowance? {
+        try? JSONDecoder().decode(OnlineAllowance.self, from: data)
+    }
+
+    /// Keeps what an answer said. An answer without both numbers changes nothing, and nor does one that
+    /// arrives after a later month's.
+    static func record(used: Int?, of: Int?, at date: Date, in defaults: UserDefaults) {
+        guard let used, let of, used >= 0, of >= 0 else { return }
+        let made = OnlineAllowance(month: month(date), used: used, of: of)
+        if let held = defaults.data(forKey: key).flatMap(read), held.month > made.month { return }
+        if let data = try? JSONEncoder().encode(made) { defaults.set(data, forKey: key) }
+    }
+
+    /// What the screens say. Nil until the service has answered once. In a month it has not answered in yet,
+    /// only the number a month it last gave.
+    static func line(_ data: Data, now: Date = Date()) -> String? {
+        guard let held = read(data) else { return nil }
+        let shared = "Debriefs, infographics and your week share them, and a long note uses more than one."
+        if held.month != month(now) { return "\(held.of) online uses a month on this device. \(shared)" }
+        if held.left > 0 { return "\(held.left) of \(held.of) left this month for online uses. \(shared)" }
+        return noneLeft(data, now: now)
+    }
+
+    /// Only when this month's are all used, as far as the last answer goes.
+    static func noneLeft(_ data: Data, now: Date = Date()) -> String? {
+        guard let held = read(data), held.month == month(now), held.left == 0 else { return nil }
+        return "None of this month's \(held.of) online uses are left. They come back on \(comesBack(after: now)), "
+            + "by the service's clock (UTC). Recording and transcripts go on as before."
+    }
+}

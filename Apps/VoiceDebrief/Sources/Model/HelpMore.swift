@@ -40,7 +40,7 @@ extension HelpBook {
                    "The app does not start a recording when there is no room, and warns when there is little. Free some space, then try again. It deletes none of your notes to make room.",
                    words: ["storage", "space", "room", "memory", "disk"]),
         HelpAnswer("tellus", "How do I tell you what went wrong?",
-                   "Choose Tell us what went wrong on the Help page. Write or say what happened and read the exact text that will go. Then share it, copy it or send it to the developer.",
+                   "Choose Tell us what went wrong on the Help page. Write or say what happened and read the exact text that will go. Then share it or copy it, and send it however you like.",
                    words: ["something", "wrong", "feedback", "complain", "contact", "support", "bug", "broken", "not", "working"]),
         HelpAnswer("rename", "How do I rename a note?",
                    "Open the note and press Edit title. Type the title you want and press Save. Use the automatic title goes back to the one the app made.",

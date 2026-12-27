@@ -237,13 +237,19 @@ struct HelpPageTests {
         #expect(HelpReport.errorKinds(notes: [note], events: []).count == count)
     }
 
-    @Test func aReportThatDidNotGoIsCalledAReport() {
-        let errors: [any Error] = [DeveloperLane.SendError.refused(404), DeveloperLane.SendError.refused(500),
-                                   DeveloperLane.SendError.tooLarge, URLError(.notConnectedToInternet)]
-        for error in errors {
-            #expect(HelpReport.notSent(error, language: .en).contains("report"))
-            #expect(HelpReport.notSent(error, language: .pt).contains("relatório"))
+    @Test func theReportPageOffersShareAndCopyAndSendsNothingItself() {
+        for language in [HelpLanguage.en, .pt] {
+            let words = HelpReportWords.of(language)
+            let page = [words.placeholder, words.kept, words.clear, words.facts, words.factsNote,
+                        words.exact, words.share, words.copy, words.copied].joined(separator: " ").lowercased()
+            for gone in ["developer", "inbox", "quem desenvolve", "caixa de entrada"] {
+                #expect(!page.contains(gone), "\(gone)")
+            }
         }
+        #expect(HelpReportWords.of(.en).share == "Share this text" && HelpReportWords.of(.en).copy == "Copy")
+        #expect(HelpReportWords.of(.en).kept.contains("until you press Clear"))
+        let answer = HelpBook.all.first { $0.id == "tellus" }?.answer ?? ""
+        #expect(answer.contains("share it or copy it") && !answer.contains("developer"))
     }
 
     @Test func withoutFactsOnlyThePersonsWordsGo() {

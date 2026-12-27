@@ -59,6 +59,8 @@ final class DebriefSession {
     var consentDefaults: UserDefaults = .standard
     /// Your words: applied to the text a model reads, and listed for it where the note holds them.
     @ObservationIgnored var yourWords: @MainActor () -> [GlossaryTerm] = { GlossaryStore.shared.terms }
+    /// What Your words changes in a note that is being sent. Replaced by tests.
+    @ObservationIgnored var yourRules: @MainActor () -> WordRules = { GlossaryStore.shared.rules }
     var debriefChoice: @MainActor () -> DebriefTierChoice = { LocalModelHub.shared.debriefChoice() }
     var isOnline: @MainActor () -> Bool = { NetworkWatch.shared.online }
     var transcribe: @Sendable (URL, String, @escaping @Sendable (String) -> Void) async throws -> Transcript = { url, localeId, onStatus in
@@ -1839,7 +1841,8 @@ final class DebriefSession {
             sharing = .sending(0, 0)
             do {
                 let audio = try Data(contentsOf: url)
-                let messages = try sendMessages(for: note, audio: audio, audioName: url.lastPathComponent, at: Date())
+                // Made ready afresh at each try, so a word put right while it waits goes with it.
+                let messages = try sendMessages(for: withLatestFixes(note), audio: audio, audioName: url.lastPathComponent, at: Date())
                 try await deliver(lane, messages) { done, total in
                     Task { @MainActor [weak self] in self?.sharing = .sending(done, total) }
                 }
@@ -1880,10 +1883,21 @@ final class DebriefSession {
         }
     }
 
-    /// Everything one send of a note carries: its audio and run, then the picture and line added while it
-    /// was recorded, filed under the same note by the receiver.
+    /// The note with its fixes as they are now. Not when it has been transcribed again since this send
+    /// began: those fixes belong to other words.
+    private func withLatestFixes(_ note: Note) -> Note {
+        guard let latest = store.note(note.id), latest.run.transcript == note.run.transcript else { return note }
+        var out = note
+        out.fixes = latest.fixes
+        out.keptAsHeard = latest.keptAsHeard
+        return out
+    }
+
+    /// Everything one send of a note carries: its audio and run (the transcript with the person's words in
+    /// place), then the picture and line added while it was recorded, filed under the same note by the
+    /// receiver.
     func sendMessages(for note: Note, audio: Data, audioName: String, at date: Date) throws -> [Data] {
-        var messages = try DeveloperLane.messages(audio: audio, audioName: audioName, run: note.run, clean: note.clean,
+        var messages = try DeveloperLane.messages(audio: audio, audioName: audioName, run: note.runAsShown(yourRules()), clean: note.clean,
                                                   noteId: note.id, app: AppInfo.versionLine(), at: date)
         let picture = try store.pictureURL(for: note.id).map { try Data(contentsOf: $0) }
         let line = store.line(for: note.id)

@@ -232,6 +232,7 @@ struct NoDebriefSection: View {
             wide("Write the debrief", action: write)
             if online {
                 small("Written online by \(OnlineDebriefFacts.modelName). The transcript text is sent, not the recording.")
+                OnlineUsesLine(onlyWhenNone: true)
             }
         case .choose(let failure):
             title("No debrief on this \(device)")

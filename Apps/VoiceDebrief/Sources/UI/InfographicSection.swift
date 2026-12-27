@@ -147,10 +147,12 @@ struct InfographicSection: View {
             small(online
                   ? "Online. " + InfographicWording.sends
                   : "Apple's model picks out the facts on this \(device). Nothing is sent.")
+            if online { OnlineUsesLine() }
         case .askOnline(let localModel):
             button(label, offer: offer)
             if localModel { small(InfographicMaker.localModelLeftOut) }
             small("Online only on this \(device). " + InfographicWording.sends + " You are asked to agree first.")
+            OnlineUsesLine()
         case .refused(let why), .unavailable(let why):
             small(why)
         }

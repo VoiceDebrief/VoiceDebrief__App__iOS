@@ -216,6 +216,8 @@ enum OnlineDebrief {
         guard thisOnce || OnlineDebriefConsent.isCurrent(defaults) else { throw OnlineDebriefError.notConsented }
         try await maySend()
         let payload = try body(prompt, installId: installId)
+        // The service counts by the month the request reaches it in.
+        let askedAt = Date()
         let result: (status: Int, data: Data)
         do {
             result = try await transport.post(payload)
@@ -229,7 +231,14 @@ enum OnlineDebrief {
         } catch {
             throw OnlineDebriefError.failed(error.localizedDescription)
         }
-        return try decode(status: result.status, data: result.data)
+        do {
+            let reply = try decode(status: result.status, data: result.data)
+            OnlineAllowance.record(used: reply.used, of: reply.of, at: askedAt, in: defaults)
+            return reply
+        } catch OnlineDebriefError.allowanceUsed(let limit) {
+            OnlineAllowance.record(used: limit, of: limit, at: askedAt, in: defaults)
+            throw OnlineDebriefError.allowanceUsed(limit)
+        }
     }
 
     /// The service's answer in words: 200 with the text, or an error with a short reason.

@@ -74,6 +74,7 @@ struct WeekBeforeView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("This \(device) would read your week online").font(.headline).foregroundStyle(DS.Palette.amber)
                     Text(before.sends).font(.subheadline)
+                    OnlineUsesLine()
                     Text("The service keeps no copy of the text and is set to use providers that do not keep or train on it.")
                         .font(.subheadline)
                     Text(WeekBefore.thisOnce).font(.subheadline.weight(.semibold))

@@ -110,7 +110,7 @@ enum HelpBook {
                    "Press and hold the paragraph in the transcript and choose Fix a word. Tap the word, type the right one and press Fix it. Switch on Remember this for every note to put it right everywhere.",
                    words: ["correct", "wrong", "mistake", "spelling", "name", "edit", "change"]),
         HelpAnswer("yourwords", "What is the Your words list for?",
-                   "Names and terms you use. Ways they are misheard, once you choose, are put right in transcripts, search and new debriefs here, old notes included. What was heard is kept. It does not change what the speech model hears.",
+                   "Names and terms you use. Ways they are misheard, once you choose, are put right in transcripts, search, new debriefs and notes you send in the app, old notes included. What was heard is kept. It does not change what the speech model hears.",
                    words: ["dictionary", "vocabulary", "glossary", "names", "terms", "add"], opens: .words, label: "Open Your words"),
         HelpAnswer("styles", "What are Work, Friends and Quick?",
                    "Three ways to show a transcript: Work keeps capitals and punctuation, Friends is more relaxed, and Quick drops both. It changes how the text is shown and shared, never the saved transcript.",

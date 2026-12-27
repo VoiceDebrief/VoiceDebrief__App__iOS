@@ -163,8 +163,14 @@ private struct OnlineDebriefSection: View {
     @AppStorage(OnlineDebriefConsent.enabledKey) private var enabled = false
     @AppStorage(OnlineDebriefConsent.versionKey) private var version = 0
     @State private var asking = false
+    @AppStorage(OnlineAllowance.key) private var uses = Data()
 
     private var isOn: Bool { enabled && version == OnlineDebriefFacts.consentVersion }
+
+    /// How many are left, or, before the service has said, only that there is a limit.
+    private var allowance: String {
+        OnlineAllowance.line(uses) ?? "There is a monthly limit for this device, and a long note uses more than one."
+    }
 
     var body: some View {
         Section {
@@ -183,7 +189,7 @@ private struct OnlineDebriefSection: View {
             Text("Debriefs")
         } footer: {
             Text(isOn
-                 ? "On. The text of each new note's transcript is sent automatically (an older note's only when you press its button) to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. About 30 notes a month; a long note counts for more."
+                 ? "On. The text of each new note's transcript is sent automatically (an older note's only when you press its button) to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. \(allowance)"
                  : "This device has no Apple Intelligence, so notes get a transcript and no debrief. You can choose to have the transcript text sent online to write one. Off by default.")
         }
     }

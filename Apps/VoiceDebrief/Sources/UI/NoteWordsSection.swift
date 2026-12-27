@@ -147,7 +147,7 @@ struct NoteWordsSection: View {
                 Text("Words in this note")
             } footer: {
                 // The question hangs on one view: on the section it would hang on every row.
-                Text("The transcript as heard is kept. Sending this note in the app, saving it to a vault and Export a copy use it as heard.")
+                Text("The transcript as heard is kept. Sending this note in the app sends the words as shown here. Saving it to a vault and Export a copy use them as heard.")
                     .confirmationDialog(asking.map { OrdinaryWord.question($0.heard, $0.word) } ?? "",
                                         isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
                                         titleVisibility: .visible, presenting: asking) { suggestion in

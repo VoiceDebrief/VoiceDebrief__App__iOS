@@ -70,7 +70,7 @@ struct GlossaryView: View {
                 Button("Cancel", role: .cancel) {}
             }
         } footer: {
-            Text("A way it is heard that you give here is changed to your word in transcripts shown, searched, shared and emailed on this device, old notes too, and in the text a new debrief or infographic is written from. The transcript as heard is kept: sending a note in the app, saving to a vault and Export a copy use it. This does not change what the speech model hears.")
+            Text("A way it is heard that you give here is changed to your word in transcripts shown, searched, shared and emailed on this device, old notes too, in the text a new debrief or infographic is written from, and in a note you send in the app. The transcript as heard is kept: saving to a vault and Export a copy use it. This does not change what the speech model hears.")
         }
     }
 
