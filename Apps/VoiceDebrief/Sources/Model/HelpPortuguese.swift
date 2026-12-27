@@ -36,7 +36,7 @@ enum HelpPortuguese {
                     "Talvez outra coisa estivesse a usar o microfone. A app guarda uma cópia do que ouviu e usa-a se o ficheiro principal estiver mudo, mas essa recuperação não está provado num aparelho. Volte a processar a nota nos três pontos.",
                     words: ["silêncio", "mudo", "vazio", "nada", "sem som", "baixo"]),
         HelpWording("talk", "O que é o botão redondo no canto?",
-                    "Grava uma nota a partir de ecrãs que não sejam Record. Toque, fale e toque outra vez. Vai para quem o cartão mostra depois de To:, ou fica consigo se disser Just me.",
+                    "Grava uma nota a partir de ecrãs que não sejam Record, a lista em Notes e a página de resposta. Toque, fale e toque outra vez. Vai para quem o cartão mostra depois de To:, ou fica consigo se disser Just me.",
                     words: ["flutuante", "falar", "canto", "redondo"]),
         HelpWording("headphones", "Posso terminar uma gravação sem tocar no aparelho?",
                     "Sim. Diga, em inglês, send this now ou stop recording no fim do que está a dizer e faça uma pausa. Só contam as palavras no fim. O botão dos auscultadores deve também funcionar, mas não foi experimentado.",

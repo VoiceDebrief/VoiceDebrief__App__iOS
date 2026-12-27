@@ -13,7 +13,7 @@ extension HelpBook {
                    "In Notes, press Your week, or This project's week on a project's page. It shows decisions, tasks and your days, with nothing sent. A button adds main points with a model; online, you see what goes and say yes each time. Not yet tried on a device.",
                    words: ["weekly", "overview", "monday"], opens: .library, label: "Open Notes"),
         HelpAnswer("talk", "What is the round button in the corner?",
-                   "It records a note from screens other than Record. Tap it, talk, and tap again. It goes to whoever its card shows after To:, or stays with you if that says Just me.",
+                   "It records a note from screens other than Record, the list in Notes and its answer page. Tap it, talk, and tap again. It goes to whoever its card shows after To:, or stays with you if that says Just me.",
                    words: ["talk", "floating", "waveform", "anywhere"]),
         HelpAnswer("notify", "Can it tell me when a debrief is ready?",
                    "In Settings, switch on Tell me when a debrief is ready. It is for voice notes from other apps and names nobody. The notification has not yet been tried on a device.",

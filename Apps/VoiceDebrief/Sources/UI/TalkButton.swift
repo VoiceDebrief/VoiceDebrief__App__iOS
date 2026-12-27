@@ -11,6 +11,8 @@ struct TalkButton: View {
     /// Notes' list and answer page: no button while nothing is being recorded. The card and the button of a
     /// recording are there as anywhere, raised above the box at the bottom.
     var idleHidden = false
+    /// With the keyboard up there is no room to raise the button above the box.
+    @State private var keyboardUp = false
     @AppStorage("vd.localeId") private var localeId = ""
     @AppStorage("vd.talking") private var talking = false
     @AppStorage(TalkReceiver.key) private var stored: String?
@@ -69,7 +71,10 @@ struct TalkButton: View {
         }
         .padding(.trailing, 16)
         .padding(.bottom, TalkButtonPlace.bottomPadding(raised: !(widthClass == .regular && heightClass == .regular),
-                                                        overBox: idleHidden))
+                                                        overBox: TalkButtonPlace.lifts(idleHidden: idleHidden,
+                                                                                       keyboardUp: keyboardUp)))
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
         .animation(.snappy, value: recordingHere)
         .alert("There is no picture on the clipboard", isPresented: $nothingToPaste) {
             Button("OK", role: .cancel) {}

@@ -22,6 +22,10 @@ enum TalkButtonPlace {
     /// Raised over a tab bar at the bottom (a phone, a narrow window); in the corner where there is none.
     static func bottomPadding(raised: Bool, overBox: Bool = false) -> CGFloat { (raised ? 90 : 16) + (overBox ? 72 : 0) }
 
+    /// The button of a recording is raised above the box of Notes, but not while the keyboard is up, which
+    /// could push it off a phone on its side.
+    static func lifts(idleHidden: Bool, keyboardUp: Bool) -> Bool { idleHidden && !keyboardUp }
+
     /// Where the idle button is left off (Notes' list and answers), it is still there while anything is being
     /// recorded or started.
     static func showsButton(idleHidden: Bool, talking: Bool, recording: Bool) -> Bool {

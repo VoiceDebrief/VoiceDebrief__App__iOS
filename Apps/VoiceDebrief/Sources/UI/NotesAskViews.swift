@@ -15,11 +15,13 @@ struct AskPages: ViewModifier {
     let session: DebriefSession
     let book: VaultBook
     let asking: NotesAskSession
+    /// Shows these notes in the list.
+    let seeInNotes: ([String]) -> Void
 
     func body(content: Content) -> some View {
         content
             .navigationDestination(for: AskRoute.self) { _ in
-                NotesAnswerView(session: session, asking: asking)
+                NotesAnswerView(session: session, asking: asking, seeInNotes: seeInNotes)
             }
             .navigationDestination(for: AskPlace.self) { place in
                 NoteDetailView(noteId: place.noteId, session: session, book: book, startAtMs: place.atMs)
@@ -41,11 +43,11 @@ final class NotesAskSession {
     @ObservationIgnored private var made: AskRequest?
     @ObservationIgnored private var asker = NotesAsker()
 
+    /// Every asking is worked out anew, because a tick or an added line is not in the request. The answer to
+    /// the same question stays on the page until the new one is made.
     func ask(_ question: String, project: String?, otherFilters: Bool) {
-        if question != self.question || project != self.project {
-            answer = nil
-            made = nil
-        }
+        if question != self.question || project != self.project { answer = nil }
+        made = nil
         self.question = question
         self.project = project
         self.otherFilters = otherFilters
@@ -122,6 +124,7 @@ struct NotesAskBox: View {
 struct NotesAnswerView: View {
     let session: DebriefSession
     let asking: NotesAskSession
+    let seeInNotes: ([String]) -> Void
     @State private var player = NotePlayer()
     /// The line being played.
     @State private var playing: String?
@@ -143,6 +146,11 @@ struct NotesAnswerView: View {
                 linesSection(answer)
                 tasksSection(answer)
                 notesSection(answer)
+                if !answer.more.isEmpty {
+                    Section {
+                        Button("See all in Notes", systemImage: "list.bullet") { seeInNotes(answer.more) }
+                    }
+                }
             } else {
                 Section { ProgressView("Looking through your notes") }
             }
@@ -157,11 +165,10 @@ struct NotesAnswerView: View {
             }
         }
         .task(id: request) {
-            readTicks()
-            await asking.run(request, root: session.store.root, ticked: ticked)
+            await asking.run(request, root: session.store.root, ticked: readTicks())
             copied = false
         }
-        .onAppear { readTicks() }
+        .onAppear { _ = readTicks() }
         .onDisappear {
             player.stop()
             playing = nil
@@ -177,6 +184,9 @@ struct NotesAnswerView: View {
                     ForEach(answer.remarks, id: \.self) { Text($0).font(.subheadline) }
                     if !answer.lines.isEmpty {
                         Text(NotesAnswer.caution).font(.footnote).foregroundStyle(.secondary)
+                        if answer.lines.count > 1 {
+                            Text(NotesAnswer.order).font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 if asking.otherFilters {
@@ -206,20 +216,11 @@ struct NotesAnswerView: View {
             NavigationLink(value: AskPlace(noteId: line.noteId, atMs: line.atMs)) {
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     Text(line.text)
-                    caption(line.title, line.at, who(line))
+                    caption(line.title, line.at, line.shownWho)
                 }
             }
             .accessibilityHint("Opens the note at these words")
             playButton(line)
-        }
-    }
-
-    private func who(_ line: AskLine) -> String {
-        switch line.source {
-        case .spoken: line.who
-        case .added: "Added line"
-        case .summary: "From the summary, not the exact words"
-        case .title: "Title"
         }
     }
 
@@ -283,13 +284,15 @@ struct NotesAnswerView: View {
         }
     }
 
-    private func readTicks() {
+    /// Reads the ticks, and gives them back for the answer being made.
+    private func readTicks() -> [String: Set<String>] {
         var out: [String: Set<String>] = [:]
         for note in session.store.notes where note.run.debrief != nil {
             let saved = UserDefaults.standard.stringArray(forKey: TaskTicks.key(note.id)) ?? []
             if !saved.isEmpty { out[note.id] = Set(saved) }
         }
         ticked = out
+        return out
     }
 
     private func tick(_ task: AskTask) {

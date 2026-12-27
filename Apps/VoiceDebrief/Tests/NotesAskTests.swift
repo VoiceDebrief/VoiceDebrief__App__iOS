@@ -99,7 +99,7 @@ struct NotesAskTests {
     private static let ladder = "Maria, please bring the van keys and the red ladder."
 
     @Test(arguments: [
-        Case("What is still to do?", .todo, NotesAskTests.gate), Case("What did I promise?", .todo, NotesAskTests.gate),
+        Case("What is still to do?", .todo, NotesAskTests.gate), Case("What did I promise?", .todo, "Ask Priya for a quote"),
         Case("What is still to do about the felt?", .todo, "Buy the felt"),
         Case("Notes from yesterday", .day, "van"), Case("Notes from today", .day, "keys"),
         Case("Show me my notes from last Monday", .day, "committee"), Case("What did I record last week?", .day, "garage"),
@@ -127,7 +127,7 @@ struct NotesAskTests {
     private static let portao = "Dizer se podes abrir o portão."
 
     @Test(arguments: [
-        Case("O que falta fazer?", .todo, NotesAskTests.portao), Case("O que é que eu prometi?", .todo, NotesAskTests.portao),
+        Case("O que falta fazer?", .todo, NotesAskTests.portao), Case("O que é que eu prometi?", .todo, "Ligar ao pedreiro"),
         Case("O que falta fazer com o pedreiro?", .todo, "Ligar ao pedreiro"), Case("Que tarefas tenho?", .todo, NotesAskTests.portao),
         Case("Notas de ontem", .day, "telhado"), Case("O que gravei hoje?", .day, "escada"),
         Case("Notas desta semana", .day, "escada"), Case("Notas da semana passada", .day, "horta"),
@@ -270,6 +270,140 @@ struct NotesAskTests {
         let text = answer.text { _ in "22 Dec" }
         #expect(text.hasPrefix("What did Maria say about the van?\nNotes from Maria about: van"))
         #expect(text.contains("- " + Self.van))
+    }
+
+    @Test func aPersonAndADayWithNothingSaysTheDayAndShowsOtherDays() async {
+        let english = await Self.ask("What did Maria say about the van today?")
+        #expect(english.remarks.contains("No note from Maria from today. These are from other days."))
+        #expect(!english.remarks.contains("No note from Maria is here."))
+        #expect(english.lines.first?.text == Self.van)
+        let portuguese = await Self.ask("O que disse o João hoje?", Self.portuguese)
+        #expect(portuguese.remarks.contains("No note from João from today. These are from other days."))
+        #expect(portuguese.lines.first?.text == Self.ola)
+    }
+
+    @Test func aPersonOutsideTheProjectIsSaidSo() async {
+        var notes = Self.english
+        notes[1].projectIds = ["p"]
+        let answer = await NotesAsker().answer(Self.request("What did Maria say about the van?", notes, project: "p",
+                                                            projects: [Project(id: "p", name: "Allotment")]), root: nil)
+        #expect(answer?.remarks.contains("No note from Maria in this project.") == true)
+        #expect(answer?.remarks.contains("No note from Maria is here.") == false)
+    }
+
+    @Test func aNoteSentBackToThemIsStillTheirs() async {
+        var notes = Self.english
+        notes[0].sends = [NoteSend(to: "Maria", at: Self.date(23))]
+        #expect(await Self.ask("What did Maria say about the van?", notes).lines.first?.text == Self.van)
+    }
+
+    @Test func theCopyNeverGivesMyAddedLineAsTheirs() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "vd-ask-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let folder = root.appending(path: "van", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data("Take the blue tarpaulin".utf8).write(to: folder.appending(path: "line.txt"))
+        let found = await NotesAsker().answer(Self.request("What did Maria say about the tarpaulin?", Self.english), root: root)
+        let answer = try #require(found)
+        #expect(answer.lines.first?.shownWho == "Your added line")
+        let text = answer.text { _ in "22 Dec" }
+        #expect(text.contains("22 Dec, Your added line)"))
+        #expect(!text.contains("22 Dec, Maria)"))
+    }
+
+    @MainActor @Test func askingAgainAfterATickIsWorkedOutAnew() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "vd-ask-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let session = NotesAskSession()
+        let request = Self.request("What is still to do?", Self.english)
+        session.ask(request.question, project: nil, otherFilters: false)
+        await session.run(request, root: root, ticked: [:])
+        let before = try #require(session.answer)
+        session.ask(request.question, project: nil, otherFilters: false)
+        // The old answer stays until the new one is made.
+        #expect(session.answer == before)
+        await session.run(request, root: root, ticked: ["committee": ["[me] Ask Priya for a quote"]])
+        #expect(session.answer?.tasks.count == before.tasks.count - 1)
+    }
+
+    @Test func aLongSentenceIsNotCutBeforeItsNot() {
+        func lines(_ texts: [String], pauseBefore: Int) -> [TranscriptLine] {
+            var at = 0
+            return texts.enumerated().map { index, text in
+                at += index == pauseBefore ? 3000 : 100
+                let line = TranscriptLine(startMs: at, endMs: at + 900, text: text)
+                at += 900
+                return line
+            }
+        }
+        let filler = "and then we talked about the shed"
+        // Sixty-odd words: whole.
+        let short = lines(Array(repeating: filler, count: 8) + ["but we will not", "replace the felt."], pauseBefore: 9)
+        #expect(NotesAsker.sentences(short).count == 1)
+        // Past the limit, with the longest pause straight after "not": cut somewhere else, and marked.
+        let long = lines(Array(repeating: filler, count: 14) + ["but we will not", "replace the felt."], pauseBefore: 15)
+        let cut = NotesAsker.sentences(long)
+        #expect(cut.count > 1)
+        #expect(cut.last?.text.contains("will not replace the felt.") == true)
+        #expect(cut.first?.text.hasSuffix(" …") == true)
+        #expect(cut.last?.text.hasPrefix("… ") == true)
+    }
+
+    @Test(arguments: ["What is still to do on Friday?", "What do I still have to do on Friday?"])
+    func aWeekdayInAStillToDoQuestionNamesTheTask(question: String) async {
+        let notes = [Self.note("a", 22, 9, ["One."], actions: ["[me] Water the beans", "[me] Ring the bank on Friday"])]
+        let answer = await Self.ask(question, notes)
+        #expect(answer.tasks.map(\.what) == ["Ring the bank on Friday", "Water the beans"])
+    }
+
+    @Test func oMesmoEmPortugues() async {
+        let notes = [Self.note("a", 22, 9, ["Um."], locale: "pt-PT", actions: ["[eu] Regar", "[eu] Ligar ao banco na sexta"],
+                               heading: "Ações")]
+        let answer = await Self.ask("O que falta fazer na sexta?", notes)
+        #expect(answer.tasks.map(\.what) == ["Ligar ao banco na sexta", "Regar"])
+    }
+
+    @Test(arguments: ["What does the roof need?", "What did the plumber say?", "O que disse o pedreiro?",
+                      "O que precisa o telhado?"])
+    func aThingIsNotAPerson(question: String) {
+        #expect(AskParser.parse(question, names: ["Maria"]).intent == .words)
+    }
+
+    @Test func wordsThatAreAProjectsNameSayNoLine() async {
+        for (question, name) in [("greenhouse", "Greenhouse"), ("estufa", "Estufa")] {
+            let answer = await NotesAsker().answer(Self.request(question, Self.english,
+                                                                projects: [Project(id: "g", name: name)]), root: nil)
+            #expect(answer?.remarks.contains("No line in a note has these words.") == true)
+        }
+    }
+
+    @Test func aPromiseIsOnlyTheirOwnTask() async {
+        #expect(await Self.ask("What did I promise?").tasks.map(\.what) == ["Ask Priya for a quote"])
+        #expect(await Self.ask("O que é que eu prometi?", Self.portuguese).tasks.map(\.what) == ["Ligar ao pedreiro"])
+    }
+
+    @Test(arguments: [("shed roof", "roof shed"), ("telhado carrinha", "carrinha telhado")])
+    func aNewerLineIsNotPutUnderAnOlderOneForNearness(older: String, question: String) async {
+        let words = older.split(separator: " ")
+        let notes = [Self.note("old", 15, 9, ["\(older)."]),
+                     Self.note("new", 22, 9, ["\(words[0]) is one thing and much later comes the \(words[1])."])]
+        #expect(await Self.ask(question, notes).lines.map(\.noteId) == ["new", "old"])
+    }
+
+    @Test(arguments: ["beans", "feijão"])
+    func aListCutShortSaysHowManyThereWere(word: String) async {
+        let notes = (0..<12).map { Self.note("n\($0)", 1 + $0, 9, ["About the \(word)."]) }
+        let answer = await Self.ask(word, notes)
+        #expect(answer.lines.count == 5)
+        #expect(answer.remarks.contains("5 of 12 lines are shown."))
+        #expect(Set(answer.more) == Set(notes.map(\.id)))
+        let filter = NoteFilter(only: Set(answer.more.prefix(2)))
+        #expect(filter.apply(notes, index: NoteIndex()).count == 2)
+    }
+
+    @Test func theRaiseAboveTheBoxGoesWithTheKeyboard() {
+        #expect(TalkButtonPlace.lifts(idleHidden: true, keyboardUp: false))
+        #expect(!TalkButtonPlace.lifts(idleHidden: true, keyboardUp: true))
+        #expect(!TalkButtonPlace.lifts(idleHidden: false, keyboardUp: false))
     }
 
     @Test func theIdleTalkButtonIsLeftOffAndARecordingKeepsIt() {

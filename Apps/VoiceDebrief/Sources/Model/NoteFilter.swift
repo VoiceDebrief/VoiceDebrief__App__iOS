@@ -100,14 +100,17 @@ struct NoteFilter: Equatable, Sendable {
     var person: String?
     var date: DateFilter?
     var received = false
+    /// Just these notes: those a question's list was cut from.
+    var only: Set<String>? = nil
 
-    var isNarrowing: Bool { project != nil || person != nil || date != nil || received }
+    var isNarrowing: Bool { project != nil || person != nil || date != nil || received || only != nil }
 
     func apply(_ notes: [Note], index: NoteIndex, now: Date = Date(), calendar: Calendar = .current) -> [Note] {
         guard isNarrowing else { return notes }
         let span = date?.interval(now: now, calendar: calendar)
         return notes.filter { note in
             if received, !note.isReceived { return false }
+            if let only, !only.contains(note.id) { return false }
             if let project, note.projectIds?.contains(project) != true { return false }
             if let person, index.byNote[note.id]?.contains(person) != true { return false }
             if let span, note.createdAt < span.start || note.createdAt >= span.end { return false }
@@ -118,6 +121,7 @@ struct NoteFilter: Equatable, Sendable {
     /// Said when nothing matches: everything that is narrowing the list.
     func narrowedBy(projectName: String?, personName: String?, words: [String]) -> String {
         var parts: [String] = []
+        if only != nil { parts.append("the notes from your question") }
         if received { parts.append("received notes only") }
         if let projectName { parts.append("the project \(projectName)") }
         if let personName { parts.append("the person \(personName)") }

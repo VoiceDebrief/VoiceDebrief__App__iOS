@@ -151,11 +151,28 @@ struct LibraryView: View {
         guard selected == nil, !question.isEmpty, !session.store.notes.isEmpty else { return }
         Task { await FieldDictation.shared.stop() }
         let now = narrowing
-        asking.ask(question, project: now.project, otherFilters: now.person != nil || now.date != nil || now.received)
+        asking.ask(question, project: now.project, otherFilters: now.person != nil || now.date != nil || now.received || now.only != nil)
         askPushed = true
         var opened = NavigationPath()
         opened.append(AskRoute())
         path = opened
+    }
+
+    /// The notes an answer's list was cut from, in the list.
+    private func seeInNotes(_ ids: [String]) {
+        query = ""
+        filter = NoteFilter(only: Set(ids))
+        askPushed = false
+        path = NavigationPath()
+    }
+
+    /// Takes off the narrowing to an answer's notes.
+    @ViewBuilder private var questionRow: some View {
+        if let only = filter.only {
+            Button("Notes from your question: \(only.count). Show all notes", systemImage: "xmark.circle.fill") {
+                filter.only = nil
+            }
+        }
     }
 
     /// The one box, above the tab bar. With no notes there is nothing to search, and the page is as it was.
@@ -298,6 +315,7 @@ struct LibraryView: View {
     private var list: some View {
         List {
             Section { askRow }
+            Section { questionRow }
             Section {
                 weekRow
                 roundUpRow
@@ -415,7 +433,7 @@ struct LibraryView: View {
                 case .page(let id): ProjectPageView(projectId: id, session: session) { go(.record) }
                 }
             }
-            .modifier(AskPages(session: session, book: book, asking: asking))
+            .modifier(AskPages(session: session, book: book, asking: asking, seeInNotes: { seeInNotes($0) }))
         }
     }
 }

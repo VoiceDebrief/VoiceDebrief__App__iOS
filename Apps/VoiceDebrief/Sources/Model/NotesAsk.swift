@@ -88,6 +88,8 @@ struct AskQuestion: Equatable, Sendable {
     var intent: Intent = .words
     var period: AskPeriod? = nil
     var words: [AskWord] = []
+    /// "What did I promise?": only the person's own tasks.
+    var mine = false
 }
 
 enum AskParser {
@@ -110,7 +112,7 @@ enum AskParser {
 
     private static let todoFiller: Set<String> = set("""
         still left to do need tasks task todo open promise promised owe outstanding undone say would falta faltam \
-        fazer tenho tarefas tarefa prometi ainda pendente por que
+        fazer tenho tarefas tarefa prometi ainda pendente por que feira
         """)
 
     private static let enCues = set("say says said tell told want wants ask asks asked send sent promise promised mention mentioned think need needs")
@@ -233,6 +235,8 @@ enum AskParser {
         return .somebody(name: shown, keys: [parts.map(\.folded).joined(separator: " ")], used: used)
     }
 
+    static func isWeekday(_ word: String) -> Bool { weekdays.contains { $0.0 == word } }
+
     private static func isName(_ piece: Piece) -> Bool {
         piece.typed.first?.isUppercase == true && !dropped.contains(piece.folded) && !notNames.contains(piece.folded)
     }
@@ -256,8 +260,11 @@ enum AskParser {
                 continue
             }
             if let hit = names.at(start, in: words), start + hit.length == cue { return known(hit.names, used: used) }
+            // A name the app does not know is written with a capital, and has no "the" before it: "the roof"
+            // and "the plumber" are things to look for.
             let subject = Array(parts[start..<cue])
-            if subject.count <= 2, !subject.contains(where: { notNames.contains($0.folded) || dropped.contains($0.folded) }) {
+            if start == index + 1, subject.count <= 2, let first = subject.first, isName(first),
+               !subject.contains(where: { notNames.contains($0.folded) || dropped.contains($0.folded) }) {
                 return unknown(subject, used: used)
             }
         }
@@ -317,14 +324,20 @@ enum AskParser {
         "minhas tarefas", "que tarefas",
     ]
 
-    private static func todo(_ words: [String]) -> Set<Int>? {
+    /// The ways of asking for what the person themselves said they would do.
+    private static let promisePhrases: Set<String> = [
+        "did i promise", "have i promised", "i promised", "did i say i would", "do i owe", "prometi",
+    ]
+
+    private static func todo(_ words: [String]) -> (used: Set<Int>, mine: Bool)? {
         for phrase in todoPhrases {
-            if let range = find(phrase, in: words) { return Set(range) }
+            if let range = find(phrase, in: words) { return (Set(range), promisePhrases.contains(phrase)) }
         }
         // "Tasks", or a question that asks about them and nothing else.
         let tasks: Set<String> = ["tasks", "task", "tarefas", "tarefa"]
-        if words.contains(where: tasks.contains), words.allSatisfy({ dropped.contains($0) || todoFiller.contains($0) }) {
-            return Set(words.indices)
+        if words.contains(where: tasks.contains),
+           words.allSatisfy({ dropped.contains($0) || todoFiller.contains($0) || isWeekday($0) }) {
+            return (Set(words.indices.filter { !isWeekday(words[$0]) }), false)
         }
         return nil
     }
@@ -338,7 +351,10 @@ enum AskParser {
             let rest = words.indices.filter { !named.used.contains($0) }
             // A bare weekday counts only when the question asks for nothing but that day's notes or tasks.
             let other = rest.contains { !dropped.contains(words[$0]) && !todoFiller.contains(words[$0]) }
-            if !named.loose || !other {
+            // In a question about what is still to do it names the task's day, not the day of the recording.
+            let aboutTheTask = named.loose && todo(rest.map { words[$0] }) != nil
+                && named.used.contains { isWeekday(words[$0]) }
+            if !named.loose || (!other && !aboutTheTask) {
                 out.period = named.period
                 parts = rest.map { parts[$0] }
                 words = parts.map(\.folded)
@@ -360,9 +376,10 @@ enum AskParser {
         if case .somebody(let name, let keys, let used)? = said {
             out.intent = .person(name: name, keys: keys)
             out.words = content(without: used)
-        } else if let used = todo(words) {
+        } else if let asked = todo(words) {
             out.intent = .todo
-            out.words = content(without: used, also: todoFiller)
+            out.mine = asked.mine
+            out.words = content(without: asked.used, also: todoFiller)
         } else if case .me(let used)? = said {
             out.intent = .own
             out.words = content(without: used)
@@ -411,6 +428,16 @@ struct AskLine: Equatable, Sendable, Identifiable {
     var source = Source.spoken
 
     var id: String { "\(noteId)\n\(atMs ?? -1)\n\(text)" }
+
+    /// Whose words these are. What the person typed, or a model wrote, is never given as what somebody said.
+    var shownWho: String {
+        switch source {
+        case .spoken: who
+        case .added: "Your added line"
+        case .summary: "From the summary, not the exact words"
+        case .title: "Title"
+        }
+    }
 }
 
 struct AskTask: Equatable, Sendable, Identifiable {
@@ -443,9 +470,11 @@ struct NotesAnswer: Equatable, Sendable {
     var lines: [AskLine] = []
     var tasks: [AskTask] = []
     var notes: [AskNote] = []
+    /// Where a list was cut short, every note it was cut from, to be seen in Notes.
+    var more: [String] = []
 
-    static let caution = "These lines have your words in them. They may not answer the question."
-    static let noWords = "No note has these words."
+    static let caution = "These lines were picked by their words. They may not answer the question."
+    static let order = "Lines with more of your words come first, then the newest."
 
     /// The answer as text to copy.
     func text(ticked: [String: Set<String>] = [:], date: (Date) -> String) -> String {
@@ -453,7 +482,7 @@ struct NotesAnswer: Equatable, Sendable {
         out += remarks
         if !lines.isEmpty {
             out.append(Self.caution)
-            out += lines.map { "- \($0.text) (\($0.title), \(date($0.at)), \($0.who))" }
+            out += lines.map { "- \($0.text) (\($0.title), \(date($0.at)), \($0.shownWho))" }
         }
         out += tasks.map { task -> String in
             let done = ticked[task.noteId]?.contains(task.raw) == true
@@ -492,6 +521,7 @@ actor NotesAsker {
 
     private var cache: [String: Entry] = [:]
     private var rules = WordRules()
+    private var calendar = Calendar.current
     /// How many times a note's words were made ready: for the tests, to bound the work.
     private(set) var made = 0
 
@@ -504,6 +534,7 @@ actor NotesAsker {
         }
         let present = Set(request.notes.map(\.id))
         cache = cache.filter { present.contains($0.key) }
+        calendar = request.calendar
         if Task.isCancelled { return nil }
 
         var names = request.notes.compactMap(\.fromName) + request.contacts
@@ -514,9 +545,11 @@ actor NotesAsker {
 
         var notes = request.notes.sorted { $0.createdAt > $1.createdAt }
         var remarks: [String] = []
+        var scope = ""
         if let id = request.project, let project = request.projects.first(where: { $0.id == id }) {
             notes = notes.filter { $0.projectIds?.contains(id) == true }
             remarks.append("Only notes in the project \(project.name).")
+            scope = " in this project"
         }
         var dated = notes
         var when: String?
@@ -531,16 +564,23 @@ actor NotesAsker {
         case .todo:
             guard todo(question, notes: dated, ticked: ticked, into: &out) else { return nil }
         case .day:
-            out.notes = dated.prefix(Self.mostNotes).map { note($0) }
-            if dated.isEmpty { out.remarks.append("No note from \(when ?? "then").") }
-            if dated.count > Self.mostNotes { out.remarks.append("The newest \(Self.mostNotes) of \(dated.count) are shown.") }
+            list(dated, most: Self.mostNotes, into: &out)
+            if dated.isEmpty { out.remarks.append("No note from \(when ?? "then")\(scope).") }
         case .person(let name, let keys):
-            guard person(name, keys: keys, question, notes: dated, root: root, into: &out) else { return nil }
+            let anywhere = request.notes.contains { Self.isFrom($0, keys) }
+            guard person(name, keys: keys, question, notes: dated, all: notes, when: when, scope: scope,
+                         elsewhere: anywhere, root: root, into: &out) else { return nil }
         case .own, .words:
             let own = question.intent == .own
             let pool = own ? dated.filter { !$0.isReceived } : dated
             let all = own ? notes.filter { !$0.isReceived } : notes
-            guard search(question.words, in: pool, or: all, when: when, root: root, into: &out) else { return nil }
+            // A sender or a project may have the name looked for, though no line does.
+            var called = request.notes.compactMap(\.fromName) + request.projects.map(\.name)
+            called += request.notes.flatMap { ($0.sends ?? []).map(\.to) }
+            let parts = Set(called.flatMap { Self.split($0) })
+            let nothing = question.words.contains { parts.contains($0.folded) }
+                ? "No line in a note\(scope) has these words." : "No note\(scope) has these words."
+            guard search(question.words, in: pool, or: all, when: when, nothing: nothing, root: root, into: &out) else { return nil }
         }
         return Task.isCancelled ? nil : out
     }
@@ -549,7 +589,9 @@ actor NotesAsker {
         let words = question.words.map(\.shown).joined(separator: ", ")
         var out: String
         switch question.intent {
-        case .todo: out = words.isEmpty ? "Still to do" : "Still to do, with: \(words)"
+        case .todo:
+            out = question.mine ? "Your own tasks still to do" : "Still to do"
+            if !words.isEmpty { out += ", with: \(words)" }
         case .day: return "Notes from \(when ?? "then")"
         case .person(let name, _): out = words.isEmpty ? "Notes from \(name)" : "Notes from \(name) about: \(words)"
         case .own: out = words.isEmpty ? "Your own notes" : "Your own notes about: \(words)"
@@ -567,11 +609,29 @@ actor NotesAsker {
         note.isReceived ? note.fromName ?? "Somebody else" : "Your note"
     }
 
+    /// Notes as a list, saying how many are left out.
+    private func list(_ notes: [Note], most: Int, into out: inout NotesAnswer) {
+        out.notes = notes.prefix(most).map { note($0) }
+        cut(shown: out.notes.count, of: notes.count, "notes", ids: notes.map(\.id), into: &out)
+    }
+
+    private func cut(shown: Int, of total: Int, _ things: String, ids: [String], into out: inout NotesAnswer) {
+        guard total > shown else { return }
+        out.remarks.append("\(shown) of \(total) \(things) are shown.")
+        out.more = ids
+    }
+
+    private func show(_ found: Best, into out: inout NotesAnswer) {
+        out.lines = found.lines
+        cut(shown: found.lines.count, of: found.total, "lines", ids: found.noteIds, into: &out)
+    }
+
     // MARK: Tasks
 
     private func todo(_ question: AskQuestion, notes: [Note], ticked: [String: Set<String>], into out: inout NotesAnswer) -> Bool {
         var tasks: [AskTask] = []
         var matching: [AskTask] = []
+        var others = 0
         for note in notes {
             if Task.isCancelled { return false }
             let open = OpenTask.of([note]) { ticked[$0] ?? [] }
@@ -580,6 +640,11 @@ actor NotesAsker {
             let portuguese = note.run.localeId.lowercased().hasPrefix("pt")
             for task in open {
                 let shown = TaskWords.shown(task.text, received: note.isReceived)
+                // Mine: a task of my own note with my name on it. What somebody else asks of me is no promise.
+                if question.mine, note.isReceived || shown.who != "You" {
+                    others += 1
+                    continue
+                }
                 let item = AskTask(noteId: note.id, title: title, at: note.createdAt, raw: task.text, who: shown.who, what: shown.what)
                 tasks.append(item)
                 let unit = Self.unit("\(shown.what) \(shown.who) \(title)", atMs: nil, source: .summary, portuguese: portuguese)
@@ -587,7 +652,12 @@ actor NotesAsker {
             }
         }
         if !question.words.isEmpty {
-            if matching.isEmpty, !tasks.isEmpty {
+            let onlyADay = question.words.allSatisfy { AskParser.isWeekday($0.folded) }
+            if onlyADay, !matching.isEmpty {
+                // Those that name the day first; none is hidden.
+                tasks = matching + tasks.filter { !matching.contains($0) }
+                out.remarks.append("Tasks that name that day come first.")
+            } else if matching.isEmpty, !tasks.isEmpty {
                 out.remarks.append("No open task has these words. All open tasks are shown.")
             } else {
                 tasks = matching
@@ -595,6 +665,7 @@ actor NotesAsker {
         }
         out.tasks = tasks
         if tasks.isEmpty { out.remarks.append("No open task found.") }
+        if others > 0 { out.remarks.append("Only your own tasks. Ask what is still to do for all of them.") }
         out.remarks.append("Tasks come from debriefs.")
         let writing = notes.filter { $0.processing && $0.run.debrief == nil }.count
         if writing > 0 {
@@ -611,67 +682,92 @@ actor NotesAsker {
 
     // MARK: Lines
 
-    private func person(_ name: String, keys: [String], _ question: AskQuestion, notes: [Note], root: URL?,
+    private static func isFrom(_ note: Note, _ keys: [String]) -> Bool {
+        guard note.isReceived, let from = note.fromName else { return false }
+        let folded = NoteSearch.fold(from)
+        return keys.contains { folded == $0 || (" " + folded + " ").contains(" " + $0 + " ") }
+    }
+
+    /// `notes` are those of the days asked for, `all` those of any day. `elsewhere` is true when a note from
+    /// them is on the device at all.
+    private func person(_ name: String, keys: [String], _ question: AskQuestion, notes: [Note], all: [Note],
+                        when: String?, scope: String, elsewhere: Bool, root: URL?,
                         into out: inout NotesAnswer) -> Bool {
-        // Never a note sent to them: what is in it was said to them, not by them.
-        let others = notes.filter { note in
-            !(note.sends ?? []).contains { keys.contains(NoteSearch.fold($0.to)) }
-        }
-        let theirs = others.filter { note in
-            guard note.isReceived, let from = note.fromName else { return false }
-            let folded = NoteSearch.fold(from)
-            return keys.contains { folded == $0 || (" " + folded + " ").contains(" " + $0 + " ") }
-        }
-        notLooked(theirs, into: &out)
+        // A note from them stays theirs when it is later sent back to them.
+        let theirs = all.filter { Self.isFrom($0, keys) }
         if theirs.isEmpty {
-            out.remarks.append("No note from \(name) is here.")
+            out.remarks.append(elsewhere ? "No note from \(name)\(scope)." : "No note from \(name) is here.")
+            // Never a note sent to them: what is in it was said to them, not by them.
+            let others = all.filter { note in
+                !(note.sends ?? []).contains { keys.contains(NoteSearch.fold($0.to)) }
+            }
             let called = keys.flatMap { key in key.split(separator: " ").prefix(1).map { AskWord(String($0)) } }
-            guard let lines = best(called + question.words, needing: called, in: others, root: root) else { return false }
-            out.lines = lines
-            out.remarks.append(lines.isEmpty ? "No line names \(name)." : "These lines name \(name).")
+            guard let found = best(called + question.words, needing: called, in: others, root: root) else { return false }
+            show(found, into: &out)
+            out.remarks.append(found.lines.isEmpty ? "No line names \(name)." : "These lines name \(name).")
             return true
         }
+        var pool = theirs.filter { note in notes.contains { $0.id == note.id } }
+        let days = when.map { " from \($0)" } ?? ""
+        if pool.isEmpty {
+            out.remarks.append("No note from \(name)\(days)\(scope). These are from other days.")
+            pool = theirs
+        }
         if question.words.isEmpty {
+            notLooked(pool, into: &out)
             // Their newest notes, a line from each.
             var lines: [AskLine] = []
-            for note in theirs {
+            for note in pool {
                 if Task.isCancelled { return false }
                 let entry = ready(note)
                 guard let unit = entry.spoken.first else { continue }
                 lines.append(line(unit, entry))
                 if lines.count == Self.mostLines { break }
             }
-            out.lines = lines
-            if lines.isEmpty { out.notes = theirs.prefix(Self.mostLines).map { note($0) } }
+            if lines.isEmpty {
+                list(pool, most: Self.mostLines, into: &out)
+            } else {
+                out.lines = lines
+                cut(shown: lines.count, of: pool.count, "notes", ids: pool.map(\.id), into: &out)
+            }
             return true
         }
-        guard let lines = best(question.words, in: theirs, root: root) else { return false }
-        out.lines = lines
-        if lines.isEmpty { out.remarks.append("No note from \(name) has these words.") }
+        guard var found = best(question.words, in: pool, root: root) else { return false }
+        if found.lines.isEmpty, pool.count < theirs.count {
+            guard let other = best(question.words, in: theirs, root: root) else { return false }
+            if !other.lines.isEmpty {
+                found = other
+                pool = theirs
+                out.remarks.append("No note from \(name)\(days)\(scope) has these words. These are from other days.")
+            }
+        }
+        notLooked(pool, into: &out)
+        show(found, into: &out)
+        if found.lines.isEmpty { out.remarks.append("No note from \(name)\(scope) has these words.") }
         return true
     }
 
     /// `all` is the notes of any day, tried when the days asked for hold none of the words.
-    private func search(_ words: [AskWord], in notes: [Note], or all: [Note], when: String?, root: URL?,
-                        into out: inout NotesAnswer) -> Bool {
+    private func search(_ words: [AskWord], in notes: [Note], or all: [Note], when: String?, nothing: String,
+                        root: URL?, into out: inout NotesAnswer) -> Bool {
         if words.isEmpty {
-            out.notes = notes.prefix(Self.mostLines).map { note($0) }
+            list(notes, most: Self.mostLines, into: &out)
             if notes.isEmpty { out.remarks.append("No note found.") }
             return true
         }
-        guard var lines = best(words, in: notes, root: root) else { return false }
+        guard var found = best(words, in: notes, root: root) else { return false }
         var looked = notes
-        if lines.isEmpty, let when, all.count > notes.count {
+        if found.lines.isEmpty, let when, all.count > notes.count {
             guard let other = best(words, in: all, root: root) else { return false }
-            if !other.isEmpty {
-                lines = other
+            if !other.lines.isEmpty {
+                found = other
                 looked = all
                 out.remarks.append("Nothing from \(when) has these words. These are from other days.")
             }
         }
         notLooked(looked, into: &out)
-        out.lines = lines
-        if lines.isEmpty { out.remarks.append(NotesAnswer.noWords) }
+        show(found, into: &out)
+        if found.lines.isEmpty { out.remarks.append(nothing) }
         return true
     }
 
@@ -691,13 +787,23 @@ actor NotesAsker {
 
     private struct Scored {
         let line: AskLine
-        let score: Int
+        /// How many of the words it has, the day of its note, and how near each other the words are.
+        let count: Int
+        let day: Date
+        let near: Int
+    }
+
+    private struct Best {
+        /// The lines shown, how many matched, and every note with a match.
+        var lines: [AskLine]
+        var total: Int
+        var noteIds: [String]
     }
 
     /// The best lines: what was said and the line added to a note; only where those hold nothing, the title,
-    /// the debrief and the clean text. With `needing`, a line must have one of those words. Newer notes first
-    /// among equals. Nil if cancelled.
-    private func best(_ words: [AskWord], needing: [AskWord]? = nil, in notes: [Note], root: URL?) -> [AskLine]? {
+    /// the debrief and the clean text. With `needing`, a line must have one of those words. More of the words
+    /// first, then the newer day; nearness decides only within a day. Nil if cancelled.
+    private func best(_ words: [AskWord], needing: [AskWord]? = nil, in notes: [Note], root: URL?) -> Best? {
         var spoken: [Scored] = []
         for note in notes {
             if Task.isCancelled { return nil }
@@ -715,9 +821,10 @@ actor NotesAsker {
                 spoken += scored(written(entry), entry, words: words, needing: needing)
             }
         }
-        // A stable order: by score, then the newer note, then the earlier line.
         spoken.sort { a, b in
-            if a.score != b.score { return a.score > b.score }
+            if a.count != b.count { return a.count > b.count }
+            if a.day != b.day { return a.day > b.day }
+            if a.near != b.near { return a.near > b.near }
             if a.line.at != b.line.at { return a.line.at > b.line.at }
             return (a.line.atMs ?? 0) < (b.line.atMs ?? 0)
         }
@@ -729,7 +836,9 @@ actor NotesAsker {
             out.append(item.line)
             if out.count == Self.mostLines { break }
         }
-        return out
+        var seen: Set<String> = []
+        let ids = spoken.map(\.line.noteId).filter { seen.insert($0).inserted }
+        return Best(lines: out, total: spoken.count, noteIds: ids)
     }
 
     private func scored(_ units: [Said], _ entry: Entry, words: [AskWord], needing: [AskWord]?) -> [Scored] {
@@ -737,11 +846,11 @@ actor NotesAsker {
             let found = Self.found(words, in: unit, portuguese: entry.portuguese)
             guard !found.isEmpty else { return nil }
             if let needing, Self.found(needing, in: unit, portuguese: entry.portuguese).isEmpty { return nil }
-            // More of the words first; then those nearer each other.
-            var score = found.count * 1000
+            var near = 0
             let places = found.values.compactMap(\.first)
-            if places.count > 1, let low = places.min(), let high = places.max() { score += max(0, 100 - (high - low)) }
-            return Scored(line: line(unit, entry), score: score)
+            if places.count > 1, let low = places.min(), let high = places.max() { near = max(0, 100 - (high - low)) }
+            return Scored(line: line(unit, entry), count: found.count,
+                          day: calendar.startOfDay(for: entry.note.createdAt), near: near)
         }
     }
 
@@ -785,19 +894,52 @@ actor NotesAsker {
                     stems: words.map { HelpBook.stem($0, language: language) }, heard: heard)
     }
 
+    /// A sentence longer than this many words is cut, at its longest pause.
+    static let mostWords = 80
+
     /// The transcript's lines joined into whole sentences, so that a "not" is never cut off from what it
-    /// belongs to. With no punctuation, six lines make one.
+    /// belongs to. Only a very long one, or speech with no punctuation, is cut: at the longest pause, not
+    /// straight after a "not", and with "…" on both sides of the cut.
     static func sentences(_ lines: [TranscriptLine]) -> [(range: Range<Int>, text: String)] {
         var out: [(range: Range<Int>, text: String)] = []
         var start = 0
         for index in lines.indices {
             let ends = lines[index].text.last.map { ".!?…".contains($0) } ?? false
-            if ends || index - start >= 5 || index == lines.count - 1 {
-                out.append((start..<(index + 1), lines[start...index].map(\.text).joined(separator: " ")))
-                start = index + 1
+            guard ends || index == lines.count - 1 else { continue }
+            let pieces = cut(start..<(index + 1), in: lines)
+            for (number, range) in pieces.enumerated() {
+                var text = lines[range].map(\.text).joined(separator: " ")
+                if number > 0 { text = "… " + text }
+                if number < pieces.count - 1 { text += " …" }
+                out.append((range, text))
             }
+            start = index + 1
         }
         return out
+    }
+
+    private static let negations: Set<String> = ["not", "never", "no", "dont", "cant", "wont", "nao", "nunca", "nem", "t"]
+
+    private static func cut(_ range: Range<Int>, in lines: [TranscriptLine]) -> [Range<Int>] {
+        let counts = lines[range].map { $0.text.split(whereSeparator: \.isWhitespace).count }
+        let total = counts.reduce(0, +)
+        guard total > mostWords, range.count > 1 else { return [range] }
+        var before = 0
+        var places: [(at: Int, clear: Bool, sides: Bool, pause: Int, even: Int)] = []
+        for at in (range.lowerBound + 1)..<range.upperBound {
+            before += counts[at - 1 - range.lowerBound]
+            let last = split(lines[at - 1].text).suffix(2)
+            places.append((at, !last.contains(where: negations.contains), min(before, total - before) >= 10,
+                           lines[at].startMs - lines[at - 1].endMs, -abs(total - 2 * before)))
+        }
+        let best = places.max { a, b in
+            if a.clear != b.clear { return b.clear }
+            if a.sides != b.sides { return b.sides }
+            if a.pause != b.pause { return a.pause < b.pause }
+            return a.even < b.even
+        }
+        guard let at = best?.at else { return [range] }
+        return cut(range.lowerBound..<at, in: lines) + cut(at..<range.upperBound, in: lines)
     }
 
     private func ready(_ note: Note) -> Entry {
