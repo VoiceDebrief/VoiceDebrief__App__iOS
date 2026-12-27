@@ -21,7 +21,7 @@ struct RootView: View {
     /// Counts Help's "Open Notes": Notes then shows its list, not the note page it was left on.
     @State private var notesListAsked = 0
     /// Voice notes just shared in, handed to Record while it is the place shown.
-    @State private var arrived: [String] = []
+    @State private var arrived = SharedIn()
     /// The recording under way and the link of the contact it is for, to know whether the choice on Record was
     /// for it and whether it was kept (audit L8).
     @State private var recordingFor: (noteId: String, link: String?)?
@@ -97,8 +97,7 @@ struct RootView: View {
     }
 
     private func handToRecord() {
-        let ids = NoteOpener.shared.handOver(onRecord: place == .record)
-        if !ids.isEmpty { arrived = ids }
+        if let shared = NoteOpener.shared.handOver(onRecord: place == .record) { arrived = shared }
     }
 
     var body: some View {

@@ -142,11 +142,9 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
                 // Never over the pictures of the other screens: a sample launch is not a first launch.
                 guard showing == nil, LaunchOptions.sampleSet() == nil else { return }
                 showing = WelcomeOpening.due(welcomed: welcomed, reach: DebriefReach.appleReach)
-                if showing == .welcome {
-                    WhatsNewMemory.seedIfNeeded()
-                    // Set as the sheet is asked for, before the share inbox is looked at.
-                    NoteOpener.shared.welcomeUp = true
-                }
+                if showing == .welcome { WhatsNewMemory.seedIfNeeded() }
+                // Either sheet. Set as it is asked for, before the share inbox is looked at.
+                NoteOpener.shared.welcomeUp = showing != nil
             }
     }
 

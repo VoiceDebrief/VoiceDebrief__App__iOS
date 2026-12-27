@@ -12,15 +12,20 @@ final class NoteOpener {
     var arrived: [String] = []
     /// The welcome is over the app: what arrives waits for it to close.
     var welcomeUp = false
+    /// What waits came while the welcome was up.
+    private var waitedForWelcome = false
 
     /// Under the welcome what comes later joins what waits; otherwise only the newest arrival counts.
-    func bring(_ made: [String]) { arrived = welcomeUp ? arrived + made : made }
+    func bring(_ made: [String]) {
+        arrived = welcomeUp ? arrived + made : made
+        waitedForWelcome = welcomeUp
+    }
 
     /// What waits, handed over once; nothing while the welcome is up or Record is not the place shown.
-    func handOver(onRecord: Bool) -> [String] {
-        guard !welcomeUp, onRecord, !arrived.isEmpty else { return [] }
+    func handOver(onRecord: Bool) -> SharedIn? {
+        guard !welcomeUp, onRecord, !arrived.isEmpty else { return nil }
         defer { arrived = [] }
-        return arrived
+        return SharedIn(ids: arrived, welcomeClosing: waitedForWelcome)
     }
 }
 

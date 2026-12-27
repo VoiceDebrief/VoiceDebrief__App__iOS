@@ -19,6 +19,13 @@ enum UnderNote: Equatable, Sendable {
     }
 }
 
+/// Voice notes handed to Record to be shown.
+struct SharedIn: Equatable, Sendable {
+    var ids: [String] = []
+    /// They waited under the welcome, which is now closing.
+    var welcomeClosing = false
+}
+
 /// What Record shows when voice notes shared from another app are taken in as the app opens.
 enum SharedArrival: Equatable, Sendable {
     case stay
@@ -27,9 +34,11 @@ enum SharedArrival: Equatable, Sendable {
     case notes
 
     /// Only from Record's own first page, and never over anything: a recording (or one starting) always
-    /// comes first, and a page, a sheet or a question that is open stays.
-    static func opens(_ ids: [String], recording: Bool, pageOpen: Bool, covered: Bool) -> SharedArrival {
-        guard !recording, !pageOpen, !covered, let first = ids.first else { return .stay }
-        return ids.count == 1 ? .note(first) : .notes
+    /// comes first, and a page, a sheet or a question that is open stays. The welcome that is closing may
+    /// still count as presented, and is not in the way: its button said this would open.
+    static func opens(_ shared: SharedIn, recording: Bool, pageOpen: Bool, covered: Bool) -> SharedArrival {
+        let inTheWay = covered && !shared.welcomeClosing
+        guard !recording, !pageOpen, !inTheWay, let first = shared.ids.first else { return .stay }
+        return shared.ids.count == 1 ? .note(first) : .notes
     }
 }

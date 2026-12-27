@@ -12,7 +12,7 @@ struct RecordView: View {
     /// Shows the list of all notes.
     var showNotes: () -> Void = {}
     /// Voice notes just shared into the app, waiting to be shown (`SharedArrival`).
-    @Binding var arrived: [String]
+    @Binding var arrived: SharedIn
     @AppStorage("vd.localeId") private var localeId = ""
     @State private var importing = false
     @State private var addingPerson = false
@@ -219,17 +219,18 @@ struct RecordView: View {
         }
         .onAppear { onScreen = true }
         .onDisappear { onScreen = false }
+        // On the stack, so that it is heard under a pushed note too: that arrival is then dropped, not kept.
+        .onChange(of: arrived) { _, shared in show(arrived: shared) }
     }
 
     // MARK: The page
 
-    /// Record's own page: what is shared in is shown from here, and the how-to opens over it. Kept apart
+    /// Record's own page: the how-to opens over it, and it says whether it is in front. Kept apart
     /// from `body`, which is long enough for the compiler already.
     private var frontPage: some View {
         scroller
             .onAppear { pageInFront = true }
             .onDisappear { pageInFront = false }
-            .onChange(of: arrived) { _, ids in show(arrived: ids) }
             .whatsAppHowTo(isPresented: $showingHowTo)
     }
 
@@ -943,10 +944,10 @@ struct RecordView: View {
     }
 
     /// Opens on what was just shared in, or stays. Either way it is not asked again.
-    private func show(arrived ids: [String]) {
-        guard !ids.isEmpty else { return }
-        arrived = []
-        switch SharedArrival.opens(ids, recording: session.microphoneInUse || starting,
+    private func show(arrived shared: SharedIn) {
+        guard !shared.ids.isEmpty else { return }
+        arrived = SharedIn()
+        switch SharedArrival.opens(shared, recording: session.microphoneInUse || starting,
                                    pageOpen: !path.isEmpty || !pageInFront, covered: Presented.anything) {
         case .note(let id): path.append(id)
         case .notes: showNotes()

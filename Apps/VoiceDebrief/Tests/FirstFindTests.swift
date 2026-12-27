@@ -26,15 +26,22 @@ struct FirstFindTests {
     }
 
     @Test func oneSharedNoteOpensAndSeveralOpenTheList() {
-        #expect(SharedArrival.opens(["a"], recording: false, pageOpen: false, covered: false) == .note("a"))
-        #expect(SharedArrival.opens(["a", "b"], recording: false, pageOpen: false, covered: false) == .notes)
+        #expect(SharedArrival.opens(SharedIn(ids: ["a"]), recording: false, pageOpen: false, covered: false) == .note("a"))
+        #expect(SharedArrival.opens(SharedIn(ids: ["a", "b"]), recording: false, pageOpen: false, covered: false) == .notes)
     }
 
     @Test func nothingIsPulledAwayAndARecordingComesFirst() {
-        #expect(SharedArrival.opens(["a"], recording: true, pageOpen: false, covered: false) == .stay)
-        #expect(SharedArrival.opens(["a"], recording: false, pageOpen: true, covered: false) == .stay)
-        #expect(SharedArrival.opens(["a"], recording: false, pageOpen: false, covered: true) == .stay)
-        #expect(SharedArrival.opens([], recording: false, pageOpen: false, covered: false) == .stay)
+        #expect(SharedArrival.opens(SharedIn(ids: ["a"]), recording: true, pageOpen: false, covered: false) == .stay)
+        #expect(SharedArrival.opens(SharedIn(ids: ["a"]), recording: false, pageOpen: true, covered: false) == .stay)
+        #expect(SharedArrival.opens(SharedIn(ids: ["a"]), recording: false, pageOpen: false, covered: true) == .stay)
+        #expect(SharedArrival.opens(SharedIn(ids: []), recording: false, pageOpen: false, covered: false) == .stay)
+    }
+
+    @Test func theClosingWelcomeIsNotInTheWayButARecordingAndAPageAre() {
+        let held = SharedIn(ids: ["a"], welcomeClosing: true)
+        #expect(SharedArrival.opens(held, recording: false, pageOpen: false, covered: true) == .note("a"))
+        #expect(SharedArrival.opens(held, recording: true, pageOpen: false, covered: true) == .stay)
+        #expect(SharedArrival.opens(held, recording: false, pageOpen: true, covered: true) == .stay)
     }
 
     @Test func onlyWhatComesAsTheAppOpensOrIsBehindIsShown() {
@@ -48,18 +55,18 @@ struct FirstFindTests {
         opener.welcomeUp = true
         opener.bring(["a"])
         opener.bring(["b"])
-        #expect(opener.handOver(onRecord: true).isEmpty)
+        #expect(opener.handOver(onRecord: true) == nil)
         opener.welcomeUp = false
-        #expect(opener.handOver(onRecord: true) == ["a", "b"])
-        #expect(opener.handOver(onRecord: true).isEmpty)
+        #expect(opener.handOver(onRecord: true) == SharedIn(ids: ["a", "b"], welcomeClosing: true))
+        #expect(opener.handOver(onRecord: true) == nil)
     }
 
     @Test func withoutTheWelcomeOnlyTheNewestArrivalCountsAndOnlyOnRecord() {
         let opener = NoteOpener()
         opener.bring(["a"])
-        #expect(opener.handOver(onRecord: false).isEmpty)
+        #expect(opener.handOver(onRecord: false) == nil)
         opener.bring(["b"])
-        #expect(opener.handOver(onRecord: true) == ["b"])
+        #expect(opener.handOver(onRecord: true) == SharedIn(ids: ["b"]))
     }
 
     @Test func theWelcomesButtonSaysWhereItLeads() {
@@ -72,6 +79,8 @@ struct FirstFindTests {
         let session = DebriefSession(store: NoteStore(root: FileManager.default.temporaryDirectory
             .appending(path: "first-find-\(UUID().uuidString)", directoryHint: .isDirectory)))
         #expect(!session.microphoneInUse)
+        session.holdSampleStart()
+        #expect(session.microphoneInUse)
         session.showSample(phase: .recording(since: Date()), recordingNote: "n")
         #expect(session.microphoneInUse)
     }
