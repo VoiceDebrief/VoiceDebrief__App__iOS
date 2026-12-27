@@ -1,0 +1,11 @@
+# What changed in v0.1.207
+
+Released 27 December 2026. Every push to the repository's `dev` branch is a release; this page was written by CI from the notes that came with it. [Every version](../index.md) · [What is built](../../built/index.md)
+
+Names and terms the app mishears can be put right everywhere: fix a word and switch on Remember this for every note, or say in Your words how it is heard. It is then changed in transcripts as shown, copied, shared, emailed and searched, old notes too, and in the text a new debrief or infographic is written from; what was heard is kept, and each change can be undone on the note. An ordinary word is asked about first, and a word that only sounds like yours is offered, never changed. It does not change what the speech model hears. Not yet tried on a device.
+
+Voice notes from other apps: several can be shared at once, the share sheet says truly where the debrief will be written and offers the transcript only where it would go online, and you can say whose voice it is (someone else's, or your own, which is then an ordinary note of yours), who it is from and its language. The debrief of one says what they say, what they want from you, the dates and numbers, and suggests a reply you can copy or share; nothing is sent by itself, and the suggestion does not go with the debrief when you share, email, export, send or save it. The note says who it is from and can be run again in another language, and Notes has a Received filter. If you switch it on, a notification says when such a debrief is ready. A help page, Voice notes from other apps, has the steps.
+
+Email on a note with a debrief or an infographic: choose what goes (the recording and the transcript are off unless switched on each time), choose the person with Apple's contact picker without giving the app access to your contacts, or type an address, and Apple Mail's draft opens filled in for you to send, or use another mail app from the share sheet. The subject is shown and can be changed. An email address can be kept with a contact. Email is not encrypted the way the app's own sending is, and the app says so.
+
+Pictures of the screens are added to this page when the screens workflow has taken them for this version.
