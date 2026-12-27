@@ -43,6 +43,31 @@ struct FirstFindTests {
         #expect(!ShareIntake.isArrival(comingToFront: false, inFront: true))
     }
 
+    @Test func whatWaitsUnderTheWelcomeIsHandedOverOnceWhenItCloses() {
+        let opener = NoteOpener()
+        opener.welcomeUp = true
+        opener.bring(["a"])
+        opener.bring(["b"])
+        #expect(opener.handOver(onRecord: true).isEmpty)
+        opener.welcomeUp = false
+        #expect(opener.handOver(onRecord: true) == ["a", "b"])
+        #expect(opener.handOver(onRecord: true).isEmpty)
+    }
+
+    @Test func withoutTheWelcomeOnlyTheNewestArrivalCountsAndOnlyOnRecord() {
+        let opener = NoteOpener()
+        opener.bring(["a"])
+        #expect(opener.handOver(onRecord: false).isEmpty)
+        opener.bring(["b"])
+        #expect(opener.handOver(onRecord: true) == ["b"])
+    }
+
+    @Test func theWelcomesButtonSaysWhereItLeads() {
+        #expect(WelcomeView.buttonTitle(waiting: 0) == "Go to Record")
+        #expect(WelcomeView.buttonTitle(waiting: 1) == "See your note")
+        #expect(WelcomeView.buttonTitle(waiting: 2) == "See your notes")
+    }
+
     @Test func aRecordingThatIsStartingCountsAsTheMicrophoneInUse() {
         let session = DebriefSession(store: NoteStore(root: FileManager.default.temporaryDirectory
             .appending(path: "first-find-\(UUID().uuidString)", directoryHint: .isDirectory)))

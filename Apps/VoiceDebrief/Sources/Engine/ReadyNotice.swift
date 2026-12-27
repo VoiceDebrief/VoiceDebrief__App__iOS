@@ -10,6 +10,18 @@ final class NoteOpener {
     var noteId: String?
     /// The notes made from what was shared, when the app took them in as it opened or came to the front.
     var arrived: [String] = []
+    /// The welcome is over the app: what arrives waits for it to close.
+    var welcomeUp = false
+
+    /// Under the welcome what comes later joins what waits; otherwise only the newest arrival counts.
+    func bring(_ made: [String]) { arrived = welcomeUp ? arrived + made : made }
+
+    /// What waits, handed over once; nothing while the welcome is up or Record is not the place shown.
+    func handOver(onRecord: Bool) -> [String] {
+        guard !welcomeUp, onRecord, !arrived.isEmpty else { return [] }
+        defer { arrived = [] }
+        return arrived
+    }
 }
 
 /// "Your debrief is ready": a local notification for a voice note from another app, only if the person has

@@ -12,12 +12,21 @@ struct WelcomeView: View {
         VStack(spacing: 0) {
             ScrollView { words }
             Button { dismiss() } label: {
-                Text("Go to Record").frame(maxWidth: .infinity)
+                Text(Self.buttonTitle(waiting: NoteOpener.shared.arrived.count)).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
+        }
+    }
+
+    /// Where the button leads: to what was shared before the app was first opened, where something waits.
+    static func buttonTitle(waiting: Int) -> String {
+        switch waiting {
+        case 0: "Go to Record"
+        case 1: "See your note"
+        default: "See your notes"
         }
     }
 
@@ -120,7 +129,7 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $showing, onDismiss: { welcomed = true }) { opening in
+            .sheet(item: $showing, onDismiss: closed) { opening in
                 sheet(opening)
                     #if DEBUG
                     // The root's marker is hidden from a UI test while a sheet is up.
@@ -133,8 +142,18 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
                 // Never over the pictures of the other screens: a sample launch is not a first launch.
                 guard showing == nil, LaunchOptions.sampleSet() == nil else { return }
                 showing = WelcomeOpening.due(welcomed: welcomed, reach: DebriefReach.appleReach)
-                if showing == .welcome { WhatsNewMemory.seedIfNeeded() }
+                if showing == .welcome {
+                    WhatsNewMemory.seedIfNeeded()
+                    // Set as the sheet is asked for, before the share inbox is looked at.
+                    NoteOpener.shared.welcomeUp = true
+                }
             }
+    }
+
+    /// By its button or a swipe.
+    private func closed() {
+        welcomed = true
+        NoteOpener.shared.welcomeUp = false
     }
 
     @ViewBuilder private func sheet(_ opening: WelcomeOpening) -> some View {

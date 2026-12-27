@@ -96,10 +96,9 @@ struct RootView: View {
         }
     }
 
-    private func handToRecord(_ ids: [String]) {
-        guard !ids.isEmpty, place == .record else { return }
-        NoteOpener.shared.arrived = []
-        arrived = ids
+    private func handToRecord() {
+        let ids = NoteOpener.shared.handOver(onRecord: place == .record)
+        if !ids.isEmpty { arrived = ids }
     }
 
     var body: some View {
@@ -152,7 +151,9 @@ struct RootView: View {
             if id != nil { place = .library }
         }
         // Voice notes shared in as the app opened or came to the front: Record shows them, if it is in front.
-        .onChange(of: NoteOpener.shared.arrived) { _, ids in handToRecord(ids) }
+        .onChange(of: NoteOpener.shared.arrived) { _, _ in handToRecord() }
+        // What was shared before the welcome was closed is shown once it is.
+        .onChange(of: NoteOpener.shared.welcomeUp) { _, _ in handToRecord() }
         .onChange(of: advanced) { _, on in
             // Switched off, perhaps from another window, while a part it hides is on screen.
             // Also a page left open in Settings while Record or Notes is shown; the place does not change.

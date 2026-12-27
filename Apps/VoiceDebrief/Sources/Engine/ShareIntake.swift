@@ -36,7 +36,7 @@ final class ShareIntake {
         Task { @MainActor in
             let localeId = await Self.localeId()
             let made = session.takeShared(from: inbox, localeId: localeId, shelf: ShareShelf.shared())
-            if arriving, !made.isEmpty { NoteOpener.shared.arrived = made }
+            if arriving, !made.isEmpty { NoteOpener.shared.bring(made) }
             arriving = false
         }
     }
