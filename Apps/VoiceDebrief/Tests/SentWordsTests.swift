@@ -78,6 +78,12 @@ struct SentWordsTests {
         #expect(session.store.note(id)?.clean?.glossaryWords == ["Zebedee"])
     }
 
+    @Test func aFixThatAddsAWordIsNotPutInTwice() {
+        let rules = WordRules.none.forNote(fixes: ["Priya": "Priya Shah"])
+        #expect(rules.apply("Priya said yes.").text == "Priya Shah said yes.")
+        #expect(rules.apply("Priya Shah said yes to Priya's plan.").text == "Priya Shah said yes to Priya Shah's plan.")
+    }
+
     /// Stands in for the lane: keeps what each try carried, and the first try fails.
     @MainActor private final class Tries {
         var all: [[Data]] = []

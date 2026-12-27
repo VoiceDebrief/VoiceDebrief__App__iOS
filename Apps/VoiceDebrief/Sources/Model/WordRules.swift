@@ -46,6 +46,11 @@ struct WordRules: Equatable, Sendable {
         if fixes.isEmpty && kept.isEmpty { return self }
         var out = self
         for (heard, right) in fixes.sorted(by: { $0.key < $1.key }) { out.add(heard: heard, right: right) }
+        // "Priya" put right as "Priya Shah" is not put right again where a text already says "Priya Shah".
+        for right in fixes.values {
+            let name = Self.key(right)
+            if name.contains(" ") { out.add(whole: name) }
+        }
         for key in kept { out.changes[Self.key(key)] = nil }
         return out
     }
