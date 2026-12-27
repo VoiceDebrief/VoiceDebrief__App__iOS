@@ -186,7 +186,8 @@ struct NoteDetailView: View {
                                working: writing, problem: problem)
             }
         } else if !making {
-            NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since()),
+            NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since(),
+                                                     lapsedYes: OnlineDebriefConsent.needsAskingAgain()),
                              device: deviceWord, working: writing, online: reach == .online,
                              write: { session.writeDebrief(noteId) },
                              writeOnline: { askingOnline = true },

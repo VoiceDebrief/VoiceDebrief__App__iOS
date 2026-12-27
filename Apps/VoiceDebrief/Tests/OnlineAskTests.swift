@@ -53,7 +53,7 @@ struct OnlineAskTests {
             ["The words as text, with the time of each line.",
              "Any of Your words that are said in the note, so they are spelled right.",
              "A random number made by the app, to count your uses. It goes to our service only."],
-            ["Our service is the VoiceDebrief debrief service. It passes the text to Anthropic's Claude Haiku 5.5 through OpenRouter to write the summary."],
+            ["Our service is the VoiceDebrief debrief service. It passes the text to Anthropic's Claude Haiku 5.5 through OpenRouter to write the summary. OpenRouter may run the model on another company's servers, such as Amazon's."],
             ["The service keeps no copy of the text and is set to use providers that do not keep or train on it.",
              "It keeps a count of your uses against that number, and a log of times and sizes.",
              "The summary comes back and is kept with the note."],
@@ -77,6 +77,13 @@ struct OnlineAskTests {
                 index == 3 || group == OnlineAsk.words(.note, device: "iPhone", limit: 30).details[index]
             })
         }
+    }
+
+    /// An infographic is not tried again, and its button says that it is made.
+    @Test func theInfographicQuestionPromisesARetryOfTheSummaryOnly() {
+        let ask = OnlineAsk.words(.infographic, device: "iPhone", limit: 30)
+        #expect(ask.yes == "Yes, make it, and get summaries")
+        #expect(ask.details[3].lines.last == "With no connection, a summary is tried again by itself, up to five times.")
     }
 
     @Test func theLimitIsTheOneGiven() {
@@ -201,7 +208,7 @@ struct LapsedYesTests {
         #expect(world.service.posted == 0)
     }
 
-    @Test func aRequestAndAnInfographicRequestAreRefused() async {
+    @Test func theRequestItselfIsRefused() async {
         let world = World()
         await #expect(throws: OnlineDebriefError.notConsented) {
             _ = try await OnlineDebrief.respond(to: "An invented transcript, long enough.", transport: world.service, defaults: world.defaults)
@@ -237,12 +244,37 @@ struct LapsedYesTests {
         #expect(ShareAppRecord(debriefs: .onDevice).told == .onDevice)
     }
 
-    @Test func aWeekGoesOnlyOnItsOwnYes() async throws {
+    @Test func aLapsedYesAloneSendsNoWeekAndTheWeeksOwnYesDoes() async throws {
         let world = World()
         let id = try world.note()
         let shelf = WeekStore(file: world.root.appending(path: "weeks.json"))
         await WeekMaker.shared.make(key: "lapsed", ids: [id], session: world.session, store: shelf, allowOnline: false)
         #expect(world.service.posted == 0)
+        #expect(WeekMaker.shared.problems["lapsed"] == WeekMaker.notPromised)
+        // The yes on the page that lists the week, for this once.
+        await WeekMaker.shared.make(key: "lapsed", ids: [id], session: world.session, store: shelf, allowOnline: true)
+        #expect(world.service.posted == 1)
+        #expect(!OnlineDebriefConsent.isCurrent(world.defaults))
+    }
+
+    /// Apple Intelligence switched off or still downloading: nothing is asked at launch, so the note asks.
+    @Test func aNoteSaysWhyAndOffersTheQuestionWhereAppleCannotWriteNow() throws {
+        let world = World()
+        let id = try world.note()
+        let note = try #require(world.store.note(id))
+        for reach in [DebriefReach.switchedOff, .downloading, .unavailable] {
+            #expect(WelcomeOpening.due(welcomed: true, reach: reach, world.defaults) == nil)
+            #expect(DebriefOffer.make(note, reach: reach, consentSince: nil,
+                                      lapsedYes: OnlineDebriefConsent.needsAskingAgain(world.defaults)) == .lapsed(reach))
+            // Somebody who never answered sees the card as it was.
+            #expect(DebriefOffer.make(note, reach: reach, consentSince: nil) == .unavailable(reach))
+        }
+        #expect(NoSummaryCard.stopped.contains("have stopped until you agree to the new words"))
+        var forSomebody = note
+        forSomebody.heldFor = "Maria (invented)"
+        #expect(DebriefOffer.make(forSomebody, reach: .switchedOff, consentSince: nil, lapsedYes: true) == .unavailable(.switchedOff))
+        OnlineDebriefConsent.decline(world.defaults)
+        #expect(!OnlineDebriefConsent.needsAskingAgain(world.defaults))
     }
 
     @Test func notNowIsAnAnswerAndIsNotAskedAgain() {

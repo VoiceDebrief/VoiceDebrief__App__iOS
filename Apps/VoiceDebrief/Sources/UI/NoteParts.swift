@@ -194,6 +194,9 @@ enum NoSummaryCard {
     static func message(device: String) -> String {
         "This \(device) does not have Apple Intelligence. Your words are all here."
     }
+
+    /// Where Apple Intelligence cannot write one now and the yes to online summaries was to earlier words.
+    static let stopped = "Your words are all here. Summaries sent online have stopped until you agree to the new words."
 }
 
 /// The card on a note that has words and no debrief (`DebriefOffer`).
@@ -268,17 +271,27 @@ struct NoDebriefSection: View {
             Text(NoSummaryCard.message(device: device))
             if let failure { problem(failure) }
             getSummary
-            Text(NoSummaryCard.asked)
-                .font(.footnote)
-                .foregroundStyle(DS.Palette.soft)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            asked
             keepTranscript
+        case .lapsed(let reach):
+            title(reach.headline(device: device))
+            Text(NoSummaryCard.stopped)
+            small(Self.nextStep(reach))
+            getSummary
+            asked
         case .unavailable(let reach):
             title(reach.headline(device: device))
             Text("Your words are all here.")
             small(Self.nextStep(reach))
         }
+    }
+
+    private var asked: some View {
+        Text(NoSummaryCard.asked)
+            .font(.footnote)
+            .foregroundStyle(DS.Palette.soft)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 
     private var getSummary: some View {

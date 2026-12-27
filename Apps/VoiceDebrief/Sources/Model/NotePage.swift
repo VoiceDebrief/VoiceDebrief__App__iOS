@@ -114,8 +114,12 @@ enum DebriefOffer: Equatable, Sendable {
     case choose(failure: String?)
     /// Apple's model could write one, but not now.
     case unavailable(DebriefReach)
+    /// The same, for somebody whose yes was to earlier words: online summaries have stopped for them, so the
+    /// card says so and asks. Somebody who never answered is not offered it in this state.
+    case lapsed(DebriefReach)
 
-    static func make(_ note: Note, reach: DebriefReach, consentSince: Date?) -> DebriefOffer {
+    /// `lapsedYes` is `OnlineDebriefConsent.needsAskingAgain`.
+    static func make(_ note: Note, reach: DebriefReach, consentSince: Date?, lapsedYes: Bool = false) -> DebriefOffer {
         guard !note.processing, note.run.debrief == nil, note.run.transcript?.isEmpty == false else { return .hidden }
         guard note.hasEnoughWordsForDebrief else { return .tooShort(words: note.wordCount) }
         if reach == .online || reach == .notOnThisDevice, let line = OnlineRule.forAPersonLine(note) { return .forAPerson(line) }
@@ -126,6 +130,7 @@ enum DebriefOffer: Equatable, Sendable {
                           triedAgain: reach == .online && DebriefRetry.isEligible(note, consentSince: consentSince))
         }
         if reach == .notOnThisDevice { return .choose(failure: failure) }
+        if lapsedYes, OnlineRule.forAPersonLine(note) == nil { return .lapsed(reach) }
         return .unavailable(reach)
     }
 

@@ -115,6 +115,7 @@ struct OnlineAsk: Equatable, Sendable {
         let third: String
         let now: String
         let yes: String
+        var retried = "it is tried again by itself"
         switch about {
         case .note:
             title = "Send the words for a summary?"
@@ -136,7 +137,9 @@ struct OnlineAsk: Equatable, Sendable {
             first = "The words of your notes go online as text. \(recording)"
             third = "New \(byThemselves)"
             now = "This note's words are sent now, for its infographic. After that,"
-            yes = "Yes, get summaries"
+            yes = "Yes, make it, and get summaries"
+            // An infographic is not tried again, only a summary is.
+            retried = "a summary is tried again by itself"
         }
         let details: [Group] = [
             Group(heading: "What is sent", lines: [
@@ -145,7 +148,7 @@ struct OnlineAsk: Equatable, Sendable {
                 "A random number made by the app, to count your uses. It goes to our service only.",
             ]),
             Group(heading: "Who receives it", lines: [
-                "Our service is \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the summary.",
+                "Our service is \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the summary. \(OnlineDebriefFacts.providerName) may run the model on another company's servers, such as Amazon's.",
             ]),
             Group(heading: "What is kept", lines: [
                 "The service keeps no copy of the text and is set to use providers that do not keep or train on it.",
@@ -156,7 +159,7 @@ struct OnlineAsk: Equatable, Sendable {
                 "\(now) each new note with no summary is sent by itself. An older note is sent only when you ask: with its button, or in Your week.",
                 "A voice note someone else sent you holds their words. If you share it into the app, it is sent the same way.",
                 "Not sent: a note you record for a person, or one you keep as transcript only. A note under \(DebriefPrompt.minimumWords) words goes only in Your week, if you ask for it.",
-                "With no connection, it is tried again by itself, up to five times.",
+                "With no connection, \(retried), up to five times.",
             ]),
             Group(heading: "Uses and switching off", lines: [
                 "Infographics and Your week, if you ask for them, use the same \(limit). They come back on the 1st of each month.",
