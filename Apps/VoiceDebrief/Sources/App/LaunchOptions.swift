@@ -83,6 +83,11 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case noteEmail = "note.email"
     /// A finished note with nobody added to send to: "Email this".
     case noteAlone = "note.alone"
+    /// A note with words and no summary on a device without Apple Intelligence: its card, the question, and
+    /// the question with Details open.
+    case noteNoSummary = "note.no-summary"
+    case noteAsk = "note.ask"
+    case noteAskDetails = "note.ask-details"
     /// A debrief read in another language, and the Email sheet with a language chosen. Invented translations.
     case noteTranslated = "note.translated"
     /// A note being listened to (nothing is said in a sample launch), and Settings' voice and speed.
@@ -131,7 +136,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
-        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
+        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteNoSummary, .noteAsk, .noteAskDetails, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
@@ -155,4 +160,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// The accessibility identifier the shell carries when this screen was opened by a launch
     /// argument, so a UI test can tell that the argument was read.
     var marker: String { "vd.screen.\(rawValue)" }
+
+    /// A note with words, no summary and nobody it is for.
+    var isWithoutSummary: Bool { self == .noteNoSummary || self == .noteAsk || self == .noteAskDetails }
 }

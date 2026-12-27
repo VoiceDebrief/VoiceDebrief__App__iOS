@@ -5,6 +5,10 @@ import Foundation
 /// gave to voice notes, and the names of their projects. It stays on this device. The app is the only writer.
 struct ShareAppRecord: Codable, Equatable, Sendable {
     static let format = "voicedebrief.ai/share-app/v1"
+    /// The version of the words of the online agreement (`OnlineDebriefFacts.consentVersion`). Kept here because
+    /// the share sheet has to tell a record written after a yes to earlier words. Raise it when the words or the
+    /// receivers change: everyone is asked again.
+    static let onlineWords = 4
 
     enum Debriefs: String, Codable, Sendable { case onDevice, online, cannot }
 
@@ -24,6 +28,16 @@ struct ShareAppRecord: Codable, Equatable, Sendable {
     /// The person's projects, in their order, for the share sheet's choice. Optional, so that a record written
     /// before still reads.
     var projects: [ShareProject]? = nil
+    /// The version of the words that were agreed to when `debriefs` was written as online. Nil in a record
+    /// from before it was written down.
+    var agreed: Int? = nil
+
+    /// What the sheet says. A record that says online from a yes to earlier words no longer holds: nothing
+    /// goes until the person has been asked again.
+    var told: ShareTold {
+        if debriefs == .online, agreed != Self.onlineWords { return .askFirst }
+        return ShareTold(debriefs)
+    }
 
     static let mostSenders = 8
     static let mostRecentLanguages = 4
@@ -100,6 +114,8 @@ struct ShareShelf: Sendable {
 /// online by itself only if the sheet said it would, or could.
 enum ShareTold: String, Sendable {
     case onDevice, online, cannot, unknown
+    /// The yes was to earlier words and the app has not been opened since they changed.
+    case askFirst
 
     init(_ debriefs: ShareAppRecord.Debriefs?) {
         switch debriefs {
@@ -122,6 +138,8 @@ enum ShareTold: String, Sendable {
             let to = receivers ?? "the VoiceDebrief debrief service and a model run by another company"
             return (mine ? "" : "These are somebody else's words. ")
                 + "The transcript is made on this device, the next time VoiceDebrief is open. Then its text, not the recording, goes online to be debriefed, to \(to)."
+        case .askFirst:
+            return "The transcript is made on this device, the next time VoiceDebrief is open. This voice note is not sent online by itself: the words you agreed to have changed."
         case .cannot:
             return "The transcript is made on this device, the next time VoiceDebrief is open. When VoiceDebrief was last open it could not write debriefs here, so this voice note is not sent online by itself."
         case .unknown:

@@ -53,7 +53,7 @@ final class ShareForm {
 
     func apply(_ record: ShareAppRecord?) {
         self.record = record ?? ShareAppRecord()
-        told = ShareTold(record?.debriefs)
+        told = record?.told ?? .unknown
     }
 
     /// A name was picked or typed: its remembered language is offered.

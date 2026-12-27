@@ -62,7 +62,9 @@ struct ReceivedNoteTests {
         form.apply(ShareAppRecord(debriefs: .onDevice))
         form.transcriptOnly = true
         #expect(form.details(order: 0).transcriptOnly == false)
-        form.apply(ShareAppRecord(debriefs: .online))
+        var online = ShareAppRecord(debriefs: .online)
+        online.agreed = ShareAppRecord.onlineWords
+        form.apply(online)
         #expect(form.details(order: 0).transcriptOnly)
         #expect(form.details(order: 0).told == .online)
     }

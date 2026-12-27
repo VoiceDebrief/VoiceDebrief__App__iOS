@@ -46,17 +46,20 @@ struct InfographicSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .alert(InfographicWording.consentTitle, isPresented: $askingOnline) {
-                        Button("Not now", role: .cancel) {}
-                        Button(InfographicWording.consentYes) {
-                            OnlineDebriefConsent.accept()
-                            make(allowOnline: true)
-                        }
-                    } message: {
-                        Text(InfographicWording.consentMessage)
-                    }
+                    .sheet(isPresented: $askingOnline) { question }
                 }
             }
+        }
+    }
+
+    private var question: some View {
+        OnlineAskView(about: .infographic) {
+            OnlineDebriefConsent.accept()
+            make(allowOnline: true)
+            askingOnline = false
+        } notNow: {
+            OnlineDebriefConsent.decline()
+            askingOnline = false
         }
     }
 

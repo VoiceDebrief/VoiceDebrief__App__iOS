@@ -36,6 +36,7 @@ final class ScreensTests: XCTestCase {
         "note.listen", "settings.voice",
         "welcome",
         "note.alone-end",
+        "note.no-summary", "note.ask", "note.ask-details",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -124,6 +125,11 @@ final class ScreensTests: XCTestCase {
     // The end of a note with nobody to send to, as a new person has it: "Email this".
     @MainActor func test64_note_alone_end() { shoot("note.alone", wait: 6, toTheEnd: true, advanced: false) }
 
+    // A note with no summary on a device without Apple Intelligence, the question, and its Details.
+    @MainActor func test65_note_no_summary() { shoot("note.no-summary", wait: 5) }
+    @MainActor func test66_note_ask() { shoot("note.ask", wait: 5) }
+    @MainActor func test67_note_ask_details() { shoot("note.ask-details", wait: 5) }
+
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
     @MainActor func testEachPageHasItsTitleAndNoHomeBar() {
@@ -144,7 +150,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 64)
+        XCTAssertEqual(Self.shots.count, 67)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 

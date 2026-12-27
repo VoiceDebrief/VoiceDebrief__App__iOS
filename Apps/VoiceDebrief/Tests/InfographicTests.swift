@@ -296,9 +296,11 @@ struct InfographicAnswerTests {
         #expect(merged.pieces == 2)
     }
 
-    @Test func theAlertSaysWhatIsSentBeforeTheSharedWords() {
-        #expect(InfographicWording.consentMessage.hasPrefix("This sends the text of this note's transcript, not the recording"))
-        #expect(InfographicWording.consentMessage.hasSuffix(OnlineDebriefConsent.sheetMessage))
+    @Test func theQuestionSaysWhatIsSentForTheInfographicBeforeTheSharedWords() {
+        let asked = OnlineAsk.words(.infographic, device: "iPhone", limit: 30)
+        #expect(asked.lead.hasPrefix("The words of this note, not the recording, are sent now"))
+        #expect(asked.lead.contains("The picture is drawn on this iPhone."))
+        #expect(asked.points == OnlineAsk.words(.general, device: "iPhone", limit: 30).points)
         for name in [OnlineDebriefFacts.serviceName, OnlineDebriefFacts.modelMaker, OnlineDebriefFacts.modelName,
                      OnlineDebriefFacts.providerName] {
             #expect(InfographicWording.sends.contains(name))

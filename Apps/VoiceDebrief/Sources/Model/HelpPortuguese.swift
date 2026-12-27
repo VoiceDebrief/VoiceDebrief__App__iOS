@@ -166,9 +166,9 @@ enum HelpPortuguese {
                     "Um par de chaves que cria em Identity, em Settings, e que diz quem é. Fica no Porta-chaves iCloud, mas a passagem para um segundo aparelho não foi experimentada. A app ainda não recebe notas através do sgit.",
                     words: ["chave", "identidade", "conta", "entrar", "perfil"]),
         HelpWording("ipad", "Porque é que este aparelho não faz debriefs?",
-                    "Os debriefs da Apple precisam da Apple Intelligence, que só alguns iPad e iPhone têm. A gravação e a transcrição ficam na mesma. Pode ligar o debrief online numa nota ou em Settings. Um modelo local, em Diagnostics, nunca correu num aparelho.",
+                    "Os debriefs da Apple precisam da Apple Intelligence, que só alguns iPad e iPhone têm. A gravação e a transcrição ficam na mesma. Pode ligar o debrief online com Get a summary, numa nota, ou em Settings. Um modelo local, em Diagnostics, nunca correu num aparelho.",
                     words: ["compatível", "antigo", "aparelho", "inteligência", "ipad", "iphone", "falta"],
-                    plain: "Os debriefs da Apple precisam da Apple Intelligence, que só alguns iPad e iPhone têm. A gravação e a transcrição ficam na mesma. Pode ligar o debrief online numa nota ou em Settings. O modelo local está nas funções avançadas e nunca correu num aparelho."),
+                    plain: "Os debriefs da Apple precisam da Apple Intelligence, que só alguns iPad e iPhone têm. A gravação e a transcrição ficam na mesma. Pode ligar o debrief online com Get a summary, numa nota, ou em Settings. O modelo local está nas funções avançadas e nunca correu num aparelho."),
         HelpWording("model", "O que é a transferência do modelo?",
                     "Um modelo local de um gigabyte, pensado para escrever debriefs sem Apple Intelligence. É uma experiência, só se descarrega quando toca no botão Download em Diagnostics e nunca correu num aparelho.",
                     words: ["local", "descarregar", "transferência", "experiência"],
@@ -188,7 +188,7 @@ enum HelpPortuguese {
 
     private static let trouble: [HelpWording] = [
         HelpWording("nodebrief", "Porque é que a minha nota não tem debrief?",
-                    "Normalmente o modelo da Apple não existe, está desligado ou ainda a descarregar, e não há debrief online ligado. Abra a nota: diz porquê e mostra Write the debrief quando pode. Notas enviadas a alguém, ou com menos de 25 palavras, não têm.",
+                    "Normalmente o modelo da Apple não existe, está desligado ou ainda a descarregar, e não há debrief online ligado. Abra a nota: diz porquê e mostra Get a summary ou Write the debrief quando pode. Notas enviadas a alguém, ou com menos de 25 palavras, não têm.",
                     words: ["resumo", "falta", "nenhum", "vazio"]),
         HelpWording("notranscript", "Porque não há transcrição?",
                     "Abra a nota: diz porquê, e Transcribe now tenta outra vez. Na primeira vez, um idioma pode ter de ser descarregado, por isso ligue-se à internet. Confirme que o idioma em Record é o que falou.",

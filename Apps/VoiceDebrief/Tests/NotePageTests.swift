@@ -87,6 +87,8 @@ struct DebriefFromTranscriptTests {
         let desk = Desk(consented: nil)
         // Made before the yes, as the note that asks always is.
         let id = try desk.note(made: Date(timeIntervalSinceNow: -600))
+        // Another older note: the yes on the first one is not a yes for this.
+        let older = try desk.note(made: Date(timeIntervalSinceNow: -900))
         let note = try #require(desk.store.note(id))
         #expect(DebriefOffer.make(note, reach: .notOnThisDevice, consentSince: nil) == .choose(failure: nil))
         #expect(desk.service.sent.isEmpty)
@@ -95,8 +97,11 @@ struct DebriefFromTranscriptTests {
         OnlineDebriefConsent.accept(desk.defaults)
         #expect(desk.session.writeDebrief(id))
         try await desk.finished()
+        desk.session.retryOnlineDebriefs()
+        try await desk.finished()
         #expect(desk.service.sent.count == 1)
         #expect(desk.store.note(id)?.run.debrief?.contains("## Key points") == true)
+        #expect(desk.store.note(older)?.run.debrief == nil)
     }
 
     @Test func theDebriefIsAddedAndNothingElseChanges() async throws {

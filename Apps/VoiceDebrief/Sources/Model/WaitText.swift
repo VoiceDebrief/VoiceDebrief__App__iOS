@@ -10,6 +10,13 @@ enum WaitText {
         engineText == "Writing the debrief" ? "Writing your debrief..." : engineText
     }
 
+    /// On a note's card while its words are with the online service: the person came from "Get a summary".
+    static let summaryDetail = "A summary, decisions and tasks. The words, not the recording, are sent online. You can leave this screen."
+
+    static func writingSummary(_ engineText: String) -> String {
+        engineText == "Writing the debrief" ? "Writing your summary..." : engineText
+    }
+
     /// A second line, only while the debrief is written: what to expect, and where it is written.
     /// `tier` nil means that is not known, so nothing is said about it.
     static func workingDetail(_ engineText: String, tier: DebriefTier? = nil) -> String? {

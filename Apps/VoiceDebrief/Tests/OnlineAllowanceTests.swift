@@ -11,6 +11,14 @@ private struct Answer: OnlineTransport {
 
 @Suite("How many online uses are left")
 struct OnlineAllowanceTests {
+    /// `LIMIT_PER_INSTALL_MONTH` in `services/online-debrief/src/limits.mjs`. Nothing is read from the service.
+    @Test func theLimitSaidBeforeTheServiceAnswersIsItsDefault() {
+        #expect(OnlineAllowance.serviceLimit == 30)
+        #expect(OnlineAllowance.limit(Data()) == 30)
+        let held = OnlineAllowance(month: "2026-12", used: 3, of: 50, at: Date())
+        #expect(OnlineAllowance.limit((try? JSONEncoder().encode(held)) ?? Data()) == 50)
+    }
+
     private static func date(_ text: String) -> Date { ISO8601DateFormatter().date(from: text) ?? Date(timeIntervalSince1970: 0) }
 
     private static func defaults(_ name: String) -> UserDefaults {

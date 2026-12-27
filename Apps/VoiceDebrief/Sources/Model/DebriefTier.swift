@@ -27,8 +27,9 @@ enum OnlineDebriefFacts {
     static let modelName = "Claude Haiku 5.5"
     static let modelMaker = "Anthropic"
     static let providerName = "OpenRouter"
-    /// Raised when the receivers or the words of the consent sheet change: everyone is asked again.
-    static let consentVersion = 3
+    /// Raised when the receivers or the words of the consent sheet change: everyone is asked again. The number
+    /// is in `Shared`, as the share sheet needs it too.
+    static let consentVersion = ShareAppRecord.onlineWords
     /// The service's limits (`services/online-debrief/src/limits.mjs`): a prompt's length as JavaScript counts
     /// it (UTF-16 units), instructions included, and the request body's size in bytes.
     static let maxPromptChars = 40_000

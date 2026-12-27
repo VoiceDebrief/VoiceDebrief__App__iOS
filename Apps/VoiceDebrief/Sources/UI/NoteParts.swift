@@ -184,12 +184,26 @@ struct TaskLineText: View {
     }
 }
 
+/// The words of the card on a note with no summary, on a device without Apple Intelligence (`DebriefOffer.choose`).
+enum NoSummaryCard {
+    static let title = "No summary yet"
+    static let get = "Get a summary"
+    static let asked = "You are asked before anything is sent."
+    static let keep = "Keep transcript only"
+
+    static func message(device: String) -> String {
+        "This \(device) does not have Apple Intelligence. Your words are all here."
+    }
+}
+
 /// The card on a note that has words and no debrief (`DebriefOffer`).
 struct NoDebriefSection: View {
     let card: DebriefOffer
     let device: String
     /// What is being done for this note's debrief right now; nil when nothing is.
     var working: String? = nil
+    /// The words are with the online service while it is being written.
+    var online = false
     let write: () -> Void
     let writeOnline: () -> Void
     let keepOnly: (Bool) -> Void
@@ -199,15 +213,30 @@ struct NoDebriefSection: View {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     if let working {
-                        HStack(spacing: 12) {
-                            ProgressView()
-                            Text(WaitText.working(working))
-                        }
+                        waiting(working)
                     } else {
                         content
                     }
                 }
                 .padding(.vertical, 6)
+            }
+        }
+    }
+
+    @ViewBuilder private func waiting(_ working: String) -> some View {
+        if online {
+            HStack(alignment: .top, spacing: 12) {
+                ProgressView()
+                VStack(alignment: .leading, spacing: 4) {
+                    title(WaitText.writingSummary(working))
+                    Text(WaitText.summaryDetail).foregroundStyle(DS.Palette.soft)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            HStack(spacing: 12) {
+                ProgressView()
+                Text(WaitText.working(working))
             }
         }
     }
@@ -231,22 +260,48 @@ struct NoDebriefSection: View {
             if triedAgain { small("It is tried again by itself: when the connection returns, or when you next open the app.") }
             wide("Write the debrief", action: write)
             if online {
-                small("Written online by \(OnlineDebriefFacts.modelName). The transcript text is sent, not the recording.")
+                small("A debrief is the summary. Written online by \(OnlineDebriefFacts.modelName). The transcript text is sent, not the recording.")
                 OnlineUsesLine(onlyWhenNone: true)
             }
         case .choose(let failure):
-            title("No debrief on this \(device)")
-            Text("It does not have Apple Intelligence. Your words are all here.")
+            title(NoSummaryCard.title)
+            Text(NoSummaryCard.message(device: device))
             if let failure { problem(failure) }
-            wide("Keep transcript only") { keepOnly(true) }
-            small("Nothing is sent to write a debrief.")
-            wide("Write debriefs online", action: writeOnline)
-            small("Sends transcript text, not the recording, through \(OnlineDebriefFacts.serviceName) and \(OnlineDebriefFacts.providerName) to \(OnlineDebriefFacts.modelName). You are asked to agree first.")
+            getSummary
+            Text(NoSummaryCard.asked)
+                .font(.footnote)
+                .foregroundStyle(DS.Palette.soft)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            keepTranscript
         case .unavailable(let reach):
             title(reach.headline(device: device))
             Text("Your words are all here.")
             small(Self.nextStep(reach))
         }
+    }
+
+    private var getSummary: some View {
+        Button(action: writeOnline) {
+            Text(NoSummaryCard.get)
+                .font(.headline)
+                .foregroundStyle(DS.Palette.onStrongGreen)
+                .frame(maxWidth: .infinity, minHeight: 32)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(DS.Palette.strongGreen)
+    }
+
+    private var keepTranscript: some View {
+        Button { keepOnly(true) } label: {
+            Text(NoSummaryCard.keep)
+                .foregroundStyle(DS.Palette.strongGreen)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
     }
 
     static func nextStep(_ reach: DebriefReach) -> String {

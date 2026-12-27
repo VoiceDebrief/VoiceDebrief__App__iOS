@@ -74,17 +74,95 @@ enum OnlineDebriefConsent {
             ? "Kept on this \(device) and not sent to a person. To write the debrief online, the transcript text, not the recording, is sent."
             : "Kept on this \(device). Not sent to a person."
     }
+}
 
-    /// The consent sheet's wording, from the build's facts. The receivers are named in the order the text travels.
-    static var sheetTitle: String { "Write debriefs online?" }
-    static var yesLabel: String { "Send transcripts for debriefs" }
-    ///
-    /// 23 December 2026: the words now say new notes are sent and older ones only on their button. The consent
-    /// version was not raised for it: this only narrows what an earlier yes covered, and nothing new is sent.
-    static var sheetMessage: String {
-        "This device can make transcripts but cannot write debriefs on its own.\n\n"
-        + "If you switch this on, the text of each new note's transcript is sent automatically, when the note has no debrief, to \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the debrief. An older note is sent only when you press its button. Your recording is not sent to write the debrief.\n\n"
-        + "The service keeps no copy of the text and is set to use providers that do not keep or train on it. The debrief comes back and is kept with the note. A note you send to a person is not debriefed.\n\n"
-        + "You can switch this off at any time in Settings."
+/// The question asked before any words go online, and what is under Details: the one source of the words, so
+/// that what is agreed to is the same on a note, in Settings, on the page at launch and by an infographic. The
+/// receivers are named from `OnlineDebriefFacts`.
+struct OnlineAsk: Equatable, Sendable {
+    /// Where it is asked, which changes only what is true there: what is sent by this yes itself.
+    enum About: CaseIterable, Sendable { case note, general, infographic }
+
+    struct Group: Equatable, Identifiable, Sendable {
+        let heading: String
+        let lines: [String]
+        var id: String { heading }
+    }
+
+    let title: String
+    let lead: String
+    let points: [String]
+    let details: [Group]
+    let yes: String
+
+    static let detailsLabel = "Details"
+    static let notNow = "Not now"
+    /// Said on the page at launch, to somebody whose yes was to earlier words.
+    static func whyAgain(limit: Int) -> String {
+        "The words changed: they now say that shared voice notes are sent too, and the \(limit) uses a month."
+    }
+
+    /// `device` is "iPhone", "iPad" or "device".
+    static func words(_ about: About, device: String, limit: Int) -> OnlineAsk {
+        let cannot = "This \(device) cannot write one itself."
+        let recording = "The recording is not sent for this."
+        let receivers = "They go to our service, then through \(OnlineDebriefFacts.providerName) to \(OnlineDebriefFacts.modelMaker)'s Claude."
+        let byThemselves = "notes, and voice notes you share into the app, are sent by themselves until you switch this off in Settings."
+        let uses = "\(limit) uses a month on this \(device). A long note takes more than one."
+        let title: String
+        let lead: String
+        let first: String
+        let third: String
+        let now: String
+        let yes: String
+        switch about {
+        case .note:
+            title = "Send the words for a summary?"
+            lead = cannot
+            first = "The words of this note go online as text. \(recording)"
+            third = "After this, new \(byThemselves)"
+            now = "This note is sent now. After that,"
+            yes = "Yes, get a summary"
+        case .general:
+            title = "Send the words for a summary?"
+            lead = cannot
+            first = "The words of your notes go online as text. \(recording)"
+            third = "New \(byThemselves)"
+            now = "No note you already have is sent by this yes. After it,"
+            yes = "Yes, get summaries"
+        case .infographic:
+            title = "Make this infographic online?"
+            lead = "The words of this note, not the recording, are sent now to pick out the facts for its infographic. The picture is drawn on this \(device). Saying yes also agrees to summaries, as follows."
+            first = "The words of your notes go online as text. \(recording)"
+            third = "New \(byThemselves)"
+            now = "This note's words are sent now, for its infographic. After that,"
+            yes = "Yes, get summaries"
+        }
+        let details: [Group] = [
+            Group(heading: "What is sent", lines: [
+                "The words as text, with the time of each line.",
+                "Any of Your words that are said in the note, so they are spelled right.",
+                "A random number made by the app, to count your uses. It goes to our service only.",
+            ]),
+            Group(heading: "Who receives it", lines: [
+                "Our service is \(OnlineDebriefFacts.serviceName). It passes the text to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write the summary.",
+            ]),
+            Group(heading: "What is kept", lines: [
+                "The service keeps no copy of the text and is set to use providers that do not keep or train on it.",
+                "It keeps a count of your uses against that number, and a log of times and sizes.",
+                "The summary comes back and is kept with the note.",
+            ]),
+            Group(heading: "When it is sent", lines: [
+                "\(now) each new note with no summary is sent by itself. An older note is sent only when you ask: with its button, or in Your week.",
+                "A voice note someone else sent you holds their words. If you share it into the app, it is sent the same way.",
+                "Not sent: a note you record for a person, or one you keep as transcript only. A note under \(DebriefPrompt.minimumWords) words goes only in Your week, if you ask for it.",
+                "With no connection, it is tried again by itself, up to five times.",
+            ]),
+            Group(heading: "Uses and switching off", lines: [
+                "Infographics and Your week, if you ask for them, use the same \(limit). They come back on the 1st of each month.",
+                "To stop, switch off Write debriefs online in Settings.",
+            ]),
+        ]
+        return OnlineAsk(title: title, lead: lead, points: [first, receivers, third, uses], details: details, yes: yes)
     }
 }

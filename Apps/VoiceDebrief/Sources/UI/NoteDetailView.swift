@@ -9,6 +9,9 @@ struct NoteDetailView: View {
     let book: VaultBook
     /// The sample launch's invented translation; nil in the app.
     var sample: SampleReading? = nil
+    /// The sample launch's stand-in for what the device can do, and the question it opens with.
+    var sampleReach: DebriefReach? = nil
+    var sampleAsk: SampleAsk? = nil
     @AppStorage("vd.localeId") private var localeId = ""
     @State private var confirmingDelete = false
     @State private var confirmingRerun = false
@@ -152,7 +155,7 @@ struct NoteDetailView: View {
     private var reach: DebriefReach {
         _ = onlineOn
         _ = onlineVersion
-        return DebriefReach.current
+        return sampleReach ?? DebriefReach.current
     }
 
     @ViewBuilder private func debriefSections(_ note: Note, making: Bool) -> some View {
@@ -184,7 +187,7 @@ struct NoteDetailView: View {
             }
         } else if !making {
             NoDebriefSection(card: DebriefOffer.make(note, reach: reach, consentSince: OnlineDebriefConsent.since()),
-                             device: deviceWord, working: writing,
+                             device: deviceWord, working: writing, online: reach == .online,
                              write: { session.writeDebrief(noteId) },
                              writeOnline: { askingOnline = true },
                              keepOnly: { session.store.keepTranscriptOnly(noteId, $0) })
@@ -218,15 +221,6 @@ struct NoteDetailView: View {
             } message: {
                 Text(rerunFooter(note))
             }
-            .alert(OnlineDebriefConsent.sheetTitle, isPresented: $askingOnline) {
-                Button("Not now", role: .cancel) { OnlineDebriefConsent.decline() }
-                Button(OnlineDebriefConsent.yesLabel) {
-                    OnlineDebriefConsent.accept()
-                    session.writeDebrief(noteId)
-                }
-            } message: {
-                Text(OnlineDebriefConsent.sheetMessage)
-            }
             .alert("Title", isPresented: $editingTitle) {
                 TextField("Title", text: $titleDraft)
                 Button("Save") { saveTitle(note) }
@@ -249,6 +243,8 @@ struct NoteDetailView: View {
                 .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $emailing) { EmailSheet(noteId: noteId, session: session) }
+            .sheet(isPresented: $askingOnline) { onlineQuestion }
+            .onAppear { if sampleAsk != nil { askingOnline = true } }
             .sheet(item: $listening) { ListenSheet(request: $0) }
             .sheet(item: $sharingIn) { EmailSheet(noteId: noteId, session: session, shareOnly: true, languageId: $0.languageId) }
             .sheet(item: Binding(get: { fixingLine.map(FixTarget.init) }, set: { fixingLine = $0?.line })) { target in
@@ -260,6 +256,22 @@ struct NoteDetailView: View {
                     session.store.setFixes(noteId, all)
                 }
             }
+    }
+
+    /// A yes here writes this note's summary; no older note goes.
+    private var onlineQuestion: some View {
+        OnlineAskView(about: .note, detailsOpen: sampleAsk == .details) {
+            OnlineDebriefConsent.accept()
+            session.writeDebrief(noteId)
+            askingOnline = false
+        } notNow: {
+            OnlineDebriefConsent.decline()
+            askingOnline = false
+        }
+        #if DEBUG
+        // The root's marker is hidden from a UI test while a sheet is up.
+        .overlay(alignment: .topLeading) { LaunchMarker() }
+        #endif
     }
 
     private func attending(_ note: Note, _ content: some View) -> some View {
@@ -632,6 +644,9 @@ private struct ShareIn: Identifiable {
     let languageId: String
     var id: String { languageId }
 }
+
+/// The question about the online summary as a sample launch opens it, for its picture.
+enum SampleAsk: Sendable { case short, details }
 
 /// The invented language and translation a sample launch reads a note in.
 struct SampleReading {

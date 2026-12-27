@@ -194,14 +194,6 @@ enum InfographicOffer: Equatable, Sendable {
 
 /// The words on the note's page about sending, from the service's facts.
 enum InfographicWording {
-    static let consentTitle = "Make this infographic online?"
-    static let consentYes = "Send the transcript"
-    /// Said in this alert only, before the sheet's own words.
-    static var consentMessage: String {
-        "This sends the text of this note's transcript, not the recording, to pick out the facts for its infographic. Saying yes also switches on online debriefs, as follows."
-        + "\n\n" + OnlineDebriefConsent.sheetMessage
-    }
-
     static var sends: String {
         "The text of this note's transcript, not the recording, goes to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName). It counts against this month's online uses, more than once for a long note."
     }

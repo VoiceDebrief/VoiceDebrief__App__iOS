@@ -37,6 +37,7 @@ enum ShareRecordKeeper {
         shelf.change {
             $0.debriefs = debriefs
             $0.receivers = receivers
+            $0.agreed = debriefs == .online ? ShareAppRecord.onlineWords : nil
             $0.localeId = localeId.isEmpty ? nil : localeId
         }
         keep(projects: ProjectStore.shared.all)

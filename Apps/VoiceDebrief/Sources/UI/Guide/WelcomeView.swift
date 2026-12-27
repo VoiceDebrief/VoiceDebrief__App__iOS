@@ -60,45 +60,21 @@ struct WelcomeView: View {
     }
 }
 
-/// The page that asks again where a yes was given to earlier wording, on a device that cannot write debriefs
-/// itself. It shows the same words as the question on a note and in Settings
-/// (`OnlineDebriefConsent.sheetMessage`), so what is agreed to does not differ. Nothing is sent before the yes.
+/// The page that asks again where a yes was given to earlier words, on a device that cannot write debriefs
+/// itself. The words are those of the question everywhere else (`OnlineAsk`), with one line on why it is asked
+/// again. Nothing is sent before the yes.
 struct OnlineDebriefPage: View {
     let done: () -> Void
+    @AppStorage(OnlineAllowance.key) private var uses = Data()
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 18) {
-                    Image(systemName: "text.bubble").font(.system(size: 56)).foregroundStyle(Color.accentColor)
-                        .padding(.top, 48)
-                        .accessibilityHidden(true)
-                    Text(OnlineDebriefConsent.sheetTitle).font(.title2.weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(OnlineDebriefConsent.sheetMessage)
-                        .frame(maxWidth: 480, alignment: .leading)
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 16)
-            }
-            Button {
-                OnlineDebriefConsent.accept()
-                done()
-            } label: {
-                Text("Agree and continue").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 8)
-            Button("Not now") {
-                // Each iPad window may show the page: a yes already given in another one stands.
-                OnlineDebriefConsent.decline()
-                done()
-            }
-            .font(.footnote)
-            .padding(.bottom, 16)
+        OnlineAskView(about: .general, why: OnlineAsk.whyAgain(limit: OnlineAllowance.limit(uses))) {
+            OnlineDebriefConsent.accept()
+            done()
+        } notNow: {
+            // Each iPad window may show the page: a yes already given in another one stands.
+            OnlineDebriefConsent.decline()
+            done()
         }
     }
 }

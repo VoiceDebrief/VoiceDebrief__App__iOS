@@ -179,18 +179,23 @@ private struct OnlineDebriefSection: View {
                 set: { on in
                     if on { asking = true } else { OnlineDebriefConsent.withdraw() }
                 }))
-            .alert(OnlineDebriefConsent.sheetTitle, isPresented: $asking) {
-                Button("Not now", role: .cancel) {}
-                Button("Send transcripts for debriefs") { OnlineDebriefConsent.accept() }
-            } message: {
-                Text(OnlineDebriefConsent.sheetMessage)
-            }
+            .sheet(isPresented: $asking) { question }
         } header: {
             Text("Debriefs")
         } footer: {
             Text(isOn
-                 ? "On. The text of each new note's transcript is sent automatically (an older note's only when you press its button) to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. \(allowance)"
-                 : "This device has no Apple Intelligence, so notes get a transcript and no debrief. You can choose to have the transcript text sent online to write one. Off by default.")
+                 ? "On. A debrief is a summary with decisions and tasks. The text of each new note's transcript, and of voice notes you share into the app, is sent automatically (an older note's only when you ask) to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. \(allowance)"
+                 : "This device has no Apple Intelligence, so notes get a transcript and no debrief, which is a summary with decisions and tasks. You can choose to have the transcript text sent online to write one. Off by default.")
+        }
+    }
+
+    private var question: some View {
+        OnlineAskView(about: .general) {
+            OnlineDebriefConsent.accept()
+            asking = false
+        } notNow: {
+            OnlineDebriefConsent.decline()
+            asking = false
         }
     }
 }

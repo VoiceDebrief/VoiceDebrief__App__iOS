@@ -12,6 +12,12 @@ struct OnlineAllowance: Codable, Equatable, Sendable {
     var at: Date
 
     static let key = "vd.onlineDebrief.allowance"
+    /// Uses a month on a device until the service has said otherwise: `LIMIT_PER_INSTALL_MONTH`'s default in
+    /// `services/online-debrief/src/limits.mjs`. Change the two together.
+    static let serviceLimit = 30
+
+    /// The limit to tell the person: the one the service last gave, else its default.
+    static func limit(_ data: Data) -> Int { read(data)?.of ?? serviceLimit }
 
     var left: Int { max(0, of - used) }
 

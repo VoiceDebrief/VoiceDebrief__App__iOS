@@ -60,7 +60,14 @@ final class SampleWorld {
             ids[sample.kind] = made.note.id
         }
         // The finished note was sent to somebody twenty minutes ago, so a note can show where it went.
-        if let finished = ids[.finished], screen != .noteAlone {
+        // Its debrief is taken off, as a device that cannot write one has it.
+        if let finished = ids[.finished], screen.isWithoutSummary, var run = store.note(finished)?.run {
+            run.debrief = nil
+            run.debriefHasAllSections = false
+            run.steps.removeAll { $0.name == "Debrief" }
+            store.update(finished, run: run, processing: false)
+        }
+        if let finished = ids[.finished], screen != .noteAlone, !screen.isWithoutSummary {
             store.recordSend(finished, to: SampleData.recipientName, at: now.addingTimeInterval(-20 * 60))
         }
 
@@ -139,10 +146,12 @@ final class SampleWorld {
     /// The share sheet as it shows two files where debriefs are written online. Nothing was shared.
     static var sampleShare: ShareForm {
         let form = ShareForm()
-        form.apply(ShareAppRecord(debriefs: .online, receivers: ShareRecordKeeper.receivers,
-                                  languages: ["en-GB", "pt-PT"],
-                                  senders: [ShareSender(name: SampleData.recipientName, localeId: "en-GB"),
-                                            ShareSender(name: "João (invented)", localeId: "pt-PT")]))
+        var record = ShareAppRecord(debriefs: .online, receivers: ShareRecordKeeper.receivers,
+                                    languages: ["en-GB", "pt-PT"],
+                                    senders: [ShareSender(name: SampleData.recipientName, localeId: "en-GB"),
+                                              ShareSender(name: "João (invented)", localeId: "pt-PT")])
+        record.agreed = ShareAppRecord.onlineWords
+        form.apply(record)
         form.items = [ShareForm.Item(id: 0, name: "PTT-20261117-WA0003.opus", seconds: 42, bytes: 38_000),
                       ShareForm.Item(id: 1, name: "PTT-20261117-WA0004.opus", seconds: 17, bytes: 16_000)]
         form.from = SampleData.recipientName
@@ -260,6 +269,10 @@ struct LaunchedScreen: View {
         switch sample.screen {
         case .noteFinished, .noteAlone, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued, .noteReceived:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
+        case .noteNoSummary, .noteAsk, .noteAskDetails:
+            NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book,
+                           sampleReach: .notOnThisDevice,
+                           sampleAsk: sample.screen == .noteAsk ? .short : sample.screen == .noteAskDetails ? .details : nil)
         case .week, .weekBefore, .weekQuiet:
             WeekView(session: sample.session, day: SampleWeek.day, choice: sample.screen == .weekQuiet ? .last : .this,
                      sampleReach: .online, openBefore: sample.screen == .weekBefore)

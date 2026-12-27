@@ -30,6 +30,11 @@ enum DS {
         static let navy2 = Color(dsHex: 0x12283C)
         static let navy3 = Color(dsHex: 0x1B3A55)
         static let green = Color(light: 0x0E9E72, dark: 0x12C08A)
+        /// Green that carries words, and the words on it: at least 4.5:1, which `green` is not.
+        static let strongGreen = Color(light: 0x08754F, dark: 0x2BD39F)
+        static let onStrongGreen = Color(light: 0xFFFFFF, dark: 0x00261A)
+        /// Quiet words that are still to be read, at least 4.5:1 where the system's secondary is not.
+        static let soft = Color(light: 0x55555C, dark: 0xAEAEB6)
         static let mint = Color(dsHex: 0x9FD8C4)
         static let indigo = Color(light: 0x4F5BD5, dark: 0x7C86F0)
         static let amber = Color(light: 0xB98500, dark: 0xF0B429)
