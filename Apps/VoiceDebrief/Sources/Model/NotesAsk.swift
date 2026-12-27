@@ -90,6 +90,8 @@ struct AskQuestion: Equatable, Sendable {
     var words: [AskWord] = []
     /// "What did I promise?": only the person's own tasks.
     var mine = false
+    /// Asked about today or this week: the tasks open now, whatever day their note is from.
+    var anyDay = false
 }
 
 enum AskParser {
@@ -188,7 +190,12 @@ enum AskParser {
         guard let found else { return nil }
         var used = Set(found.range)
         var before = found.range.lowerBound - 1
-        while before >= 0, ["from", "on", "of", "de", "da", "do", "na", "no", "desde"].contains(words[before]) {
+        // The English "do" of "still to do on Friday" is not the Portuguese "do".
+        let englishDays: Set<String> = ["day", "yesterday", "today", "last", "this", "sunday", "monday", "tuesday",
+                                        "wednesday", "thursday", "friday", "saturday"]
+        let small: Set<String> = englishDays.contains(words[found.range.lowerBound])
+            ? ["from", "on", "of"] : ["de", "da", "do", "na", "no", "desde"]
+        while before >= 0, small.contains(words[before]) {
             used.insert(before)
             before -= 1
         }
@@ -354,7 +361,17 @@ enum AskParser {
             // In a question about what is still to do it names the task's day, not the day of the recording.
             let aboutTheTask = named.loose && todo(rest.map { words[$0] }) != nil
                 && named.used.contains { isWeekday(words[$0]) }
-            if !named.loose || (!other && !aboutTheTask) {
+            // "What do I need to do today" asks about the tasks open now, not about notes recorded today.
+            let fromNotes = named.used.contains {
+                ["from", "of", "de", "da", "do", "desde", "desta", "dessa", "deste"].contains(words[$0])
+            }
+            let nowOpen = [AskPeriod.daysAgo(0), .thisWeek, .thisMonth].contains(named.period) && !fromNotes
+                && todo(rest.map { words[$0] }) != nil
+            if nowOpen {
+                out.anyDay = true
+                parts = rest.map { parts[$0] }
+                words = parts.map(\.folded)
+            } else if !named.loose || (!other && !aboutTheTask) {
                 out.period = named.period
                 parts = rest.map { parts[$0] }
                 words = parts.map(\.folded)
@@ -666,6 +683,7 @@ actor NotesAsker {
         }
         out.tasks = tasks
         if tasks.isEmpty { out.remarks.append(question.mine ? "No open task is marked as yours." : "No open task found.") }
+        if question.anyDay, !tasks.isEmpty { out.remarks.append("These are from notes of any day.") }
         if others > 0 { out.remarks.append("Only your own tasks. Ask what is still to do for all of them.") }
         out.remarks.append("Tasks come from debriefs.")
         let writing = notes.filter { $0.processing && $0.run.debrief == nil }.count

@@ -355,6 +355,23 @@ struct NotesAskTests {
         #expect(answer.tasks.map(\.what) == ["Ring the bank on Friday", "Water the beans"])
     }
 
+    @Test(arguments: ["What do I need to do today?", "What is still to do this week?", "What do I have to do today"])
+    func stillToDoTodayIsNotOnlyFromTodaysNotes(question: String) async {
+        let answer = await Self.ask(question)
+        #expect(answer.tasks.map(\.what) == [Self.gate, "Ask Priya for a quote", "Buy the felt"])
+        #expect(answer.remarks.contains("These are from notes of any day."))
+    }
+
+    @Test func oQueFaltaFazerHoje() async {
+        let answer = await Self.ask("O que falta fazer hoje?", Self.portuguese)
+        #expect(answer.tasks.map(\.what) == [Self.portao, "Ligar ao pedreiro"])
+    }
+
+    @Test func tasksFromADaysNotesAreOnlyTheirs() async {
+        #expect(await Self.ask("What is still to do from yesterday?").tasks.map(\.what) == [Self.gate])
+        #expect(await Self.ask("Tasks from today").tasks.isEmpty)
+    }
+
     @Test func oMesmoEmPortugues() async {
         let notes = [Self.note("a", 22, 9, ["Um."], locale: "pt-PT", actions: ["[eu] Regar", "[eu] Ligar ao banco na sexta"],
                                heading: "Ações")]
