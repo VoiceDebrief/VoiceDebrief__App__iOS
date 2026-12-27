@@ -1119,9 +1119,11 @@ struct NoteRow: View {
 }
 
 
-/// Chips laid out left to right, wrapping onto a new line when the row is full, each line centred.
+/// Chips laid out left to right, wrapping onto a new line when the row is full. Each line is centred, or
+/// starts at the leading edge. A chip wider than the row is given the row's width, so that its words wrap.
 struct ChipFlow: Layout {
     var spacing: CGFloat = 8
+    var centred = true
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
@@ -1133,9 +1135,9 @@ struct ChipFlow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for row in arrange(width: bounds.width, subviews: subviews) {
-            var x = bounds.minX + (bounds.width - row.width) / 2
+            var x = bounds.minX + (centred ? (bounds.width - row.width) / 2 : 0)
             for index in row.items {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let size = fitted(subviews[index], width: bounds.width)
                 subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
@@ -1145,10 +1147,15 @@ struct ChipFlow: Layout {
 
     private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
 
+    private func fitted(_ subview: LayoutSubview, width: CGFloat) -> CGSize {
+        let own = subview.sizeThatFits(.unspecified)
+        return own.width > width ? subview.sizeThatFits(ProposedViewSize(width: width, height: nil)) : own
+    }
+
     private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
         var rows: [Row] = [Row()]
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = fitted(subviews[index], width: width)
             let extra = rows[rows.count - 1].items.isEmpty ? size.width : size.width + spacing
             if rows[rows.count - 1].width + extra > width, !rows[rows.count - 1].items.isEmpty {
                 rows.append(Row())

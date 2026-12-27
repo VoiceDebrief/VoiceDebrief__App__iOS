@@ -92,7 +92,7 @@ private struct ListenLanguageSection: View {
                         .foregroundStyle(selected ? Color.accentColor : Color.secondary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).foregroundStyle(Color.primary)
-                        if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+                        if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Color.secondary) }
                     }
                     Spacer(minLength: 0)
                 }

@@ -212,9 +212,9 @@ struct TranslatedDebriefSection: View {
                     Image(systemName: done ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(done ? DS.Palette.green : Color.secondary)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(line.text).strikethrough(done).multilineTextAlignment(.leading)
+                        TaskLineText(task: TaskWords.shown(line.text, language: target), done: done)
                         if line.check {
-                            Text("Check this line against the original: \(line.original)")
+                            Text("Check this line against the original: \(TaskWords.oneLine(line.original))")
                                 .font(.footnote)
                                 .foregroundStyle(DS.Palette.amber)
                                 .multilineTextAlignment(.leading)

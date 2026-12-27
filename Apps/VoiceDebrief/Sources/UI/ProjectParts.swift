@@ -156,10 +156,14 @@ struct NoteProjectMenuItems: View {
     }
 }
 
-/// The note page's quiet row: the projects it is in, Add, and, when the rules find one, "Put in Work?".
-struct NoteProjectsSection: View {
+/// The note page's quiet line under its facts: the projects it is in, Add, Listen when there is a debrief,
+/// and, when the rules find one, "Put in Work?". One row of the facts' section, so that the debrief stays near.
+struct NoteActionsRow: View {
     let noteId: String
     let store: NoteStore
+    /// Nil when there is no debrief to read aloud.
+    var listen: (() -> Void)? = nil
+    var listenDisabled = false
     @State private var editing: ProjectEditing?
     /// The project offered, worked out when the note or the projects change, not at each redraw.
     @State private var offered: String?
@@ -171,48 +175,59 @@ struct NoteProjectsSection: View {
 
     var body: some View {
         if let note = store.note(noteId) {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    chips(note)
-                    question(note)
-                }
-                .task(id: Asked(note: note, projects: ProjectStore.shared.all)) { await offer() }
-                .sheet(item: $editing) { editing in
-                    ProjectEditorSheet(editing: editing) { store.addToProject(editing.noteIds, $0.id) }
-                }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+            VStack(alignment: .leading, spacing: 4) {
+                chips(note)
+                question(note)
+            }
+            .task(id: Asked(note: note, projects: ProjectStore.shared.all)) { await offer() }
+            .sheet(item: $editing) { editing in
+                ProjectEditorSheet(editing: editing) { store.addToProject(editing.noteIds, $0.id) }
             }
         }
     }
 
     private func chips(_ note: Note) -> some View {
         let mine = ProjectRules.projects(of: note, in: ProjectStore.shared.all)
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(mine) { project in
-                    Menu {
-                        Button("Take out of \(project.name)", systemImage: "minus.circle") {
-                            store.toggleProject(noteId, project.id)
-                        }
-                    } label: {
-                        ProjectLabel(project: project)
-                    }
-                }
-                Menu {
-                    NoteProjectMenuItems(note: note, store: store) {
-                        editing = ProjectEditing(project: nil, noteIds: [noteId])
-                    }
-                } label: {
-                    Label(mine.isEmpty ? "Add to project" : "Add", systemImage: "plus")
-                }
+        return ChipFlow(spacing: 8, centred: false) {
+            ForEach(mine) { project in
+                projectChip(project)
             }
-            .font(.footnote)
-            .buttonStyle(.bordered)
-            .tint(.secondary)
+            addChip(note, first: mine.isEmpty)
+            listenChip
         }
-        .contentMargins(.bottom, 0, for: .scrollContent)
+        // Borderless, so that each chip in the one row of the list is pressed by itself.
+        .buttonStyle(.borderless)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func projectChip(_ project: Project) -> some View {
+        Menu {
+            Button("Take out of \(project.name)", systemImage: "minus.circle") {
+                store.toggleProject(noteId, project.id)
+            }
+        } label: {
+            NoteChip(title: project.name, systemImage: project.symbol.image, iconColour: project.colour.color)
+        }
+    }
+
+    private func addChip(_ note: Note, first: Bool) -> some View {
+        Menu {
+            NoteProjectMenuItems(note: note, store: store) {
+                editing = ProjectEditing(project: nil, noteIds: [noteId])
+            }
+        } label: {
+            NoteChip(title: first ? "Add to project" : "Add", systemImage: "plus")
+        }
+    }
+
+    @ViewBuilder private var listenChip: some View {
+        if let listen {
+            Button(action: listen) {
+                NoteChip(title: "Listen", systemImage: "headphones", iconColour: Color.accentColor)
+            }
+            .disabled(listenDisabled)
+            .opacity(listenDisabled ? 0.4 : 1)
+        }
     }
 
     @ViewBuilder private func question(_ note: Note) -> some View {
@@ -220,12 +235,17 @@ struct NoteProjectsSection: View {
             HStack(spacing: 12) {
                 Text("Put in \(project.name)?").font(.callout)
                 Spacer(minLength: 0)
-                Button("Yes") { store.addToProject([noteId], project.id) }
-                    .buttonStyle(.bordered)
-                Button("No") { store.answerProjectQuestion(noteId) }
-                    .buttonStyle(.bordered)
+                answer("Yes") { store.addToProject([noteId], project.id) }
+                answer("No") { store.answerProjectQuestion(noteId) }
             }
         }
+    }
+
+    private func answer(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).frame(minWidth: 30, minHeight: 30)
+        }
+        .buttonStyle(.bordered)
     }
 
     private func offer() async {
@@ -242,6 +262,30 @@ struct NoteProjectsSection: View {
         }.value
         guard !Task.isCancelled else { return }
         offered = found?.id
+    }
+}
+
+/// A small capsule that looks quiet and is still 44 points to touch.
+private struct NoteChip: View {
+    let title: String
+    let systemImage: String
+    var iconColour: Color = .primary
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: systemImage)
+                .foregroundStyle(iconColour)
+                .accessibilityHidden(true)
+            Text(title)
+                .foregroundStyle(Color.primary)
+                .multilineTextAlignment(.leading)
+        }
+        .font(.footnote)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 

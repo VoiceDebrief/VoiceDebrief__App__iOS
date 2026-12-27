@@ -53,8 +53,7 @@ struct NoteDetailView: View {
         let words = ShownWordsCache.of(note)
         return List {
             headerSection(note, making: making)
-            NoteProjectsSection(noteId: noteId, store: session.store)
-            if note.run.debrief != nil, !making { listenSection(note) }
+                .listSectionSpacing(.compact)
             debriefSections(note, making: making)
             // Under the debrief, which is what the person came for. Who it is from is also said at the top.
             if note.cameFromShare { ReceivedSection(noteId: noteId, session: session) }
@@ -116,10 +115,10 @@ struct NoteDetailView: View {
         }
     }
 
-    private func listenSection(_ note: Note) -> some View {
-        Section {
-            ListenButton(title: "Listen", disabled: session.recordingNote != nil) { listen(note) }
-        }
+    /// Nil when there is no debrief to read, or one is being written from the start.
+    private func listenAction(_ note: Note, making: Bool) -> (() -> Void)? {
+        guard note.run.debrief != nil, !making else { return nil }
+        return { listen(note) }
     }
 
     /// The translation when that is what is on screen, the original otherwise.
@@ -339,13 +338,15 @@ struct NoteDetailView: View {
                     // An interrupted note is put back in line once by itself; after that it is up to the person.
                     transcribeNowButton(note)
                 } else {
-                    whereKept(note)
+                    VStack(alignment: .leading, spacing: 8) { whereKept(note) }
                     notTranscribed(note)
                 }
                 SendStatusView(noteId: noteId, session: session)
                 if let problem = session.store.problem {
                     Label(problem, systemImage: Icon.failed).foregroundStyle(DS.Palette.red).font(.callout)
                 }
+                NoteActionsRow(noteId: noteId, store: session.store, listen: listenAction(note, making: making),
+                               listenDisabled: session.recordingNote != nil)
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)

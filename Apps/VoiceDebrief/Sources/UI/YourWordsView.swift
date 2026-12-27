@@ -119,12 +119,12 @@ struct GlossaryView: View {
             if !changed.isEmpty {
                 Text("Heard as: \(changed.joined(separator: ", "))")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
             if !hints.isEmpty {
                 Text("Hint only, not changed: \(hints.joined(separator: ", "))")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
         }
     }

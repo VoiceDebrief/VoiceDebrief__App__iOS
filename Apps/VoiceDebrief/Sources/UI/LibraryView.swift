@@ -122,6 +122,8 @@ struct LibraryView: View {
     }
 
     /// With no project made and no filter chosen, the list's top is as it always was.
+    /// In a section of its own: the row has no ground, so as the first row of a card it took the card's
+    /// rounded top away, and the card below looked cut off under it.
     @ViewBuilder private var filterRows: some View {
         if !projects.isEmpty || filter.person != nil || filter.date != nil {
             NotesFilterRow(filter: $filter, people: index.people, hasReceived: hasReceived) { choosingDates = true }
@@ -136,6 +138,9 @@ struct LibraryView: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         }
+    }
+
+    @ViewBuilder private var projectPageRow: some View {
         if let id = narrowing.project, let project = ProjectStore.shared.project(id) {
             NavigationLink(value: ProjectRoute.page(id)) {
                 Label("\(project.name): its page", systemImage: project.symbol.image)
@@ -230,10 +235,14 @@ struct LibraryView: View {
 
     private var list: some View {
         List {
-            weekRow
-            roundUpRow
-            filterRows
-            filteredEmpty
+            Section {
+                weekRow
+                roundUpRow
+            }
+            Section { filterRows }
+                .listSectionSpacing(.compact)
+            Section { projectPageRow }
+            Section { filteredEmpty }
             ForEach(NoteGrouping.byDay(shown), id: \.label) { group in
                 Section(group.label) {
                     ForEach(group.notes) { note in

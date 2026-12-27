@@ -207,3 +207,30 @@ struct ProjectTests {
         #expect(try JSONDecoder().decode(ShareAppRecord.self, from: old).projects == nil)
     }
 }
+
+/// What a task looks like on a note's page and a project's page. The words are invented.
+struct TaskWordsTests {
+    @Test func theScreenSaysWhoInWordsAndNeverInBrackets() {
+        let mine = TaskWords.shown("[me] Ring the hall")
+        #expect(mine.who == "You" && mine.what == "Ring the hall")
+        let theirs = TaskWords.shown("[Maria] Send the quote")
+        #expect(theirs.who == "Maria" && theirs.what == "Send the quote")
+        let nobody = TaskWords.shown("Order paint")
+        #expect(nobody.who.isEmpty && nobody.what == "Order paint")
+        #expect(TaskWords.shown("Open the gate", received: true).who == "You")
+        let portuguese = TaskWords.shown("[eu] Ligar à sala", language: "pt")
+        #expect(portuguese.who == "Eu" && portuguese.what == "Ligar à sala")
+        #expect(TaskWords.shown("[me] Ring the hall", language: "en").who == "You")
+        #expect(TaskWords.oneLine("[me] Ring the hall") == "You: Ring the hall")
+    }
+
+    @Test func theTaskAndItsTickKeepTheWordsAsWritten() {
+        var run = DebriefRun(source: "Recorded here", localeId: "en-GB")
+        run.debrief = "## Actions\n- [me] Ring the hall\n- [Maria] Send the quote\n"
+        let note = Note(id: "a", createdAt: Date(timeIntervalSince1970: 1_800_000_000), run: run,
+                        audioName: nil, processing: false)
+        #expect(OpenTask.of([note]) { _ in [] }.map(\.text) == ["[me] Ring the hall", "[Maria] Send the quote"])
+        #expect(OpenTask.of([note]) { _ in ["[me] Ring the hall"] }.map(\.text) == ["[Maria] Send the quote"])
+        #expect(TaskTicks.key("a") == "vd.tasksDone.a")
+    }
+}

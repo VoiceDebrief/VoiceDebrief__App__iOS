@@ -129,16 +129,18 @@ struct ProjectPageView: View {
                 ForEach(tasks) { task in
                     Button { tick(task) } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Image(systemName: "circle").foregroundStyle(.secondary)
-                            Text(task.text)
-                                .foregroundStyle(Color.primary)
-                                .multilineTextAlignment(.leading)
+                            Image(systemName: "circle").foregroundStyle(Color.secondary)
+                            TaskLineText(task: words(task))
                         }
                     }
                     .accessibilityHint("Ticks this task off")
                 }
             }
         }
+    }
+
+    private func words(_ task: OpenTask) -> (who: String, what: String) {
+        TaskWords.shown(task.text, received: session.store.note(task.noteId)?.isReceived == true)
     }
 
     @ViewBuilder private func noteSections(_ notes: [Note]) -> some View {

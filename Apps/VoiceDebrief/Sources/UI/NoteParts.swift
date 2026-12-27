@@ -112,10 +112,8 @@ struct DebriefSection: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(done ? DS.Palette.green : Color.secondary)
-                Text(text)
-                    .strikethrough(done)
-                    .foregroundStyle(done ? Color.secondary : Color.primary)
-                    .multilineTextAlignment(.leading)
+                // Shown as who and what; the tick stays under the task's own words.
+                TaskLineText(task: TaskWords.shown(text), done: done)
             }
         }
         .buttonStyle(.borderless)
@@ -145,6 +143,44 @@ struct DebriefSection: View {
         .font(.caption)
         .foregroundStyle(.secondary)
         .padding(.top, 8)
+    }
+}
+
+/// A task as a screen shows it: who it is for in words, never in the debrief's brackets. Only what is
+/// drawn: the debrief, the ticks and what leaves the app keep the task as it was written.
+enum TaskWords {
+    /// Split as Your week splits it. `language` is the one the task is shown in.
+    static func shown(_ raw: String, received: Bool = false, language: String = "en") -> (who: String, what: String) {
+        let parts = WeekBuilder.owned(raw, received: received)
+        if language != "en", let me = TranslationWords.of(language)?.me, parts.owner == "You" || parts.owner == me {
+            return (me.capitalized, parts.what)
+        }
+        return (parts.owner, parts.what)
+    }
+
+    static func oneLine(_ raw: String) -> String {
+        let parts = shown(raw)
+        return parts.who.isEmpty ? parts.what : "\(parts.who): \(parts.what)"
+    }
+}
+
+/// The task, and under it who it is for, when that is known.
+struct TaskLineText: View {
+    let task: (who: String, what: String)
+    var done = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(task.what)
+                .strikethrough(done)
+                .foregroundStyle(done ? Color.secondary : Color.primary)
+            if !task.who.isEmpty {
+                Text(task.who)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.secondary)
+            }
+        }
+        .multilineTextAlignment(.leading)
     }
 }
 
