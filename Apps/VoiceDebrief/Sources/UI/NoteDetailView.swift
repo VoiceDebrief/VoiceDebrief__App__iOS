@@ -219,7 +219,7 @@ struct NoteDetailView: View {
                 Text(rerunFooter(note))
             }
             .alert(OnlineDebriefConsent.sheetTitle, isPresented: $askingOnline) {
-                Button("Not now", role: .cancel) {}
+                Button("Not now", role: .cancel) { OnlineDebriefConsent.decline() }
                 Button(OnlineDebriefConsent.yesLabel) {
                     OnlineDebriefConsent.accept()
                     session.writeDebrief(noteId)

@@ -19,11 +19,15 @@ enum OnlineDebriefConsent {
         defaults.bool(forKey: enabledKey) && !isCurrent(defaults)
     }
 
-    /// Whether the one page that asks is still to be shown: only on a device that cannot have Apple
-    /// Intelligence, and only while there is no answer, or the yes was to earlier wording. Switched off, or "Not
-    /// now", is an answer (`withdraw` writes it down).
+    /// Whether the page that asks is to be shown as the app opens: only on a device that cannot have Apple
+    /// Intelligence, and only where the yes was to earlier wording. Where there is no answer yet, a note asks.
     static func needsPage(reach: DebriefReach, _ defaults: UserDefaults = .standard) -> Bool {
-        reach == .notOnThisDevice && (defaults.object(forKey: enabledKey) == nil || needsAskingAgain(defaults))
+        reach == .notOnThisDevice && needsAskingAgain(defaults)
+    }
+
+    /// "Not now": written down as the answer, so nothing asks again by itself. A yes already given stands.
+    static func decline(_ defaults: UserDefaults = .standard) {
+        if !isCurrent(defaults) { withdraw(defaults) }
     }
 
     static func accept(_ defaults: UserDefaults = .standard, now: Date = Date()) {

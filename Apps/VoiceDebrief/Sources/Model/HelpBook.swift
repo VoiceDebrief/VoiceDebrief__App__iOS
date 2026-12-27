@@ -182,10 +182,10 @@ enum HelpBook {
                    words: ["key", "passkey", "account", "login", "sign in", "who", "profile"], opens: .identity, label: "Open Identity"),
         // Devices and settings
         HelpAnswer("ipad", "Why can't I get a debrief on this device?",
-                   "Apple's debriefs need Apple Intelligence, which only some iPads and iPhones have. You still get the recording and transcript. You can switch on the online debrief in Settings. A local model in Diagnostics has never been run on a device.",
+                   "Apple's debriefs need Apple Intelligence, which only some iPads and iPhones have. You still get the recording and transcript. You can switch on the online debrief on a note or in Settings. A local model in Diagnostics has never been run on a device.",
                    words: ["support", "older", "device", "intelligence", "eligible", "compatible", "missing", "ipad", "iphone", "write"],
                    part: .diagnostics,
-                   plain: "Apple's debriefs need Apple Intelligence, which only some iPads and iPhones have. You still get the recording and transcript. You can switch on the online debrief in Settings. A local model is among the advanced features, never run on a device."),
+                   plain: "Apple's debriefs need Apple Intelligence, which only some iPads and iPhones have. You still get the recording and transcript. You can switch on the online debrief on a note or in Settings. A local model is among the advanced features, never run on a device."),
         HelpAnswer("model", "What is the model download?",
                    "A one gigabyte local model meant to write debriefs without Apple Intelligence. It is an experiment, it downloads only when you press its Download button in Diagnostics, and it has never been run on a device.",
                    words: ["local", "download", "mlx", "qwen", "diagnostics", "experiment"], opens: .settings, label: "Open Settings",

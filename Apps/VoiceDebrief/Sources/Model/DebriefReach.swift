@@ -61,6 +61,24 @@ enum DebriefReach: Equatable, Sendable {
         return nil
     }
 
+    /// The welcome's one line on what comes after talking. It uses the app's own word, debrief, once.
+    func welcomeLine(device: String) -> String {
+        switch self {
+        case .ready, .localModel:
+            return "You get a debrief, a short summary, written on this \(device)."
+        case .online:
+            return "You get a debrief, a short summary, written online from the text, not the recording."
+        case .notOnThisDevice:
+            return "Your words are typed out on this \(device). For a debrief, a short summary, a longer note asks you first."
+        case .switchedOff:
+            return "You get your words. For a debrief, a short summary, switch on Apple Intelligence in Settings."
+        case .downloading:
+            return "You get your words. Debriefs, short summaries, start once Apple's model has downloaded."
+        case .unavailable:
+            return "You get your words. A debrief, a short summary, cannot be written right now."
+        }
+    }
+
     /// A note's row says only "Transcript": why there is no debrief is said once, on the note itself and on
     /// the record screen's card, not again on every row (the design review, 9 December 2026).
     var rowLine: String { "Transcript" }
@@ -116,7 +134,7 @@ enum DebriefReach: Equatable, Sendable {
     }
 
     /// Record says why there is no debrief only where Apple Intelligence may yet write one. A device that
-    /// cannot have it is told once, on the page that asks about the online debrief, and on each note.
+    /// cannot have it is told on the welcome and on each note, which also asks about the online debrief.
     var saidOnRecord: Bool { self == .switchedOff || self == .downloading || self == .unavailable }
 
     /// True when running a note again could add a debrief on this device.

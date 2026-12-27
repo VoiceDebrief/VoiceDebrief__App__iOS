@@ -65,13 +65,15 @@ enum RootTab: String, Hashable, Sendable {
 /// the screenshot's file name. `UITests/ScreensTests.swift` has one test per shot.
 enum LaunchScreen: String, CaseIterable, Sendable {
     case record
+    /// The first launch's one page, over Record.
+    case welcome
     case recordRecording = "record.recording"
     case recordWorking = "record.working"
     case recordSending = "record.sending"
     case library
     /// Talking from the floating button, over Notes: the card with who it goes to.
     case libraryTalking = "library.talking"
-    /// The one page that asks about the online debrief.
+    /// The page that asks again about the online debrief.
     case onlinePage = "online.page"
     case noteFinished = "note.finished"
     case noteTranscript = "note.transcript"
@@ -126,7 +128,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     var tab: RootTab {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
-        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
+        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
         case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
@@ -141,7 +143,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// on a stand-in for that first screen, so the tab bar and the back button are the real ones.
     var isPushed: Bool {
         switch self {
-        case .record, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .libraryReceived, .libraryProjects, .vaults, .settings: return false
+        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .libraryReceived, .libraryProjects, .vaults, .settings: return false
         // The Guide and Play are their own tabs, shown as they are: the Guide opens its own item.
         case .guide, .guideFeature, .guideCard, .play, .playGame: return false
         default: return true

@@ -567,7 +567,7 @@ struct RecordView: View {
     /// Keeps `reach` current, whether or not its card is the one showing.
     private var reachWatch: some View {
         Color.clear.frame(height: 0)
-            // The online debrief agreed to on the welcome's page.
+            // The online debrief agreed to on a note, in Settings or on the page that asks again.
             .onChange(of: onlineConsent) { _, _ in self.reach = DebriefReach.current }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { self.reach = DebriefReach.current }

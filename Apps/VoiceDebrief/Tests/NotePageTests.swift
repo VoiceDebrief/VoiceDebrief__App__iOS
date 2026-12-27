@@ -61,8 +61,8 @@ private struct Desk {
     }
 
     /// An invented note that has its words and no debrief.
-    func note(words: Int = 30) throws -> String {
-        let made = try #require(store.create(audioAt: try NoteStoreTests.audioFile(), source: "Recorded here", localeId: "en-GB"))
+    func note(words: Int = 30, made date: Date = Date()) throws -> String {
+        let made = try #require(store.create(audioAt: try NoteStoreTests.audioFile(), source: "Recorded here", localeId: "en-GB", now: date))
         var run = made.run
         let lines = (0..<words).map { TranscriptLine(startMs: $0 * 500, endMs: $0 * 500 + 400, text: $0 == 0 ? "leaflets" : "word\($0)") }
         run.transcript = Transcript(localeId: "en-GB", lines: lines)
@@ -83,6 +83,22 @@ private struct Desk {
 @Suite("A debrief from the words a note has")
 @MainActor
 struct DebriefFromTranscriptTests {
+    @Test func theFirstNoteThatNeedsItAsksAndAYesThereWritesIt() async throws {
+        let desk = Desk(consented: nil)
+        // Made before the yes, as the note that asks always is.
+        let id = try desk.note(made: Date(timeIntervalSinceNow: -600))
+        let note = try #require(desk.store.note(id))
+        #expect(DebriefOffer.make(note, reach: .notOnThisDevice, consentSince: nil) == .choose(failure: nil))
+        #expect(desk.service.sent.isEmpty)
+
+        // What the note's yes does.
+        OnlineDebriefConsent.accept(desk.defaults)
+        #expect(desk.session.writeDebrief(id))
+        try await desk.finished()
+        #expect(desk.service.sent.count == 1)
+        #expect(desk.store.note(id)?.run.debrief?.contains("## Key points") == true)
+    }
+
     @Test func theDebriefIsAddedAndNothingElseChanges() async throws {
         let desk = Desk()
         let id = try desk.note()

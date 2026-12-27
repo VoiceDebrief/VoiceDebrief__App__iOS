@@ -34,6 +34,7 @@ final class ScreensTests: XCTestCase {
         "help", "help.howto", "help.report",
         "week", "week.before", "week.quiet",
         "note.listen", "settings.voice",
+        "welcome",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -117,6 +118,8 @@ final class ScreensTests: XCTestCase {
     // A note's Listen sheet, with nothing said, and Settings' voice and speed.
     @MainActor func test61_note_listen() { shoot("note.listen", wait: 5) }
     @MainActor func test62_settings_voice() { shoot("settings.voice", wait: 5) }
+    // The first launch's one page.
+    @MainActor func test63_welcome() { shoot("welcome") }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -138,7 +141,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 62)
+        XCTAssertEqual(Self.shots.count, 63)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 

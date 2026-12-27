@@ -1,93 +1,59 @@
 import SwiftUI
 
-/// The first launch: what this app does, what to try first, and where things are (the Sherpa's journey
-/// for a new tester, website/journeys/). Shown once; the Guide holds the same and more.
+/// The first launch: one short page, then Record. Shown once. What else there is to know is in Help and the
+/// Guide. It asks nothing: where a debrief would have to be written online, the first note that needs it asks.
 struct WelcomeView: View {
-    /// True where the online debrief is still to be asked about: the welcome then ends on that page.
-    var asksOnline = false
+    /// What this device can do now: it picks the one line under the big words.
+    let reach: DebriefReach
 
     @Environment(\.dismiss) private var dismiss
-    @State private var page = 0
-    @State private var asking = false
-    @Environment(\.features) private var features
-
-    private static let creditLine = "This is a test build: the credit balance it shows is test credit, and no money is taken."
-
-    private struct Page: Identifiable {
-        let id: Int
-        let symbol: String
-        let title: String
-        let lines: [String]
-    }
-
-    private let pages = [
-        Page(id: 0, symbol: "waveform", title: "A voice note in, a debrief out",
-             lines: ["Record a note. It is saved as you speak, so nothing is lost if you are interrupted.",
-                     "When you finish, it is transcribed on this device by Apple's speech model. With Apple Intelligence a debrief is written here too. Without it you get the transcript, and a debrief if you agree to have the transcript text, not the recording, sent online to write it, or download a local model. A note goes to a person only when you send it."]),
-        Page(id: 1, symbol: "mic.circle", title: "Try this first",
-             lines: ["On Record, check the language you will speak in.",
-                     "Tap the green button, speak for ten seconds, and tap it again.",
-                     "The note opens and fills in: the transcript, then the debrief where one can be written."]),
-        Page(id: 2, symbol: "map", title: "Where things are",
-             lines: ["Record: start a note. Notes: every note. Settings: contacts, vaults for encrypted copies, your identity and everything else.",
-                     "The Guide, in Settings: what is new in each version, every idea and where it stands, and a picture guide to each feature.",
-                     WelcomeView.creditLine]),
-    ]
 
     var body: some View {
-        Group {
-            if asking { OnlineDebriefPage { dismiss() } } else { tour }
-        }
-        // It has to be answered: swiping the sheet away is neither a yes nor a "Not now".
-        .interactiveDismissDisabled(asksOnline)
-    }
-
-    /// Past the last page, or skipped to the end.
-    private func finish() {
-        if asksOnline { asking = true } else { dismiss() }
-    }
-
-    private var tour: some View {
         VStack(spacing: 0) {
-            TabView(selection: $page) {
-                ForEach(pages) { p in
-                    ScrollView {
-                        VStack(spacing: 18) {
-                            Image(systemName: p.symbol).font(.system(size: 56)).foregroundStyle(Color.accentColor)
-                                .padding(.top, 48)
-                            Text(p.title).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
-                            VStack(alignment: .leading, spacing: 12) {
-                                ForEach(p.lines.filter { features.shows(.credit) || $0 != Self.creditLine }, id: \.self) { Text($0) }
-                            }
-                            .frame(maxWidth: 480, alignment: .leading)
-                        }
-                        .padding(.horizontal, 24)
-                    }
-                    .tag(p.id)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
-
-            Button {
-                if page < pages.count - 1 { withAnimation { page += 1 } } else { finish() }
-            } label: {
-                Text(page < pages.count - 1 || asksOnline ? "Next" : "Start").frame(maxWidth: .infinity)
+            ScrollView { words }
+            Button { dismiss() } label: {
+                Text("Go to Record").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .padding(.horizontal, 24)
-            .padding(.bottom, 8)
-            Button("Skip") { finish() }
-                .padding(.bottom, 16)
-                .opacity(page < pages.count - 1 ? 1 : 0)
+            .padding(.vertical, 16)
+        }
+    }
+
+    private var words: some View {
+        VStack(spacing: 24) {
+            Image(systemName: "mic.circle.fill").font(.system(size: 72)).foregroundStyle(DS.Palette.green)
+                .padding(.top, 48)
+                .accessibilityHidden(true)
+            Text("Tap the green button.\nTalk.\nTap again.")
+                .font(.largeTitle.weight(.bold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(reach.welcomeLine(device: deviceWord))
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+    }
+
+    private var deviceWord: String {
+        switch UIDevice.current.userInterfaceIdiom {
+        case .pad: "iPad"
+        case .phone: "iPhone"
+        default: "device"
         }
     }
 }
 
-/// The one page that asks about the online debrief, on a device that cannot write debriefs itself. It shows
-/// the same words as the question in Settings (`OnlineDebriefConsent.sheetMessage`), so what is agreed to
-/// does not differ. Nothing is sent before the yes.
+/// The page that asks again where a yes was given to earlier wording, on a device that cannot write debriefs
+/// itself. It shows the same words as the question on a note and in Settings
+/// (`OnlineDebriefConsent.sheetMessage`), so what is agreed to does not differ. Nothing is sent before the yes.
 struct OnlineDebriefPage: View {
     let done: () -> Void
 
@@ -119,7 +85,7 @@ struct OnlineDebriefPage: View {
             .padding(.bottom, 8)
             Button("Not now") {
                 // Each iPad window may show the page: a yes already given in another one stands.
-                if !OnlineDebriefConsent.isCurrent() { OnlineDebriefConsent.withdraw() }
+                OnlineDebriefConsent.decline()
                 done()
             }
             .font(.footnote)
@@ -132,44 +98,50 @@ enum WelcomeMemory {
     static let key = "vd.guide.welcomed"
 }
 
-private struct WelcomeOnFirstLaunch: ViewModifier {
-    private enum Opening: String, Identifiable {
-        /// The welcome, and the question after it where it is due.
-        case welcome, welcomeThenAsk
-        /// The question alone, for an install that already saw the welcome.
-        case ask
-        var id: String { rawValue }
-    }
+/// What is shown over the app as it opens, if anything.
+enum WelcomeOpening: String, Identifiable, Sendable {
+    case welcome
+    /// The question alone, for an install whose yes was to earlier wording.
+    case askAgain
 
+    var id: String { rawValue }
+
+    /// A new install gets the welcome and no question. An install that saw the welcome gets nothing, unless its
+    /// yes has lapsed: one never answered is asked by a note (`DebriefOffer.choose`).
+    static func due(welcomed: Bool, reach: DebriefReach, _ defaults: UserDefaults = .standard) -> WelcomeOpening? {
+        if !welcomed { return .welcome }
+        return OnlineDebriefConsent.needsPage(reach: reach, defaults) ? .askAgain : nil
+    }
+}
+
+private struct WelcomeOnFirstLaunch: ViewModifier {
     @AppStorage(WelcomeMemory.key) private var welcomed = false
-    @State private var showing: Opening?
+    @State private var showing: WelcomeOpening?
 
     func body(content: Content) -> some View {
         content
             .sheet(item: $showing, onDismiss: { welcomed = true }) { opening in
-                if opening == .ask {
+                switch opening {
+                case .welcome:
+                    // Its picture shows the line most devices get, whatever the simulator says it can do.
+                    WelcomeView(reach: LaunchOptions.sampleSet() == nil ? DebriefReach.current : .ready)
+                case .askAgain:
                     OnlineDebriefPage { showing = nil }.interactiveDismissDisabled()
-                } else {
-                    WelcomeView(asksOnline: opening == .welcomeThenAsk)
                 }
             }
             .onAppear {
-                if LaunchOptions.screen() == .onlinePage { showing = .ask }
+                if LaunchOptions.screen() == .welcome { showing = .welcome }
+                if LaunchOptions.screen() == .onlinePage { showing = .askAgain }
                 // Never over the pictures of the other screens: a sample launch is not a first launch.
                 guard showing == nil, LaunchOptions.sampleSet() == nil else { return }
-                let asks = OnlineDebriefConsent.needsPage(reach: DebriefReach.appleReach)
-                if !welcomed {
-                    showing = asks ? .welcomeThenAsk : .welcome
-                    WhatsNewMemory.seedIfNeeded()
-                } else if asks {
-                    showing = .ask
-                }
+                showing = WelcomeOpening.due(welcomed: welcomed, reach: DebriefReach.appleReach)
+                if showing == .welcome { WhatsNewMemory.seedIfNeeded() }
             }
     }
 }
 
 extension View {
-    /// Shows the welcome once, on the first launch, and starts remembering which versions were seen. Where
-    /// the online debrief is still to be asked about, asks on one page, once.
+    /// Shows the welcome once, on the first launch, and starts remembering which versions were seen. Where a
+    /// yes to the online debrief was given to earlier wording, asks again on one page.
     func welcomeOnFirstLaunch() -> some View { modifier(WelcomeOnFirstLaunch()) }
 }
