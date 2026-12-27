@@ -121,13 +121,11 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $showing, onDismiss: { welcomed = true }) { opening in
-                switch opening {
-                case .welcome:
-                    // Its picture shows the line most devices get, whatever the simulator says it can do.
-                    WelcomeView(reach: LaunchOptions.sampleSet() == nil ? DebriefReach.current : .ready)
-                case .askAgain:
-                    OnlineDebriefPage { showing = nil }.interactiveDismissDisabled()
-                }
+                sheet(opening)
+                    #if DEBUG
+                    // The root's marker is hidden from a UI test while a sheet is up.
+                    .overlay(alignment: .topLeading) { LaunchMarker() }
+                    #endif
             }
             .onAppear {
                 if LaunchOptions.screen() == .welcome { showing = .welcome }
@@ -137,6 +135,16 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
                 showing = WelcomeOpening.due(welcomed: welcomed, reach: DebriefReach.appleReach)
                 if showing == .welcome { WhatsNewMemory.seedIfNeeded() }
             }
+    }
+
+    @ViewBuilder private func sheet(_ opening: WelcomeOpening) -> some View {
+        switch opening {
+        case .welcome:
+            // Its picture shows the line most devices get, whatever the simulator says it can do.
+            WelcomeView(reach: LaunchOptions.sampleSet() == nil ? DebriefReach.current : .ready)
+        case .askAgain:
+            OnlineDebriefPage { showing = nil }.interactiveDismissDisabled()
+        }
     }
 }
 
