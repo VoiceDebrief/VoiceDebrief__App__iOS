@@ -8,6 +8,8 @@ struct OnlineAllowance: Codable, Equatable, Sendable {
     var month: String
     var used: Int
     var of: Int
+    /// When the answer that said so arrived.
+    var at: Date
 
     static let key = "vd.onlineDebrief.allowance"
 
@@ -41,14 +43,24 @@ struct OnlineAllowance: Codable, Equatable, Sendable {
         try? JSONDecoder().decode(OnlineAllowance.self, from: data)
     }
 
-    /// Keeps what an answer said. An answer without both numbers changes nothing, and nor does one that
-    /// arrives after a later month's.
-    static func record(used: Int?, of: Int?, at date: Date, in defaults: UserDefaults) {
+    /// Keeps what an answer said. An answer without both numbers changes nothing. The latest answer is
+    /// believed, lower or not, as the service gives uses back when a request fails. Only between two requests
+    /// that were under way at once, which may be answered out of order, is the higher count kept. Another
+    /// month's answer always takes the place of what is held, so a device clock set wrong for a while cannot
+    /// freeze the count.
+    static func record(used: Int?, of: Int?, asked: Date, arrived: Date = Date(), in defaults: UserDefaults) {
         guard let used, let of, used >= 0, of >= 0 else { return }
-        let made = OnlineAllowance(month: month(date), used: used, of: of)
-        if let held = defaults.data(forKey: key).flatMap(read), held.month > made.month { return }
+        let made = OnlineAllowance(month: month(asked), used: used, of: of, at: arrived)
+        if let held = defaults.data(forKey: key).flatMap(read), held.month == made.month, used < held.used {
+            // Under way at once: this one was asked before the held answer arrived, and not long before.
+            let gap = held.at.timeIntervalSince(asked)
+            if gap > 0, gap < overlap { return }
+        }
         if let data = try? JSONEncoder().encode(made) { defaults.set(data, forKey: key) }
     }
+
+    /// No request is waited for longer than this.
+    private static let overlap: TimeInterval = 120
 
     /// What the screens say. Nil until the service has answered once. In a month it has not answered in yet,
     /// only the number a month it last gave.

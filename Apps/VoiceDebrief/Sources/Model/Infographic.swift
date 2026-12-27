@@ -203,7 +203,7 @@ enum InfographicWording {
     }
 
     static var sends: String {
-        "The text of this note's transcript, not the recording, goes to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName). It counts against this month's online debriefs, more than once for a long note."
+        "The text of this note's transcript, not the recording, goes to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName). It counts against this month's online uses, more than once for a long note."
     }
 
     static let checked = "A model picked these out. The app checked the numbers against the transcript, and names where it can tell them. It cannot check that they are used rightly, or that nothing was turned round: check what matters against the audio."

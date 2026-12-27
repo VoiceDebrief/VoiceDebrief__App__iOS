@@ -46,7 +46,7 @@ struct DiagnosticsView: View {
                     } header: {
                         Text("The developer's lane in this test build")
                     } footer: {
-                        Text("Where a note for Claude (developer), and what you send from Your activity, go: an inbox only the developer's key opens. It cannot be changed here. To send to someone else, add them under Settings, Contacts.")
+                        Text("An inbox only the developer's key opens. It receives notes for Claude (developer) with their audio, words, debrief and clean text, pictures and lines you send with them, messages and decisions for agents that go through Claude, the key of a vault you give to Claude, and what you send from Your activity. It cannot be changed here. To send to someone else, add them under Settings, Contacts.")
                     }
                 }
             }

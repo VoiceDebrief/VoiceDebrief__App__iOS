@@ -334,7 +334,7 @@ struct WeekBefore: Equatable, Sendable {
         let list = what.count < 2 ? what.joined() : what.dropLast().joined(separator: ", ") + " and " + (what.last ?? "")
         return "The text of \(list), not the recordings, goes to \(OnlineDebriefFacts.serviceName), which passes it to "
             + "\(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName). "
-            + "It counts towards this month's allowance of online debriefs, more than once if the week is long: this one "
+            + "It counts towards this month's allowance of online uses, more than once if the week is long: this one "
             + "takes \(requests)."
     }
 

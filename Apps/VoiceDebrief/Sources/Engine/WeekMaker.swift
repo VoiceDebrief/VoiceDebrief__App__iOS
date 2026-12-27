@@ -148,7 +148,8 @@ final class WeekMaker {
         case .offline: return "No connection."
         case .noAnswer: return "No answer came back from the online service. It may still have been counted."
         case .allowanceUsed(let limit):
-            return "This device has used its \(limit.map(String.init) ?? "monthly") online debriefs for this month."
+            return "This device has used its \(limit.map(String.init) ?? "monthly") online uses for this month. "
+                + "They come back on \(OnlineAllowance.comesBack(after: Date()))."
         case .busy: return "The online service is busy today. Try again tomorrow."
         case .switchedOff: return "The online service is switched off for now."
         case .tooLong: return "This week is too long for the online service."

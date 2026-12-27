@@ -252,6 +252,29 @@ extension Note {
         return out
     }
 
+    /// The clean text as a send carries it, with the same words put right as in the transcript sent beside
+    /// it: each passage's heard words are taken again from those lines, and the same rules are applied to
+    /// the rewrite and the questions. An answer is what the person typed. The stored clean text is not touched.
+    func cleanAsSent(_ rules: WordRules) -> CleanText? {
+        guard var out = clean else { return nil }
+        let mine = rules.forNote(fixes: fixes ?? [:], kept: keptAsHeard ?? [])
+        func put(_ text: String) -> String { mine.apply(Note.withoutHesitations(text)).text }
+        let lines = shownWords(rules).lines.filter { !WordDiff.words($0.text).isEmpty }
+        out.passages = out.passages.indices.map { index -> CleanPassage in
+            let old = out.passages[index]
+            let next = index + 1 < out.passages.count ? out.passages[index + 1].startMs : Int.max
+            let under = lines.filter { $0.startMs >= old.startMs && $0.startMs < next }.map(\.text)
+            let questions = old.questions.map {
+                CleanQuestion(phrase: put($0.phrase), question: put($0.question), answer: $0.answer)
+            }
+            return CleanPassage(startMs: old.startMs, endMs: old.endMs,
+                                heard: under.isEmpty ? put(old.heard) : under.joined(separator: " "),
+                                clean: old.clean.map(put), questions: questions, seconds: old.seconds,
+                                problem: old.problem)
+        }
+        return out
+    }
+
     /// The title, with the person's words in place where it is made from the first words spoken.
     func title(using rules: WordRules) -> String {
         guard NoteTitle.tidied(customTitle) == nil, run.debrief.flatMap({ Note.oneSentence(in: $0) }) == nil,
@@ -280,7 +303,7 @@ extension Note {
         return !shown.changes.isEmpty
     }
 
-    static let earlierCleanLine = "This clean text was written before the words of this note changed. Write it again to use them as they are now."
+    static let earlierCleanLine = "This clean text was written before the words of this note changed. Write it again to use them as they are now. Sending the note in the app puts your corrections in."
 
     static let earlierWordsLine = "This debrief was written before the words of this note changed. It is not written again by itself."
 }

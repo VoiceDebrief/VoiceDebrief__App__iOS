@@ -181,9 +181,9 @@ enum HelpPortuguese {
                     "Abra o Guide, em Settings. Mostra a versão mais recente e tem as anteriores numa ligação. O número da versão aparece também em Settings e no topo de Notes.",
                     words: ["atualização", "mudanças", "versão", "novidades", "novo"]),
         HelpWording("cost", "Custa alguma coisa?",
-                    "Não há dinheiro verdadeiro. Credit mostra um saldo simulado que desce com o uso e nunca bloqueia. Os carregamentos também são simulados. O debrief online tem um limite mensal.",
+                    "Não há dinheiro verdadeiro. Credit mostra um saldo simulado que desce com o uso e nunca bloqueia. Os carregamentos também são simulados. Os debriefs, infografias e a semana feitos online partilham um limite mensal.",
                     words: ["preço", "pagar", "grátis", "crédito", "dinheiro", "subscrição"],
-                    plain: "Nesta versão de teste não há dinheiro verdadeiro e nada é bloqueado. O debrief online tem um limite mensal."),
+                    plain: "Nesta versão de teste não há dinheiro verdadeiro e nada é bloqueado. Os debriefs, infografias e a semana feitos online partilham um limite mensal."),
     ]
 
     private static let trouble: [HelpWording] = [

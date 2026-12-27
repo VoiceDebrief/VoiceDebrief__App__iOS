@@ -25,29 +25,47 @@ struct OnlineAllowanceTests {
     @Test func nothingIsSaidBeforeTheServiceHasAnswered() {
         let defaults = Self.defaults("vd.test.allowanceNone")
         #expect(OnlineAllowance.line(Self.held(defaults)) == nil)
-        OnlineAllowance.record(used: nil, of: nil, at: Date(), in: defaults)
+        OnlineAllowance.record(used: nil, of: nil, asked: Date(), in: defaults)
         #expect(OnlineAllowance.line(Self.held(defaults)) == nil)
     }
 
     @Test func theCountIsForTheUTCMonthItWasGivenIn() {
         let defaults = Self.defaults("vd.test.allowanceMonth")
         let asked = Self.date("2026-12-31T23:30:00Z")
-        OnlineAllowance.record(used: 18, of: 30, at: asked, in: defaults)
+        OnlineAllowance.record(used: 18, of: 30, asked: asked, arrived: asked, in: defaults)
         let data = Self.held(defaults)
         #expect(OnlineAllowance.line(data, now: asked)?.hasPrefix("12 of 30 left this month") == true)
         // A new month, before its first answer: only the number a month.
         let later = OnlineAllowance.line(data, now: Self.date("2027-01-01T00:10:00Z")) ?? ""
         #expect(later.hasPrefix("30 online uses a month") && !later.contains("left this month"))
-        // A late answer from the old month does not take the new one's place.
-        OnlineAllowance.record(used: 1, of: 30, at: Self.date("2027-01-02T10:00:00Z"), in: defaults)
-        OnlineAllowance.record(used: 19, of: 30, at: asked, in: defaults)
-        #expect(OnlineAllowance.read(Self.held(defaults))?.used == 1)
+    }
+
+    private static func record(_ used: Int, asked: String, arrived: String, in defaults: UserDefaults) {
+        OnlineAllowance.record(used: used, of: 30, asked: date(asked), arrived: date(arrived), in: defaults)
+    }
+
+    @Test func aClockOnceSetMonthsAheadDoesNotFreezeTheCount() {
+        let defaults = Self.defaults("vd.test.allowanceClock")
+        Self.record(20, asked: "2027-05-01T10:00:00Z", arrived: "2027-05-01T10:00:02Z", in: defaults)
+        Self.record(3, asked: "2026-12-27T10:00:00Z", arrived: "2026-12-27T10:00:02Z", in: defaults)
+        #expect(OnlineAllowance.read(Self.held(defaults))?.used == 3)
+    }
+
+    @Test func outOfOrderAnswersKeepTheHigherAndALaterRefundIsBelieved() {
+        let defaults = Self.defaults("vd.test.allowanceOrder")
+        Self.record(6, asked: "2026-12-27T10:00:01Z", arrived: "2026-12-27T10:00:03Z", in: defaults)
+        // Asked before that one was answered.
+        Self.record(5, asked: "2026-12-27T10:00:00Z", arrived: "2026-12-27T10:00:04Z", in: defaults)
+        #expect(OnlineAllowance.read(Self.held(defaults))?.used == 6)
+        // Asked afterwards: a use was given back.
+        Self.record(5, asked: "2026-12-27T10:05:00Z", arrived: "2026-12-27T10:05:02Z", in: defaults)
+        #expect(OnlineAllowance.read(Self.held(defaults))?.used == 5)
     }
 
     @Test func noneLeftSaysWhenTheyComeBackAndIsNeverNegative() {
         let defaults = Self.defaults("vd.test.allowanceOver")
         let asked = Self.date("2026-12-27T12:00:00Z")
-        OnlineAllowance.record(used: 31, of: 30, at: asked, in: defaults)
+        OnlineAllowance.record(used: 31, of: 30, asked: asked, arrived: asked, in: defaults)
         let data = Self.held(defaults)
         #expect(OnlineAllowance.read(data)?.left == 0)
         let line = OnlineAllowance.noneLeft(data, now: asked) ?? ""

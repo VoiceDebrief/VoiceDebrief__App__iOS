@@ -1893,11 +1893,12 @@ final class DebriefSession {
         return out
     }
 
-    /// Everything one send of a note carries: its audio and run (the transcript with the person's words in
-    /// place), then the picture and line added while it was recorded, filed under the same note by the
-    /// receiver.
+    /// Everything one send of a note carries: its audio, run and clean text (with the person's words in
+    /// place; the debrief as it was written), then the picture and line added while it was recorded, filed
+    /// under the same note by the receiver.
     func sendMessages(for note: Note, audio: Data, audioName: String, at date: Date) throws -> [Data] {
-        var messages = try DeveloperLane.messages(audio: audio, audioName: audioName, run: note.runAsShown(yourRules()), clean: note.clean,
+        let rules = yourRules()
+        var messages = try DeveloperLane.messages(audio: audio, audioName: audioName, run: note.runAsShown(rules), clean: note.cleanAsSent(rules),
                                                   noteId: note.id, app: AppInfo.versionLine(), at: date)
         let picture = try store.pictureURL(for: note.id).map { try Data(contentsOf: $0) }
         let line = store.line(for: note.id)

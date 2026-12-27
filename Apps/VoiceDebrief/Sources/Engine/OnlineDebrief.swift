@@ -18,7 +18,8 @@ enum OnlineDebriefError: LocalizedError, Equatable {
         case .offline: return "No connection. The transcript is kept."
         case .noAnswer: return "No answer came back from the online debrief. It may still have been counted. The transcript is kept."
         case .allowanceUsed(let limit):
-            return "This device has used its \(limit.map(String.init) ?? "monthly") online debriefs for this month. The transcript is kept."
+            return "This device has used its \(limit.map(String.init) ?? "monthly") online uses for this month. "
+                + "They come back on \(OnlineAllowance.comesBack(after: Date())). The transcript is kept."
         case .busy: return "The online debrief is busy today. The transcript is kept; try again tomorrow."
         case .switchedOff: return "The online debrief is switched off for now. The transcript is kept."
         case .tooLong: return "This note is too long for the online debrief."
@@ -233,10 +234,10 @@ enum OnlineDebrief {
         }
         do {
             let reply = try decode(status: result.status, data: result.data)
-            OnlineAllowance.record(used: reply.used, of: reply.of, at: askedAt, in: defaults)
+            OnlineAllowance.record(used: reply.used, of: reply.of, asked: askedAt, in: defaults)
             return reply
         } catch OnlineDebriefError.allowanceUsed(let limit) {
-            OnlineAllowance.record(used: limit, of: limit, at: askedAt, in: defaults)
+            OnlineAllowance.record(used: limit, of: limit, asked: askedAt, in: defaults)
             throw OnlineDebriefError.allowanceUsed(limit)
         }
     }

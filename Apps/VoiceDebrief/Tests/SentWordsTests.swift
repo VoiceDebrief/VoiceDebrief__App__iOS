@@ -18,8 +18,10 @@ struct SentWordsTests {
         var run = DebriefRun(source: "Recorded here", localeId: "en-GB")
         run.transcript = Transcript(localeId: "en-GB", lines: lines)
         run.debrief = SuggestedReplyTests.debrief
-        guard let (note, _) = session.store.begin(source: "Recorded here", localeId: "en-GB") else { return (session, "") }
+        guard let made = session.store.begin(source: "Recorded here", localeId: "en-GB") else { return (session, "") }
+        let (note, audio) = made
         session.store.update(note.id, run: run, processing: false)
+        try? Data([1, 2, 3, 4]).write(to: audio)
         session.store.setFixes(note.id, ["marc": "Mark"])
         return (session, note.id)
     }
@@ -27,7 +29,7 @@ struct SentWordsTests {
     private static func sentRun(_ session: DebriefSession, _ id: String) throws -> (DebriefRun, String) {
         let note = try #require(session.store.note(id))
         let messages = try session.sendMessages(for: note, audio: Data([1]), audioName: "a.m4a", at: Date())
-        let message = try #require(messages.last)
+        let message = try #require(messages.first { String(decoding: $0.prefix { $0 != 0x0A }, as: UTF8.self).contains("run.json") })
         let newline = try #require(message.firstIndex(of: 0x0A))
         let body = Data(message[message.index(after: newline)...])
         return (try JSONDecoder().decode(DebriefRun.self, from: body), String(decoding: body, as: UTF8.self))
@@ -50,5 +52,69 @@ struct SentWordsTests {
         session.store.setKeptAsHeard(id, [WordRules.key("Prya")])
         let (sent, _) = try Self.sentRun(session, id)
         #expect(sent.transcript?.lines.first?.text == "Ask Prya about the lease.")
+    }
+
+    @Test func aCleanTextWrittenBeforeTheFixGoesCorrectedAndNoMessageHoldsTheMisheardWord() throws {
+        let (session, id) = Self.session()
+        var passage = try #require(Passages.split(Self.lines).first)
+        passage.clean = "Ask Prya about the lease, then ring Marc on Friday."
+        passage.questions = [CleanQuestion(phrase: "Prya about the", question: "Who is Prya?", answer: nil)]
+        let stored = CleanText(passages: [passage], madeAt: Date(timeIntervalSince1970: 0),
+                               glossaryWords: [], contextSize: 4096, finished: true)
+        session.store.setClean(id, stored)
+        let note = try #require(session.store.note(id))
+        let messages = try session.sendMessages(for: note, audio: Data([1]), audioName: "a.m4a", at: Date())
+        for message in messages {
+            let text = String(decoding: message, as: UTF8.self)
+            #expect(!text.contains("Prya") && !text.contains("Marc "))
+        }
+        let sent = try #require(note.cleanAsSent(session.yourRules())?.passages.first)
+        let run = try Self.sentRun(session, id).0
+        #expect(sent.heard == run.transcript?.lines.map(\.text).joined(separator: " "))
+        #expect(sent.startMs == 0 && sent.endMs == 2600)
+        #expect(sent.clean == "Ask Priya about the lease, then ring Mark on Friday.")
+        #expect(sent.questions.first?.phrase == "Priya about the")
+        #expect(session.store.note(id)?.clean?.passages == [passage])
+    }
+
+    /// Stands in for the lane: keeps what each try carried, and the first try fails.
+    @MainActor private final class Tries {
+        var all: [[Data]] = []
+    }
+
+    @Test func aWordPutRightWhileASendWaitsGoesWithTheNextTry() async throws {
+        let (session, id) = Self.session()
+        try #require(session.store.audioURL(for: id) != nil)
+        // The session's own look for sends left from last time runs first.
+        try await Task.sleep(for: .milliseconds(100))
+        let tries = Tries()
+        session.deliver = { _, messages, _ in
+            let count = await MainActor.run { () -> Int in
+                tries.all.append(messages)
+                return tries.all.count
+            }
+            if count == 1 { throw URLError(.notConnectedToInternet) }
+        }
+        // The built-in lane's key with a vault and token that do not exist.
+        var parts = DeveloperLane.builtInLink.split(separator: ".").map(String.init)
+        try #require(parts.count == 4)
+        parts[1] = "testvault0"
+        parts[2] = String(repeating: "0", count: parts[2].count)
+
+        session.send(noteId: id, to: Recipient(name: "Maria", link: parts.joined(separator: ".")))
+        var waiting = false
+        for _ in 0..<500 where !waiting {
+            if case .retrying = session.sharing(for: id) { waiting = true }
+            else { try await Task.sleep(for: .milliseconds(10)) }
+        }
+        try #require(waiting)
+        session.store.setFixes(id, ["marc": "Mark", "friday": "Monday"])
+        session.tryAgainNow(id)
+        for _ in 0..<500 where session.store.note(id)?.sends == nil { try await Task.sleep(for: .milliseconds(10)) }
+
+        try #require(tries.all.count == 2)
+        let first = tries.all[0].map { String(decoding: $0, as: UTF8.self) }.joined()
+        let second = tries.all[1].map { String(decoding: $0, as: UTF8.self) }.joined()
+        #expect(first.contains("ring Mark on Friday.") && second.contains("ring Mark on Monday."))
     }
 }
