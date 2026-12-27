@@ -257,6 +257,8 @@ extension Note {
     /// the rewrite and the questions. An answer is what the person typed. The stored clean text is not touched.
     func cleanAsSent(_ rules: WordRules) -> CleanText? {
         guard var out = clean else { return nil }
+        // Every word in Your words, said in this note or not: names of other people do not go with it.
+        out.glossaryWords = []
         let mine = rules.forNote(fixes: fixes ?? [:], kept: keptAsHeard ?? [])
         func put(_ text: String) -> String { mine.apply(Note.withoutHesitations(text)).text }
         let lines = shownWords(rules).lines.filter { !WordDiff.words($0.text).isEmpty }

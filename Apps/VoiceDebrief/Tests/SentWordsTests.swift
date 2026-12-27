@@ -60,13 +60,13 @@ struct SentWordsTests {
         passage.clean = "Ask Prya about the lease, then ring Marc on Friday."
         passage.questions = [CleanQuestion(phrase: "Prya about the", question: "Who is Prya?", answer: nil)]
         let stored = CleanText(passages: [passage], madeAt: Date(timeIntervalSince1970: 0),
-                               glossaryWords: [], contextSize: 4096, finished: true)
+                               glossaryWords: ["Zebedee"], contextSize: 4096, finished: true)
         session.store.setClean(id, stored)
         let note = try #require(session.store.note(id))
         let messages = try session.sendMessages(for: note, audio: Data([1]), audioName: "a.m4a", at: Date())
         for message in messages {
             let text = String(decoding: message, as: UTF8.self)
-            #expect(!text.contains("Prya") && !text.contains("Marc "))
+            #expect(!text.contains("Prya") && !text.contains("Marc ") && !text.contains("Zebedee"))
         }
         let sent = try #require(note.cleanAsSent(session.yourRules())?.passages.first)
         let run = try Self.sentRun(session, id).0
@@ -75,6 +75,7 @@ struct SentWordsTests {
         #expect(sent.clean == "Ask Priya about the lease, then ring Mark on Friday.")
         #expect(sent.questions.first?.phrase == "Priya about the")
         #expect(session.store.note(id)?.clean?.passages == [passage])
+        #expect(session.store.note(id)?.clean?.glossaryWords == ["Zebedee"])
     }
 
     /// Stands in for the lane: keeps what each try carried, and the first try fails.
