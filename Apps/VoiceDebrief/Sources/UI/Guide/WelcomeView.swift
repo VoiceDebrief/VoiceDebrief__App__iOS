@@ -26,7 +26,7 @@ struct WelcomeView: View {
             Image(systemName: "mic.circle.fill").font(.system(size: 72)).foregroundStyle(DS.Palette.green)
                 .padding(.top, 48)
                 .accessibilityHidden(true)
-            Text("Tap the green button.\nTalk.\nTap again.")
+            Text("Tap the green button.\nTalk for half a minute.\nTap again.")
                 .font(.largeTitle.weight(.bold))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

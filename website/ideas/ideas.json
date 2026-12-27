@@ -4467,9 +4467,9 @@
    "title": "A welcome on the first launch",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/Guide/WelcomeView.swift: one page in large words (\"Tap the green button. Talk. Tap again.\"), one line picked by what the device can do (DebriefReach.welcomeLine) and one button, Go to Record; once, never in a sample launch except its own picture (welcome); it asks nothing; the modifier welcomeOnFirstLaunch()",
+   "summary": "UI/Guide/WelcomeView.swift: one page in large words (\"Tap the green button. Talk for half a minute. Tap again.\"), one line picked by what the device can do (DebriefReach.welcomeLine) and one button, Go to Record; once, never in a sample launch except its own picture (welcome); it asks nothing; the modifier welcomeOnFirstLaunch()",
    "detail": [
-    "UI/Guide/WelcomeView.swift: one page in large words (\"Tap the green button. Talk. Tap again.\"), one line picked by what the device can do (DebriefReach.welcomeLine) and one button, Go to Record; once, never in a sample launch except its own picture (welcome); it asks nothing; the modifier welcomeOnFirstLaunch()",
+    "UI/Guide/WelcomeView.swift: one page in large words (\"Tap the green button. Talk for half a minute. Tap again.\"), one line picked by what the device can do (DebriefReach.welcomeLine) and one button, Go to Record; once, never in a sample launch except its own picture (welcome); it asks nothing; the modifier welcomeOnFirstLaunch()",
     "Unit tests for when it is due and which line it shows, and a screenshot test, none yet run; the sheet is not tried on a device"
    ],
    "places": [],
