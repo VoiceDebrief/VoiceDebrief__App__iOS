@@ -48,7 +48,7 @@ enum HelpPortuguese {
 
     private static let notes: [HelpWording] = [
         HelpWording("find", "Onde encontro as notas guardadas?",
-                    "Todas as notas estão em Notes, das mais recentes para as mais antigas, por dia. Escreva em Search your notes para encontrar uma por qualquer palavra. As últimas cinco aparecem também em Record.",
+                    "Todas as notas estão em Notes, das mais recentes para as mais antigas, por dia. Escreva em Search or ask your notes, em baixo, para encontrar uma por qualquer palavra. As últimas cinco aparecem também em Record.",
                     words: ["lista", "antigas", "histórico", "procurar", "pesquisar", "encontrar"]),
         HelpWording("transcript", "Como leio a transcrição?",
                     "Abra a nota. O debrief está no topo, quando existe, e a transcrição vem por baixo, em parágrafos. Toque numa frase para a ouvir.",
@@ -78,8 +78,11 @@ enum HelpPortuguese {
         HelpWording("project", "O que é um projeto?",
                     "Um nome que escolhe para organizar notas, como Amigos ou um cliente. Em Notes, toque no botão da pasta e escolha New project; depois carregue sem soltar numa nota para a pôr lá. Remover um projeto não apaga notas.",
                     words: ["projetos", "pasta", "grupo", "organizar", "categoria", "etiqueta"]),
+        HelpWording("asknotes", "Posso fazer uma pergunta às minhas notas?",
+                    "Na caixa em baixo de Notes, escreva ou diga uma pergunta e toque em Ask. O código procura frases, tarefas ou notas. Não é inteligência artificial: não escreve respostas e pode falhar outras palavras. Fica tudo neste aparelho.",
+                    words: ["pergunta", "perguntar", "procurar", "prometi", "tarefas"]),
         HelpWording("findperson", "Como encontro uma nota da Maria?",
-                    "Em Notes, escreva o nome no campo de pesquisa. Para ver as notas dela, enviadas a ela ou com tarefas para ela num infográfico, escolha-a em Person, nos filtros, ou no menu da pasta antes de ter projetos.",
+                    "Em Notes, escreva o nome na caixa em baixo, ou pergunte o que disse a Maria. Para ver as notas dela, enviadas a ela ou com tarefas para ela num infográfico, escolha-a em Person, nos filtros, ou no menu da pasta antes de ter projetos.",
                     words: ["pessoa", "alguém", "contacto", "filtro", "data", "recebidas", "enviadas"]),
         HelpWording("week", "Como vejo a minha semana numa página?",
                     "Em Notes, toque em Your week, ou em This project's week num projeto. Mostra decisões, tarefas e os seus dias, sem enviar nada. Um modelo pode juntar o principal; online, vê o que é enviado e diz que sim de cada vez. Ainda não foi experimentado num aparelho.",

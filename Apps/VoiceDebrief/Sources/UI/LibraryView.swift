@@ -9,10 +9,17 @@ struct LibraryView: View {
     var go: (RootTab) -> Void = { _ in }
     /// Goes up each time the list itself is asked for.
     var listAsked = 0
+    /// Told when the floating talk button would be in the way: the list with its box, and the answer page.
+    var quietTalk: (Bool) -> Void = { _ in }
+    /// The question asked and its answer, in memory while the app is open.
+    @State private var asking = NotesAskSession()
+    /// The first page on the path is the answer.
+    @State private var askPushed = false
     /// The note a swipe asked to delete, waiting for the answer: a swipe asks first, as the note page does,
     /// because the recording goes with it.
     @State private var deleting: String?
-    @State private var query = ""
+    /// A screenshots launch may open with words typed.
+    @State private var query = LaunchOptions.screen()?.boxText ?? ""
     @State private var path = NavigationPath()
     /// What narrows the list besides the typed words. A screenshots launch may open with "Received" on.
     @State private var filter = NoteFilter(received: LaunchOptions.screen() == .libraryReceived)
@@ -76,6 +83,7 @@ struct LibraryView: View {
             searched = nil
             // Nothing is being searched for: let go of the notes' text.
             searcher = NoteSearcher()
+            asking.letGo()
             return
         }
         // Wait for a pause in the typing; the next letter cancels this.
@@ -114,11 +122,54 @@ struct LibraryView: View {
                 firstSteps
                 ScrollView { firstSteps }
             }
-        } else if !narrowing.isNarrowing,
-                  NoteSearch.saysNoMatch(words: words, searched: searched?.words, found: shown.count) {
+        }
+    }
+
+    /// Said in the list, under the Ask row, which stays in reach.
+    @ViewBuilder private var searchedEmpty: some View {
+        if !narrowing.isNarrowing, !session.store.notes.isEmpty,
+           NoteSearch.saysNoMatch(words: words, searched: searched?.words, found: shown.count) {
             ContentUnavailableView("No notes match", systemImage: "magnifyingglass",
                                    description: Text("Search looks in titles, transcripts, debriefs, clean text, added lines, project names, who a note is from and who it was sent to. Try fewer words."))
+                .listRowBackground(Color.clear)
         }
+    }
+
+    private var question: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The first row once something is typed. Nothing is asked until it is tapped, or the send key is.
+    @ViewBuilder private var askRow: some View {
+        if selected == nil, !question.isEmpty, !session.store.notes.isEmpty {
+            Button(action: ask) {
+                Label("Ask: \(question)", systemImage: "text.magnifyingglass")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func ask() {
+        guard selected == nil, !question.isEmpty, !session.store.notes.isEmpty else { return }
+        Task { await FieldDictation.shared.stop() }
+        let now = narrowing
+        asking.ask(question, project: now.project, otherFilters: now.person != nil || now.date != nil || now.received)
+        askPushed = true
+        var opened = NavigationPath()
+        opened.append(AskRoute())
+        path = opened
+    }
+
+    /// The one box, above the tab bar. With no notes there is nothing to search, and the page is as it was.
+    private var listWithBox: some View {
+        list
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if !session.store.notes.isEmpty { NotesAskBox(text: $query, ask: { ask() }) }
+            }
+    }
+
+    /// Whether the floating talk button would be in the way here.
+    private var quiet: Bool {
+        path.isEmpty ? !session.store.notes.isEmpty : askPushed && path.count == 1
     }
 
     /// Nothing is left by the filters. Said in the list, not over it, so that the chips stay in reach.
@@ -246,6 +297,7 @@ struct LibraryView: View {
 
     private var list: some View {
         List {
+            Section { askRow }
             Section {
                 weekRow
                 roundUpRow
@@ -254,6 +306,7 @@ struct LibraryView: View {
                 .listSectionSpacing(.compact)
             Section { projectPageRow }
             Section { filteredEmpty }
+            Section { searchedEmpty }
             ForEach(NoteGrouping.byDay(shown), id: \.label) { group in
                 Section(group.label) {
                     ForEach(group.notes) { note in
@@ -272,8 +325,16 @@ struct LibraryView: View {
     }
 
     var body: some View {
+        stack
+            .onChange(of: quiet, initial: true) { _, now in quietTalk(now) }
+            .onChange(of: path.count) { _, count in if count == 0 { askPushed = false } }
+            // A screenshots launch opens on an answer.
+            .task { if LaunchOptions.screen()?.opensAnswer == true, asking.question.isEmpty { ask() } }
+    }
+
+    private var stack: some View {
         NavigationStack(path: $path) {
-            list
+            listWithBox
             // An empty list has a plain white ground of its own, a band down the middle of an iPad.
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
@@ -301,11 +362,11 @@ struct LibraryView: View {
                 guard let id else { return }
                 var opened = NavigationPath()
                 opened.append(id)
+                askPushed = false
                 path = opened
                 // Cleared after this update, so that the tab switch in `RootView` has seen it.
                 Task { @MainActor in NoteOpener.shared.noteId = nil }
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your notes")
             .task(id: Asked(words: words, notes: session.store.notes, rules: GlossaryStore.shared.rules,
                             projects: projects)) { await search() }
             .task(id: Indexed(notes: session.store.notes, contacts: RecipientStore.shared.added.map(\.name))) {
@@ -354,6 +415,7 @@ struct LibraryView: View {
                 case .page(let id): ProjectPageView(projectId: id, session: session) { go(.record) }
                 }
             }
+            .modifier(AskPages(session: session, book: book, asking: asking))
         }
     }
 }

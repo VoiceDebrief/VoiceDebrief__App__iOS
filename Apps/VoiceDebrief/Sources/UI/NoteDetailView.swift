@@ -12,6 +12,10 @@ struct NoteDetailView: View {
     /// The sample launch's stand-in for what the device can do, and the question it opens with.
     var sampleReach: DebriefReach? = nil
     var sampleAsk: SampleAsk? = nil
+    /// Opened from an answer in Notes: where in the recording the words found are.
+    var startAtMs: Int? = nil
+    /// The words were shown once; coming back to the page does not move it again.
+    @State private var placed = false
     @AppStorage("vd.localeId") private var localeId = ""
     @State private var confirmingDelete = false
     @State private var confirmingRerun = false
@@ -41,10 +45,28 @@ struct NoteDetailView: View {
 
     var body: some View {
         if let note = session.store.note(noteId) {
-            attending(note, sheets(note, dialogs(note, reading(note, page(note)))))
+            attending(note, sheets(note, dialogs(note, reading(note, atWords(note, page(note))))))
         } else {
             ContentUnavailableView("This note is no longer on this device", systemImage: "tray")
         }
+    }
+
+    /// Scrolls to the paragraph asked for, where there is one.
+    private func atWords(_ note: Note, _ content: some View) -> some View {
+        ScrollViewReader { proxy in
+            content.task {
+                guard !placed, let anchor = anchor(in: note) else { return }
+                placed = true
+                // Once the list has laid itself out.
+                try? await Task.sleep(for: .milliseconds(400))
+                withAnimation { proxy.scrollTo(anchor, anchor: .center) }
+            }
+        }
+    }
+
+    private func anchor(in note: Note) -> TranscriptAnchor? {
+        guard let startAtMs, let transcript = note.run.transcript else { return nil }
+        return TranscriptAnchor.holding(startAtMs, in: transcript.lines)
     }
 
     /// The page in reading order: what the note is, its debrief (or the way to one), the recording, the words.
@@ -75,7 +97,8 @@ struct NoteDetailView: View {
             if let transcript = note.run.transcript, !transcript.isEmpty {
                 TranscriptSection(transcript: transcript, shown: words.shown,
                                   onPhrase: audio == nil ? nil : { player.play(fromMs: $0) },
-                                  onFix: note.processing ? nil : { fixingLine = $0 })
+                                  onFix: note.processing ? nil : { fixingLine = $0 },
+                                  found: anchor(in: note))
                 if !note.processing {
                     NoteWordsSection(noteId: noteId, store: session.store, shown: words.shown, suggestions: words.suggestions)
                 }

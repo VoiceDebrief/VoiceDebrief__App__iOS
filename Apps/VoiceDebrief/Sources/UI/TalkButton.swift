@@ -8,6 +8,9 @@ import UIKit
 struct TalkButton: View {
     let session: DebriefSession
     var book: VaultBook? = nil
+    /// Notes' list and answer page: no button while nothing is being recorded. The card and the button of a
+    /// recording are there as anywhere, raised above the box at the bottom.
+    var idleHidden = false
     @AppStorage("vd.localeId") private var localeId = ""
     @AppStorage("vd.talking") private var talking = false
     @AppStorage(TalkReceiver.key) private var stored: String?
@@ -26,6 +29,32 @@ struct TalkButton: View {
     /// Who the recording being made is for, else who the next one would be.
     private var receiver: String? { recordingHere ? session.recordingRecipient?.name : chosen?.name }
 
+    private var showsButton: Bool {
+        TalkButtonPlace.showsButton(idleHidden: idleHidden, talking: talking, recording: session.recordingNote != nil)
+    }
+
+    private var mainButton: some View {
+        Button {
+            Task { await tap() }
+        } label: {
+            Image(systemName: recordingHere ? (receiver == nil ? "checkmark" : "paperplane.fill") : "waveform.circle.fill")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 58, height: 58)
+                .background(recordingHere ? Color.red : Color.accentColor, in: Circle())
+                .shadow(radius: 4, y: 2)
+                .symbolEffect(.pulse, isActive: recordingHere)
+        }
+        .buttonStyle(.plain)
+        .disabled(localeId.isEmpty || (session.recordingNote != nil && !talking))
+        .accessibilityLabel(recordingHere ? TalkWords.finish(receiver) : TalkWords.start(receiver))
+        .contextMenu {
+            if features.shows(.agents) {
+                Button("Messages to Claude", systemImage: "bubble.left.and.bubble.right") { showingMessages = true }
+            }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
             if recordingHere { liveBanner.transition(.move(edge: .bottom).combined(with: .opacity)) }
@@ -36,28 +65,11 @@ struct TalkButton: View {
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
                     .transition(.opacity)
             }
-            Button {
-                Task { await tap() }
-            } label: {
-                Image(systemName: recordingHere ? (receiver == nil ? "checkmark" : "paperplane.fill") : "waveform.circle.fill")
-                    .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 58, height: 58)
-                    .background(recordingHere ? Color.red : Color.accentColor, in: Circle())
-                    .shadow(radius: 4, y: 2)
-                    .symbolEffect(.pulse, isActive: recordingHere)
-            }
-            .buttonStyle(.plain)
-            .disabled(localeId.isEmpty || (session.recordingNote != nil && !talking))
-            .accessibilityLabel(recordingHere ? TalkWords.finish(receiver) : TalkWords.start(receiver))
-            .contextMenu {
-                if features.shows(.agents) {
-                    Button("Messages to Claude", systemImage: "bubble.left.and.bubble.right") { showingMessages = true }
-                }
-            }
+            if showsButton { mainButton }
         }
         .padding(.trailing, 16)
-        .padding(.bottom, TalkButtonPlace.bottomPadding(raised: !(widthClass == .regular && heightClass == .regular)))
+        .padding(.bottom, TalkButtonPlace.bottomPadding(raised: !(widthClass == .regular && heightClass == .regular),
+                                                        overBox: idleHidden))
         .animation(.snappy, value: recordingHere)
         .alert("There is no picture on the clipboard", isPresented: $nothingToPaste) {
             Button("OK", role: .cancel) {}

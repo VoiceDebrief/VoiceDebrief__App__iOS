@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 180,
+  "built-untried": 181,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3210,10 +3210,31 @@
    "title": "Search in Notes",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line, project names, who it is from or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when...",
+   "summary": "Model/NoteSearch.swift, UI/LibraryView.swift: typing in the box at the bottom of Notes (the next row but one says what else it does). A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line, project names, who it is from or who it was sent to, ignoring case and accents. Results stay grouped by day...",
    "detail": [
-    "Model/NoteSearch.swift, UI/LibraryView.swift: the system's search field on Notes. A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line, project names, who it is from or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it; otherwise \"No notes match\". The search runs on the device, away from the main thread, after a short pause in typing; the activity log counts that a search was made, never the words",
+    "Model/NoteSearch.swift, UI/LibraryView.swift: typing in the box at the bottom of Notes (the next row but one says what else it does). A note matches when every word asked for is somewhere in its title, transcript (with your word fixes), debrief (not its headings), clean text, added line, project names, who it is from or who it was sent to, ignoring case and accents. Results stay grouped by day, with the words around the match under the title when the title does not hold it; otherwise \"No notes match\". The search runs on the device, away from the main thread, after a short pause in typing; the activity log counts that a search was made, never the words",
     "Unit tests (NoteSearchTests): case and accents, several words, no match, long text and the line shown, fixed words, an old note, 300 long notes and the added line. Not tried on a device; speed on a device is unmeasured"
+   ],
+   "places": [
+    "A note: Clean text",
+    "Notes tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.ask.your.notes.first.step",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Ask your notes, first step",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/NotesAsk.swift, UI/NotesAskViews.swift, UI/LibraryView.swift: one box at the bottom of Notes, above the tab bar, \"Search or ask your notes\", in place of the search field at the top; a box of our own, so that it sits there on iPhone and iPad and has the microphone beside it (dictation on this device; no audio or note is kept). Typing only filters the list, as before. The first row is then...",
+   "detail": [
+    "Model/NotesAsk.swift, UI/NotesAskViews.swift, UI/LibraryView.swift: one box at the bottom of Notes, above the tab bar, \"Search or ask your notes\", in place of the search field at the top; a box of our own, so that it sits there on iPhone and iPad and has the microphone beside it (dictation on this device; no audio or note is kept). Typing only filters the list, as before. The first row is then \"Ask:\" with what was typed; only that row or the send key asks. The answer page is made by code from the notes on the device, with no model and nothing sent: open tasks from debriefs with the same ticks as on each note; the notes of a day, week or month; what a person said, from voice notes received from them and never from notes sent to them; else up to five sentences of transcripts and added lines that hold some of the words, with your word corrections, and only where none do, lines of titles...",
+    "Unit tests (NotesAskTests): 22 invented questions in each language, a negation kept whole, a person with no note, the ticks, corrections, the project limit, a cancelled question, nothing written to disk, 300 notes made ready once. Not compiled on a Mac here and not tried on a device: the box with the keyboard, VoiceOver, the largest text, dictation, scrolling to the words and speed are unproven"
    ],
    "places": [
     "A note: Clean text",
@@ -4525,9 +4546,9 @@
    "title": "The floating Talk button, to anyone",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer) where features show it, and \"Just me\" (kept, not sent to a person); it can be changed until Send and is...",
+   "summary": "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, and Notes' list and answer page (there only while something is being recorded, raised above the box), with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer)...",
    "detail": [
-    "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer) where features show it, and \"Just me\" (kept, not sent to a person); it can be changed until Send and is remembered. Never chosen, it is Claude (developer) where shown, else Just me; a contact who was removed is Just me, never someone else, also during a recording. The card's words, its button, the line after sending and the VoiceOver labels name the receiver held by the session, which is who it goes to. A recording cut off by a call goes by itself only to Claude (developer). Hold the button for Messages to Claude while the agents part is in use. While it shows, every scrolling page leaves room at...",
+    "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, and Notes' list and answer page (there only while something is being recorded, raised above the box), with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer) where features show it, and \"Just me\" (kept, not sent to a person); it can be changed until Send and is remembered. Never chosen, it is Claude (developer) where shown, else Just me; a contact who was removed is Just me, never someone else, also during a recording. The card's words, its button, the line after sending and the VoiceOver labels name the receiver held by the session, which is who it goes to. A recording cut off by a call goes by itself only to Claude (developer). Hold the button for...",
     "Unit tests (TalkReceiverTests): the choice, a removed contact, the words, the change to nobody and the removal during a recording. Not tried on a device"
    ],
    "places": [

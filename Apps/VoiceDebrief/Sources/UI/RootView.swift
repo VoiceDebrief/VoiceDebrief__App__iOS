@@ -30,6 +30,8 @@ struct RootView: View {
     @AppStorage(Appearance.key) private var appearance = Appearance.system
     /// The floating button's height with its padding, to leave that room at the end of each page.
     @State private var talkHeight: CGFloat = 0
+    /// Notes shows its list or an answer, where the idle talk button is not shown.
+    @State private var notesQuiet = false
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.verticalSizeClass) private var heightClass
 
@@ -61,9 +63,12 @@ struct RootView: View {
     /// would cover. It is there with the advanced features off too: it can send to a contact or keep a note.
     private var showsTalkButton: Bool { current.allowsTalkButton }
 
+    /// The idle button is left off; a recording under way still has it.
+    private var talkIdleHidden: Bool { current == .library && notesQuiet }
+
     /// Room at the end of every scrolling page, so that nothing stays under the floating button.
     private var talkRoom: CGFloat? {
-        guard showsTalkButton else { return nil }
+        guard showsTalkButton, !(talkIdleHidden && session.recordingNote == nil) else { return nil }
         return TalkButtonPlace.room(height: talkHeight, raised: !(widthClass == .regular && heightClass == .regular),
                                     shortBar: heightClass == .compact)
     }
@@ -113,7 +118,10 @@ struct RootView: View {
                 }.tracked("record")
             }
             Tab(RootTab.library.title, systemImage: RootTab.library.symbol, value: RootTab.library) {
-                launched(.library) { LibraryView(session: session, book: book, go: { go($0) }, listAsked: notesListAsked) }.tracked("library")
+                launched(.library) {
+                    LibraryView(session: session, book: book, go: { go($0) }, listAsked: notesListAsked,
+                                quietTalk: { notesQuiet = $0 })
+                }.tracked("library")
             }
             Tab(RootTab.settings.title, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
                 launched(.settings) { settings }
@@ -135,7 +143,7 @@ struct RootView: View {
         // Talk, from every screen but Record, which has its own control.
         .overlay(alignment: .bottomTrailing) {
             if showsTalkButton {
-                TalkButton(session: session, book: book)
+                TalkButton(session: session, book: book, idleHidden: talkIdleHidden)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { talkHeight = $0 }
             }
         }

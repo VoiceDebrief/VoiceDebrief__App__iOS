@@ -47,7 +47,24 @@ struct HelpHowTo: Identifiable, Sendable {
         }
     }
 
-    static let all: [HelpHowTo] = [record, otherApps, email, language, names, projects]
+    static let all: [HelpHowTo] = [record, otherApps, email, language, names, projects, ask]
+
+    static let ask = HelpHowTo(
+        id: "ask", symbol: "text.magnifyingglass", en: "Ask your notes", pt: "Fazer uma pergunta às suas notas",
+        steps: [
+            Step("magnifyingglass", "In Notes, type in Search or ask your notes, at the bottom, or press the microphone and say it.",
+                 "Em Notes, escreva em Search or ask your notes, em baixo, ou toque no microfone e diga."),
+            Step("text.magnifyingglass", "Tap the first row, Ask, or the send key. Typing alone only filters the list.",
+                 "Toque na primeira linha, Ask, ou na tecla de envio. Escrever apenas filtra a lista."),
+            Step("checklist", "Ask what is still to do, for notes from yesterday or last Monday, or what a person said.",
+                 "Pergunte o que falta fazer, peça as notas de ontem ou de segunda-feira passada, ou o que disse uma pessoa."),
+            Step("play.fill", "Read the lines found. Tap one to open its note there, or Play from here where the recording is.",
+                 "Leia as frases encontradas. Toque numa para abrir a nota nesse sítio, ou em Play from here se houver gravação."),
+            Step("info.circle", "It is not AI. It writes no answer: it shows your own words, tasks and notes, and can miss other wording.",
+                 "Não é inteligência artificial. Não escreve respostas: mostra as suas palavras, tarefas e notas, e pode falhar outras formas de dizer."),
+        ],
+        opens: .library, noteEn: "Asking has not yet been tried on a device.",
+        notePt: "As perguntas ainda não foram experimentadas num aparelho.")
 
     static let record = HelpHowTo(
         id: "record", symbol: "mic.fill", en: "Record and get a debrief", pt: "Gravar e receber um debrief",

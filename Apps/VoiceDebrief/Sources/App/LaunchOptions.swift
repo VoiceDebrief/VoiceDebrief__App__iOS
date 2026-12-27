@@ -99,6 +99,11 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case libraryReceived = "library.received"
     /// Notes narrowed to one invented project, and a project's page.
     case libraryProjects = "library.projects"
+    /// The box at the bottom of Notes with words in it, and answers: lines, still to do, nothing found.
+    case libraryTyping = "library.typing"
+    case askAnswer = "ask.answer"
+    case askTodo = "ask.todo"
+    case askNothing = "ask.nothing"
     case projectPage = "project.page"
     /// Your week on one page, the page before a week is sent, and a week with one note.
     case week
@@ -136,7 +141,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
-        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteNoSummary, .noteAsk, .noteAskDetails, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
+        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteNoSummary, .noteAsk, .noteAskDetails, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
@@ -150,12 +155,26 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// on a stand-in for that first screen, so the tab bar and the back button are the real ones.
     var isPushed: Bool {
         switch self {
-        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .libraryReceived, .libraryProjects, .vaults, .settings: return false
+        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .vaults, .settings: return false
         // The Guide and Play are their own tabs, shown as they are: the Guide opens its own item.
         case .guide, .guideFeature, .guideCard, .play, .playGame: return false
         default: return true
         }
     }
+
+    /// What the box in Notes holds as this picture is taken.
+    var boxText: String {
+        switch self {
+        case .libraryTyping: "van"
+        case .askAnswer: "What did Maria say about the van?"
+        case .askTodo: "What is still to do?"
+        case .askNothing: "What did anyone say about ferry tickets?"
+        default: ""
+        }
+    }
+
+    /// The box's question is asked as the app opens.
+    var opensAnswer: Bool { self == .askAnswer || self == .askTodo || self == .askNothing }
 
     /// The accessibility identifier the shell carries when this screen was opened by a launch
     /// argument, so a UI test can tell that the argument was read.

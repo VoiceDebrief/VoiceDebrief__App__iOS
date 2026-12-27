@@ -216,7 +216,8 @@ enum SampleData {
         case .noteInfographicPlan: out.append(infographicSample(.plan))
         case .noteInfographicMeeting: out.append(infographicSample(.meeting))
         case .noteInfographicIdeas: out.append(infographicSample(.ideas))
-        case .noteReceived, .libraryReceived, .libraryProjects, .projectPage, .noteTranslated: out.append(received)
+        case .noteReceived, .libraryReceived, .libraryProjects, .projectPage, .noteTranslated, .libraryTyping, .askAnswer, .askTodo,
+             .askNothing: out.append(received)
         default: break
         }
         return out

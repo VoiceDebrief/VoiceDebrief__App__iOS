@@ -97,7 +97,7 @@ struct HelpPageTests {
     }
 
     @Test func theHowTosAreShortAndInBothLanguages() {
-        #expect(HelpHowTo.all.count == 6)
+        #expect(HelpHowTo.all.count == 7)
         #expect(Set(HelpHowTo.all.map(\.id)).count == HelpHowTo.all.count)
         for howTo in HelpHowTo.all {
             #expect((3...6).contains(howTo.steps.count), "\(howTo.id)")

@@ -37,6 +37,7 @@ final class ScreensTests: XCTestCase {
         "welcome",
         "note.alone-end",
         "note.no-summary", "note.ask", "note.ask-details",
+        "library.typing", "ask.answer", "ask.todo", "ask.nothing",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -130,6 +131,12 @@ final class ScreensTests: XCTestCase {
     @MainActor func test66_note_ask() { shoot("note.ask", wait: 5) }
     @MainActor func test67_note_ask_details() { shoot("note.ask-details", wait: 5) }
 
+    // The box at the bottom of Notes with words typed, and its answers: lines, still to do, nothing found.
+    @MainActor func test68_library_typing() { shoot("library.typing") }
+    @MainActor func test69_ask_answer() { shoot("ask.answer", wait: 5) }
+    @MainActor func test70_ask_todo() { shoot("ask.todo", wait: 5) }
+    @MainActor func test71_ask_nothing() { shoot("ask.nothing", wait: 5) }
+
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
     @MainActor func testEachPageHasItsTitleAndNoHomeBar() {
@@ -150,7 +157,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 67)
+        XCTAssertEqual(Self.shots.count, 71)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 

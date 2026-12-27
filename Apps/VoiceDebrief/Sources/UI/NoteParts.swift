@@ -345,6 +345,18 @@ struct NoDebriefSection: View {
     }
 }
 
+/// One paragraph of a transcript, so that a page can scroll to it.
+struct TranscriptAnchor: Hashable {
+    let paragraph: Int
+
+    /// The paragraph with the line that starts at this time, or the last to start before it.
+    static func holding(_ ms: Int, in lines: [TranscriptLine]) -> TranscriptAnchor? {
+        let starts = Paragraphs.group(lines).map { $0.first?.startMs ?? 0 }
+        guard !starts.isEmpty else { return nil }
+        return TranscriptAnchor(paragraph: starts.lastIndex { $0 <= ms } ?? 0)
+    }
+}
+
 /// The transcript in paragraphs. Each phrase in a paragraph can still be tapped to hear it from there, and
 /// a paragraph pressed and held offers to fix a word in it.
 struct TranscriptSection: View {
@@ -355,6 +367,8 @@ struct TranscriptSection: View {
     var onPhrase: ((Int) -> Void)? = nil
     /// Called with a paragraph's words when "Fix a word" is chosen. Nil where words cannot be fixed.
     var onFix: ((String) -> Void)? = nil
+    /// The paragraph an answer in Notes led to, marked.
+    var found: TranscriptAnchor? = nil
     @AppStorage("vd.textStyle") private var styleRaw = TextStyle.work.rawValue
     private var style: TextStyle { TextStyle(rawValue: styleRaw) ?? .work }
 
@@ -363,8 +377,9 @@ struct TranscriptSection: View {
         // Where each paragraph starts, to take the same lines from those shown.
         let starts = paragraphs.reduce(into: [0]) { $0.append(($0.last ?? 0) + $1.count) }
         Section {
-            ForEach(Array(paragraphs.enumerated()), id: \.offset) { index, paragraph in
-                row(paragraph, from: starts[index])
+            ForEach(paragraphs.indices.map { TranscriptAnchor(paragraph: $0) }, id: \.self) { anchor in
+                row(paragraphs[anchor.paragraph], from: starts[anchor.paragraph])
+                    .listRowBackground(anchor == found ? Color.accentColor.opacity(0.15) : Color.clear)
             }
         } header: {
             header
@@ -392,7 +407,6 @@ struct TranscriptSection: View {
                 }
             }
             .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 8, trailing: 4))
     }
 

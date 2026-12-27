@@ -20,7 +20,13 @@ extension RootTab {
 /// Where the floating Talk to Claude button sits, and the room a page leaves at its end for it.
 enum TalkButtonPlace {
     /// Raised over a tab bar at the bottom (a phone, a narrow window); in the corner where there is none.
-    static func bottomPadding(raised: Bool) -> CGFloat { raised ? 90 : 16 }
+    static func bottomPadding(raised: Bool, overBox: Bool = false) -> CGFloat { (raised ? 90 : 16) + (overBox ? 72 : 0) }
+
+    /// Where the idle button is left off (Notes' list and answers), it is still there while anything is being
+    /// recorded or started.
+    static func showsButton(idleHidden: Bool, talking: Bool, recording: Bool) -> Bool {
+        !idleHidden || talking || recording
+    }
 
     /// The margin that lets a page's last row scroll above the button. `height` is the button's measured height
     /// with its padding; a bottom tab bar is already outside the page: about 49 points, and about 32 on a
