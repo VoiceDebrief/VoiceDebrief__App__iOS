@@ -161,7 +161,12 @@ struct LibraryView: View {
     /// The notes an answer's list was cut from, in the list.
     private func seeInNotes(_ ids: [String]) {
         query = ""
-        filter = NoteFilter(only: Set(ids))
+        // The chosen project stays, unless the answer was made before it was chosen.
+        let only = Set(ids)
+        let project = filter.project.flatMap { chosen in
+            session.store.notes.allSatisfy { !only.contains($0.id) || $0.projectIds?.contains(chosen) == true } ? chosen : nil
+        }
+        filter = NoteFilter(project: project, only: only)
         askPushed = false
         path = NavigationPath()
     }
@@ -169,7 +174,10 @@ struct LibraryView: View {
     /// Takes off the narrowing to an answer's notes.
     @ViewBuilder private var questionRow: some View {
         if let only = filter.only {
-            Button("Notes from your question: \(only.count). Show all notes", systemImage: "xmark.circle.fill") {
+            // Those deleted since are not counted.
+            let left = session.store.notes.filter { only.contains($0.id) }.count
+            let back = filter.project == nil ? "Show all notes" : "Show the whole project"
+            Button("Notes from your question: \(left). \(back)", systemImage: "xmark.circle.fill") {
                 filter.only = nil
             }
         }

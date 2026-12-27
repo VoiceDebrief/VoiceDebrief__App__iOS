@@ -658,13 +658,14 @@ actor NotesAsker {
                 tasks = matching + tasks.filter { !matching.contains($0) }
                 out.remarks.append("Tasks that name that day come first.")
             } else if matching.isEmpty, !tasks.isEmpty {
-                out.remarks.append("No open task has these words. All open tasks are shown.")
+                out.remarks.append(question.mine ? "No open task of yours has these words. All your open tasks are shown."
+                                   : "No open task has these words. All open tasks are shown.")
             } else {
                 tasks = matching
             }
         }
         out.tasks = tasks
-        if tasks.isEmpty { out.remarks.append("No open task found.") }
+        if tasks.isEmpty { out.remarks.append(question.mine ? "No open task is marked as yours." : "No open task found.") }
         if others > 0 { out.remarks.append("Only your own tasks. Ask what is still to do for all of them.") }
         out.remarks.append("Tasks come from debriefs.")
         let writing = notes.filter { $0.processing && $0.run.debrief == nil }.count
@@ -705,6 +706,7 @@ actor NotesAsker {
             guard let found = best(called + question.words, needing: called, in: others, root: root) else { return false }
             show(found, into: &out)
             out.remarks.append(found.lines.isEmpty ? "No line names \(name)." : "These lines name \(name).")
+            if when != nil, !found.lines.isEmpty { out.remarks.append("They are from any day.") }
             return true
         }
         var pool = theirs.filter { note in notes.contains { $0.id == note.id } }

@@ -381,6 +381,23 @@ struct NotesAskTests {
         #expect(await Self.ask("O que é que eu prometi?", Self.portuguese).tasks.map(\.what) == ["Ligar ao pedreiro"])
     }
 
+    @Test func aPromiseWithOtherWordsSaysOnlyTheirOwnAreShown() async {
+        let answer = await Self.ask("What did I promise about the zebra?")
+        #expect(answer.tasks.map(\.what) == ["Ask Priya for a quote"])
+        #expect(answer.remarks.contains("No open task of yours has these words. All your open tasks are shown."))
+        let none = await Self.ask("What did I promise?", [Self.note("a", 21, 9, ["Felt."], actions: ["Buy the felt"])])
+        #expect(none.remarks.contains("No open task is marked as yours."))
+        #expect(!none.remarks.contains("No open task found."))
+    }
+
+    @Test func linesThatNameSomebodySayTheyAreFromAnyDay() async {
+        let answer = await Self.ask("What did Priya say today?")
+        #expect(answer.lines.first?.noteId == "committee")
+        #expect(answer.remarks.contains("They are from any day."))
+        let undated = await Self.ask("What did Priya say?")
+        #expect(!undated.remarks.contains("They are from any day."))
+    }
+
     @Test(arguments: [("shed roof", "roof shed"), ("telhado carrinha", "carrinha telhado")])
     func aNewerLineIsNotPutUnderAnOlderOneForNearness(older: String, question: String) async {
         let words = older.split(separator: " ")
