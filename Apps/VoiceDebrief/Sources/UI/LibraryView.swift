@@ -22,6 +22,7 @@ struct LibraryView: View {
     @State private var selected: Set<String>?
     @State private var editing: ProjectEditing?
     @State private var choosingDates = false
+    @State private var showingHowTo = false
     @State private var listening: ListenRequest?
     @State private var searcher = NoteSearcher()
     /// The last search's words and result; nil when nothing is being searched for.
@@ -86,22 +87,32 @@ struct LibraryView: View {
         searched = Searched(words: words, matches: found)
     }
 
+    /// What this place is for, then the one thing to do (issue 046), and the way in for a WhatsApp voice note.
+    private var firstSteps: some View {
+        VStack(spacing: DS.Space.s) {
+            ContentUnavailableView("No notes yet", systemImage: "waveform",
+                                   description: Text("Record one on Record. " + WorkPlaceText.afterStop(DebriefReach.current)))
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                go(.record)
+            } label: {
+                Label("Record a note", systemImage: "mic.fill")
+                    .foregroundStyle(DS.Palette.navy)
+                    .frame(minHeight: 32)
+            }
+            .buttonStyle(.borderedProminent)
+            WhatsAppLine(asked: $showingHowTo)
+                .padding(.horizontal, DS.Space.m)
+        }
+    }
+
     /// Over an empty list: what to do first, or that the search found nothing.
     @ViewBuilder private var emptyState: some View {
         if session.store.notes.isEmpty {
-            // What this place is for, then the one thing to do (issue 046).
-            VStack(spacing: DS.Space.s) {
-                ContentUnavailableView("No notes yet", systemImage: "waveform",
-                                       description: Text("Record one on Record. " + WorkPlaceText.afterStop(DebriefReach.current)))
-                    .fixedSize(horizontal: false, vertical: true)
-                Button {
-                    go(.record)
-                } label: {
-                    Label("Record a note", systemImage: "mic.fill")
-                        .foregroundStyle(DS.Palette.navy)
-                        .frame(minHeight: 32)
-                }
-                .buttonStyle(.borderedProminent)
+            // Scrolls only where the largest text does not fit.
+            ViewThatFits(in: .vertical) {
+                firstSteps
+                ScrollView { firstSteps }
             }
         } else if !narrowing.isNarrowing,
                   NoteSearch.saysNoMatch(words: words, searched: searched?.words, found: shown.count) {
@@ -268,6 +279,7 @@ struct LibraryView: View {
             .scrollContentBackground(.hidden)
             .readableWidth()
             .overlay { emptyState }
+            .whatsAppHowTo(isPresented: $showingHowTo)
             .alert("Delete this note from this device?", isPresented: Binding(
                 get: { deleting != nil },
                 set: { if !$0 { deleting = nil } }

@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 179,
+  "built-untried": 180,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -5858,6 +5858,28 @@
    ],
    "places": [
     "Notes tab"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.finding.what.a.new.person.came.for",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "Finding what a new person came for",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/FirstFind.swift, UI/NoteDetailView.swift, UI/RecordView.swift, UI/LibraryView.swift, UI/Guide/WhatsAppLine.swift, Engine/ShareIntake.swift, Shared/ShareSheetView.swift: a finished note with words and something Email takes, when there is nobody to send to, ends with a large \"Email this\" that opens the Email sheet (with people added it stays \"Send to someone\", and Email is in the Share menu)....",
+   "detail": [
+    "Model/FirstFind.swift, UI/NoteDetailView.swift, UI/RecordView.swift, UI/LibraryView.swift, UI/Guide/WhatsAppLine.swift, Engine/ShareIntake.swift, Shared/ShareSheetView.swift: a finished note with words and something Email takes, when there is nobody to send to, ends with a large \"Email this\" that opens the Email sheet (with people added it stays \"Send to someone\", and Email is in the Share menu). Add person says that without a code you can record first and press Share on the note to email it. An empty Record and an empty Notes have one line that opens the how-to for voice notes from other apps. A voice note shared in, taken in as the app opens or comes to the front, opens on that note from Record's own first page; several at once open Notes. Not while recording or starting to, and not over a page, a sheet or a question, or when the person is elsewhere in the app. Once kept, the share...",
+    "Tests/FirstFindTests.swift (the rules); a picture of the end of a note with nobody to send to (note.alone-end)"
+   ],
+   "places": [
+    "Notes, then a note",
+    "Notes tab",
+    "Record tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

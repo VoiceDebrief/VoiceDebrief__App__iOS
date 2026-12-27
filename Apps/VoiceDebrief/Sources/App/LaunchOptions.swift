@@ -81,6 +81,8 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case noteWorking = "note.working"
     case noteQueued = "note.queued"
     case noteEmail = "note.email"
+    /// A finished note with nobody added to send to: "Email this".
+    case noteAlone = "note.alone"
     /// A debrief read in another language, and the Email sheet with a language chosen. Invented translations.
     case noteTranslated = "note.translated"
     /// A note being listened to (nothing is said in a sample launch), and Settings' voice and speed.
@@ -129,7 +131,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
-        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
+        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide

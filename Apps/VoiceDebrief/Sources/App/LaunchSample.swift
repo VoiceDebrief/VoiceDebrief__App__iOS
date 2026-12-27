@@ -60,7 +60,7 @@ final class SampleWorld {
             ids[sample.kind] = made.note.id
         }
         // The finished note was sent to somebody twenty minutes ago, so a note can show where it went.
-        if let finished = ids[.finished] {
+        if let finished = ids[.finished], screen != .noteAlone {
             store.recordSend(finished, to: SampleData.recipientName, at: now.addingTimeInterval(-20 * 60))
         }
 
@@ -107,7 +107,7 @@ final class SampleWorld {
     /// vault and token and borrows the public key built into the test build, so the link is well
     /// formed; no key is written here, and with the network off nothing can reach it.
     func addSampleRecipient() {
-        guard set == .full, let key = DeveloperLane.builtInLink.split(separator: ".").last else { return }
+        guard set == .full, screen != .noteAlone, let key = DeveloperLane.builtInLink.split(separator: ".").last else { return }
         let link = "sgi1.mariainvented." + String(repeating: "0", count: 16) + "." + key
         RecipientStore.shared.add(name: SampleData.recipientName, text: link)
         // The card shows who the recording is for: the invented recipient.
@@ -258,7 +258,7 @@ struct LaunchedScreen: View {
     @ViewBuilder
     private var destination: some View {
         switch sample.screen {
-        case .noteFinished, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued, .noteReceived:
+        case .noteFinished, .noteAlone, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued, .noteReceived:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
         case .week, .weekBefore, .weekQuiet:
             WeekView(session: sample.session, day: SampleWeek.day, choice: sample.screen == .weekQuiet ? .last : .this,

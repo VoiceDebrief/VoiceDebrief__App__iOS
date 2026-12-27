@@ -35,6 +35,7 @@ final class ScreensTests: XCTestCase {
         "week", "week.before", "week.quiet",
         "note.listen", "settings.voice",
         "welcome",
+        "note.alone-end",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -120,6 +121,8 @@ final class ScreensTests: XCTestCase {
     @MainActor func test62_settings_voice() { shoot("settings.voice", wait: 5) }
     // The first launch's one page.
     @MainActor func test63_welcome() { shoot("welcome") }
+    // The end of a note with nobody to send to, as a new person has it: "Email this".
+    @MainActor func test64_note_alone_end() { shoot("note.alone", wait: 6, toTheEnd: true, advanced: false) }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -141,7 +144,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 63)
+        XCTAssertEqual(Self.shots.count, 64)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
@@ -151,7 +154,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor
     private func shoot(_ screen: String, set: String = "full", wait: UInt32 = 3, toTheEnd: Bool = false,
-                       tap: String? = nil, as name: String? = nil, extra: [String]? = nil) {
+                       tap: String? = nil, as name: String? = nil, extra: [String]? = nil, advanced: Bool = true) {
         // Landscape on iPad: the size at which the layout has most room to go wrong. screens.yml
         // turns the PNG upright from its EXIF orientation (the capture is the portrait framebuffer).
         if UIDevice.current.userInterfaceIdiom == .pad {
@@ -163,7 +166,8 @@ final class ScreensTests: XCTestCase {
         // British dates and numbers, whatever the runner's simulator was set up with.
         // Every part shown, whatever the simulator has stored (issue 061).
         app.launchArguments = ["-VDSampleData", set, "-VDScreen", screen, "-vd.localeId", "en-GB",
-                               "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB", "-vd.advanced", "YES"]
+                               "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB",
+                               "-vd.advanced", advanced ? "YES" : "NO"]
         // Every picture is a first opening unless it says otherwise: without this, the second launch
         // on a simulator would show what is new since the first.
         app.launchArguments += extra ?? ["-vd.lastOpened", "0"]

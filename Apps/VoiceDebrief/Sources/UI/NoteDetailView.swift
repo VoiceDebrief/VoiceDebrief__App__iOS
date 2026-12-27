@@ -527,19 +527,44 @@ struct NoteDetailView: View {
         }
     }
 
-    /// "Send to someone", under the words, when there is somebody to send to.
+    /// Under the words: "Send to someone" when there is somebody, else "Email this" (`UnderNote`). With
+    /// people added, Email stays in the Share menu only, so that this place asks one thing.
     @ViewBuilder private func sendSection(_ note: Note) -> some View {
         let anyone = !RecipientStore.shared.added.isEmpty || (features.shows(.claude) && RecipientStore.shared.builtIn != nil)
-        if offersSend(note), anyone {
-            Section {
-                Menu {
-                    SendMenuItems(noteId: noteId, session: session, confirmingBuiltIn: $confirmingBuiltIn, sendingAgain: $sendingAgain)
-                } label: {
-                    Label("Send to someone", systemImage: "paperplane").frame(maxWidth: .infinity)
-                }
-            } footer: {
-                if saysAsWritten(note) { Text("A note sent in the app goes as written, not translated.") }
+        let beingMade = session.workingText(for: noteId) != nil || isRecording(noteId)
+        switch UnderNote.of(note, offersSend: offersSend(note), anyone: anyone, beingMade: beingMade) {
+        case .send: sendToSomeone(note)
+        case .email: emailThis
+        case .nothing: EmptyView()
+        }
+    }
+
+    private func sendToSomeone(_ note: Note) -> some View {
+        Section {
+            Menu {
+                SendMenuItems(noteId: noteId, session: session, confirmingBuiltIn: $confirmingBuiltIn, sendingAgain: $sendingAgain)
+            } label: {
+                Label("Send to someone", systemImage: "paperplane").frame(maxWidth: .infinity)
             }
+        } footer: {
+            if saysAsWritten(note) { Text("A note sent in the app goes as written, not translated.") }
+        }
+    }
+
+    /// Opens the same Email sheet as Share, then Email.
+    private var emailThis: some View {
+        Section {
+            Button { emailing = true } label: {
+                Label("Email this", systemImage: "envelope")
+                    .font(.headline)
+                    .foregroundStyle(DS.Palette.navy)
+                    .frame(maxWidth: .infinity, minHeight: 32)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(DS.Palette.green)
+            .controlSize(.large)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
         }
     }
 

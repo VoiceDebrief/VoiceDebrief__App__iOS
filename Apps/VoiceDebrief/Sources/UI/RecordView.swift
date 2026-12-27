@@ -9,6 +9,10 @@ struct RecordView: View {
     let book: VaultBook
     /// Opens another part of the app: all the notes.
     var go: (RootTab) -> Void = { _ in }
+    /// Shows the list of all notes.
+    var showNotes: () -> Void = {}
+    /// Voice notes just shared into the app, waiting to be shown (`SharedArrival`).
+    @Binding var arrived: [String]
     @AppStorage("vd.localeId") private var localeId = ""
     @State private var importing = false
     @State private var addingPerson = false
@@ -73,6 +77,9 @@ struct RecordView: View {
     @State private var previewingPicture = false
     @State private var clipboardHasPicture = false
     @State private var path: [String] = []
+    /// Nothing is pushed over Record's own page, which `path` alone does not say (What's new is not in it).
+    @State private var pageInFront = false
+    @State private var showingHowTo = false
 
     /// Only with the agents part in use, on a wide screen, with Record itself in front and the app active.
     private var watchesAgents: Bool {
@@ -127,7 +134,7 @@ struct RecordView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            scroller
+            frontPage
             .navigationTitle("Record")
             .navigationBarTitleDisplayMode(isRecording ? .inline : .large)
             .toolbar {
@@ -215,6 +222,16 @@ struct RecordView: View {
     }
 
     // MARK: The page
+
+    /// Record's own page: what is shared in is shown from here, and the how-to opens over it. Kept apart
+    /// from `body`, which is long enough for the compiler already.
+    private var frontPage: some View {
+        scroller
+            .onAppear { pageInFront = true }
+            .onDisappear { pageInFront = false }
+            .onChange(of: arrived) { _, ids in show(arrived: ids) }
+            .whatsAppHowTo(isPresented: $showingHowTo)
+    }
 
     /// The page itself: what scrolls, and while recording what stays put above and below it.
     private var scroller: some View {
@@ -428,6 +445,7 @@ struct RecordView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                WhatsAppLine(asked: $showingHowTo)
             }
 
             if case .failed(let why) = session.phase {
@@ -922,6 +940,18 @@ struct RecordView: View {
         }
         if let to = addresseeRecipient { return "Saved on this \(deviceWord) as you speak, and sent to \(to.name) when you stop." }
         return reach == .online ? "Saved on this \(deviceWord) as you speak. To write the debrief online, the transcript text, not the recording, is sent." : "Saved on this \(deviceWord) as you speak. Not sent to a person unless you choose one."
+    }
+
+    /// Opens on what was just shared in, or stays. Either way it is not asked again.
+    private func show(arrived ids: [String]) {
+        guard !ids.isEmpty else { return }
+        arrived = []
+        switch SharedArrival.opens(ids, recording: session.microphoneInUse || starting,
+                                   pageOpen: !path.isEmpty || !pageInFront, covered: Presented.anything) {
+        case .note(let id): path.append(id)
+        case .notes: showNotes()
+        case .stay: break
+        }
     }
 
     private func toggle() async {

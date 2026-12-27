@@ -806,6 +806,9 @@ final class DebriefSession {
         notice = "\(to.name) was removed from Contacts, so this recording is now just for you."
     }
 
+    /// Recording, starting to or stopping.
+    var microphoneInUse: Bool { recordingStarting || recordingStopping || recordingNoteId != nil }
+
     /// True for the note being recorded now, or whose recording is just starting.
     func isRecordingNote(_ noteId: String) -> Bool { noteId == recordingNoteId || noteId == startingNoteId }
 

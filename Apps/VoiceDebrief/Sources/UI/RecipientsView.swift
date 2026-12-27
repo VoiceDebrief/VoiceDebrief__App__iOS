@@ -108,6 +108,8 @@ struct AddPersonSheet: View {
                 Section {
                     Text("To add someone you need their QR code or invite link first. Ask them to show you theirs.")
                         .font(.callout)
+                    Text("No code? Record first, then press Share on the note to email it.")
+                        .font(.callout)
                     TextField("Their name (optional)", text: $name)
                         .voiceInput($name)
                 }

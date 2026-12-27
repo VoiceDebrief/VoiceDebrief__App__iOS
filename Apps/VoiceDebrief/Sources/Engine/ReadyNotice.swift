@@ -2,12 +2,14 @@ import Foundation
 import Observation
 @preconcurrency import UserNotifications
 
-/// The note a tapped notification asks to be opened.
+/// The note a tapped notification asks to be opened, and voice notes just shared in.
 @MainActor
 @Observable
 final class NoteOpener {
     static let shared = NoteOpener()
     var noteId: String?
+    /// The notes made from what was shared, when the app took them in as it opened or came to the front.
+    var arrived: [String] = []
 }
 
 /// "Your debrief is ready": a local notification for a voice note from another app, only if the person has

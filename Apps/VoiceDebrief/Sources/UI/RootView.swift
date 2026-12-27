@@ -20,6 +20,8 @@ struct RootView: View {
     @State private var openPages: [OpenPage]
     /// Counts Help's "Open Notes": Notes then shows its list, not the note page it was left on.
     @State private var notesListAsked = 0
+    /// Voice notes just shared in, handed to Record while it is the place shown.
+    @State private var arrived: [String] = []
     /// The recording under way and the link of the contact it is for, to know whether the choice on Record was
     /// for it and whether it was kept (audit L8).
     @State private var recordingFor: (noteId: String, link: String?)?
@@ -66,7 +68,7 @@ struct RootView: View {
                                     shortBar: heightClass == .compact)
     }
 
-    /// `go`, from Help: asking for Notes means its list.
+    /// `go`, from Help and for several shared notes: asking for Notes means its list.
     private func openFromHelp(_ tab: RootTab) {
         if tab == .library { notesListAsked += 1 }
         go(tab)
@@ -94,6 +96,12 @@ struct RootView: View {
         }
     }
 
+    private func handToRecord(_ ids: [String]) {
+        guard !ids.isEmpty, place == .record else { return }
+        NoteOpener.shared.arrived = []
+        arrived = ids
+    }
+
     var body: some View {
         let features = self.features
         // Three main places, in the system's own tab bar (iPhone) and sidebar (iPad and Mac). Every other
@@ -101,7 +109,10 @@ struct RootView: View {
         // never deleted (issue 061).
         TabView(selection: $place) {
             Tab(RootTab.record.title, systemImage: RootTab.record.symbol, value: RootTab.record) {
-                launched(.record) { RecordView(session: session, book: book, go: { go($0) }) }.tracked("record")
+                launched(.record) {
+                    RecordView(session: session, book: book, go: { go($0) },
+                               showNotes: { openFromHelp(.library) }, arrived: $arrived)
+                }.tracked("record")
             }
             Tab(RootTab.library.title, systemImage: RootTab.library.symbol, value: RootTab.library) {
                 launched(.library) { LibraryView(session: session, book: book, go: { go($0) }, listAsked: notesListAsked) }.tracked("library")
@@ -140,6 +151,8 @@ struct RootView: View {
         .onChange(of: NoteOpener.shared.noteId, initial: true) { _, id in
             if id != nil { place = .library }
         }
+        // Voice notes shared in as the app opened or came to the front: Record shows them, if it is in front.
+        .onChange(of: NoteOpener.shared.arrived) { _, ids in handToRecord(ids) }
         .onChange(of: advanced) { _, on in
             // Switched off, perhaps from another window, while a part it hides is on screen.
             // Also a page left open in Settings while Record or Notes is shown; the place does not change.
@@ -182,7 +195,7 @@ struct RootView: View {
         .onChange(of: writableVaults) { _, _ in retrySaves() }
         .onChange(of: scenePhase) { _, phase in
             // Voice notes shared from another app (WhatsApp) while VoiceDebrief was in the background.
-            if phase == .active, !isSampleLaunch { ShareIntake.shared.takeWaiting() }
+            if phase == .active, !isSampleLaunch { ShareIntake.shared.takeWaiting(comingToFront: true) }
             // What the share sheet says about debriefs follows the settings as they are on leaving.
             if !isSampleLaunch { ShareRecordKeeper.refresh() }
         }

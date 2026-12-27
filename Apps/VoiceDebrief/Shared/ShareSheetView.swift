@@ -144,7 +144,7 @@ struct ShareSheetView: View {
                 .foregroundStyle(.green)
             Text(count > 1 ? "Kept \(count)" : "Kept")
                 .font(.headline)
-            Text("Open VoiceDebrief to have it written up: the transcription starts when the app is open.")
+            Text(form.told.keptLine(transcriptOnly: form.transcriptOnly))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             if !notKept.isEmpty {
@@ -155,5 +155,16 @@ struct ShareSheetView: View {
                 .buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+extension ShareTold {
+    /// What the sheet says once the file is kept: nothing has been done with it yet, and opening the app does
+    /// it. A debrief is promised only where the app last said it writes them and one was not switched off.
+    func keptLine(transcriptOnly: Bool) -> String {
+        let debriefs = (self == .onDevice || self == .online) && !(mayGoOnline && transcriptOnly)
+        return debriefs
+            ? "Not summed up yet. Opening VoiceDebrief does that."
+            : "Not summed up yet. Opening VoiceDebrief types out the words."
     }
 }
