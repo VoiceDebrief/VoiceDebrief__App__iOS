@@ -116,7 +116,7 @@ jobs:
     if: ${{ !cancelled() && needs.gate.outputs.build != 'false' }}
     # A push always uses macos-26; only a hand-started run can choose another Mac.
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
