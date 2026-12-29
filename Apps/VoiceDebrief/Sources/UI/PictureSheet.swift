@@ -43,13 +43,13 @@ struct PictureSheet: View {
                         .voiceInput($caption)
                 }
                 Section("Send to") {
-                    // The same choosing as on Home: a chip for each person, the chosen one filled. A picture
+                    // A chip for each person, the chosen one filled. A picture
                     // always goes to someone, so there is no "Just me" here and the chosen chip stays chosen.
                     ChipFlow(spacing: 8) {
                         ForEach(RecipientStore.shared.offered(features)) { person in
                             let selected = person.link == chosen?.link
                             Button { recipient = person } label: {
-                                Label(person.name, systemImage: selected ? "checkmark" : "paperplane")
+                                chipWords(person.name, systemImage: selected ? "checkmark" : "paperplane")
                                     .font(.body.weight(selected ? .semibold : .regular))
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 12)
@@ -61,7 +61,7 @@ struct PictureSheet: View {
                             .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                         Button { addingPerson = true } label: {
-                            Label("Add", systemImage: "plus")
+                            chipWords(String(localized: "Add"), systemImage: "plus")
                                 .font(.body)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 12)
@@ -93,6 +93,14 @@ struct PictureSheet: View {
             .onChange(of: sender.state) { _, state in
                 if case .sent = state { Task { try? await Task.sleep(for: .seconds(2.5)); dismiss() } }
             }
+        }
+    }
+
+    /// Not a `Label`: in a form's row a Label measured by `ChipFlow` comes out as a tall strip without its words.
+    private func chipWords(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: systemImage).accessibilityHidden(true)
+            Text(title)
         }
     }
 

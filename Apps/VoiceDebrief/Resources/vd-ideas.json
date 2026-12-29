@@ -3748,9 +3748,9 @@
    "title": "Send a picture chooses with chips",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/PictureSheet.swift, UI/NoteDetailView.swift: the picture sheet lists who it is for as big chips (the chosen one filled) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me",
+   "summary": "UI/PictureSheet.swift, UI/NoteDetailView.swift: the picture sheet lists who it is for as big chips with their names (the chosen one filled; until 29 December 2026 the iPhone simulator drew them as tall strips without names) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me",
    "detail": [
-    "UI/PictureSheet.swift, UI/NoteDetailView.swift: the picture sheet lists who it is for as big chips (the chosen one filled) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me",
+    "UI/PictureSheet.swift, UI/NoteDetailView.swift: the picture sheet lists who it is for as big chips with their names (the chosen one filled; until 29 December 2026 the iPhone simulator drew them as tall strips without names) with an Add chip that opens Add person; a picture always goes to someone, so there is no Just me",
     "Not run on a device"
    ],
    "places": [
