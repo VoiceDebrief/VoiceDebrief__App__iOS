@@ -29,8 +29,8 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 181,
-  "in-progress": 44,
+  "built-untried": 180,
+  "in-progress": 45,
   "proposed": 63,
   "parked": 8
  },
@@ -543,8 +543,8 @@
    "app": "VoiceDebrief",
    "title": "Act on a note at once: send without waiting, controls that do not move",
    "status": "in-progress",
-   "why": "The issue says: \"Built (untried on a device): the Send buttons are a bar fixed at the bottom of the note, in the same place whatever the note above is doing; pressing one before...\"",
-   "summary": "What was wrong: after the green button the note fills in, the transcript and then the debrief push the Send button down the screen, and it cannot be pressed until they are done.",
+   "why": "The issue says: \"29 December 2026: the \"Finish and send to\" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person...\"",
+   "summary": "29 December 2026: the \"Finish and send to\" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person is chosen before recording, or the note is sent from its page.",
    "detail": [
     "What was wrong: after the green button the note fills in, the transcript and then the debrief push the Send button down the screen, and it cannot be pressed until they are done.",
     "Built (untried on a device): the Send buttons are a bar fixed at the bottom of the note, in the same place whatever the note above is doing; pressing one before the note is finished sends it the moment it is, so the phone can be put away.",
@@ -922,9 +922,9 @@
    "number": "043",
    "app": "VoiceDebrief",
    "title": "A send that can be seen, stopped and not lost",
-   "status": "built-untried",
-   "why": "The issue says: \"Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on...\"",
-   "summary": "Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say waiting, not sent or sent with a time; the briefing says could not be sent; an already-sent recipient asks first; the Finish and send buttons are centred when they fit (item 6).",
+   "status": "in-progress",
+   "why": "The issue says: \"29 December 2026: the \"Finish and send to\" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person...\"",
+   "summary": "29 December 2026: the \"Finish and send to\" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person is chosen before recording, or the note is sent from its page. Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say...",
    "detail": [
     "New findings 1, 2, 3, 7 and 13. Screens record.recording, record.working, library, record-briefing, note.finished. Found by four of five users, and in the code.",
     "Finishing and sending in one press (issue 026) is what the fifth user wanted: two taps from a thought to \"Maria has it\". That stands. Around it:",
@@ -4549,7 +4549,7 @@
    "summary": "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, and Notes' list and answer page (there only while something is being recorded, raised above the box), with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer)...",
    "detail": [
     "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, and Notes' list and answer page (there only while something is being recorded, raised above the box), with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer) where features show it, and \"Just me\" (kept, not sent to a person); it can be changed until Send, for that note only: every Talk note starts as Just me, whoever the last one went to. A contact who was removed is Just me, never someone else, also during a recording. The card's words, its button, the line after sending and the VoiceOver labels name the receiver held by the session, which is who it goes to. A recording cut off by a call goes by itself only to Claude (developer). Hold the button for...",
-    "Unit tests (TalkReceiverTests): the choice, a removed contact, the words, the change to nobody and the removal during a recording. Not tried on a device"
+    "Unit tests (TalkReceiverTests): a person is for one note only, a removed contact, the words, the change to nobody and the removal during a recording. Not tried on a device"
    ],
    "places": [
     "Settings: Experiments, the Lab"
@@ -4686,9 +4686,9 @@
    "title": "Record a note for someone",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; the Talk button keeps its own choice (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it...",
+   "summary": "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; the Talk button has its own, which starts as Just me every time (RootView, AddresseeChoice, audit L8); finishing a recording...",
    "detail": [
-    "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; the Talk button keeps its own choice (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is written up and stays on the record screen",
+    "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; the Talk button has its own, which starts as Just me every time (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is written up and stays on the record screen",
     "No test; not run on a device"
    ],
    "places": [

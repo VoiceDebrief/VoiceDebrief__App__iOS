@@ -1,5 +1,8 @@
 # 043: A send that can be seen, stopped and not lost
 
+**29 December 2026: the "Finish and send to" buttons on the recording screen were taken out**, with the owner's yes: one
+tap sent a note marked Just me. The person is chosen before recording, or the note is sent from its page.
+
 **Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say waiting, not sent or sent with a time; the briefing says could not be sent; an already-sent recipient asks first; the Finish and send buttons are centred when they fit (item 6).**
 
 **Status:** open. From review round 3 (14 November 2026, `website/reviews/round-3/index.md`). **Owner:** the main session (`RecordView`, `SendBar`, `DebriefSession`, `NoteRow`, `Briefing`).

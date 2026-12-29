@@ -18,7 +18,7 @@ A contact is anyone who can receive a note: a person, another device or an agent
 ## Where this stands
 
 - Lanes are recipients, and the app has an inbox: **In progress**. The issue says: "Built: recipients with names; add by QR code (camera or a picture) or pasted link; one Send button per recipient on a note; a recipient's QR code shown so it..."
-- Act on a note at once: send without waiting, controls that do not move: **In progress**. The issue says: "Built (untried on a device): the Send buttons are a bar fixed at the bottom of the note, in the same place whatever the note above is doing; pressing one before..."
-- A send that can be seen, stopped and not lost: **Built, untried**. The issue says: "Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on..."
+- Act on a note at once: send without waiting, controls that do not move: **In progress**. The issue says: "29 December 2026: the "Finish and send to" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person..."
+- A send that can be seen, stopped and not lost: **In progress**. The issue says: "29 December 2026: the "Finish and send to" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person..."
 
 *Pictures: VoiceDebrief: iPhone, light, from screens.yml run 43606968488 on work/sherpa at 0f2e6f8 (the same tree as dev, v0.1.74, 14 November 2026), after the design session's restyle.*
