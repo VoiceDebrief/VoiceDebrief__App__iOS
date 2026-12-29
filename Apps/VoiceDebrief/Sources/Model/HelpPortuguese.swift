@@ -163,7 +163,7 @@ enum HelpPortuguese {
                     "As transcrições são feitas aqui. O áudio sai se o enviar ou partilhar, um cofre que o tem for para um servidor, ou na cópia de segurança do aparelho. As notas vão para o cofre, salvo se desligar em Settings. Online, debriefs e infografias enviam a transcrição; a semana envia debriefs, factos ou transcrições.",
                     words: ["privacidade", "nuvem", "internet", "seguro", "segredo", "dados", "servidor", "quem", "ver", "notas", "guardam", "áudio", "privado"]),
         HelpWording("online", "Funciona offline, sem internet?",
-                    "Gravar, transcrever e Notes funcionam sem rede, tal como os debriefs do modelo da Apple ou de um modelo local. O debrief online, enviar, cofres em servidor e as primeiras transferências de um idioma ou modelo precisam de ligação.",
+                    "Gravar, transcrever e as Notes funcionam sem rede, tal como os debriefs do modelo da Apple ou de um modelo local. O debrief online, enviar, cofres em servidor e as primeiras transferências de um idioma ou modelo precisam de ligação.",
                     words: ["offline", "wifi", "rede", "avião", "ligação", "internet"]),
         HelpWording("passkey", "O que é a minha identidade?",
                     "Um par de chaves que cria em Identity, em Settings, e que diz quem é. Fica no Porta-chaves iCloud, mas a passagem para um segundo aparelho não foi experimentada. A app ainda não recebe notas através do sgit.",

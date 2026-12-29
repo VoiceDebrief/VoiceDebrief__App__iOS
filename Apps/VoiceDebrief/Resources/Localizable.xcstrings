@@ -1,6 +1,57 @@
 {
   "sourceLanguage" : "en-GB",
   "strings" : {
+    " The transcript text is sent online to write the debrief." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " The transcript text is sent online to write the debrief."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : " O texto da transcrição é enviado online para escrever o debrief."
+          }
+        }
+      }
+    },
+    " and replaces this note's transcript." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " and replaces this note's transcript."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : " e substitui a transcrição desta nota."
+          }
+        }
+      }
+    },
+    " and replaces this note's transcript. The debrief is replaced only if a new one can be written." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " and replaces this note's transcript. The debrief is replaced only if a new one can be written."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : " e substitui a transcrição desta nota. O debrief só é substituído se for possível escrever um novo."
+          }
+        }
+      }
+    },
     "%@ long" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -370,7 +421,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Foi junta uma imagem a esta nota"
+            "value" : "Foi adicionada uma imagem a esta nota"
           }
         }
       }
@@ -523,7 +574,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Junto durante a gravação"
+            "value" : "Adicionado durante a gravação"
           }
         }
       }
@@ -1543,7 +1594,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Só para mim"
+            "value" : "Só eu"
           }
         }
       }
@@ -3129,6 +3180,23 @@
         }
       }
     },
+    "Recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gravação"
+          }
+        }
+      }
+    },
     "Recording now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3430,7 +3498,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Guardada em %@ sem a gravação: é grande demais"
+            "value" : "Guardada em %@ sem a gravação: é demasiado grande"
           }
         }
       }
@@ -3447,7 +3515,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Guardada sem a gravação: é grande demais"
+            "value" : "Guardada sem a gravação: é demasiado grande"
           }
         }
       }
@@ -3464,7 +3532,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Diga, em inglês, \"send this now\" ou \"stop recording\" no fim e faça uma pausa. O botão de reproduzir dos auscultadores também termina."
+            "value" : "Diga, em inglês, \"send this now\" ou \"stop recording\" no fim e faça uma pausa. O botão de reproduzir/pausa dos auscultadores também termina a gravação."
           }
         }
       }
@@ -3498,7 +3566,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "A pesquisa procura em títulos, transcrições, debriefs, texto limpo, linhas juntas, nomes de projetos, de quem é a nota e a quem foi enviada. Tente menos palavras."
+            "value" : "A pesquisa procura em títulos, transcrições, debriefs, texto limpo, linhas adicionadas, nomes de projetos, de quem é a nota e a quem foi enviada. Tente menos palavras."
           }
         }
       }
@@ -3515,7 +3583,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pesquisar"
+            "value" : "Pesquisar ou perguntar"
           }
         }
       }
@@ -3702,7 +3770,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Vai com esta nota se a enviar. Partilhar e guardar num cofre não o incluem."
+            "value" : "Vai com esta nota se a enviar. Partilhar e guardar num cofre não incluem a imagem nem a linha."
           }
         }
       }
@@ -4166,6 +4234,23 @@
         }
       }
     },
+    "Tap a line of the transcript to hear it. Sharing lets you save the audio to Files or send it anywhere; it leaves this device unencrypted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a line of the transcript to hear it. Sharing lets you save the audio to Files or send it anywhere; it leaves this device unencrypted."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toque numa linha da transcrição para a ouvir. Ao partilhar, pode guardar o áudio em Ficheiros ou enviá-lo para onde quiser; sai deste aparelho não cifrado."
+          }
+        }
+      }
+    },
     "Tap a phrase to hear it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4297,7 +4382,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "A sua gravação (%1$@), e a imagem ou a linha que lhe juntou, será apagada deste %2$@. Não pode ser recuperada."
+            "value" : "A sua gravação (%1$@), e a imagem ou a linha que lhe juntou, serão apagadas deste %2$@. Não podem ser recuperadas."
           }
         }
       }
@@ -4416,7 +4501,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O texto era longo demais e foi encurtado primeiro. Pode faltar algum pormenor."
+            "value" : "O texto era demasiado longo e foi encurtado primeiro. Pode faltar algum pormenor."
           }
         }
       }
@@ -4722,7 +4807,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Curta demais para resumir"
+            "value" : "Demasiado curta para resumir"
           }
         }
       }
@@ -4739,7 +4824,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Curta demais para resumir (%lld palavras). A transcrição é a nota inteira."
+            "value" : "Demasiado curta para resumir (%lld palavras). A transcrição é a nota inteira."
           }
         }
       }
@@ -4978,6 +5063,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Usar o título automático"
+          }
+        }
+      }
+    },
+    "Uses the language chosen now (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses the language chosen now (%@)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usa o idioma escolhido agora (%@)"
+          }
+        }
+      }
+    },
+    "Uses this voice note's language (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses this voice note's language (%@)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usa o idioma desta mensagem de voz (%@)"
           }
         }
       }
@@ -5334,7 +5453,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Perguntamos-lhe antes de enviar seja o que for."
+            "value" : "A app pergunta-lhe antes de enviar seja o que for."
           }
         }
       }
@@ -5475,6 +5594,23 @@
         }
       }
     },
+    "You have v%@. Open TestFlight to update." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have v%@. Open TestFlight to update."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tem a v%@. Abra o TestFlight para atualizar."
+          }
+        }
+      }
+    },
     "Your added line" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5487,7 +5623,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "A linha que juntou"
+            "value" : "A linha que adicionou"
           }
         }
       }
@@ -6117,6 +6253,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "as palavras \"%@\""
+          }
+        }
+      }
+    },
+    "v%@ is in TestFlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "v%@ is in TestFlight"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A v%@ está no TestFlight"
           }
         }
       }

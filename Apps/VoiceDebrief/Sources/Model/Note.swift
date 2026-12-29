@@ -237,7 +237,7 @@ struct NoteSave: Codable, Equatable, Sendable {
     /// The recording was too large to go with the save. Optional, so older notes still read.
     var audioLeftOut: Bool? = nil
 
-    static let withoutRecordingWords = String(localized: "Saved without the recording: it is too large")
+    static let withoutRecordingWords = "Saved without the recording: it is too large"
     /// "Saved to Home", and what is not in it.
     var words: String {
         audioLeftOut == true ? String(localized: "Saved to \(vaultName) without the recording: it is too large") : String(localized: "Saved to \(vaultName)")

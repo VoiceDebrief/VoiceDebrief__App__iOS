@@ -626,18 +626,18 @@ struct NoteDetailView: View {
     /// note's transcript" on a note that has none).
     private func rerunFooter(_ note: Note) -> String {
         var text = note.cameFromShare
-            ? "Uses this voice note's language (\(LocaleNames.name(note.run.localeId)))"
-            : "Uses the language chosen now (\(localeId.isEmpty ? "none" : LocaleNames.name(localeId)))"
+            ? String(localized: "Uses this voice note's language (\(LocaleNames.name(note.run.localeId)))")
+            : String(localized: "Uses the language chosen now (\(localeId.isEmpty ? String(localized: "none") : LocaleNames.name(localeId)))")
         if note.run.transcript?.isEmpty == false {
             text += note.run.debrief != nil
-                ? " and replaces this note's transcript. The debrief is replaced only if a new one can be written."
-                : " and replaces this note's transcript."
+                ? String(localized: " and replaces this note's transcript. The debrief is replaced only if a new one can be written.")
+                : String(localized: " and replaces this note's transcript.")
         } else {
             text += "."
         }
         // Said before it happens, whenever the online debrief is what would write it.
         if DebriefReach.current == .online, !note.isForAPerson, note.transcriptOnly != true {
-            text += " The transcript text is sent online to write the debrief."
+            text += String(localized: " The transcript text is sent online to write the debrief.")
         }
         return text
     }

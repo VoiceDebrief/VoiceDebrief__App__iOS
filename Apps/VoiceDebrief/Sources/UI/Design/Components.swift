@@ -126,7 +126,7 @@ struct NoteMarkPill: View {
         case .failed(let text): StatusPill(text: text, kind: .failed)
         case .inVault(let name, let withoutRecording):
             let explanation = NoteMark.explanation(withoutRecording: withoutRecording)
-            StatusPill(text: withoutRecording ? NoteSave.withoutRecordingWords : String(localized: "Saved to \(name)"), kind: .vault)
+            StatusPill(text: withoutRecording ? AppWords.shown(NoteSave.withoutRecordingWords) : String(localized: "Saved to \(name)"), kind: .vault)
                 .contextMenu { Text(explanation) }
                 .accessibilityHint(explanation)
         case .none: EmptyView()
