@@ -157,7 +157,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Record a note for someone | Feature | VoiceDebrief | Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
 | A send that is not lost | Feature | VoiceDebrief | Record tab; Record tab: the briefing card; Settings: Recipients |   | [reality file](../built/index.md) |
 | A picture or typed line stays with its note | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Finish and send in one press | Feature | VoiceDebrief | Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
+| Stop and send, to the person chosen before recording | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | Share the debrief as a card | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Send without waiting | Feature | VoiceDebrief | A note: the send bar; Notes, then a note; Settings: Recipients |   | [reality file](../built/index.md) |
 | The Lab, experiment L01: one prompt, tools on and off | Feature | VoiceDebrief | Settings: Experiments, the Lab; The repository: CI |   | [reality file](../built/index.md) |

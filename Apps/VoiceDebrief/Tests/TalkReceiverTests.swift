@@ -29,26 +29,27 @@ struct TalkReceiverTests {
         return (session, note.id)
     }
 
-    @Test func theChoiceIsRememberedAndNeverBecomesSomeoneElse() throws {
-        let maria = try Self.contact("Maria")
-        let ana = try Self.contact("Ana", vault: "testvault1")
-        let all = [Self.claude, maria, ana]
-        #expect(TalkReceiver.resolve(stored: maria.link, offered: all) == maria)
-        #expect(TalkReceiver.resolve(stored: "", offered: all) == nil)
-        // Removed: just me, not Claude and not another contact.
-        #expect(TalkReceiver.resolve(stored: maria.link, offered: [Self.claude, ana]) == nil)
-        // Never chosen: Claude where shown, as before; else just me.
-        #expect(TalkReceiver.resolve(stored: nil, offered: all) == Self.claude)
-        #expect(TalkReceiver.resolve(stored: nil, offered: [maria, ana]) == nil)
-        // Claude chosen, then hidden.
-        #expect(TalkReceiver.resolve(stored: Self.claude.link, offered: [maria]) == nil)
+    @Test func onlyANoteForAPersonSaysSend() {
+        #expect(!RecordingText.spokenHint(for: nil).lowercased().contains("send"))
+        #expect(RecordingText.spokenHint(for: nil).contains("stop recording"))
+        #expect(RecordingText.spokenHint(for: "Maria").contains("send this now"))
+        #expect(TalkWords.start == "Record a note just for you")
+    }
+
+    /// The note after one that was sent is not sent to the same person.
+    @Test func aPersonIsForOneNoteOnly() async throws {
+        let (session, first) = try Self.recording()
+        session.redirectRecording(to: try Self.contact("Maria"))
+        _ = await session.stopRecording()
+        #expect(session.store.note(first)?.pendingSend?.name == "Maria")
+        #expect(session.recordingRecipient == nil)
+        session.cancelQueuedSend(first)
     }
 
     @Test func theWordsNameTheReceiver() {
         #expect(TalkWords.title("Maria") == "Talking to Maria")
         #expect(TalkWords.finishButton("Maria") == "Send to Maria")
         #expect(TalkWords.finish("Maria") == "Send to Maria")
-        #expect(TalkWords.start("Maria") == "Talk to Maria")
         #expect(TalkWords.finishButton(nil) == "Keep")
         #expect(!TalkWords.title(nil).contains("Claude"))
         #expect(TalkWords.finish(nil) == "Keep this note, not sent to a person")

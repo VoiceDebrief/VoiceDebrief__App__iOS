@@ -261,7 +261,7 @@ struct RecordView: View {
             }
             .onScrollPhaseChange { _, phase, context in
                 // Only a finger makes `.interacting`: our own scrolling is `.animating`. The height rules out
-                // the sideways row of "Finish and send" buttons, which is inside this page when room is short.
+                // a small scrolling part inside this page, such as the line being typed.
                 if phase == .interacting, context.geometry.contentSize.height > 150 { follow.dragged() }
                 if phase == .idle { follow.settled() }
             }
@@ -342,7 +342,6 @@ struct RecordView: View {
             if session.microphoneSilent {
                 Text(SilentMicrophoneBanner.reason).font(.callout).foregroundStyle(.red)
             }
-            finishAndSend
             spokenHint
         }
         if !cramped { liveWords.id(Self.wordsId) }
@@ -351,12 +350,12 @@ struct RecordView: View {
         if cramped { liveWords.id(Self.wordsId) }
     }
 
-    /// Pause and Stop (and Discard once paused), with the words that finish and the other ways to finish.
+    /// Pause and Stop (and Discard once paused), with the words that finish. One way to finish: who it is for is
+    /// chosen before recording, and a note kept for "Just me" is sent only from the note itself.
     private var recordingBar: some View {
         VStack(spacing: 10) {
             clipboardOffer
             if !cramped {
-                finishAndSend
                 spokenHint
             }
             // Words on every button (the design: every user stumbled on an unlabelled icon). Side by side
@@ -417,24 +416,11 @@ struct RecordView: View {
 
     /// The words that act, in plain sight (the owner: "if I had a list of the keywords").
     private var spokenHint: some View {
-        Text("Say \"send this now\" or \"stop recording\" at the end, then pause. Headphone play/pause also finishes.")
+        Text(RecordingText.spokenHint(for: session.recordingRecipient?.name))
             .font(.caption2)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
-    }
-
-    /// Finish and send in one press, then stay here to record the next (issue 026). Only the person's own
-    /// recipients: the developer of the test build always asks first.
-    @ViewBuilder private var finishAndSend: some View {
-        if !RecipientStore.shared.added.filter({ $0.link != addressee }).isEmpty {
-            // Centred when it fits (iPad landscape), scrolling when it does not (issue 043, item 6).
-            ViewThatFits(in: .horizontal) {
-                finishAndSendButtons.frame(maxWidth: .infinity)
-                ScrollView(.horizontal, showsIndicators: false) { finishAndSendButtons }
-                    .contentMargins(.bottom, 0, for: .scrollContent)
-            }
-        }
     }
 
     @ViewBuilder
@@ -905,33 +891,6 @@ struct RecordView: View {
         if saved {
             AccessibilityNotification.Announcement("Recording stopped, \(Self.spoken(seconds)), saved").post()
         }
-    }
-
-    private var finishAndSendButtons: some View {
-        HStack(spacing: 8) {
-            ForEach(RecipientStore.shared.added.filter { $0.link != addressee }) { recipient in
-                Button {
-                    Task {
-                        // The session sends it (audit M3); it goes to this one instead of the chosen contact.
-                        session.redirectRecording(to: recipient)
-                        let seconds = session.recordedSeconds
-                        let id = await session.stopRecording()
-                        recordingEnded(after: seconds, saved: id != nil)
-                        if let id {
-                            queuedFor = recipient.name
-                            queuedNoteId = id
-                        }
-                    }
-                } label: {
-                    Label("Finish and send to \(recipient.name)", systemImage: "paperplane.fill")
-                        .frame(minHeight: 32)
-                }
-                // Not the next step: that is Stop, in green.
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-            }
-        }
-        .padding(.horizontal, 16)
     }
 
     private var caption: String {

@@ -10,7 +10,7 @@ enum AudioCompressor {
         case short
     }
 
-    /// Writes `m4a` from `wav`. Throws unless the result can be read back at about the same length.
+    /// Writes `m4a` from `wav`. Throws unless the result can be read back at the same length (`isWhole`).
     static func compress(wav: URL, to m4a: URL) throws {
         try? FileManager.default.removeItem(at: m4a)
         let input = try AVAudioFile(forReading: wav)
@@ -32,13 +32,20 @@ enum AudioCompressor {
             }
             output.close()
         }
-        // Believe the copy only if it reads back at about the length of the original.
+        // Believe the copy only if it reads back at the length of the original: the original is then deleted.
         let check = try AVAudioFile(forReading: m4a)
         let original = Double(frames) / format.sampleRate
         let copy = Double(check.length) / check.processingFormat.sampleRate
-        guard original > 0, copy >= original * 0.95 else {
+        guard isWhole(copy: copy, original: original) else {
             try? FileManager.default.removeItem(at: m4a)
             throw Failure.short
         }
+    }
+
+    /// Whether a copy of this many seconds holds all of the original. It may be short by a twentieth of a short
+    /// recording and never by more than a second: a share of a long one is minutes. This compares lengths; it
+    /// does not listen.
+    static func isWhole(copy: TimeInterval, original: TimeInterval) -> Bool {
+        original > 0 && copy >= original - min(1, original * 0.05)
     }
 }
