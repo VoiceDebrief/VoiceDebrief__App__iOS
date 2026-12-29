@@ -1,0 +1,1 @@
+vd-developer: no accidental sends (Just me ends only with Stop, Talk returns to Just me) and a strict check of the compressed recording. Files: RecordView, TalkButton, TalkReceiver, AudioCompressor and their tests. 29 December 2026.
