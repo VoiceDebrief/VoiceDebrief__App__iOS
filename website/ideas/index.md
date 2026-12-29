@@ -5,7 +5,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 180 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 181 |
 | In progress | Begun: part of it is built or a release has touched it. | 45 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
@@ -106,6 +106,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Calm note page | Feature | VoiceDebrief | Notes, then a note; Notes tab |   | [reality file](../built/index.md) |
 | Help, easy to find | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Help in European Portuguese | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
+| First screens in European Portuguese | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Tell us what went wrong | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Send a picture chooses with chips | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Contacts, Add person and My invite | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
