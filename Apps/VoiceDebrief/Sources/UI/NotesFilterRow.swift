@@ -35,7 +35,7 @@ struct NotesFilterRow: View {
 
     @ViewBuilder private var received: some View {
         if filter.received {
-            chip("Received") { filter.received = false }
+            chip(String(localized: "Received")) { filter.received = false }
         } else {
             Menu("All") {
                 Button("All", systemImage: "checkmark") { filter.received = false }
@@ -110,8 +110,8 @@ struct DateRangeSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("From", selection: $from, displayedComponents: .date)
-                DatePicker("To", selection: $to, displayedComponents: .date)
+                DatePicker(String(localized: "dates.from", defaultValue: "From"), selection: $from, displayedComponents: .date)
+                DatePicker(String(localized: "dates.to", defaultValue: "To"), selection: $to, displayedComponents: .date)
             }
             .navigationTitle("Dates")
             .navigationBarTitleDisplayMode(.inline)

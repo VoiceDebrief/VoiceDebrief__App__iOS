@@ -43,7 +43,7 @@ struct DebriefSection: View {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     if let sentence = Note.oneSentence(in: debrief) {
-                        eyebrow("In one sentence")
+                        eyebrow(AppWords.heading("In one sentence"))
                         Text(sentence).font(.title3.weight(.semibold))
                     }
                     ForEach(Array(rest.enumerated()), id: \.offset) { _, item in
@@ -63,7 +63,7 @@ struct DebriefSection: View {
     /// person; nothing is sent by itself.
     private func suggestion(_ reply: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            eyebrow("Suggested reply")
+            eyebrow(AppWords.heading("Suggested reply"))
             Text(reply)
             Text("A suggestion from a model. Nothing is sent by itself.")
                 .font(.footnote)
@@ -85,7 +85,7 @@ struct DebriefSection: View {
     @ViewBuilder private func row(_ block: DebriefBlock, inActions: Bool) -> some View {
         switch block {
         case .heading(let text):
-            eyebrow(text).padding(.top, 6)
+            eyebrow(AppWords.heading(text)).padding(.top, 6)
         case .bullet(let text):
             if inActions && !DebriefMarkdown.isNoActions(text) {
                 task(text)
@@ -175,7 +175,7 @@ struct TaskLineText: View {
                 .strikethrough(done)
                 .foregroundStyle(done ? Color.secondary : Color.primary)
             if !task.who.isEmpty {
-                Text(task.who)
+                Text(AppWords.who(task.who))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.secondary)
             }
@@ -186,17 +186,17 @@ struct TaskLineText: View {
 
 /// The words of the card on a note with no summary, on a device without Apple Intelligence (`DebriefOffer.choose`).
 enum NoSummaryCard {
-    static let title = "No summary yet"
-    static let get = "Get a summary"
-    static let asked = "You are asked before anything is sent."
-    static let keep = "Keep transcript only"
+    static let title = String(localized: "No summary yet")
+    static let get = String(localized: "Get a summary")
+    static let asked = String(localized: "You are asked before anything is sent.")
+    static let keep = String(localized: "Keep transcript only")
 
     static func message(device: String) -> String {
-        "This \(device) does not have Apple Intelligence. Your words are all here."
+        String(localized: "This \(device) does not have Apple Intelligence. Your words are all here.")
     }
 
     /// Where Apple Intelligence cannot write one now and the yes to online summaries was to earlier words.
-    static let stopped = "Your words are all here. Summaries sent online have stopped until you agree to the new words."
+    static let stopped = String(localized: "Your words are all here. Summaries sent online have stopped until you agree to the new words.")
 }
 
 /// The card on a note that has words and no debrief (`DebriefOffer`).
@@ -249,21 +249,21 @@ struct NoDebriefSection: View {
         case .hidden:
             EmptyView()
         case .tooShort(let words):
-            small("Too short to summarise (\(words) words). The transcript is the whole note.")
+            small(String(localized: "Too short to summarise (\(words) words). The transcript is the whole note."))
         case .forAPerson(let line):
             small(line)
         case .keptOnly:
-            small("Transcript only, as you chose.")
+            small(String(localized: "Transcript only, as you chose."))
             Button("Offer a debrief again") { keepOnly(false) }
                 .font(.footnote)
                 .buttonStyle(.borderless)
         case .write(let online, let failure, let triedAgain):
-            title("No debrief yet")
+            title(String(localized: "No debrief yet"))
             if let failure { problem(failure) }
-            if triedAgain { small("It is tried again by itself: when the connection returns, or when you next open the app.") }
-            wide("Write the debrief", action: write)
+            if triedAgain { small(String(localized: "It is tried again by itself: when the connection returns, or when you next open the app.")) }
+            wide(String(localized: "Write the debrief"), action: write)
             if online {
-                small("A debrief is the summary. Written online by \(OnlineDebriefFacts.modelName). The transcript text is sent, not the recording.")
+                small(String(localized: "A debrief is the summary. Written online by \(OnlineDebriefFacts.modelName). The transcript text is sent, not the recording."))
                 OnlineUsesLine(onlyWhenNone: true)
             }
         case .choose(let failure):
@@ -319,9 +319,9 @@ struct NoDebriefSection: View {
 
     static func nextStep(_ reach: DebriefReach) -> String {
         switch reach {
-        case .switchedOff: return "Switch it on in Settings, then come back here to write the debrief."
-        case .downloading: return "Come back when the download has finished to write the debrief."
-        default: return "Come back later to write the debrief."
+        case .switchedOff: return String(localized: "Switch it on in Settings, then come back here to write the debrief.")
+        case .downloading: return String(localized: "Come back when the download has finished to write the debrief.")
+        default: return String(localized: "Come back later to write the debrief.")
         }
     }
 
@@ -428,10 +428,10 @@ struct TranscriptSection: View {
 
     private var footer: String {
         var parts: [String] = []
-        if onPhrase != nil { parts.append("Tap a phrase to hear it.") }
-        if onFix != nil { parts.append("Press and hold a paragraph to fix a word.") }
-        parts.append("The text style changes what is shown and shared, not the recording's own words.")
-        if !shown.changes.isEmpty { parts.append("A dotted line marks a word changed by you or Your words.") }
+        if onPhrase != nil { parts.append(String(localized: "Tap a phrase to hear it.")) }
+        if onFix != nil { parts.append(String(localized: "Press and hold a paragraph to fix a word.")) }
+        parts.append(String(localized: "The text style changes what is shown and shared, not the recording's own words."))
+        if !shown.changes.isEmpty { parts.append(String(localized: "A dotted line marks a word changed by you or Your words.")) }
         return parts.joined(separator: " ")
     }
 
@@ -503,10 +503,10 @@ struct RunDetailsSection: View {
 
     @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 6) {
-            detail("Source", run.source)
-            detail("Language", LocaleNames.name(run.localeId))
+            detail(String(localized: "Source"), run.source)
+            detail(String(localized: "Language"), LocaleNames.name(run.localeId))
             if let seconds = run.audioSeconds {
-                detail("Audio", Timecode.format(ms: Int((seconds * 1000).rounded())))
+                detail(String(localized: "Audio"), Timecode.format(ms: Int((seconds * 1000).rounded())))
             }
             ForEach(saves.indices, id: \.self) { index in
                 detail("Saved to", saves[index].vaultName + " vault (an encrypted copy, not shared with anyone else)"

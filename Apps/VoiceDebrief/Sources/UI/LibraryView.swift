@@ -99,7 +99,7 @@ struct LibraryView: View {
     private var firstSteps: some View {
         VStack(spacing: DS.Space.s) {
             ContentUnavailableView("No notes yet", systemImage: "waveform",
-                                   description: Text("Record one on Record. " + WorkPlaceText.afterStop(DebriefReach.current)))
+                                   description: Text(String(localized: "Record one on Record.") + " " + WorkPlaceText.afterStop(DebriefReach.current)))
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 go(.record)
@@ -176,7 +176,7 @@ struct LibraryView: View {
         if let only = filter.only {
             // Those deleted since are not counted.
             let left = session.store.notes.filter { only.contains($0.id) }.count
-            let back = filter.project == nil ? "Show all notes" : "Show the whole project"
+            let back = filter.project == nil ? String(localized: "Show all notes") : String(localized: "Show the whole project")
             Button("Notes from your question: \(left). \(back)", systemImage: "xmark.circle.fill") {
                 filter.only = nil
             }

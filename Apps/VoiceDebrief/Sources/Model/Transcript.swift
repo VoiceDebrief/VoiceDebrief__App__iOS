@@ -39,7 +39,7 @@ enum Timecode {
     /// A recording's length beside a clock time in a row: "00:49 long", so a note made at 00:03 does not
     /// read as two times side by side (issue 036). Same "mm:ss" as the player.
     static func length(seconds: Double) -> String {
-        format(ms: Int((seconds * 1000).rounded())) + " long"
+        String(localized: "\(format(ms: Int((seconds * 1000).rounded()))) long")
     }
 
     /// "1.2 s" or "3 min 05 s", for how long a step took.

@@ -79,9 +79,9 @@ enum WeekRules {
 
 /// The page's dates, in the app's English.
 enum WeekDates {
-    static func text(_ date: Date, _ format: String, calendar: Calendar) -> String {
+    static func text(_ date: Date, _ format: String, calendar: Calendar, locale: String = "en_GB") -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
+        formatter.locale = Locale(identifier: locale)
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = calendar.timeZone
         formatter.dateFormat = format

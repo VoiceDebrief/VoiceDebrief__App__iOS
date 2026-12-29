@@ -56,7 +56,7 @@ struct DebriefCardImage: Transferable {
 /// the picture is drawn or if it cannot be.
 struct DebriefShareButton: View {
     let debrief: String
-    var title = "Share the debrief as a card"
+    var title = String(localized: "Share the debrief as a card")
     @State private var image: DebriefCardImage?
 
     private var text: String { debrief.trimmingCharacters(in: .whitespacesAndNewlines) }

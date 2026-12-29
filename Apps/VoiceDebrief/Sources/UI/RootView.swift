@@ -111,19 +111,19 @@ struct RootView: View {
         // part is a row in Settings; the developer-facing ones are hidden with "Show advanced features" off,
         // never deleted (issue 061).
         TabView(selection: $place) {
-            Tab(RootTab.record.title, systemImage: RootTab.record.symbol, value: RootTab.record) {
+            Tab(RootTab.record.shownTitle, systemImage: RootTab.record.symbol, value: RootTab.record) {
                 launched(.record) {
                     RecordView(session: session, book: book, go: { go($0) },
                                showNotes: { openFromHelp(.library) }, arrived: $arrived)
                 }.tracked("record")
             }
-            Tab(RootTab.library.title, systemImage: RootTab.library.symbol, value: RootTab.library) {
+            Tab(RootTab.library.shownTitle, systemImage: RootTab.library.symbol, value: RootTab.library) {
                 launched(.library) {
                     LibraryView(session: session, book: book, go: { go($0) }, listAsked: notesListAsked,
                                 quietTalk: { notesQuiet = $0 })
                 }.tracked("library")
             }
-            Tab(RootTab.settings.title, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
+            Tab(RootTab.settings.shownTitle, systemImage: RootTab.settings.symbol, value: RootTab.settings) {
                 launched(.settings) { settings }
             }
             // Decisions waiting for you, while the agents part is in use.

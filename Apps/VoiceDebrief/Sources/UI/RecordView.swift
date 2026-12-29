@@ -284,7 +284,7 @@ struct RecordView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
         .onChange(of: session.microphoneSilent) { _, silent in
             if silent, isRecording {
-                AccessibilityNotification.Announcement("No sound is reaching the microphone").post()
+                AccessibilityNotification.Announcement(String(localized: "No sound is reaching the microphone")).post()
             }
         }
     }
@@ -386,7 +386,9 @@ struct RecordView: View {
             }
             Button("Keep recording", role: .cancel) {}
         } message: {
-            Text("The \(Self.spoken(session.recordedSeconds)) you have recorded\(session.attachment.isEmpty ? "" : ", and the picture or line added to it,") will be deleted from this \(deviceWord). It cannot be brought back.")
+            Text(session.attachment.isEmpty
+                 ? "The \(Self.spoken(session.recordedSeconds)) you have recorded will be deleted from this \(deviceWord). It cannot be brought back."
+                 : "The \(Self.spoken(session.recordedSeconds)) you have recorded, and the picture or line added to it, will be deleted from this \(deviceWord). It cannot be brought back.")
         }
     }
 
@@ -617,7 +619,8 @@ struct RecordView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Show the picture full size")
                         .fullScreenCover(isPresented: $previewingPicture) { PicturePreview(image: attached) }
-                        Text(session.recordingRecipient.map { "Goes with the note to \($0.name)" } ?? "Kept with this note. Not sent unless you send the note.")
+                        Text(session.recordingRecipient.map { String(localized: "Goes with the note to \($0.name)") }
+                             ?? String(localized: "Kept with this note. Not sent unless you send the note."))
                             .font(.footnote).foregroundStyle(.secondary)
                         Spacer()
                         Button("Remove", role: .destructive) { session.attach(picture: nil) }.font(.footnote)
@@ -661,7 +664,8 @@ struct RecordView: View {
                     .font(wide ? .title2 : .title3)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if session.liveNote.isEmpty {
-                Text(session.paused ? "Paused: not listening" : "Listening")
+                Text(session.paused ? String(localized: "Paused: not listening")
+                     : String(localized: "record.listening", defaultValue: "Listening"))
                     .font(wide ? .title2 : .title3)
                     .foregroundStyle(.secondary)
             }
@@ -749,10 +753,10 @@ struct RecordView: View {
             }
             Button("Add a person", systemImage: "plus") { addingPerson = true }
         } label: {
-            RecordPill(title: "For: \(addresseeRecipient?.name ?? "Just me")", systemImage: "person")
+            RecordPill(title: String(localized: "For: \(addresseeRecipient?.name ?? String(localized: "Just me"))"), systemImage: "person")
         }
         .tint(.primary)
-        .accessibilityLabel("Who it is for: \(addresseeRecipient?.name ?? "just me")")
+        .accessibilityLabel("Who it is for: \(addresseeRecipient?.name ?? String(localized: "Just me"))")
     }
 
     /// Who and which language, side by side when they fit, one above the other at the larger text sizes.
@@ -766,9 +770,7 @@ struct RecordView: View {
     /// Where the note goes: one line that follows the choice.
     private var addresseeCaption: String {
         guard let recipient = addresseeRecipient else { return OnlineDebriefConsent.sentLine(device: deviceWord, sendsTranscript: reach == .online) }
-        return recipient.name == RecipientStore.builtInName
-            ? "Sent to Claude (developer) when you stop. A copy stays on this \(deviceWord)."
-            : "Sent to \(recipient.name) when you stop. A copy stays on this \(deviceWord)."
+        return String(localized: "Sent to \(recipient.name) when you stop. A copy stays on this \(deviceWord).")
     }
 
     /// Before recording: the button, who it is for, and where it goes.
@@ -813,7 +815,7 @@ struct RecordView: View {
                         .font(.system(size: size * 0.42, weight: .semibold))
                         .foregroundStyle(onTunedColour)
                 }
-                Text(addresseeRecipient.map { "Start recording for \($0.name)" } ?? "Start recording")
+                Text(addresseeRecipient.map { String(localized: "Start recording for \($0.name)") } ?? String(localized: "Start recording"))
                     .font(.title3.weight(.bold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
@@ -825,9 +827,9 @@ struct RecordView: View {
         // written up is recorded, and waits its turn (issue 030).
         .disabled(localeId.isEmpty || starting)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(addresseeRecipient.map { "Start recording for \($0.name)" } ?? "Start recording")
-        .accessibilityHint(addresseeRecipient.map { "Kept on this \(deviceWord) and sent to \($0.name) when you stop" }
-                           ?? "Kept on this \(deviceWord) and not sent to a person")
+        .accessibilityLabel(addresseeRecipient.map { String(localized: "Start recording for \($0.name)") } ?? String(localized: "Start recording"))
+        .accessibilityHint(addresseeRecipient.map { String(localized: "Kept on this \(deviceWord) and sent to \($0.name) when you stop") }
+                           ?? String(localized: "Kept on this \(deviceWord) and not sent to a person"))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -867,8 +869,8 @@ struct RecordView: View {
 
     /// What finishing does, said on the button: kept, then written up, and sent if a person was chosen.
     private var stopTitle: String {
-        if let to = session.recordingRecipient { return "Stop and send to \(to.name)" }
-        return reach.canDebrief ? "Stop and debrief" : "Stop and transcribe"
+        if let to = session.recordingRecipient { return String(localized: "Stop and send to \(to.name)") }
+        return reach.canDebrief ? String(localized: "Stop and debrief") : String(localized: "Stop and transcribe")
     }
 
     private var stopButton: some View {
@@ -903,7 +905,7 @@ struct RecordView: View {
     private func recordingEnded(after seconds: TimeInterval, saved: Bool) {
         stopTick += 1
         if saved {
-            AccessibilityNotification.Announcement("Recording stopped, \(Self.spoken(seconds)), saved").post()
+            AccessibilityNotification.Announcement(String(localized: "Recording stopped, \(Self.spoken(seconds)), saved")).post()
         }
     }
 
@@ -936,11 +938,14 @@ struct RecordView: View {
 
     private var caption: String {
         if session.isProcessing {
-            let more = session.waiting.isEmpty ? "" : ", \(session.waiting.count) more waiting"
-            return "You can record now. The last note is being written up\(more)."
+            return session.waiting.isEmpty
+                ? String(localized: "You can record now. The last note is being written up.")
+                : String(localized: "You can record now. The last note is being written up, \(session.waiting.count) more waiting.")
         }
-        if let to = addresseeRecipient { return "Saved on this \(deviceWord) as you speak, and sent to \(to.name) when you stop." }
-        return reach == .online ? "Saved on this \(deviceWord) as you speak. To write the debrief online, the transcript text, not the recording, is sent." : "Saved on this \(deviceWord) as you speak. Not sent to a person unless you choose one."
+        if let to = addresseeRecipient { return String(localized: "Saved on this \(deviceWord) as you speak, and sent to \(to.name) when you stop.") }
+        return reach == .online
+            ? String(localized: "Saved on this \(deviceWord) as you speak. To write the debrief online, the transcript text, not the recording, is sent.")
+            : String(localized: "Saved on this \(deviceWord) as you speak. Not sent to a person unless you choose one.")
     }
 
     /// Opens on what was just shared in, or stays. Either way it is not asked again.
@@ -1009,15 +1014,15 @@ struct LanguageMenu: View {
             }
         } label: {
             if pill {
-                RecordPill(title: localeId.isEmpty ? "Language" : LocaleNames.name(localeId), systemImage: "globe")
+                RecordPill(title: localeId.isEmpty ? String(localized: "Language") : LocaleNames.name(localeId), systemImage: "globe")
             } else {
-                Label(localeId.isEmpty ? "Language" : LocaleNames.language(localeId), systemImage: "globe")
+                Label(localeId.isEmpty ? String(localized: "Language") : LocaleNames.language(localeId), systemImage: "globe")
                     .labelStyle(.titleAndIcon)
                     .font(.footnote.weight(.medium))
             }
         }
         .tint(pill ? Color.primary : Color.accentColor)
-        .accessibilityLabel("Language spoken: \(localeId.isEmpty ? "none" : LocaleNames.name(localeId))")
+        .accessibilityLabel("Language spoken: \(localeId.isEmpty ? String(localized: "none") : LocaleNames.name(localeId))")
         .task {
             let supported = await SpeechFileTranscriber.supportedLocaleIds()
             locales = supported
@@ -1133,17 +1138,17 @@ struct NoteRow: View {
         var day = ""
         if showsDay, !Calendar.current.isDateInToday(note.createdAt) {
             day = Calendar.current.isDateInYesterday(note.createdAt)
-                ? "Yesterday "
+                ? String(localized: "Yesterday") + " "
                 : note.createdAt.formatted(.dateTime.day().month(.abbreviated)) + " "
         }
         var parts = [day + time]
-        if let from = note.fromName { parts.insert("From \(from)", at: 0) }
+        if let from = note.fromName { parts.insert(String(localized: "From \(from)"), at: 0) }
         if let seconds = note.run.audioSeconds { parts.append(Timecode.length(seconds: seconds)) }
         // What is working, and a failed send, are said by the mark below; the rest is said here.
-        if working == nil, !recording, note.stateLine != "On this device" { parts.append(note.stateLine) }
+        if working == nil, !recording, note.stateLine != Note.onThisDevice { parts.append(note.stateLine) }
         if working == nil, note.sendProblem == nil {
-            if let to = note.pendingSend?.name { parts.append("Waiting to send to \(to)") }
-            else if let sent = note.sends?.last { parts.append("Sent to \(sent.to) \(sent.at.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)))") }
+            if let to = note.pendingSend?.name { parts.append(String(localized: "Waiting to send to \(to)")) }
+            else if let sent = note.sends?.last { parts.append(String(localized: "Sent to \(sent.to)") + " " + sent.at.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits))) }
         }
         return parts.joined(separator: " · ")
     }

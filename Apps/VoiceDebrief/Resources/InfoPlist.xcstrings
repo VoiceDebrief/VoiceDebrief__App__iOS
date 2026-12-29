@@ -1,0 +1,57 @@
+{
+  "sourceLanguage" : "en-GB",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceDebrief uses the camera only to read a QR code when you add a recipient."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O VoiceDebrief só usa a câmara para ler um código QR quando adiciona um destinatário."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceDebrief records your voice note so it can be transcribed on this device."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O VoiceDebrief grava a sua nota de voz para a transcrever neste aparelho."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceDebrief transcribes your voice note on this device with Apple's speech model."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O VoiceDebrief transcreve a sua nota de voz neste aparelho com o modelo de fala da Apple."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

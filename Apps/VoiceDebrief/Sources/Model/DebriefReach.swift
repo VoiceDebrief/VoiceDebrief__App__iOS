@@ -65,32 +65,32 @@ enum DebriefReach: Equatable, Sendable {
     func welcomeLine(device: String) -> String {
         switch self {
         case .ready, .localModel:
-            return "You get a debrief, a short summary, written on this \(device)."
+            return String(localized: "You get a debrief, a short summary, written on this \(device).")
         case .online:
-            return "You get a debrief, a short summary, written online from the text, not the recording."
+            return String(localized: "You get a debrief, a short summary, written online from the text, not the recording.")
         case .notOnThisDevice:
-            return "Your words are typed out on this \(device). For a debrief, a short summary, the note asks you first."
+            return String(localized: "Your words are typed out on this \(device). For a debrief, a short summary, the note asks you first.")
         case .switchedOff:
-            return "You get your words. For a debrief, a short summary, switch on Apple Intelligence in Settings."
+            return String(localized: "You get your words. For a debrief, a short summary, switch on Apple Intelligence in Settings.")
         case .downloading:
-            return "You get your words. Debriefs, short summaries, start once Apple's model has downloaded."
+            return String(localized: "You get your words. Debriefs, short summaries, start once Apple's model has downloaded.")
         case .unavailable:
-            return "You get your words. A debrief, a short summary, cannot be written right now."
+            return String(localized: "You get your words. A debrief, a short summary, cannot be written right now.")
         }
     }
 
     /// A note's row says only "Transcript": why there is no debrief is said once, on the note itself and on
     /// the record screen's card, not again on every row (the design review, 9 December 2026).
-    var rowLine: String { "Transcript" }
+    var rowLine: String { String(localized: "Transcript") }
 
     /// A card's heading, for the record screen. `device` is "iPad", "iPhone" or "device".
     func headline(device: String) -> String {
         switch self {
         case .ready: return ""
-        case .notOnThisDevice: return "No Apple Intelligence on this \(device)"
-        case .switchedOff: return "Apple Intelligence is switched off"
-        case .downloading: return "Apple's model is still downloading"
-        case .unavailable: return "Debriefs are not available right now"
+        case .notOnThisDevice: return String(localized: "No Apple Intelligence on this \(device)")
+        case .switchedOff: return String(localized: "Apple Intelligence is switched off")
+        case .downloading: return String(localized: "Apple's model is still downloading")
+        case .unavailable: return String(localized: "Debriefs are not available right now")
         case .localModel, .online: return ""
         }
     }
@@ -101,13 +101,13 @@ enum DebriefReach: Equatable, Sendable {
         case .ready:
             return ""
         case .notOnThisDevice:
-            return "Every recording is still kept and transcribed here. A debrief needs Apple Intelligence, which this \(device) does not have."
+            return String(localized: "Every recording is still kept and transcribed here. A debrief needs Apple Intelligence, which this \(device) does not have.")
         case .switchedOff:
-            return "Notes are recorded and transcribed, with no debrief. To get debriefs, switch on Apple Intelligence in Settings, then run a note again."
+            return String(localized: "Notes are recorded and transcribed, with no debrief. To get debriefs, switch on Apple Intelligence in Settings, then run a note again.")
         case .downloading:
-            return "Notes are recorded and transcribed now. Debriefs start once the download finishes; run a note again to add one."
+            return String(localized: "Notes are recorded and transcribed now. Debriefs start once the download finishes; run a note again to add one.")
         case .unavailable:
-            return "Notes are recorded and transcribed, with no debrief. Run a note again later to add one."
+            return String(localized: "Notes are recorded and transcribed, with no debrief. Run a note again later to add one.")
         case .localModel, .online:
             return ""
         }

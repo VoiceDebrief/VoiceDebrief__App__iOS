@@ -79,8 +79,8 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
             let words = all.prefix(12).joined(separator: " ")
             if !words.isEmpty { return Note.cutAtWord(all.count > 12 ? words + "…" : words) }
         }
-        if processing { return "Voice note, not yet transcribed" }
-        return transcriptFailure != nil ? "Voice note, not transcribed" : "Voice note with no words found"
+        if processing { return String(localized: "Voice note, not yet transcribed") }
+        return transcriptFailure != nil ? String(localized: "Voice note, not transcribed") : String(localized: "Voice note with no words found")
     }
 
     /// Why there is no transcript, when making one failed: the file could not be read, or the speech model
@@ -148,23 +148,25 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// What is said of a note while its recording is being made: it is not finished, and not interrupted.
-    static let recordingNow = "Recording now"
+    static let recordingNow = String(localized: "Recording now")
+    /// A finished note: its row says nothing more.
+    static let onThisDevice = String(localized: "On this device")
 
     /// "On this device", or the plain reason the note is not finished. A note being recorded now is not known
     /// to the note itself: ask `DebriefSession.isRecordingNote`.
     var stateLine: String {
-        if processing { return "Interrupted: open it to run it again" }
-        if transcriptFailure != nil { return "Not transcribed" }
-        if run.transcript == nil || run.transcript?.isEmpty == true { return "No words found" }
+        if processing { return String(localized: "Interrupted: open it to run it again") }
+        if transcriptFailure != nil { return String(localized: "Not transcribed") }
+        if run.transcript == nil || run.transcript?.isEmpty == true { return String(localized: "No words found") }
         if run.debrief == nil {
             let why = run.steps.last(where: { $0.name == "Debrief" })?.note ?? ""
-            if why.hasPrefix("Too short") { return "Too short to summarise" }
+            if why.hasPrefix("Too short") { return String(localized: "Too short to summarise") }
             // No Apple Intelligence (an A16 iPad) is said as such, not as a fault (issue 036).
             if let reach = DebriefReach.recorded(why) { return reach.rowLine }
-            if !why.isEmpty { return "Transcript only: no debrief" }
-            return "Transcript only"
+            if !why.isEmpty { return String(localized: "Transcript only: no debrief") }
+            return String(localized: "Transcript only")
         }
-        return "On this device"
+        return Self.onThisDevice
     }
 }
 
@@ -235,10 +237,10 @@ struct NoteSave: Codable, Equatable, Sendable {
     /// The recording was too large to go with the save. Optional, so older notes still read.
     var audioLeftOut: Bool? = nil
 
-    static let withoutRecordingWords = "Saved without the recording: it is too large"
+    static let withoutRecordingWords = String(localized: "Saved without the recording: it is too large")
     /// "Saved to Home", and what is not in it.
     var words: String {
-        audioLeftOut == true ? "Saved to \(vaultName) without the recording: it is too large" : "Saved to \(vaultName)"
+        audioLeftOut == true ? String(localized: "Saved to \(vaultName) without the recording: it is too large") : String(localized: "Saved to \(vaultName)")
     }
 }
 
@@ -268,9 +270,9 @@ enum NoteGrouping {
             let days = calendar.dateComponents([.day], from: group.day, to: today).day ?? 0
             let label: String
             if days == 0 {
-                label = "Today"
+                label = String(localized: "Today")
             } else if days == 1 {
-                label = "Yesterday"
+                label = String(localized: "Yesterday")
             } else {
                 label = group.day.formatted(date: .complete, time: .omitted)
             }

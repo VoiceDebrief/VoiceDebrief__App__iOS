@@ -51,8 +51,8 @@ struct ListenRequest: Identifiable {
     /// "Listen to yesterday", or the last day with notes; nil when there is none before today.
     static func roundUpLabel(_ notes: [Note], now: Date, projectId: String? = nil) -> String? {
         guard let day = ListenRoundUp.day(notes, now: now, calendar: .current, projectId: projectId) else { return nil }
-        if ListenRoundUp.isYesterday(day, now: now, calendar: .current) { return "Listen to yesterday" }
-        return "Listen to \(ListenRoundUp.dayName(day, now: now, calendar: .current, localeId: "en-GB"))"
+        if ListenRoundUp.isYesterday(day, now: now, calendar: .current) { return String(localized: "Listen to yesterday") }
+        return String(localized: "Listen to \(ListenRoundUp.dayName(day, now: now, calendar: .current, localeId: AppWords.language.voice))")
     }
 }
 

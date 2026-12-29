@@ -73,7 +73,7 @@ struct NotesAskBox: View {
     let ask: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    static let prompt = "Search or ask your notes"
+    static let prompt = String(localized: "Search or ask your notes")
 
     var body: some View {
         HStack(alignment: .center, spacing: DS.Space.xs) {
@@ -97,7 +97,7 @@ struct NotesAskBox: View {
     /// The field and its clear button, which the microphone stands beside.
     private var field: some View {
         HStack(spacing: DS.Space.xxs) {
-            TextField(typeSize.isAccessibilitySize ? "Search or ask" : Self.prompt, text: $text)
+            TextField(typeSize.isAccessibilitySize ? String(localized: "Search or ask") : Self.prompt, text: $text)
                 .submitLabel(.send)
                 .onSubmit(ask)
                 .frame(minHeight: 28)

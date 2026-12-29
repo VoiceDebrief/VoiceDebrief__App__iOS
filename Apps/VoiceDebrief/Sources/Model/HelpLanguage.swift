@@ -1,7 +1,7 @@
 import Foundation
 
-/// The languages Help is written in. Only Help: the rest of the app is in English, so an answer in another
-/// language names a button exactly as it is on the screen. To add a language: a case here, its wording (as
+/// The languages Help is written in, chosen on its own page. The rest of the app follows the device, and only its
+/// first screens are in Portuguese (`AppWords`): an answer names a button as it is on the screen (`HelpNames`). To add a language: a case here, its wording (as
 /// `HelpPortuguese.swift`), its `HelpChrome`, its how-to steps and its stemming. No view changes.
 enum HelpLanguage: String, CaseIterable, Sendable {
     case en, pt
@@ -181,7 +181,7 @@ struct HelpChrome: Sendable {
         title: "Ajuda",
         placeholder: "Por exemplo: como envio uma imagem?",
         intro: "Escreva uma pergunta ou toque no microfone e diga-a. As respostas foram escritas à mão, sem nenhum modelo.",
-        dictation: "O microfone ouve no idioma escolhido em Record.",
+        dictation: HelpNames.onScreen("O microfone ouve no idioma escolhido em Record."),
         bestOne: "Melhor resposta",
         bestMany: "Melhores respostas",
         nothing: "Nenhuma resposta corresponde. Tente outras palavras ou escolha um tema em baixo.",
@@ -231,9 +231,9 @@ extension HelpBook {
     private static func worded(_ wording: [String: HelpWording]) -> [HelpAnswer] {
         all.map { item in
             guard let other = wording[item.id] else { return item }
-            let label: String? = item.opens.map { $0 == .record ? "Ir para \($0.title)" : "Abrir \($0.title)" }
-            return HelpAnswer(item.id, other.question, other.answer, words: other.words, opens: item.opens,
-                              label: label, part: item.part, plain: other.plain)
+            let label: String? = item.opens.map { $0 == .record ? "Ir para \($0.shownTitle)" : "Abrir \($0.shownTitle)" }
+            return HelpAnswer(item.id, HelpNames.onScreen(other.question), HelpNames.onScreen(other.answer), words: other.words, opens: item.opens,
+                              label: label, part: item.part, plain: other.plain.map { HelpNames.onScreen($0) })
         }
     }
 }

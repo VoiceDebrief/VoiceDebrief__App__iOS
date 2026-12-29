@@ -166,8 +166,8 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     var boxText: String {
         switch self {
         case .libraryTyping: "van"
-        case .askAnswer: "What did Maria say about the van?"
-        case .askTodo: "What is still to do?"
+        case .askAnswer: AppWords.language == .pt ? "O que disse a Maria?" : "What did Maria say about the van?"
+        case .askTodo: AppWords.language == .pt ? "O que falta fazer?" : "What is still to do?"
         case .askNothing: "What did anyone say about ferry tickets?"
         default: ""
         }

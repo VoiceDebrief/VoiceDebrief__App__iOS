@@ -26,11 +26,11 @@ enum NoteMark: Equatable, Sendable {
     static func of(_ note: Note, working: String?, recording: Bool = false) -> NoteMark {
         if recording { return .working(Note.recordingNow) }
         if let working, !working.isEmpty { return .working(working) }
-        if note.sendProblem != nil { return .failed(note.pendingSend.map { "Not sent to \($0.name)" } ?? "Not sent") }
-        if note.saveProblem != nil { return .failed("Not saved to the vault") }
-        if note.processing { return .degraded("Interrupted") }
-        if note.transcriptFailure != nil { return .degraded("Not transcribed") }
-        if note.run.transcript == nil || note.run.transcript?.isEmpty == true { return .degraded("No words found") }
+        if note.sendProblem != nil { return .failed(note.pendingSend.map { String(localized: "Not sent to \($0.name)") } ?? String(localized: "Not sent")) }
+        if note.saveProblem != nil { return .failed(String(localized: "Not saved to the vault")) }
+        if note.processing { return .degraded(String(localized: "Interrupted")) }
+        if note.transcriptFailure != nil { return .degraded(String(localized: "Not transcribed")) }
+        if note.run.transcript == nil || note.run.transcript?.isEmpty == true { return .degraded(String(localized: "No words found")) }
         if let save = note.saves?.last { return .inVault(save.vaultName, withoutRecording: save.audioLeftOut == true) }
         return .none
     }

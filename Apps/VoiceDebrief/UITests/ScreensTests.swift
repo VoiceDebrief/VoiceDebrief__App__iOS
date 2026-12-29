@@ -38,6 +38,8 @@ final class ScreensTests: XCTestCase {
         "note.alone-end",
         "note.no-summary", "note.ask", "note.ask-details",
         "library.typing", "ask.answer", "ask.todo", "ask.nothing",
+        "welcome-pt", "record-pt", "record.recording-pt", "library-pt",
+        "note.finished-pt", "note.no-summary-pt", "ask.answer-pt", "ask.todo-pt",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -137,6 +139,16 @@ final class ScreensTests: XCTestCase {
     @MainActor func test70_ask_todo() { shoot("ask.todo", wait: 5) }
     @MainActor func test71_ask_nothing() { shoot("ask.nothing", wait: 5) }
 
+    // The screens with Portuguese wording, on a device set to Portuguese. The invented notes stay in English.
+    @MainActor func test72_welcome_pt() { shoot("welcome", wait: 5, as: "welcome-pt", portuguese: true) }
+    @MainActor func test73_record_pt() { shoot("record", wait: 5, as: "record-pt", portuguese: true) }
+    @MainActor func test74_record_recording_pt() { shoot("record.recording", wait: 5, as: "record.recording-pt", portuguese: true) }
+    @MainActor func test75_library_pt() { shoot("library", wait: 5, as: "library-pt", portuguese: true) }
+    @MainActor func test76_note_finished_pt() { shoot("note.finished", wait: 5, as: "note.finished-pt", portuguese: true) }
+    @MainActor func test77_note_no_summary_pt() { shoot("note.no-summary", wait: 5, as: "note.no-summary-pt", portuguese: true) }
+    @MainActor func test78_ask_answer_pt() { shoot("ask.answer", wait: 5, as: "ask.answer-pt", portuguese: true) }
+    @MainActor func test79_ask_todo_pt() { shoot("ask.todo", wait: 5, as: "ask.todo-pt", portuguese: true) }
+
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
     @MainActor func testEachPageHasItsTitleAndNoHomeBar() {
@@ -157,7 +169,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 71)
+        XCTAssertEqual(Self.shots.count, 79)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
@@ -167,7 +179,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor
     private func shoot(_ screen: String, set: String = "full", wait: UInt32 = 3, toTheEnd: Bool = false,
-                       tap: String? = nil, as name: String? = nil, extra: [String]? = nil, advanced: Bool = true) {
+                       tap: String? = nil, as name: String? = nil, extra: [String]? = nil, advanced: Bool = true, portuguese: Bool = false) {
         // Landscape on iPad: the size at which the layout has most room to go wrong. screens.yml
         // turns the PNG upright from its EXIF orientation (the capture is the portrait framebuffer).
         if UIDevice.current.userInterfaceIdiom == .pad {
@@ -178,8 +190,9 @@ final class ScreensTests: XCTestCase {
         // model reports no languages, and without one the record screen shows only that warning.
         // British dates and numbers, whatever the runner's simulator was set up with.
         // Every part shown, whatever the simulator has stored (issue 061).
-        app.launchArguments = ["-VDSampleData", set, "-VDScreen", screen, "-vd.localeId", "en-GB",
-                               "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB",
+        app.launchArguments = ["-VDSampleData", set, "-VDScreen", screen, "-vd.localeId", portuguese ? "pt-PT" : "en-GB",
+                               "-AppleLanguages", portuguese ? "(pt-PT)" : "(en-GB)",
+                               "-AppleLocale", portuguese ? "pt_PT" : "en_GB",
                                "-vd.advanced", advanced ? "YES" : "NO"]
         // Every picture is a first opening unless it says otherwise: without this, the second launch
         // on a simulator would show what is new since the first.

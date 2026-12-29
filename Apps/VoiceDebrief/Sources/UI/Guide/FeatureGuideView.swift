@@ -18,7 +18,7 @@ struct FeatureGuideView: View {
                     HStack(spacing: DS.Space.s) {
                         if let raw = guide.open, let tab = RootTab(rawValue: raw) {
                             if features.showsTab(tab) {
-                                Button { go(tab) } label: { Label("Open \(tab.title)", systemImage: tab.symbol) }
+                                Button { go(tab) } label: { Label("Open \(tab.shownTitle)", systemImage: tab.symbol) }
                                     .buttonStyle(.borderedProminent)
                                     .tint(tab.tint)
                             } else {

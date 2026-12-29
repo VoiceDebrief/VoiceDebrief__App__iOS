@@ -286,6 +286,7 @@
 				"en-GB",
 				en,
 				Base,
+				"pt-PT",
 			);
 			mainGroup = 6B3507D9290C2EA961E649EA;
 			minimizedProjectReferenceProxies = 1;

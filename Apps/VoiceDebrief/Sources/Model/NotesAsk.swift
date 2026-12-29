@@ -41,17 +41,21 @@ enum AskPeriod: Equatable, Sendable {
         }
     }
 
-    /// As the page says it.
+    /// As the page says it, to stand after "from". The Portuguese has its preposition with it ("de ontem",
+    /// "desta semana"), so the lines it goes into have none.
     func label(now: Date, calendar: Calendar) -> String {
         switch self {
-        case .daysAgo(0): return "today"
-        case .daysAgo(1): return "yesterday"
-        case .daysAgo(let back): return "\(back) days ago"
-        case .thisWeek: return "this week"
-        case .lastWeek: return "last week"
-        case .thisMonth: return "this month"
-        case .lastMonth: return "last month"
+        case .daysAgo(0): return String(localized: "ask.when.today", defaultValue: "today")
+        case .daysAgo(1): return String(localized: "ask.when.yesterday", defaultValue: "yesterday")
+        case .daysAgo(let back): return String(localized: "ask.when.ago", defaultValue: "\(back) days ago")
+        case .thisWeek: return String(localized: "ask.when.thisWeek", defaultValue: "this week")
+        case .lastWeek: return String(localized: "ask.when.lastWeek", defaultValue: "last week")
+        case .thisMonth: return String(localized: "ask.when.thisMonth", defaultValue: "this month")
+        case .lastMonth: return String(localized: "ask.when.lastMonth", defaultValue: "last month")
         case .weekday:
+            if AppWords.language == .pt {
+                return "de " + WeekDates.text(span(now: now, calendar: calendar).start, "EEEE, d 'de' MMMM", calendar: calendar, locale: "pt_PT")
+            }
             return WeekDates.text(span(now: now, calendar: calendar).start, "EEEE d MMMM", calendar: calendar)
         }
     }
@@ -233,7 +237,7 @@ enum AskParser {
     }
 
     private static func known(_ names: [String], used: Set<Int>) -> Speaker {
-        .somebody(name: names.joined(separator: " and "), keys: names.map { NoteSearch.fold($0) }, used: used)
+        .somebody(name: names.joined(separator: String(localized: "names.and", defaultValue: " and ")), keys: names.map { NoteSearch.fold($0) }, used: used)
     }
 
     private static func unknown(_ parts: [Piece], used: Set<Int>) -> Speaker {
@@ -450,9 +454,9 @@ struct AskLine: Equatable, Sendable, Identifiable {
     var shownWho: String {
         switch source {
         case .spoken: who
-        case .added: "Your added line"
-        case .summary: "From the summary, not the exact words"
-        case .title: "Title"
+        case .added: String(localized: "Your added line")
+        case .summary: String(localized: "From the summary, not the exact words")
+        case .title: String(localized: "Title")
         }
     }
 }
@@ -490,8 +494,8 @@ struct NotesAnswer: Equatable, Sendable {
     /// Where a list was cut short, every note it was cut from, to be seen in Notes.
     var more: [String] = []
 
-    static let caution = "These lines were picked by their words. They may not answer the question."
-    static let order = "Lines with more of your words come first, then the newest."
+    static let caution = String(localized: "These lines were picked by their words. They may not answer the question.")
+    static let order = String(localized: "Lines with more of your words come first, then the newest.")
 
     /// The answer as text to copy.
     func text(ticked: [String: Set<String>] = [:], date: (Date) -> String) -> String {
@@ -503,8 +507,8 @@ struct NotesAnswer: Equatable, Sendable {
         }
         out += tasks.map { task -> String in
             let done = ticked[task.noteId]?.contains(task.raw) == true
-            let who = task.who.isEmpty ? "" : ", \(task.who)"
-            return "\(done ? "[done]" : "[ ]") \(task.what)\(who) (\(task.title), \(date(task.at)))"
+            let who = task.who.isEmpty ? "" : ", \(AppWords.who(task.who))"
+            return "\(done ? String(localized: "[done]") : "[ ]") \(task.what)\(who) (\(task.title), \(date(task.at)))"
         }
         out += notes.map { "- \($0.title) (\(date($0.at)), \($0.who))" }
         return out.joined(separator: "\n")
@@ -565,8 +569,8 @@ actor NotesAsker {
         var scope = ""
         if let id = request.project, let project = request.projects.first(where: { $0.id == id }) {
             notes = notes.filter { $0.projectIds?.contains(id) == true }
-            remarks.append("Only notes in the project \(project.name).")
-            scope = " in this project"
+            remarks.append(String(localized: "Only notes in the project \(project.name)."))
+            scope = String(localized: "ask.scope", defaultValue: " in this project")
         }
         var dated = notes
         var when: String?
@@ -582,7 +586,7 @@ actor NotesAsker {
             guard todo(question, notes: dated, ticked: ticked, into: &out) else { return nil }
         case .day:
             list(dated, most: Self.mostNotes, into: &out)
-            if dated.isEmpty { out.remarks.append("No note from \(when ?? "then")\(scope).") }
+            if dated.isEmpty { out.remarks.append(String(localized: "ask.none.day", defaultValue: "No note from \(when ?? Self.thatDay)\(scope).")) }
         case .person(let name, let keys):
             let anywhere = request.notes.contains { Self.isFrom($0, keys) }
             guard person(name, keys: keys, question, notes: dated, all: notes, when: when, scope: scope,
@@ -596,25 +600,28 @@ actor NotesAsker {
             called += request.notes.flatMap { ($0.sends ?? []).map(\.to) }
             let parts = Set(called.flatMap { Self.split($0) })
             let nothing = question.words.contains { parts.contains($0.folded) }
-                ? "No line in a note\(scope) has these words." : "No note\(scope) has these words."
+                ? String(localized: "No line in a note\(scope) has these words.") : String(localized: "No note\(scope) has these words.")
             guard search(question.words, in: pool, or: all, when: when, nothing: nothing, root: root, into: &out) else { return nil }
         }
         return Task.isCancelled ? nil : out
     }
+
+    /// When the question named no day that can be said.
+    private static let thatDay = String(localized: "ask.when.then", defaultValue: "then")
 
     private static func understood(_ question: AskQuestion, when: String?) -> String {
         let words = question.words.map(\.shown).joined(separator: ", ")
         var out: String
         switch question.intent {
         case .todo:
-            out = question.mine ? "Your own tasks still to do" : "Still to do"
-            if !words.isEmpty { out += ", with: \(words)" }
-        case .day: return "Notes from \(when ?? "then")"
-        case .person(let name, _): out = words.isEmpty ? "Notes from \(name)" : "Notes from \(name) about: \(words)"
-        case .own: out = words.isEmpty ? "Your own notes" : "Your own notes about: \(words)"
-        case .words: out = "Lines with: \(words)"
+            out = question.mine ? String(localized: "Your own tasks still to do") : String(localized: "Still to do")
+            if !words.isEmpty { out += String(localized: ", with: \(words)") }
+        case .day: return String(localized: "ask.notes.day", defaultValue: "Notes from \(when ?? thatDay)")
+        case .person(let name, _): out = words.isEmpty ? String(localized: "Notes from \(name)") : String(localized: "Notes from \(name) about: \(words)")
+        case .own: out = words.isEmpty ? String(localized: "Your own notes") : String(localized: "Your own notes about: \(words)")
+        case .words: out = String(localized: "Lines with: \(words)")
         }
-        if let when { out += ", from \(when)" }
+        if let when { out += String(localized: "ask.from.day", defaultValue: ", from \(when)") }
         return out
     }
 
@@ -623,24 +630,25 @@ actor NotesAsker {
     }
 
     private static func who(_ note: Note) -> String {
-        note.isReceived ? note.fromName ?? "Somebody else" : "Your note"
+        note.isReceived ? note.fromName ?? String(localized: "Somebody else") : String(localized: "Your note")
     }
 
     /// Notes as a list, saying how many are left out.
     private func list(_ notes: [Note], most: Int, into out: inout NotesAnswer) {
         out.notes = notes.prefix(most).map { note($0) }
-        cut(shown: out.notes.count, of: notes.count, "notes", ids: notes.map(\.id), into: &out)
+        cut(shown: out.notes.count, of: notes.count, lines: false, ids: notes.map(\.id), into: &out)
     }
 
-    private func cut(shown: Int, of total: Int, _ things: String, ids: [String], into out: inout NotesAnswer) {
+    private func cut(shown: Int, of total: Int, lines: Bool, ids: [String], into out: inout NotesAnswer) {
         guard total > shown else { return }
-        out.remarks.append("\(shown) of \(total) \(things) are shown.")
+        out.remarks.append(lines ? String(localized: "\(shown) of \(total) lines are shown.")
+                           : String(localized: "\(shown) of \(total) notes are shown."))
         out.more = ids
     }
 
     private func show(_ found: Best, into out: inout NotesAnswer) {
         out.lines = found.lines
-        cut(shown: found.lines.count, of: found.total, "lines", ids: found.noteIds, into: &out)
+        cut(shown: found.lines.count, of: found.total, lines: true, ids: found.noteIds, into: &out)
     }
 
     // MARK: Tasks
@@ -673,28 +681,28 @@ actor NotesAsker {
             if onlyADay, !matching.isEmpty {
                 // Those that name the day first; none is hidden.
                 tasks = matching + tasks.filter { !matching.contains($0) }
-                out.remarks.append("Tasks that name that day come first.")
+                out.remarks.append(String(localized: "Tasks that name that day come first."))
             } else if matching.isEmpty, !tasks.isEmpty {
-                out.remarks.append(question.mine ? "No open task of yours has these words. All your open tasks are shown."
-                                   : "No open task has these words. All open tasks are shown.")
+                out.remarks.append(question.mine ? String(localized: "No open task of yours has these words. All your open tasks are shown.")
+                                   : String(localized: "No open task has these words. All open tasks are shown."))
             } else {
                 tasks = matching
             }
         }
         out.tasks = tasks
-        if tasks.isEmpty { out.remarks.append(question.mine ? "No open task is marked as yours." : "No open task found.") }
-        if question.anyDay, !tasks.isEmpty { out.remarks.append("These are from notes of any day.") }
-        if others > 0 { out.remarks.append("Only your own tasks. Ask what is still to do for all of them.") }
-        out.remarks.append("Tasks come from debriefs.")
+        if tasks.isEmpty { out.remarks.append(question.mine ? String(localized: "No open task is marked as yours.") : String(localized: "No open task found.")) }
+        if question.anyDay, !tasks.isEmpty { out.remarks.append(String(localized: "These are from notes of any day.")) }
+        if others > 0 { out.remarks.append(String(localized: "Only your own tasks. Ask what is still to do for all of them.")) }
+        out.remarks.append(String(localized: "Tasks come from debriefs."))
         let writing = notes.filter { $0.processing && $0.run.debrief == nil }.count
         if writing > 0 {
-            out.remarks.append(writing == 1 ? "1 note is still being written up and was not looked at."
-                               : "\(writing) notes are still being written up and were not looked at.")
+            out.remarks.append(writing == 1 ? String(localized: "1 note is still being written up and was not looked at.")
+                               : String(localized: "\(writing) notes are still being written up and were not looked at."))
         }
         let without = notes.filter { !$0.processing && $0.run.debrief == nil }.count
         if without > 0 {
-            out.remarks.append(without == 1 ? "1 note has no debrief, so no tasks from it."
-                               : "\(without) notes have no debrief, so no tasks from them.")
+            out.remarks.append(without == 1 ? String(localized: "1 note has no debrief, so no tasks from it.")
+                               : String(localized: "\(without) notes have no debrief, so no tasks from them."))
         }
         return true
     }
@@ -715,7 +723,7 @@ actor NotesAsker {
         // A note from them stays theirs when it is later sent back to them.
         let theirs = all.filter { Self.isFrom($0, keys) }
         if theirs.isEmpty {
-            out.remarks.append(elsewhere ? "No note from \(name)\(scope)." : "No note from \(name) is here.")
+            out.remarks.append(elsewhere ? String(localized: "No note from \(name)\(scope).") : String(localized: "No note from \(name) is here."))
             // Never a note sent to them: what is in it was said to them, not by them.
             let others = all.filter { note in
                 !(note.sends ?? []).contains { keys.contains(NoteSearch.fold($0.to)) }
@@ -723,14 +731,14 @@ actor NotesAsker {
             let called = keys.flatMap { key in key.split(separator: " ").prefix(1).map { AskWord(String($0)) } }
             guard let found = best(called + question.words, needing: called, in: others, root: root) else { return false }
             show(found, into: &out)
-            out.remarks.append(found.lines.isEmpty ? "No line names \(name)." : "These lines name \(name).")
-            if when != nil, !found.lines.isEmpty { out.remarks.append("They are from any day.") }
+            out.remarks.append(found.lines.isEmpty ? String(localized: "No line names \(name).") : String(localized: "These lines name \(name)."))
+            if when != nil, !found.lines.isEmpty { out.remarks.append(String(localized: "They are from any day.")) }
             return true
         }
         var pool = theirs.filter { note in notes.contains { $0.id == note.id } }
-        let days = when.map { " from \($0)" } ?? ""
+        let days = when.map { String(localized: "ask.days", defaultValue: " from \($0)") } ?? ""
         if pool.isEmpty {
-            out.remarks.append("No note from \(name)\(days)\(scope). These are from other days.")
+            out.remarks.append(String(localized: "No note from \(name)\(days)\(scope). These are from other days."))
             pool = theirs
         }
         if question.words.isEmpty {
@@ -748,7 +756,7 @@ actor NotesAsker {
                 list(pool, most: Self.mostLines, into: &out)
             } else {
                 out.lines = lines
-                cut(shown: lines.count, of: pool.count, "notes", ids: pool.map(\.id), into: &out)
+                cut(shown: lines.count, of: pool.count, lines: false, ids: pool.map(\.id), into: &out)
             }
             return true
         }
@@ -758,12 +766,12 @@ actor NotesAsker {
             if !other.lines.isEmpty {
                 found = other
                 pool = theirs
-                out.remarks.append("No note from \(name)\(days)\(scope) has these words. These are from other days.")
+                out.remarks.append(String(localized: "No note from \(name)\(days)\(scope) has these words. These are from other days."))
             }
         }
         notLooked(pool, into: &out)
         show(found, into: &out)
-        if found.lines.isEmpty { out.remarks.append("No note from \(name)\(scope) has these words.") }
+        if found.lines.isEmpty { out.remarks.append(String(localized: "No note from \(name)\(scope) has these words.")) }
         return true
     }
 
@@ -772,7 +780,7 @@ actor NotesAsker {
                         root: URL?, into out: inout NotesAnswer) -> Bool {
         if words.isEmpty {
             list(notes, most: Self.mostLines, into: &out)
-            if notes.isEmpty { out.remarks.append("No note found.") }
+            if notes.isEmpty { out.remarks.append(String(localized: "No note found.")) }
             return true
         }
         guard var found = best(words, in: notes, root: root) else { return false }
@@ -782,7 +790,7 @@ actor NotesAsker {
             if !other.lines.isEmpty {
                 found = other
                 looked = all
-                out.remarks.append("Nothing from \(when) has these words. These are from other days.")
+                out.remarks.append(String(localized: "Nothing from \(when) has these words. These are from other days."))
             }
         }
         notLooked(looked, into: &out)
@@ -796,12 +804,12 @@ actor NotesAsker {
         let writing = silent.filter(\.processing).count
         let without = silent.count - writing
         if writing > 0 {
-            out.remarks.append(writing == 1 ? "1 note is still being written up, so what was said in it was not looked at."
-                               : "\(writing) notes are still being written up, so what was said in them was not looked at.")
+            out.remarks.append(writing == 1 ? String(localized: "1 note is still being written up, so what was said in it was not looked at.")
+                               : String(localized: "\(writing) notes are still being written up, so what was said in them was not looked at."))
         }
         if without > 0 {
-            out.remarks.append(without == 1 ? "1 note has no transcript, so what was said in it was not looked at."
-                               : "\(without) notes have no transcript, so what was said in them was not looked at.")
+            out.remarks.append(without == 1 ? String(localized: "1 note has no transcript, so what was said in it was not looked at.")
+                               : String(localized: "\(without) notes have no transcript, so what was said in them was not looked at."))
         }
     }
 

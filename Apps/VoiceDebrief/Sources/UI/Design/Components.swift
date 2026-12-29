@@ -121,12 +121,12 @@ struct NoteMarkPill: View {
 
     var body: some View {
         switch mark {
-        case .working(let text): StatusPill(text: text, kind: .working)
+        case .working(let text): StatusPill(text: AppWords.shown(text), kind: .working)
         case .degraded(let text): StatusPill(text: text, kind: .warning)
         case .failed(let text): StatusPill(text: text, kind: .failed)
         case .inVault(let name, let withoutRecording):
             let explanation = NoteMark.explanation(withoutRecording: withoutRecording)
-            StatusPill(text: withoutRecording ? NoteSave.withoutRecordingWords : "Saved to \(name)", kind: .vault)
+            StatusPill(text: withoutRecording ? NoteSave.withoutRecordingWords : String(localized: "Saved to \(name)"), kind: .vault)
                 .contextMenu { Text(explanation) }
                 .accessibilityHint(explanation)
         case .none: EmptyView()

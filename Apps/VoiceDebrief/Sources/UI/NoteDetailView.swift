@@ -463,9 +463,9 @@ struct NoteDetailView: View {
     static func statusLine(_ note: Note, deviceWord: String) -> String {
         var parts: [String] = []
         if let sent = note.sends?.last {
-            parts.append("Sent to \(sent.to), \(sent.at.formatted(date: .omitted, time: .shortened))")
+            parts.append(String(localized: "Sent to \(sent.to)") + ", " + sent.at.formatted(date: .omitted, time: .shortened))
         }
-        parts.append("Kept on this \(deviceWord)")
+        parts.append(String(localized: "Kept on this \(deviceWord)"))
         if let last = note.saves?.last { parts.append(last.words) }
         return parts.joined(separator: " · ")
     }
@@ -502,7 +502,7 @@ struct NoteDetailView: View {
                 Button { sharingIn = ShareIn(languageId: shown) } label: {
                     Label("Share in \(LanguageList.shared.target(shown).menuName)", systemImage: "globe")
                 }
-                DebriefShareButton(debrief: debrief, title: "Share the original debrief as a card")
+                DebriefShareButton(debrief: debrief, title: String(localized: "Share the original debrief as a card"))
             } else {
                 DebriefShareButton(debrief: debrief)
             }
@@ -649,9 +649,9 @@ struct NoteDetailView: View {
         let now = DebriefReach.current
         let keptOffline = note.keepsReceivedWordsOnly || now == .online && (note.isForAPerson || note.transcriptOnly == true)
         if now.canDebrief && !keptOffline {
-            return hasWords ? "Transcribe and debrief again" : "Transcribe and debrief"
+            return hasWords ? String(localized: "Transcribe and debrief again") : String(localized: "Transcribe and debrief")
         }
-        return hasWords ? "Transcribe again" : "Transcribe"
+        return hasWords ? String(localized: "Transcribe again") : String(localized: "Transcribe")
     }
 
     /// The send bar is for a note being made (sent the moment it is ready) or a finished one with

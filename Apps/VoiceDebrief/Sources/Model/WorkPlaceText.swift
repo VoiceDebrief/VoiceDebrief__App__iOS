@@ -8,7 +8,12 @@ enum WorkPlaceText {
         "\(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName)"
     }
 
-    static var transcriptSent: String { "The transcript text, not the recording, is sent to \(receivers)." }
+    /// The same, in the app's language, for a line that is.
+    private static var shownReceivers: String {
+        String(localized: "\(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName)")
+    }
+
+    static var transcriptSent: String { String(localized: "The transcript text, not the recording, is sent to \(shownReceivers).") }
 
     /// Not "nothing is leaving this device": a server vault or a download can be using the network unseen.
     static let networkIdle = "No note send or online debrief in progress"
@@ -22,10 +27,10 @@ enum WorkPlaceText {
 
     /// What happens to a recording once it stops, for the screens with no notes yet.
     static func afterStop(_ reach: DebriefReach) -> String {
-        if reach == .online { return "Saved as you speak, then transcribed on this device. The transcript text is sent to write the debrief online." }
+        if reach == .online { return String(localized: "Saved as you speak, then transcribed on this device. The transcript text is sent to write the debrief online.") }
         return reach.canDebrief
-            ? "Saved as you speak, then transcribed and debriefed on this device."
-            : "Saved as you speak, then transcribed on this device."
+            ? String(localized: "Saved as you speak, then transcribed and debriefed on this device.")
+            : String(localized: "Saved as you speak, then transcribed on this device.")
     }
 
     /// The "This device" line, or nil when no model or recording is running here. `working` is what the
@@ -50,7 +55,7 @@ enum WorkPlaceText {
             let which = part.map { ", part \($0.0) of \($0.1)" } ?? ""
             lines.append("Sending to \(sendingTo)\(which), encrypted")
         }
-        if tier == .online, working != nil { lines.append("Writing the debrief online. \(transcriptSent)") }
+        if tier == .online, working != nil { lines.append("Writing the debrief online. The transcript text, not the recording, is sent to \(receivers).") }
         if let working, working.hasPrefix("Downloading") { lines.append(working) }
         if let vault, vault != "Creating the vault" { lines.append(vault) }
         return lines.isEmpty ? nil : lines.joined(separator: " · ")

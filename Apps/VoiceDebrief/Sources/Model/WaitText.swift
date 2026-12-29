@@ -7,25 +7,25 @@ enum WaitText {
     /// The line shown while a note is worked on. The engine's own phrase stays as it is (other code
     /// compares it); the person reads a calmer one.
     static func working(_ engineText: String) -> String {
-        engineText == "Writing the debrief" ? "Writing your debrief..." : engineText
+        engineText == "Writing the debrief" ? String(localized: "Writing your debrief...") : AppWords.shown(engineText)
     }
 
     /// On a note's card while its words are with the online service: the person came from "Get a summary".
-    static let summaryDetail = "A summary, decisions and tasks. The words, not the recording, are sent online. You can leave this screen."
+    static let summaryDetail = String(localized: "A summary, decisions and tasks. The words, not the recording, are sent online. You can leave this screen.")
 
     static func writingSummary(_ engineText: String) -> String {
-        engineText == "Writing the debrief" ? "Writing your summary..." : engineText
+        engineText == "Writing the debrief" ? String(localized: "Writing your summary...") : AppWords.shown(engineText)
     }
 
     /// A second line, only while the debrief is written: what to expect, and where it is written.
     /// `tier` nil means that is not known, so nothing is said about it.
     static func workingDetail(_ engineText: String, tier: DebriefTier? = nil) -> String? {
         guard engineText == "Writing the debrief" else { return nil }
-        let what = "A summary, decisions and tasks. "
+        let what = String(localized: "A summary, decisions and tasks.") + " "
         switch tier {
-        case .online?: return what + "\(WorkPlaceText.transcriptSent) You can leave this screen."
-        case .apple?, .local?: return what + "It is written on this device, and you can leave this screen."
-        default: return what + "You can leave this screen."
+        case .online?: return what + "\(WorkPlaceText.transcriptSent) " + String(localized: "You can leave this screen.")
+        case .apple?, .local?: return what + String(localized: "It is written on this device, and you can leave this screen.")
+        default: return what + String(localized: "You can leave this screen.")
         }
     }
 

@@ -64,7 +64,7 @@ enum RecordingText {
 
     /// The state, in words as well as colour.
     static func status(paused: Bool, silent: Bool) -> String {
-        if paused { return "Paused" }
-        return silent ? "Recording, but no sound" : "Recording"
+        if paused { return String(localized: "Paused") }
+        return silent ? String(localized: "Recording, but no sound") : String(localized: "record.recording", defaultValue: "Recording")
     }
 }

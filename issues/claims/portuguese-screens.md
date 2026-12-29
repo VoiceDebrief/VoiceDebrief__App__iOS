@@ -1,0 +1,1 @@
+vd-developer: Portuguese for the first screens, summary headings and the ask page. Files: Apps/VoiceDebrief Sources/UI, Sources/Model, Resources, Tests, UITests, one line of the Xcode project (known regions), the SHOTS line of screens.yml. 29 December 2026.

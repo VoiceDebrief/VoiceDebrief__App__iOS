@@ -268,7 +268,7 @@ struct HelpHowToView: View {
             Button {
                 go(tab)
             } label: {
-                Label(tab.title, systemImage: tab.symbol)
+                Label(tab.shownTitle, systemImage: tab.symbol)
             }
             .buttonStyle(.borderedProminent)
         }

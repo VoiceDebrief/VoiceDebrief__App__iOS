@@ -83,12 +83,12 @@ enum DateFilter: Equatable, Sendable {
 
     var label: String {
         switch self {
-        case .today: return "Today"
-        case .week: return "This week"
-        case .month: return "This month"
+        case .today: return String(localized: "Today")
+        case .week: return String(localized: "This week")
+        case .month: return String(localized: "This month")
         case .range(let one, let other):
             let style = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
-            return "\(min(one, other).formatted(style)) to \(max(one, other).formatted(style))"
+            return String(localized: "dates.range", defaultValue: "\(min(one, other).formatted(style)) to \(max(one, other).formatted(style))")
         }
     }
 }
@@ -121,12 +121,12 @@ struct NoteFilter: Equatable, Sendable {
     /// Said when nothing matches: everything that is narrowing the list.
     func narrowedBy(projectName: String?, personName: String?, words: [String]) -> String {
         var parts: [String] = []
-        if only != nil { parts.append("the notes from your question") }
-        if received { parts.append("received notes only") }
-        if let projectName { parts.append("the project \(projectName)") }
-        if let personName { parts.append("the person \(personName)") }
-        if let date { parts.append("the date (\(date.label))") }
-        if !words.isEmpty { parts.append("the words \"\(words.joined(separator: " "))\"") }
-        return "Narrowed by " + parts.joined(separator: ", ") + "."
+        if only != nil { parts.append(String(localized: "the notes from your question")) }
+        if received { parts.append(String(localized: "received notes only")) }
+        if let projectName { parts.append(String(localized: "the project \(projectName)")) }
+        if let personName { parts.append(String(localized: "the person \(personName)")) }
+        if let date { parts.append(String(localized: "the date (\(date.label))")) }
+        if !words.isEmpty { parts.append(String(localized: "the words \"\(words.joined(separator: " "))\"")) }
+        return String(localized: "Narrowed by \(parts.joined(separator: ", ")).")
     }
 }

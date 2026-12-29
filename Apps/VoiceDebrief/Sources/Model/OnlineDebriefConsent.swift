@@ -71,8 +71,8 @@ enum OnlineDebriefConsent {
     /// a vault kept on a server takes an encrypted copy of a saved note.
     static func sentLine(device: String, sendsTranscript: Bool) -> String {
         sendsTranscript
-            ? "Kept on this \(device) and not sent to a person. To write the debrief online, the transcript text, not the recording, is sent."
-            : "Kept on this \(device). Not sent to a person."
+            ? String(localized: "Kept on this \(device) and not sent to a person. To write the debrief online, the transcript text, not the recording, is sent.")
+            : String(localized: "Kept on this \(device). Not sent to a person.")
     }
 }
 

@@ -328,7 +328,7 @@ struct TryButtons: View {
                 HStack(spacing: DS.Space.xs) {
                     ForEach(tabs) { tab in
                         Button { go(tab) } label: {
-                            Label("Try \(tab.title)", systemImage: tab.symbol)
+                            Label("Try \(tab.shownTitle)", systemImage: tab.symbol)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(tab.tint)

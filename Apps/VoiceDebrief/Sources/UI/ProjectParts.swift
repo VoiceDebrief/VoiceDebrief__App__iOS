@@ -216,14 +216,14 @@ struct NoteActionsRow: View {
                 editing = ProjectEditing(project: nil, noteIds: [noteId])
             }
         } label: {
-            NoteChip(title: first ? "Add to project" : "Add", systemImage: "plus")
+            NoteChip(title: first ? String(localized: "Add to project") : String(localized: "Add"), systemImage: "plus")
         }
     }
 
     @ViewBuilder private var listenChip: some View {
         if let listen {
             Button(action: listen) {
-                NoteChip(title: "Listen", systemImage: "headphones", iconColour: Color.accentColor)
+                NoteChip(title: String(localized: "Listen"), systemImage: "headphones", iconColour: Color.accentColor)
             }
             .disabled(listenDisabled)
             .opacity(listenDisabled ? 0.4 : 1)
@@ -235,8 +235,8 @@ struct NoteActionsRow: View {
             HStack(spacing: 12) {
                 Text("Put in \(project.name)?").font(.callout)
                 Spacer(minLength: 0)
-                answer("Yes") { store.addToProject([noteId], project.id) }
-                answer("No") { store.answerProjectQuestion(noteId) }
+                answer(String(localized: "Yes")) { store.addToProject([noteId], project.id) }
+                answer(String(localized: "No")) { store.answerProjectQuestion(noteId) }
             }
         }
     }
@@ -305,13 +305,13 @@ struct RecordProjectChoice: View {
                 label(chosen)
             }
             .tint(.primary)
-            .accessibilityLabel("Project for the next note: \(chosen?.name ?? "none")")
+            .accessibilityLabel("Project for the next note: \(chosen?.name ?? String(localized: "none"))")
         }
     }
 
     @ViewBuilder private func label(_ chosen: Project?) -> some View {
         if let chosen {
-            RecordPill(title: "Next recording in \(chosen.name)", systemImage: chosen.symbol.image)
+            RecordPill(title: String(localized: "Next recording in \(chosen.name)"), systemImage: chosen.symbol.image)
         } else {
             Label("Project: none", systemImage: "folder")
                 .font(.footnote)

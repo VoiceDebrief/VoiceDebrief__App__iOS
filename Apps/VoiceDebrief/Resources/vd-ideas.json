@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 181,
+  "built-untried": 182,
   "in-progress": 44,
   "proposed": 63,
   "parked": 8
@@ -3694,10 +3694,28 @@
    "title": "Help in European Portuguese",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Model/HelpPortuguese.swift, Model/HelpLanguage.swift: the answers, how-tos, subjects and the Help page's own lines in Portuguese beside the English, shown when the device is Portuguese or Portuguese is chosen on the page, with one tap back; app buttons stay in English, as on screen, and so do the facts in a report, which are for the developer, and messages that come from the system or the...",
+   "summary": "Model/HelpPortuguese.swift, Model/HelpLanguage.swift: the answers, how-tos, subjects and the Help page's own lines in Portuguese beside the English, shown when the device is Portuguese or Portuguese is chosen on the page, with one tap back; a button is named as the screen shows it (HelpNames), in Portuguese where it has a Portuguese name and in English elsewhere; in English stay the facts in a...",
    "detail": [
-    "Model/HelpPortuguese.swift, Model/HelpLanguage.swift: the answers, how-tos, subjects and the Help page's own lines in Portuguese beside the English, shown when the device is Portuguese or Portuguese is chosen on the page, with one tap back; app buttons stay in English, as on screen, and so do the facts in a report, which are for the developer, and messages that come from the system or the microphone button. Search works in both. The rest of the app is not translated. No native speaker has checked it, and the names of other apps' buttons in Portuguese were not checked on a device",
+    "Model/HelpPortuguese.swift, Model/HelpLanguage.swift: the answers, how-tos, subjects and the Help page's own lines in Portuguese beside the English, shown when the device is Portuguese or Portuguese is chosen on the page, with one tap back; a button is named as the screen shows it (HelpNames), in Portuguese where it has a Portuguese name and in English elsewhere; in English stay the facts in a report, which are for the developer, and messages that come from the system or the microphone button. Search works in both. For the rest of the app see the row on the first screens in Portuguese. No native speaker has checked it, and the names of other apps' buttons in Portuguese were not checked on a device",
     "Tests: both languages have the same ids, each Portuguese question finds itself. Not run on a device; the Portuguese voice reading it aloud is unheard"
+   ],
+   "places": [],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.first.screens.in.european.portuguese",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "First screens in European Portuguese",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Resources/Localizable.xcstrings, Resources/InfoPlist.xcstrings, Model/AppWords.swift: on a device set to Portuguese (or with Portuguese chosen for the app in the Settings app) the welcome, Record, the recording screen, Notes and its filters, the box and its answers, the note page's headings, main buttons and cards, and the reasons given for the microphone, speech and camera are in Portuguese. A...",
+   "detail": [
+    "Resources/Localizable.xcstrings, Resources/InfoPlist.xcstrings, Model/AppWords.swift: on a device set to Portuguese (or with Portuguese chosen for the app in the Settings app) the welcome, Record, the recording screen, Notes and its filters, the box and its answers, the note page's headings, main buttons and cards, and the reasons given for the microphone, speech and camera are in Portuguese. A debrief's headings are shown in Portuguese; the debrief itself, and what is shared or sent, keep theirs. Still in English: the question before anything goes online and its Details, Settings and its pages, messages from the engine (a failure, a notice), the Email sheet, Your week's page, the floating talk button's card, the share sheet, and the smaller parts of a note's page. Spoken commands are English only. No native speaker has checked it: every entry is marked as needing review in the table",
+    "Tests: English for a device in any other language, names and numbers in their places, Help's button names. Not tried on a device"
    ],
    "places": [],
    "issues": [],

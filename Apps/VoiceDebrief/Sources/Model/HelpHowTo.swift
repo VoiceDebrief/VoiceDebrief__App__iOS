@@ -17,7 +17,7 @@ struct HelpHowTo: Identifiable, Sendable {
         func text(_ language: HelpLanguage) -> String {
             switch language {
             case .en: en
-            case .pt: pt
+            case .pt: HelpNames.onScreen(pt)
             }
         }
     }

@@ -49,7 +49,7 @@ struct RecordingHeader: View {
     /// Who this recording is for, said once: just me, or a recipient (with the copy kept here).
     private var destination: some View {
         VStack(spacing: 2) {
-            Text("For: \(session.recordingRecipient?.name ?? "Just me") · \(language)")
+            Text("For: \(session.recordingRecipient?.name ?? String(localized: "Just me")) · \(language)")
                 .font(.subheadline.weight(.semibold))
             if let to = session.recordingRecipient {
                 Text("Sent to \(to.name) when you finish. A copy stays on this \(device).")
@@ -144,7 +144,7 @@ struct RecordingLine: View {
 
 /// Nothing at all is reaching the microphone. A filled red bar that stays on screen while the page scrolls.
 struct SilentMicrophoneBanner: View {
-    static let reason = "Another app (a call, FaceTime, Siri, the car) may be using it, or the microphone is covered."
+    static let reason = String(localized: "Another app (a call, FaceTime, Siri, the car) may be using it, or the microphone is covered.")
     /// False where there is no room for the reason: it is then said in the page.
     let showsReason: Bool
 

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Every answer in European Portuguese. No native speaker has checked it. Buttons and places in the app are
-/// named in English, as they are on the screen. The names of other apps' buttons follow the device and were
+/// written here by their English names; `HelpNames` puts in the name the screen shows, where that is Portuguese. The names of other apps' buttons follow the device and were
 /// not checked on one.
 enum HelpPortuguese {
     static let byId: [String: HelpWording] = Dictionary(uniqueKeysWithValues: (recording + notes + sending + rest + trouble).map { ($0.id, $0) })

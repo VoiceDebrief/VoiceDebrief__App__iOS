@@ -141,7 +141,7 @@ struct InfographicSection: View {
     // MARK: Making it
 
     @ViewBuilder private func controls(_ note: Note, offer: InfographicOffer) -> some View {
-        let label = note.infographic?.layout == nil ? "Make an infographic" : "Make it again"
+        let label = note.infographic?.layout == nil ? String(localized: "Make an infographic") : String(localized: "Make it again")
         switch offer {
         case .hidden:
             EmptyView()
@@ -149,7 +149,7 @@ struct InfographicSection: View {
             button(label, offer: offer)
             small(online
                   ? "Online. " + InfographicWording.sends
-                  : "Apple's model picks out the facts on this \(device). Nothing is sent.")
+                  : String(localized: "Apple's model picks out the facts on this \(device). Nothing is sent."))
             if online { OnlineUsesLine() }
         case .askOnline(let localModel):
             button(label, offer: offer)

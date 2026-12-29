@@ -30,6 +30,15 @@ extension RootTab: CaseIterable, Identifiable {
         }
     }
 
+    /// The title as the bar and the buttons show it. `title` stays in English: the release cards and the code
+    /// find a place by it. Only the three main places have a Portuguese name so far.
+    var shownTitle: String {
+        switch self {
+        case .record, .library, .settings: AppWords.shown(title)
+        default: title
+        }
+    }
+
     var symbol: String {
         switch self {
         case .record: "mic.fill"

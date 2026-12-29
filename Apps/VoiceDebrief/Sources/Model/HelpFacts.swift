@@ -48,7 +48,7 @@ struct HelpDevice: Equatable, Sendable {
     func line(_ fact: HelpFact, _ language: HelpLanguage) -> String? {
         switch language {
         case .en: english(fact)
-        case .pt: portuguese(fact)
+        case .pt: portuguese(fact).map { HelpNames.onScreen($0) }
         }
     }
 

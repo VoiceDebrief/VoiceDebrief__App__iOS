@@ -24,9 +24,9 @@ struct WelcomeView: View {
     /// Where the button leads: to what was shared before the app was first opened, where something waits.
     static func buttonTitle(waiting: Int) -> String {
         switch waiting {
-        case 0: "Go to Record"
-        case 1: "See your note"
-        default: "See your notes"
+        case 0: String(localized: "Go to Record")
+        case 1: String(localized: "See your note")
+        default: String(localized: "See your notes")
         }
     }
 
