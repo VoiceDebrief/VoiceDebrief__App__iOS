@@ -2,6 +2,7 @@
 import Foundation
 import SGitVault
 import SwiftUI
+import UIKit
 
 /// Everything the app is given instead of the real library and Keychain when it is launched with
 /// `-VDSampleData` (issue 016): a `NoteStore` in a temporary folder holding invented notes, a
@@ -160,6 +161,18 @@ final class SampleWorld {
         return form
     }
 
+    /// A drawn picture, so that no real screenshot is needed.
+    static var samplePicture: UIImage {
+        let size = CGSize(width: 600, height: 360)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            ("Van hire, Friday\n(invented picture)" as NSString).draw(
+                in: CGRect(x: 40, y: 120, width: 520, height: 200),
+                withAttributes: [.font: UIFont.systemFont(ofSize: 48, weight: .semibold), .foregroundColor: UIColor.white])
+        }
+    }
+
     func noteId(for screen: LaunchScreen) -> String? {
         SampleData.kind(for: screen).flatMap { noteIds[$0] }
     }
@@ -283,6 +296,14 @@ struct LaunchedScreen: View {
             Color.clear
                 .sheet(isPresented: .constant(true)) {
                     ShareSheetView(form: SampleWorld.sampleShare)
+                        .overlay(alignment: .topLeading) { LaunchMarker() }
+                }
+        case .pictureSend:
+            // Nobody was chosen on Record, with the advanced features on. The network is off: nothing can be sent.
+            Color.clear
+                .sheet(isPresented: .constant(true)) {
+                    PictureSheet(image: SampleWorld.samplePicture,
+                                 recipient: RecipientStore.shared.pictureRecipient(chosen: nil, Features(advanced: true)))
                         .overlay(alignment: .topLeading) { LaunchMarker() }
                 }
         case .noteTranslated:

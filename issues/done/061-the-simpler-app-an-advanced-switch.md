@@ -35,7 +35,8 @@ online, library and vault saving, Identity, Recipients, Your words, Activity log
 - Switching off clears a chosen Claude contact, unless a recording is running.
 - Switching off does not withdraw a vault already given to Claude, and the footer does not suggest it does.
 - With the switch off, the picture sheet preselects only a person chosen on Home. Otherwise nobody is chosen,
-  even with one contact, and Send waits until someone is. With the switch on it behaves as before.
+  even with one contact, and Send waits until someone is. With the switch on it behaves as before
+  (until 29 December 2026: since then nobody is chosen with the switch on either).
 - The Lab's "Open a section" action refuses hidden parts. Guide and Help buttons that lead to a hidden part
   say to turn on advanced features in Settings.
 - Help answers and the welcome page do not mention hidden parts as if they were on screen.

@@ -48,11 +48,10 @@ final class RecipientStore {
     /// Those a person can choose now: without the built-in one while it is hidden (issue 061).
     func offered(_ features: Features) -> [Recipient] { features.shows(.claude) ? all : added }
 
-    /// Who a picture starts addressed to. With the advanced features on: the person chosen on Home, else the
-    /// first there is. Off: only the person chosen on Home, never one picked for them, even with one contact.
+    /// Who a picture starts addressed to: only the person chosen on Record, never one picked for them, even
+    /// with one contact. Claude (developer) counts only while it is shown.
     func pictureRecipient(chosen: Recipient?, _ features: Features) -> Recipient? {
-        if features.shows(.claude) { return chosen ?? all.first }
-        return chosen.flatMap { isBuiltIn($0) ? nil : $0 }
+        chosen.flatMap { isBuiltIn($0) && !features.shows(.claude) ? nil : $0 }
     }
 
     func isBuiltIn(_ recipient: Recipient) -> Bool { recipient.link == DeveloperLane.builtInLink }

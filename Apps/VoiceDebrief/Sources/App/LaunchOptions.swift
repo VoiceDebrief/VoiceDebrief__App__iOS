@@ -111,6 +111,8 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case weekQuiet = "week.quiet"
     /// The share sheet's view, shown in the app for its picture.
     case shareSheet = "share.sheet"
+    /// The page that sends a picture, opened with nobody chosen on Record.
+    case pictureSend = "picture.send"
     case noteInfographicNumbers = "note.infographic-numbers"
     case noteInfographicPlan = "note.infographic-plan"
     case noteInfographicMeeting = "note.infographic-meeting"
@@ -140,7 +142,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     var tab: RootTab {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
-        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet: return .record
+        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet, .pictureSend: return .record
         case .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteNoSummary, .noteAsk, .noteAskDetails, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults

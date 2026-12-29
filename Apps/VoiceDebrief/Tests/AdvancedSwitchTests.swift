@@ -138,7 +138,7 @@ struct AdvancedSwitchTests {
         #expect(!AddresseeChoice.clearsWhenHidden(chosen: "someone else", claudeShown: false, recording: false))
     }
 
-    @Test func aPictureIsAddressedToNobodyUnlessChosenWhenHidden() throws {
+    @Test func aPictureIsAddressedToNobodyUnlessChosen() throws {
         let file = NoteStoreTests.temporaryRoot().appending(path: "recipients.json")
         let recipients = RecipientStore(file: file)
         let off = Features(advanced: false)
@@ -152,8 +152,10 @@ struct AdvancedSwitchTests {
         #expect(recipients.pictureRecipient(chosen: maria, off) == maria)
         #expect(recipients.pictureRecipient(chosen: recipients.builtIn, off) == nil)
         #expect(recipients.offered(off) == [maria])
-        // On, as before: the choice, else the built-in one.
-        #expect(recipients.pictureRecipient(chosen: nil, on) == recipients.builtIn)
+        // On: nobody either, though Claude (developer) is offered; a choice made on Record is kept.
+        #expect(recipients.pictureRecipient(chosen: nil, on) == nil)
+        #expect(recipients.offered(on) == recipients.all)
+        #expect(recipients.pictureRecipient(chosen: recipients.builtIn, on) == recipients.builtIn)
         #expect(recipients.pictureRecipient(chosen: maria, on) == maria)
     }
 

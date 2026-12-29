@@ -40,6 +40,7 @@ final class ScreensTests: XCTestCase {
         "library.typing", "ask.answer", "ask.todo", "ask.nothing",
         "welcome-pt", "record-pt", "record.recording-pt", "library-pt",
         "note.finished-pt", "note.no-summary-pt", "ask.answer-pt", "ask.todo-pt",
+        "picture.send",
     ]
 
     @MainActor func test01_record() { shoot("record") }
@@ -148,6 +149,8 @@ final class ScreensTests: XCTestCase {
     @MainActor func test77_note_no_summary_pt() { shoot("note.no-summary", wait: 5, as: "note.no-summary-pt", portuguese: true) }
     @MainActor func test78_ask_answer_pt() { shoot("ask.answer", wait: 5, as: "ask.answer-pt", portuguese: true) }
     @MainActor func test79_ask_todo_pt() { shoot("ask.todo", wait: 5, as: "ask.todo-pt", portuguese: true) }
+    // Sending an invented picture, with nobody chosen on Record: nobody is chosen here either.
+    @MainActor func test80_picture_send() { shoot("picture.send", wait: 5) }
 
     /// Each page has its title in the system's bar, and nothing of ours sits above it: the green Home bar, which
     /// once covered titles on an iPad (18 December 2026), is gone. Measured, not pictured.
@@ -169,7 +172,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 79)
+        XCTAssertEqual(Self.shots.count, 80)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
