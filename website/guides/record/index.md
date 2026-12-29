@@ -25,7 +25,7 @@ Once you tap the button the recording is already being written into the note, so
 
 1. Tap to finish. The note is kept, then transcribed and debriefed.
 2. Or say "send this now" or "stop recording" at the end, or press play/pause on headphones.
-3. Finish and send in one press, to the person chosen before you started.
+3. Taken out since this picture: a second button that sent the note at once. Choose who it is for before you start, and the button that finishes says it sends.
 4. How long you have been recording. Everything so far is already kept on the device.
 5. The words as you say them: a preview. The transcript that is kept is made from the recording.
 6. Discard, if you do not want this recording. It asks first.
@@ -33,7 +33,7 @@ Once you tap the button the recording is already being written into the note, so
 ## Where this stands
 
 - Record again while the last note is being written up: **Built, untried**. Done in the code, and the issue says: "Built (untried on a device): recording and processing are separate; notes queue for the pipeline and say "Waiting its turn"; the control stays live, and its..."
-- Act on a note at once: send without waiting, controls that do not move: **In progress**. The issue says: "Built (untried on a device): the Send buttons are a bar fixed at the bottom of the note, in the same place whatever the note above is doing; pressing one before..."
+- Act on a note at once: send without waiting, controls that do not move: **In progress**. The issue says: "29 December 2026: the "Finish and send to" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person..."
 - Show where the work happens; small remarks from the model; talking to the app: **In progress**. The issue says: "Item 1 begun (untried on a device): two lines on the record screen, on this device and network, green while busy. Lane sends are shown; vault push and pull..."
 
 *Pictures: VoiceDebrief: iPhone, light, from screens.yml run 43606968488 on work/sherpa at 0f2e6f8 (the same tree as dev, v0.1.74, 14 November 2026), after the design session's restyle.*

@@ -222,7 +222,7 @@ enum HelpBook {
                    "In Notes, type her name in the box at the bottom, or ask what did Maria say. For notes from her, sent to her, or whose infographic gives her a task, choose her under Person, in the filters or the folder menu.",
                    words: ["person", "someone", "contact", "filter", "narrow", "date", "received", "sent"], opens: .library, label: "Open Notes"),
         HelpAnswer("headphones", "Can I finish a recording without touching the device?",
-                   "Yes. Say send this now, or stop recording, at the end of what you say, then pause. Only words at the very end count. A headphone button is meant to work too, but it is untried.",
+                   "Yes. Say send this now, or stop recording, at the end of what you say, then pause. Only words at the very end count. A note for Just me is kept, not sent, whichever you say. A headphone button is meant to work too, but it is untried.",
                    words: ["voice", "hands", "free", "driving", "command", "airpods", "stop", "ipad", "iphone"]),
     ]
 }

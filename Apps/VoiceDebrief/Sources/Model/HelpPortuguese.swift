@@ -39,7 +39,7 @@ enum HelpPortuguese {
                     "Grava uma nota a partir de ecrãs que não sejam Record, a lista em Notes e a página de resposta. Toque, fale e toque outra vez. Vai para quem o cartão mostra depois de To:, ou fica consigo se disser Just me.",
                     words: ["flutuante", "falar", "canto", "redondo"]),
         HelpWording("headphones", "Posso terminar uma gravação sem tocar no aparelho?",
-                    "Sim. Diga, em inglês, send this now ou stop recording no fim do que está a dizer e faça uma pausa. Só contam as palavras no fim. O botão dos auscultadores deve também funcionar, mas não foi experimentado.",
+                    "Sim. Diga, em inglês, send this now ou stop recording no fim do que está a dizer e faça uma pausa. Só contam as palavras no fim. Uma nota para Just me fica guardada e não é enviada, diga o que disser. O botão dos auscultadores deve também funcionar, mas não foi experimentado.",
                     words: ["mãos", "livres", "conduzir", "comando", "auscultadores", "voz", "parar"]),
         HelpWording("home", "Como volto a Record?",
                     "Record é sempre o primeiro lugar na barra em baixo no iPhone e na barra lateral no iPad ou Mac. Dentro de Settings, o botão de voltar, em cima à esquerda, sobe uma página.",

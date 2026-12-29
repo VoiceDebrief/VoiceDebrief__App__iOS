@@ -5,8 +5,8 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Status | Meaning | How many |
 |---|---|---|
 | Seen working | Built, and a run proved it: CI, a device or a server. | 37 |
-| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 182 |
-| In progress | Begun: part of it is built or a release has touched it. | 44 |
+| Built, untried | In the app or the repository, but not yet proven by a run on a device. | 180 |
+| In progress | Begun: part of it is built or a release has touched it. | 45 |
 | Proposed | Asked for or described; nothing of it is built. | 63 |
 | Parked | Waiting: on the owner, on Apple, or scheduled for later. | 8 |
 
@@ -61,7 +61,6 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | States that say what to do next | Issue | VoiceDebrief | Notes, then a note; Notes tab; Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [036](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/036-states-that-say-what-to-do.md) |
 | A copy off the phone that anyone can make | Issue | VoiceDebrief | Notes, then a note | [v0.1.29](../versions/v0.1.29/index.md) | [039](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/039-a-copy-off-the-phone.md) |
 | A way to say no in each confirmation | Issue | VoiceDebrief | A note: the send bar; Notes, then a note; Record tab | [v0.1.29](../versions/v0.1.29/index.md) | [040](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/040-a-way-to-say-no.md) |
-| A send that can be seen, stopped and not lost | Issue | VoiceDebrief | A note: the send bar; Notes, then a note; Notes tab | [v0.1.40](../versions/v0.1.40/index.md) | [043](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/043-a-send-that-can-be-seen-stopped-and-not-lost.md) |
 | Two symbols with no words at the top of the first screen | Issue | VoiceDebrief | Notes tab; Record tab; The balance in the top bar | [v0.1.40](../versions/v0.1.40/index.md) | [044](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/044-two-symbols-with-no-words.md) |
 | Every empty screen says what to do next | Issue | VoiceDebrief | Notes tab; Settings: Identity; Settings: Recipients |   | [046](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/046-an-empty-state-that-says-what-to-do-next.md) |
 | The chosen addressee is remembered across launches, so tomorrow's note may go to yesterday's contact | Issue | VoiceDebrief | Record tab; Settings: Experiments, the Lab |   | [058](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/058-the-chosen-addressee-is-remembered-across-launches.md) |
@@ -107,7 +106,6 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Calm note page | Feature | VoiceDebrief | Notes, then a note; Notes tab |   | [reality file](../built/index.md) |
 | Help, easy to find | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Help in European Portuguese | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| First screens in European Portuguese | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Tell us what went wrong | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
 | Send a picture chooses with chips | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Contacts, Add person and My invite | Feature | VoiceDebrief | Record tab; Settings: Identity; Settings: Recipients |   | [reality file](../built/index.md) |
@@ -158,7 +156,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | Record a note for someone | Feature | VoiceDebrief | Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
 | A send that is not lost | Feature | VoiceDebrief | Record tab; Record tab: the briefing card; Settings: Recipients |   | [reality file](../built/index.md) |
 | A picture or typed line stays with its note | Feature | VoiceDebrief |   |   | [reality file](../built/index.md) |
-| Finish and send in one press | Feature | VoiceDebrief | Record tab; Settings: Recipients |   | [reality file](../built/index.md) |
+| Stop and send, to the person chosen before recording | Feature | VoiceDebrief | Record tab |   | [reality file](../built/index.md) |
 | Share the debrief as a card | Feature | VoiceDebrief | Notes, then a note |   | [reality file](../built/index.md) |
 | Send without waiting | Feature | VoiceDebrief | A note: the send bar; Notes, then a note; Settings: Recipients |   | [reality file](../built/index.md) |
 | The Lab, experiment L01: one prompt, tools on and off | Feature | VoiceDebrief | Settings: Experiments, the Lab; The repository: CI |   | [reality file](../built/index.md) |
@@ -261,6 +259,7 @@ Every idea and request for the two apps, from the [issues](https://github.com/Vo
 | The log cannot tell a server from the device | Issue | VoiceDebrief | Settings: Recipients; Settings: Every step the vault engine took |   | [033](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/033-the-log-cannot-tell-a-server-from-the-device.md) |
 | A vault, for someone who has never met one | Issue | VoiceDebrief | Vaults tab |   | [037](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/037-a-vault-for-someone-who-has-never-met-one.md) |
 | What the pictures could not show | Issue | VoiceDebrief | Notes, then a note; Notes tab; Record tab |   | [038](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/038-what-the-pictures-could-not-show.md) |
+| A send that can be seen, stopped and not lost | Issue | VoiceDebrief | A note: the send bar; Notes, then a note; Notes tab | [v0.1.40](../versions/v0.1.40/index.md) | [043](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/043-a-send-that-can-be-seen-stopped-and-not-lost.md) |
 | The lab, second experiment (L02): the control centre | Issue | VoiceDebrief | Settings: Recipients; Settings: Experiments, the Lab |   | [047](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/047-lab-control-centre.md) |
 | The lab, fourth experiment (L04): live labels | Issue | VoiceDebrief | Record tab; Settings: Recipients; Settings: Experiments, the Lab |   | [048](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/048-lab-live-labels.md) |
 | The lab, fifth experiment (L05): talk back | Issue | VoiceDebrief | Settings: Experiments, the Lab |   | [049](https://github.com/VoiceDebrief/VoiceDebrief__App__iOS/blob/dev/issues/open/049-lab-talk-back.md) |

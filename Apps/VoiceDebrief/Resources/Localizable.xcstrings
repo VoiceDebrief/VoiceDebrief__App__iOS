@@ -1242,23 +1242,6 @@
         }
       }
     },
-    "Finish and send to %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finish and send to %@"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Terminar e enviar para %@"
-          }
-        }
-      }
-    },
     "Fix a word" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3537,6 +3520,23 @@
         }
       }
     },
+    "Say \"stop recording\" at the end, then pause. Headphone play/pause also finishes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say \"stop recording\" at the end, then pause. Headphone play/pause also finishes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diga, em inglês, \"stop recording\" no fim e faça uma pausa. O botão de reproduzir/pausa dos auscultadores também termina a gravação."
+          }
+        }
+      }
+    },
     "Says what saved to a vault means" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3600,7 +3600,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pesquisar ou perguntar às suas notas"
+            "value" : "Pesquisar ou perguntar"
           }
         }
       }

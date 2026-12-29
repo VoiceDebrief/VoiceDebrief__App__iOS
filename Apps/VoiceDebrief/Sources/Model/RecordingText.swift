@@ -50,6 +50,13 @@ struct LiveFollow: Equatable {
 
 /// The words and numbers on the recording screen.
 enum RecordingText {
+    /// The words that finish by voice. "Send" is said only where stopping does send.
+    static func spokenHint(for receiver: String?) -> String {
+        receiver == nil
+            ? String(localized: "Say \"stop recording\" at the end, then pause. Headphone play/pause also finishes.")
+            : String(localized: "Say \"send this now\" or \"stop recording\" at the end, then pause. Headphone play/pause also finishes.")
+    }
+
     /// The large timer: "00:42", and "1:02:03" from an hour up. Seconds actually recorded, not counting pauses.
     static func timer(_ seconds: TimeInterval) -> String {
         Timecode.format(ms: Int(max(0, seconds) * 1000))

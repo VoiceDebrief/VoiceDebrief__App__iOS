@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Talk, from anywhere in the app: tap, speak, tap, and it goes to whoever the card shows under "To:", a
-/// contact or Claude (developer), or is kept for you alone (the owner, 14 November 2026: "click on it, start
+/// Talk, from anywhere in the app: tap, speak, tap, and it is kept for you alone, or goes to whoever was chosen
+/// under "To:" on the card while talking, a contact or Claude (developer) (the owner, 14 November 2026: "click on it, start
 /// talking, click on it, it sends"). Saying "send this now", or pressing play/pause on headphones, also
 /// finishes it. The session holds who the recording is for, so the card and the send cannot differ.
 struct TalkButton: View {
@@ -15,7 +15,6 @@ struct TalkButton: View {
     @State private var keyboardUp = false
     @AppStorage("vd.localeId") private var localeId = ""
     @AppStorage("vd.talking") private var talking = false
-    @AppStorage(TalkReceiver.key) private var stored: String?
     @State private var showingMessages = false
     @State private var said: String?
     @State private var nothingToPaste = false
@@ -26,10 +25,8 @@ struct TalkButton: View {
     private var recordingHere: Bool { talking && session.recordingNote != nil }
 
     private var offered: [Recipient] { RecipientStore.shared.offered(features) }
-    /// Who the next tap starts a note for; nil is "Just me".
-    private var chosen: Recipient? { TalkReceiver.resolve(stored: stored, offered: offered) }
-    /// Who the recording being made is for, else who the next one would be.
-    private var receiver: String? { recordingHere ? session.recordingRecipient?.name : chosen?.name }
+    /// Who the recording being made is for; nil is "Just me", as every new one is.
+    private var receiver: String? { recordingHere ? session.recordingRecipient?.name : nil }
 
     private var showsButton: Bool {
         TalkButtonPlace.showsButton(idleHidden: idleHidden, talking: talking, recording: session.recordingNote != nil)
@@ -49,7 +46,7 @@ struct TalkButton: View {
         }
         .buttonStyle(.plain)
         .disabled(localeId.isEmpty || (session.recordingNote != nil && !talking))
-        .accessibilityLabel(recordingHere ? TalkWords.finish(receiver) : TalkWords.start(receiver))
+        .accessibilityLabel(recordingHere ? TalkWords.finish(receiver) : TalkWords.start)
         .contextMenu {
             if features.shows(.agents) {
                 Button("Messages to Claude", systemImage: "bubble.left.and.bubble.right") { showingMessages = true }
@@ -92,13 +89,11 @@ struct TalkButton: View {
         }
     }
 
-    /// Who it goes to, changeable until Send, and remembered for next time.
+    /// Who it goes to, changeable until Send. For this note only: the next one starts as "Just me".
     private var receiverMenu: some View {
         Menu {
             Picker("To", selection: Binding(get: { session.recordingRecipient?.link ?? "" }, set: { link in
-                let to = offered.first { $0.link == link }
-                session.redirectRecording(to: to)
-                stored = to?.link ?? ""
+                session.redirectRecording(to: offered.first { $0.link == link })
             })) {
                 Text(TalkWords.justMeChoice).tag("")
                 ForEach(offered) { Text($0.name).tag($0.link) }
@@ -208,7 +203,7 @@ struct TalkButton: View {
         } else {
             talking = true
             UsageLog.shared.action("talk.start")
-            await session.startRecording(localeId: localeId, for: chosen)
+            await session.startRecording(localeId: localeId, for: nil)
             guard session.recordingNote != nil else {
                 // Refused: never "Listening", or a person would speak into nothing.
                 talking = false
@@ -276,7 +271,7 @@ struct MessagesToClaudeView: View {
             // in two sections (the owner, 16 November 2026: "break it into two").
             Section("Your messages and the answers") {
                 if notes.isEmpty {
-                    Text(features.shows(.claude) ? "Nothing sent to Claude yet. Tap the button and speak." : "Nothing sent to Claude yet.").foregroundStyle(.secondary)
+                    Text(features.shows(.claude) ? "Nothing sent to Claude yet. Tap the button, choose Claude under To, and speak." : "Nothing sent to Claude yet.").foregroundStyle(.secondary)
                 }
                 ForEach(notes) { note in
                     VStack(spacing: DS.Space.xs) {

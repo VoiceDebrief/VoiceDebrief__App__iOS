@@ -29,8 +29,8 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 182,
-  "in-progress": 44,
+  "built-untried": 180,
+  "in-progress": 45,
   "proposed": 63,
   "parked": 8
  },
@@ -543,8 +543,8 @@
    "app": "VoiceDebrief",
    "title": "Act on a note at once: send without waiting, controls that do not move",
    "status": "in-progress",
-   "why": "The issue says: \"Built (untried on a device): the Send buttons are a bar fixed at the bottom of the note, in the same place whatever the note above is doing; pressing one before...\"",
-   "summary": "What was wrong: after the green button the note fills in, the transcript and then the debrief push the Send button down the screen, and it cannot be pressed until they are done.",
+   "why": "The issue says: \"29 December 2026: the \"Finish and send to\" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person...\"",
+   "summary": "29 December 2026: the \"Finish and send to\" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person is chosen before recording, or the note is sent from its page.",
    "detail": [
     "What was wrong: after the green button the note fills in, the transcript and then the debrief push the Send button down the screen, and it cannot be pressed until they are done.",
     "Built (untried on a device): the Send buttons are a bar fixed at the bottom of the note, in the same place whatever the note above is doing; pressing one before the note is finished sends it the moment it is, so the phone can be put away.",
@@ -922,9 +922,9 @@
    "number": "043",
    "app": "VoiceDebrief",
    "title": "A send that can be seen, stopped and not lost",
-   "status": "built-untried",
-   "why": "The issue says: \"Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on...\"",
-   "summary": "Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say waiting, not sent or sent with a time; the briefing says could not be sent; an already-sent recipient asks first; the Finish and send buttons are centred when they fit (item 6).",
+   "status": "in-progress",
+   "why": "The issue says: \"29 December 2026: the \"Finish and send to\" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person...\"",
+   "summary": "29 December 2026: the \"Finish and send to\" buttons on the recording screen were taken out, with the owner's yes: one tap sent a note marked Just me. The person is chosen before recording, or the note is sent from its page. Built (untried on a device): pendingSend and sendProblem kept on the note on disk; waiting sends resumed at launch and when the note is ready; Do not send on the card; rows say...",
    "detail": [
     "New findings 1, 2, 3, 7 and 13. Screens record.recording, record.working, library, record-briefing, note.finished. Found by four of five users, and in the code.",
     "Finishing and sending in one press (issue 026) is what the fifth user wanted: two taps from a thought to \"Maria has it\". That stands. Around it:",
@@ -3149,7 +3149,7 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "Engine/NoteStore.swift, VoiceRecorder.swift, Model/WAVRepair.swift, Engine/AudioCompressor.swift: a note is written to the library when recording starts; the recording goes straight into the note's folder as 16 kHz WAV; a recording that was never closed has its header repaired when the library next opens; an interruption (a call, another app) ends the recording and keeps it; the WAV is replaced by...",
    "detail": [
-    "Engine/NoteStore.swift, VoiceRecorder.swift, Model/WAVRepair.swift, Engine/AudioCompressor.swift: a note is written to the library when recording starts; the recording goes straight into the note's folder as 16 kHz WAV; a recording that was never closed has its header repaired when the library next opens; an interruption (a call, another app) ends the recording and keeps it; the WAV is replaced by a small .m4a only after the note is finished and the copy reads back at the same length",
+    "Engine/NoteStore.swift, VoiceRecorder.swift, Model/WAVRepair.swift, Engine/AudioCompressor.swift: a note is written to the library when recording starts; the recording goes straight into the note's folder as 16 kHz WAV; a recording that was never closed has its header repaired when the library next opens; an interruption (a call, another app) ends the recording and keeps it; the WAV is replaced by a small .m4a only after the note is finished and the copy reads back at the same length (short by no more than a second, and by no more than a twentieth of a short one; until 29 December 2026 a twentieth of any, minutes of a long one). Lengths are compared; nothing listens to the copy",
     "Unit tests: the note exists before the audio, a cut-off WAV is repaired on reopen, the repair's arithmetic, the compressed copy taking the recording's place. On 13 November 2026, build 0.1.7 (12): two notes of 76 and 67 seconds, one of them on an iPad, were recorded, processed, compressed (about 4.4 KB a second) and sent over the lane with their hashes intact. The ordinary path works. The crash, the interruption and the locked screen have not been tried"
    ],
    "places": [
@@ -3273,9 +3273,9 @@
    "title": "The recording screen",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving...",
+   "summary": "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with the spoken-command hint, which says \"send this now\" only for a note...",
    "detail": [
-    "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with Finish and send and the spoken-command hint. A microphone giving nothing shows a filled red bar pinned at the top and a VoiceOver announcement; the note that the recording is being kept from the live audio now shows beside live words too. With little room (a short phone such as 375 by 667, a phone on its side, large text, the keyboard up for the line) only the buttons, the silent-microphone bar and one line with the state and the time are pinned and the header scrolls (the line and the clipboard offer go while typing); paused counts as needing more room, and on...",
+    "UI/RecordView.swift, UI/RecordingViews.swift, Model/RecordingText.swift: while recording, who it is for and the language, \"Recording\" in red or \"Paused\" in words, a large timer of the seconds recorded (standing still when paused), level bars and the count of words, then the live words; Pause and Stop are pinned at the bottom with the spoken-command hint, which says \"send this now\" only for a note that is for a person. There is one way to finish: the \"Finish and send to\" buttons were taken out on 29 December 2026, as one tap could send a private note. A microphone giving nothing shows a filled red bar pinned at the top and a VoiceOver announcement; the note that the recording is being kept from the live audio now shows beside live words too. With little room (a short phone such as 375 by 667, a phone on its side, large text, the keyboard up for the line) only the buttons, the...",
     "Unit tests (RecordingScreenTests): the timer's text, the spoken time, the state words, when the header stops being pinned, when the page follows the words. Not tried on a device"
    ],
    "places": [
@@ -3694,28 +3694,10 @@
    "title": "Help in European Portuguese",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Model/HelpPortuguese.swift, Model/HelpLanguage.swift: the answers, how-tos, subjects and the Help page's own lines in Portuguese beside the English, shown when the device is Portuguese or Portuguese is chosen on the page, with one tap back; a button is named as the screen shows it (HelpNames), in Portuguese where it has a Portuguese name and in English elsewhere; in English stay the facts in a...",
+   "summary": "Model/HelpPortuguese.swift, Model/HelpLanguage.swift: the answers, how-tos, subjects and the Help page's own lines in Portuguese beside the English, shown when the device is Portuguese or Portuguese is chosen on the page, with one tap back; app buttons stay in English, as on screen, and so do the facts in a report, which are for the developer, and messages that come from the system or the...",
    "detail": [
-    "Model/HelpPortuguese.swift, Model/HelpLanguage.swift: the answers, how-tos, subjects and the Help page's own lines in Portuguese beside the English, shown when the device is Portuguese or Portuguese is chosen on the page, with one tap back; a button is named as the screen shows it (HelpNames), in Portuguese where it has a Portuguese name and in English elsewhere; in English stay the facts in a report, which are for the developer (a language in them is named as the device names it), and messages that come from the system or the microphone button. Search works in both. For the rest of the app see the row on the first screens in Portuguese. No native speaker has checked it, and the names of other apps' buttons in Portuguese were not checked on a device",
+    "Model/HelpPortuguese.swift, Model/HelpLanguage.swift: the answers, how-tos, subjects and the Help page's own lines in Portuguese beside the English, shown when the device is Portuguese or Portuguese is chosen on the page, with one tap back; app buttons stay in English, as on screen, and so do the facts in a report, which are for the developer, and messages that come from the system or the microphone button. Search works in both. The rest of the app is not translated. No native speaker has checked it, and the names of other apps' buttons in Portuguese were not checked on a device",
     "Tests: both languages have the same ids, each Portuguese question finds itself. Not run on a device; the Portuguese voice reading it aloud is unheard"
-   ],
-   "places": [],
-   "issues": [],
-   "url": "https://ios.app.voicedebrief.ai/built/index.html",
-   "source": "The reality file",
-   "versions": []
-  },
-  {
-   "id": "feature.first.screens.in.european.portuguese",
-   "kind": "feature",
-   "app": "VoiceDebrief",
-   "title": "First screens in European Portuguese",
-   "status": "built-untried",
-   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "Resources/Localizable.xcstrings, Resources/InfoPlist.xcstrings, Model/AppWords.swift: on a device set to Portuguese (or with Portuguese chosen for the app in the Settings app) the welcome, Record, the recording screen, Notes and its filters, the box and its answers, the note page's headings, main buttons and cards, and the reasons given for the microphone, speech and camera are in Portuguese. A...",
-   "detail": [
-    "Resources/Localizable.xcstrings, Resources/InfoPlist.xcstrings, Model/AppWords.swift: on a device set to Portuguese (or with Portuguese chosen for the app in the Settings app) the welcome, Record, the recording screen, Notes and its filters, the box and its answers, the note page's headings, main buttons and cards, and the reasons given for the microphone, speech and camera are in Portuguese. A debrief's headings are shown in Portuguese; the debrief itself, and what is shared or sent, keep theirs. Still in English: the question before anything goes online and its Details, Settings and its pages, messages from the engine (a failure, a notice), the Email sheet, Your week's page, the floating talk button's card, the share sheet, and the smaller parts of a note's page. Spoken commands are English only. No native speaker has checked it: every entry is marked as needing review in the table",
-    "Tests: English for a device in any other language, names and numbers in their places, Help's button names. Not tried on a device"
    ],
    "places": [],
    "issues": [],
@@ -4566,8 +4548,8 @@
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
    "summary": "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, and Notes' list and answer page (there only while something is being recorded, raised above the box), with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer)...",
    "detail": [
-    "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, and Notes' list and answer page (there only while something is being recorded, raised above the box), with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer) where features show it, and \"Just me\" (kept, not sent to a person); it can be changed until Send and is remembered. Never chosen, it is Claude (developer) where shown, else Just me; a contact who was removed is Just me, never someone else, also during a recording. The card's words, its button, the line after sending and the VoiceOver labels name the receiver held by the session, which is who it goes to. A recording cut off by a call goes by itself only to Claude (developer). Hold the button for...",
-    "Unit tests (TalkReceiverTests): the choice, a removed contact, the words, the change to nobody and the removal during a recording. Not tried on a device"
+    "UI/TalkButton.swift, Model/TalkReceiver.swift: a button on every screen but Record, Play and the Lab, and Notes' list and answer page (there only while something is being recorded, raised above the box), with the advanced features on or off. Tap, speak, tap (or say the phrase, or press play/pause on headphones). The card shown while talking has a \"To:\" menu with every contact, Claude (developer) where features show it, and \"Just me\" (kept, not sent to a person); it can be changed until Send, for that note only: every Talk note starts as Just me, whoever the last one went to. A contact who was removed is Just me, never someone else, also during a recording. The card's words, its button, the line after sending and the VoiceOver labels name the receiver held by the session, which is who it goes to. A recording cut off by a call goes by itself only to Claude (developer). Hold the button for...",
+    "Unit tests (TalkReceiverTests): a person is for one note only, a removed contact, the words, the change to nobody and the removal during a recording. Not tried on a device"
    ],
    "places": [
     "Settings: Experiments, the Lab"
@@ -4704,9 +4686,9 @@
    "title": "Record a note for someone",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; the Talk button keeps its own choice (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it...",
+   "summary": "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; the Talk button has its own, which starts as Just me every time (RootView, AddresseeChoice, audit L8); finishing a recording...",
    "detail": [
-    "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; the Talk button keeps its own choice (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is written up and stays on the record screen",
+    "RecordView: a \"For\" menu under the record control (Just me, each recipient, Add a person); a contact is chosen for one recording: the choice goes back to Just me after a recording made for that contact is kept (however it ends; a discarded one leaves it) and at each launch; the Talk button has its own, which starts as Just me every time (RootView, AddresseeChoice, audit L8); finishing a recording made for someone sends it when it is written up and stays on the record screen",
     "No test; not run on a device"
    ],
    "places": [
@@ -4759,20 +4741,19 @@
    "versions": []
   },
   {
-   "id": "feature.finish.and.send.in.one.press",
+   "id": "feature.stop.and.send.to.the.person.chosen.before.recording",
    "kind": "feature",
    "app": "VoiceDebrief",
-   "title": "Finish and send in one press",
+   "title": "Stop and send, to the person chosen before recording",
    "status": "built-untried",
    "why": "The reality file, Built: unverified: written, not yet proven by a run.",
-   "summary": "RecordView (while recording, \"Finish and send to\" each of the person's own recipients), DebriefSession.share (an outbox: sends go one at a time, in order), NoteStore.recordSend and Note.sends (who and when, shown on the note and in its row)",
+   "summary": "RecordView (the button then reads \"Stop and send to\" and their name; a note for \"Just me\" is sent only afterwards, from the note), DebriefSession.share (an outbox: sends go one at a time, in order), NoteStore.recordSend and Note.sends (who and when, shown on the note and in its row)",
    "detail": [
-    "RecordView (while recording, \"Finish and send to\" each of the person's own recipients), DebriefSession.share (an outbox: sends go one at a time, in order), NoteStore.recordSend and Note.sends (who and when, shown on the note and in its row)",
+    "RecordView (the button then reads \"Stop and send to\" and their name; a note for \"Just me\" is sent only afterwards, from the note), DebriefSession.share (an outbox: sends go one at a time, in order), NoteStore.recordSend and Note.sends (who and when, shown on the note and in its row)",
     "A unit test that a send is remembered and survives a reopen; the outbox has no test; not run on a device"
    ],
    "places": [
-    "Record tab",
-    "Settings: Recipients"
+    "Record tab"
    ],
    "issues": [],
    "url": "https://ios.app.voicedebrief.ai/built/index.html",

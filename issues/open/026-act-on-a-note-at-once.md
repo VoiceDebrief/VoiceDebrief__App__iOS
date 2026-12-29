@@ -1,5 +1,8 @@
 # 026: Act on a note at once: send without waiting, controls that do not move
 
+**29 December 2026: the "Finish and send to" buttons on the recording screen were taken out**, with the owner's yes: one
+tap sent a note marked Just me. The person is chosen before recording, or the note is sent from its page.
+
 **Status:** open. Asked for by the owner in a voice note, 13 November 2026 (build 0.1.9): "When I record a voice
 memo, I am going to send it to somebody. That is the point."
 
