@@ -188,7 +188,6 @@ struct TaskLineText: View {
 enum NoSummaryCard {
     static let title = String(localized: "No summary yet")
     static let get = String(localized: "Get a summary")
-    static let asked = String(localized: "You are asked before anything is sent.")
     static let keep = String(localized: "Keep transcript only")
 
     static func message(device: String) -> String {
@@ -196,7 +195,7 @@ enum NoSummaryCard {
     }
 
     /// Where Apple Intelligence cannot write one now and the yes to online summaries was to earlier words.
-    static let stopped = String(localized: "Your words are all here. Summaries sent online have stopped until you agree to the new words.")
+    static let stopped = String(localized: "Your words are all here. Online summaries have stopped. Get a summary starts them again.")
 }
 
 /// The card on a note that has words and no debrief (`DebriefOffer`).
@@ -208,7 +207,9 @@ struct NoDebriefSection: View {
     /// The words are with the online service while it is being written.
     var online = false
     let write: () -> Void
+    /// Sends this note's words now, and switches online summaries on: `OnlineLine` under it says so.
     let writeOnline: () -> Void
+    var detailsOpen = false
     let keepOnly: (Bool) -> Void
 
     var body: some View {
@@ -271,27 +272,19 @@ struct NoDebriefSection: View {
             Text(NoSummaryCard.message(device: device))
             if let failure { problem(failure) }
             getSummary
-            asked
+            OnlineLine(about: .note, detailsOpen: detailsOpen)
             keepTranscript
         case .lapsed(let reach):
             title(reach.headline(device: device))
             Text(NoSummaryCard.stopped)
             small(Self.nextStep(reach))
             getSummary
-            asked
+            OnlineLine(about: .note)
         case .unavailable(let reach):
             title(reach.headline(device: device))
             Text("Your words are all here.")
             small(Self.nextStep(reach))
         }
-    }
-
-    private var asked: some View {
-        Text(NoSummaryCard.asked)
-            .font(.footnote)
-            .foregroundStyle(DS.Palette.soft)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
     }
 
     private var getSummary: some View {

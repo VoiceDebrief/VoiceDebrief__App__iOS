@@ -88,7 +88,7 @@ enum HelpPortuguese {
                     "Em Notes, toque em Your week, ou em This project's week num projeto. Mostra decisões, tarefas e os seus dias, sem enviar nada. Um modelo pode juntar o principal; online, vê o que é enviado e diz que sim de cada vez. Ainda não foi experimentado num aparelho.",
                     words: ["semanal", "semana", "visão"]),
         HelpWording("infographic", "Uma nota pode ser transformada em infografia?",
-                    "Numa nota com transcrição, toque em Make an infographic. Um modelo escolhe números, decisões e tarefas. Se este aparelho faz debriefs online e disse que sim, é feita online, a partir do texto da transcrição. Confirme com o áudio. Ainda não foi experimentada num aparelho.",
+                    "Numa nota com transcrição, toque em Make an infographic. Um modelo escolhe números, decisões e tarefas. Sem Apple Intelligence é feita online, a partir do texto da transcrição, como diz a linha por baixo do botão. Confirme com o áudio. Ainda não foi experimentada num aparelho.",
                     words: ["infográfico", "gráfico", "diagrama", "cronologia", "imagem"]),
     ]
 

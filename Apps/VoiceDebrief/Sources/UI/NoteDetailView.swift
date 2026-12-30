@@ -9,9 +9,9 @@ struct NoteDetailView: View {
     let book: VaultBook
     /// The sample launch's invented translation; nil in the app.
     var sample: SampleReading? = nil
-    /// The sample launch's stand-in for what the device can do, and the question it opens with.
+    /// The sample launch's stand-in for what the device can do, and whether Details is open.
     var sampleReach: DebriefReach? = nil
-    var sampleAsk: SampleAsk? = nil
+    var sampleDetails = false
     /// Opened from an answer in Notes: where in the recording the words found are.
     var startAtMs: Int? = nil
     /// The words were shown once; coming back to the page does not move it again.
@@ -25,7 +25,6 @@ struct NoteDetailView: View {
     @State private var sendingAgain: Recipient?
     @State private var player = NotePlayer()
     @State private var fixingLine: String?
-    @State private var askingOnline = false
     @State private var editingTitle = false
     @State private var emailing = false
     @State private var sharingIn: ShareIn?
@@ -213,7 +212,7 @@ struct NoteDetailView: View {
                                                      lapsedYes: OnlineDebriefConsent.needsAskingAgain()),
                              device: deviceWord, working: writing, online: reach == .online,
                              write: { session.writeDebrief(noteId) },
-                             writeOnline: { askingOnline = true },
+                             writeOnline: { getSummary() }, detailsOpen: sampleDetails,
                              keepOnly: { session.store.keepTranscriptOnly(noteId, $0) })
         }
     }
@@ -267,8 +266,6 @@ struct NoteDetailView: View {
                 .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $emailing) { EmailSheet(noteId: noteId, session: session) }
-            .sheet(isPresented: $askingOnline) { onlineQuestion }
-            .onAppear { if sampleAsk != nil { askingOnline = true } }
             .sheet(item: $listening) { ListenSheet(request: $0) }
             .sheet(item: $sharingIn) { EmailSheet(noteId: noteId, session: session, shareOnly: true, languageId: $0.languageId) }
             .sheet(item: Binding(get: { fixingLine.map(FixTarget.init) }, set: { fixingLine = $0?.line })) { target in
@@ -282,20 +279,11 @@ struct NoteDetailView: View {
             }
     }
 
-    /// A yes here writes this note's summary; no older note goes.
-    private var onlineQuestion: some View {
-        OnlineAskView(about: .note, detailsOpen: sampleAsk == .details) {
-            OnlineDebriefConsent.accept()
-            session.writeDebrief(noteId)
-            askingOnline = false
-        } notNow: {
-            OnlineDebriefConsent.decline()
-            askingOnline = false
-        }
-        #if DEBUG
-        // The root's marker is hidden from a UI test while a sheet is up.
-        .overlay(alignment: .topLeading) { LaunchMarker() }
-        #endif
+    /// The press is the yes: the line under the button said what goes. It writes this note's summary; no older
+    /// note goes.
+    private func getSummary() {
+        OnlineDebriefConsent.accept()
+        session.writeDebrief(noteId)
     }
 
     private func attending(_ note: Note, _ content: some View) -> some View {
@@ -668,9 +656,6 @@ private struct ShareIn: Identifiable {
     let languageId: String
     var id: String { languageId }
 }
-
-/// The question about the online summary as a sample launch opens it, for its picture.
-enum SampleAsk: Sendable { case short, details }
 
 /// The invented language and translation a sample launch reads a note in.
 struct SampleReading {

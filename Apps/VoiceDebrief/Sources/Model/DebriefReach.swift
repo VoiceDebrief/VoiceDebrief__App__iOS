@@ -69,7 +69,7 @@ enum DebriefReach: Equatable, Sendable {
         case .online:
             return String(localized: "You get a debrief, a short summary, written online from the text, not the recording.")
         case .notOnThisDevice:
-            return String(localized: "Your words are typed out on this \(device). For a debrief, a short summary, the note asks you first.")
+            return String(localized: "Your words are typed out on this \(device). For a debrief, a short summary, the note has a button that writes it online.")
         case .switchedOff:
             return String(localized: "You get your words. For a debrief, a short summary, switch on Apple Intelligence in Settings.")
         case .downloading:

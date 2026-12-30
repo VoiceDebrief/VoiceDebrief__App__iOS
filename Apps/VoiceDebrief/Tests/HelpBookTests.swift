@@ -193,7 +193,7 @@ struct HelpPageTests {
 
     @Test func theDeviceLineSaysOnlyWhatIsKnown() throws {
         var device = HelpDevice(word: "iPad", reach: .online, microphone: .refused, online: false, free: nil, language: "")
-        #expect(device.line(.debriefs, .en)?.contains("your yes is on") == true)
+        #expect(device.line(.debriefs, .en)?.contains("it is switched on") == true)
         #expect(device.line(.microphone, .en)?.contains("not allowed") == true)
         #expect(device.line(.network, .en)?.contains("no network") == true)
         #expect(device.line(.storage, .en) == nil)

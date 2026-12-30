@@ -27,7 +27,8 @@ enum OnlineDebriefFacts {
     static let modelName = "Claude Haiku 5.5"
     static let modelMaker = "Anthropic"
     static let providerName = "OpenRouter"
-    /// Raised when the receivers or the words of the consent sheet change: everyone is asked again. The number
+    /// Raised when the receivers or what is sent change: every yes then lapses, and nothing goes until the next
+    /// press. Not raised on 30 December 2026, when one line took the question's place: both stayed the same. The number
     /// is in `Shared`, as the share sheet needs it too.
     static let consentVersion = ShareAppRecord.onlineWords
     /// The service's limits (`services/online-debrief/src/limits.mjs`): a prompt's length as JavaScript counts

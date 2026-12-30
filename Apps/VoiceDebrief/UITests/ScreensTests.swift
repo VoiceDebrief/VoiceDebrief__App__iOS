@@ -28,7 +28,7 @@ final class ScreensTests: XCTestCase {
         "guide", "guide.feature", "guide.card", "play", "play.game",
         "note.infographic-numbers", "note.infographic-plan",
         "note.infographic-meeting", "note.infographic-ideas",
-        "library.talking", "online.page", "note.email", "note.received", "library.received", "share.sheet",
+        "library.talking", "note.email", "note.received", "library.received", "share.sheet",
         "library.projects", "project.page",
         "note.translated", "note.send-in",
         "help", "help.howto", "help.report",
@@ -36,7 +36,7 @@ final class ScreensTests: XCTestCase {
         "note.listen", "settings.voice",
         "welcome",
         "note.alone-end",
-        "note.no-summary", "note.ask", "note.ask-details",
+        "note.no-summary", "note.online-details", "note.infographic-online", "settings.online",
         "library.typing", "ask.answer", "ask.todo", "ask.nothing",
         "welcome-pt", "record-pt", "record.recording-pt", "library-pt",
         "note.finished-pt", "note.no-summary-pt", "ask.answer-pt", "ask.todo-pt",
@@ -98,9 +98,10 @@ final class ScreensTests: XCTestCase {
     @MainActor func test42_note_infographic_plan() { shoot("note.infographic-plan") }
     @MainActor func test43_note_infographic_meeting() { shoot("note.infographic-meeting") }
     @MainActor func test44_note_infographic_ideas() { shoot("note.infographic-ideas") }
-    // Talking from the floating button, and the page that asks about the online debrief.
+    // Talking from the floating button.
     @MainActor func test45_library_talking() { shoot("library.talking", extra: ["-vd.lastOpened", "0", "-vd.talking", "YES"]) }
-    @MainActor func test46_online_page() { shoot("online.page") }
+    // Where else words can go online from, with the line that says so: Make an infographic, and Settings.
+    @MainActor func test46_note_infographic_online() { shoot("note.infographic-online") }
     // The Email sheet on a finished note, for an invented person.
     @MainActor func test47_note_email() { shoot("note.email", wait: 5) }
     // A voice note from another app: its page, Notes showing only those, and the share sheet's view.
@@ -129,10 +130,10 @@ final class ScreensTests: XCTestCase {
     // The end of a note with nobody to send to, as a new person has it: "Email this".
     @MainActor func test64_note_alone_end() { shoot("note.alone", wait: 6, toTheEnd: true, advanced: false) }
 
-    // A note with no summary on a device without Apple Intelligence, the question, and its Details.
+    // A note with no summary on a device without Apple Intelligence, and Details open over it.
     @MainActor func test65_note_no_summary() { shoot("note.no-summary", wait: 5) }
-    @MainActor func test66_note_ask() { shoot("note.ask", wait: 5) }
-    @MainActor func test67_note_ask_details() { shoot("note.ask-details", wait: 5) }
+    @MainActor func test66_note_online_details() { shoot("note.online-details", wait: 5) }
+    @MainActor func test67_settings_online() { shoot("settings.online") }
 
     // The box at the bottom of Notes with words typed, and its answers: lines, still to do, nothing found.
     @MainActor func test68_library_typing() { shoot("library.typing") }

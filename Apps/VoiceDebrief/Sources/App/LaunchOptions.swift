@@ -73,8 +73,6 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case library
     /// Talking from the floating button, over Notes: the card with who it goes to.
     case libraryTalking = "library.talking"
-    /// The page that asks again about the online debrief.
-    case onlinePage = "online.page"
     case noteFinished = "note.finished"
     case noteTranscript = "note.transcript"
     case noteInterrupted = "note.interrupted"
@@ -83,11 +81,13 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case noteEmail = "note.email"
     /// A finished note with nobody added to send to: "Email this".
     case noteAlone = "note.alone"
-    /// A note with words and no summary on a device without Apple Intelligence: its card, the question, and
-    /// the question with Details open.
+    /// A note with words and no summary on a device without Apple Intelligence: its card, and
+    /// Details open over it.
     case noteNoSummary = "note.no-summary"
-    case noteAsk = "note.ask"
-    case noteAskDetails = "note.ask-details"
+    case noteOnlineDetails = "note.online-details"
+    /// The two other places words can go online from: Make an infographic, and the switch in Settings.
+    case noteInfographicOnline = "note.infographic-online"
+    case settingsOnline = "settings.online"
     /// A debrief read in another language, and the Email sheet with a language chosen. Invented translations.
     case noteTranslated = "note.translated"
     /// A note being listened to (nothing is said in a sample launch), and Settings' voice and speed.
@@ -142,14 +142,14 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     var tab: RootTab {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
-        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .noteWorking, .noteQueued, .shareSheet, .pictureSend: return .record
-        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteNoSummary, .noteAsk, .noteAskDetails, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
+        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .noteWorking, .noteQueued, .shareSheet, .pictureSend: return .record
+        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteNoSummary, .noteOnlineDetails, .noteInfographicOnline, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide
         case .play, .playGame: return .play
         case .help, .helpHowTo, .helpReport: return .help
-        case .settings, .settingsVoice, .recipients, .words, .credit, .identity, .lab, .labPrompt, .diagnostics, .traffic, .about: return .settings
+        case .settings, .settingsVoice, .settingsOnline, .recipients, .words, .credit, .identity, .lab, .labPrompt, .diagnostics, .traffic, .about: return .settings
         }
     }
 
@@ -157,7 +157,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     /// on a stand-in for that first screen, so the tab bar and the back button are the real ones.
     var isPushed: Bool {
         switch self {
-        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .onlinePage, .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .vaults, .settings: return false
+        case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .vaults, .settings: return false
         // The Guide and Play are their own tabs, shown as they are: the Guide opens its own item.
         case .guide, .guideFeature, .guideCard, .play, .playGame: return false
         default: return true
@@ -183,5 +183,5 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     var marker: String { "vd.screen.\(rawValue)" }
 
     /// A note with words, no summary and nobody it is for.
-    var isWithoutSummary: Bool { self == .noteNoSummary || self == .noteAsk || self == .noteAskDetails }
+    var isWithoutSummary: Bool { self == .noteNoSummary || self == .noteOnlineDetails || self == .noteInfographicOnline }
 }

@@ -60,25 +60,6 @@ struct WelcomeView: View {
     }
 }
 
-/// The page that asks again where a yes was given to earlier words, on a device that cannot write debriefs
-/// itself. The words are those of the question everywhere else (`OnlineAsk`), with one line on why it is asked
-/// again. Nothing is sent before the yes.
-struct OnlineDebriefPage: View {
-    let done: () -> Void
-    @AppStorage(OnlineAllowance.key) private var uses = Data()
-
-    var body: some View {
-        OnlineAskView(about: .general, why: OnlineAsk.whyAgain(limit: OnlineAllowance.limit(uses))) {
-            OnlineDebriefConsent.accept()
-            done()
-        } notNow: {
-            // Each iPad window may show the page: a yes already given in another one stands.
-            OnlineDebriefConsent.decline()
-            done()
-        }
-    }
-}
-
 enum WelcomeMemory {
     static let key = "vd.guide.welcomed"
 }
@@ -86,17 +67,12 @@ enum WelcomeMemory {
 /// What is shown over the app as it opens, if anything.
 enum WelcomeOpening: String, Identifiable, Sendable {
     case welcome
-    /// The question alone, for an install whose yes was to earlier wording.
-    case askAgain
 
     var id: String { rawValue }
 
-    /// A new install gets the welcome and no question. An install that saw the welcome gets nothing, unless its
-    /// yes has lapsed: one never answered is asked by a note (`DebriefOffer.choose`).
-    static func due(welcomed: Bool, reach: DebriefReach, _ defaults: UserDefaults = .standard) -> WelcomeOpening? {
-        if !welcomed { return .welcome }
-        return OnlineDebriefConsent.needsPage(reach: reach, defaults) ? .askAgain : nil
-    }
+    /// A new install gets the welcome. Nothing opens by itself after that, whatever was agreed to before: words
+    /// go online only from a button or switch that says so (`OnlineWords`).
+    static func due(welcomed: Bool) -> WelcomeOpening? { welcomed ? nil : .welcome }
 }
 
 private struct WelcomeOnFirstLaunch: ViewModifier {
@@ -114,12 +90,11 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
             }
             .onAppear {
                 if LaunchOptions.screen() == .welcome { showing = .welcome }
-                if LaunchOptions.screen() == .onlinePage { showing = .askAgain }
                 // Never over the pictures of the other screens: a sample launch is not a first launch.
                 guard showing == nil, LaunchOptions.sampleSet() == nil else { return }
-                showing = WelcomeOpening.due(welcomed: welcomed, reach: DebriefReach.appleReach)
+                showing = WelcomeOpening.due(welcomed: welcomed)
                 if showing == .welcome { WhatsNewMemory.seedIfNeeded() }
-                // Either sheet. Set as it is asked for, before the share inbox is looked at.
+                // Set as it is asked for, before the share inbox is looked at.
                 NoteOpener.shared.welcomeUp = showing != nil
             }
     }
@@ -135,14 +110,11 @@ private struct WelcomeOnFirstLaunch: ViewModifier {
         case .welcome:
             // Its picture shows the line most devices get, whatever the simulator says it can do.
             WelcomeView(reach: LaunchOptions.sampleSet() == nil ? DebriefReach.current : .ready)
-        case .askAgain:
-            OnlineDebriefPage { showing = nil }.interactiveDismissDisabled()
         }
     }
 }
 
 extension View {
-    /// Shows the welcome once, on the first launch, and starts remembering which versions were seen. Where a
-    /// yes to the online debrief was given to earlier wording, asks again on one page.
+    /// Shows the welcome once, on the first launch, and starts remembering which versions were seen.
     func welcomeOnFirstLaunch() -> some View { modifier(WelcomeOnFirstLaunch()) }
 }

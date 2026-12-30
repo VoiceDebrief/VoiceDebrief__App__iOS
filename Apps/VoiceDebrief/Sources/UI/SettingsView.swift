@@ -157,12 +157,12 @@ struct SettingsView: View {
     }
 }
 
-/// The opt-in online debrief, for a device without Apple Intelligence: off until the person says yes on a
-/// sheet that names who receives the transcript text. The recording is not sent to write it.
-private struct OnlineDebriefSection: View {
+/// The opt-in online debrief, for a device without Apple Intelligence: off until it is switched on here or by a
+/// button that says the same. The line under the switch names who receives the words, so switching it on is
+/// the yes. The recording is not sent to write it.
+struct OnlineDebriefSection: View {
     @AppStorage(OnlineDebriefConsent.enabledKey) private var enabled = false
     @AppStorage(OnlineDebriefConsent.versionKey) private var version = 0
-    @State private var asking = false
     @AppStorage(OnlineAllowance.key) private var uses = Data()
 
     private var isOn: Bool { enabled && version == OnlineDebriefFacts.consentVersion }
@@ -177,25 +177,18 @@ private struct OnlineDebriefSection: View {
             Toggle("Write debriefs online", isOn: Binding(
                 get: { isOn },
                 set: { on in
-                    if on { asking = true } else { OnlineDebriefConsent.withdraw() }
+                    if on { OnlineDebriefConsent.accept() } else { OnlineDebriefConsent.withdraw() }
                 }))
-            .sheet(isPresented: $asking) { question }
         } header: {
             Text("Debriefs")
         } footer: {
-            Text(isOn
-                 ? "On. A debrief is a summary with decisions and tasks. The text of each new note's transcript, and of voice notes you share into the app, is sent automatically (an older note's only when you ask) to \(OnlineDebriefFacts.serviceName), which passes it to \(OnlineDebriefFacts.modelMaker)'s \(OnlineDebriefFacts.modelName) through \(OnlineDebriefFacts.providerName) to write its debrief. Recordings are not sent to write them. \(allowance)"
-                 : "This device has no Apple Intelligence, so notes get a transcript and no debrief, which is a summary with decisions and tasks. You can choose to have the transcript text sent online to write one. Off by default.")
-        }
-    }
-
-    private var question: some View {
-        OnlineAskView(about: .general) {
-            OnlineDebriefConsent.accept()
-            asking = false
-        } notNow: {
-            OnlineDebriefConsent.decline()
-            asking = false
+            VStack(alignment: .leading, spacing: 8) {
+                Text(isOn
+                     ? "On. A debrief is a summary with decisions and tasks. \(allowance)"
+                     : "Without Apple Intelligence, a note gets a transcript and no debrief, which is a summary with decisions and tasks.")
+                // Beside the switch while it is off, so that it is read before the press; kept while on, for Details.
+                OnlineLine(about: .general)
+            }
         }
     }
 }

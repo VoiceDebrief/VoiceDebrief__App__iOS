@@ -2,99 +2,66 @@ import Foundation
 import Testing
 @testable import VoiceDebrief
 
-/// The words of the question before anything goes online, exactly as they were approved.
-@Suite("The question before the words go online")
+/// The words beside each button and switch that sends words online, and under Details.
+@Suite("What is said before the words go online")
 struct OnlineAskTests {
-    private static let receivers = "They go to our service, then through OpenRouter to Anthropic's Claude."
-    private static let uses = "30 uses a month on this iPhone. A long note takes more than one."
-
     @Test func theCardOnANoteWithNoSummary() {
         #expect(NoSummaryCard.title == "No summary yet")
         #expect(NoSummaryCard.message(device: "iPhone") == "This iPhone does not have Apple Intelligence. Your words are all here.")
         #expect(NoSummaryCard.get == "Get a summary")
-        #expect(NoSummaryCard.asked == "You are asked before anything is sent.")
         #expect(NoSummaryCard.keep == "Keep transcript only")
         #expect(WaitText.writingSummary("Writing the debrief") == "Writing your summary...")
         #expect(WaitText.summaryDetail == "A summary, decisions and tasks. The words, not the recording, are sent online. You can leave this screen.")
     }
 
-    @Test func theShortPageOnANote() {
-        let ask = OnlineAsk.words(.note, device: "iPhone", limit: 30)
-        #expect(ask.title == "Send the words for a summary?")
-        #expect(ask.lead == "This iPhone cannot write one itself.")
-        #expect(ask.points == [
-            "The words of this note go online as text. The recording is not sent for this.",
-            Self.receivers,
-            "After this, new notes, and voice notes you share into the app, are sent by themselves until you switch this off in Settings.",
-            Self.uses,
-        ])
-        #expect(ask.yes == "Yes, get a summary")
-        #expect(OnlineAsk.detailsLabel == "Details" && OnlineAsk.notNow == "Not now")
-        #expect(OnlineAsk.words(.note, device: "iPad", limit: 30).lead == "This iPad cannot write one itself.")
-    }
-
-    @Test func theSameQuestionWithoutOneNote() {
-        let ask = OnlineAsk.words(.general, device: "iPhone", limit: 30)
-        #expect(ask.title == "Send the words for a summary?")
-        #expect(ask.lead == "This iPhone cannot write one itself.")
-        #expect(ask.points == [
-            "The words of your notes go online as text. The recording is not sent for this.",
-            Self.receivers,
-            "New notes, and voice notes you share into the app, are sent by themselves until you switch this off in Settings.",
-            Self.uses,
-        ])
-        #expect(ask.yes == "Yes, get summaries")
-    }
-
-    @Test func detailsInOrder() {
-        let ask = OnlineAsk.words(.note, device: "iPhone", limit: 30)
-        #expect(ask.details.map(\.heading) == ["What is sent", "Who receives it", "What is kept", "When it is sent", "Uses and switching off"])
-        #expect(ask.details.map(\.lines) == [
-            ["The words as text, with the time of each line.",
-             "Any of Your words that are said in the note, so they are spelled right.",
-             "A random number made by the app, to count your uses. It goes to our service only."],
-            ["Our service is the VoiceDebrief debrief service. It passes the text to Anthropic's Claude Haiku 5.5 through OpenRouter to write the summary. OpenRouter may run the model on another company's servers, such as Amazon's."],
-            ["The service keeps no copy of the text and is set to use providers that do not keep or train on it.",
-             "It keeps a count of your uses against that number, and a log of times and sizes.",
-             "The summary comes back and is kept with the note."],
-            ["This note is sent now. After that, each new note with no summary is sent by itself. An older note is sent only when you ask: with its button, or in Your week.",
-             "A voice note someone else sent you holds their words. If you share it into the app, it is sent the same way.",
-             "Not sent: a note you record for a person, or one you keep as transcript only. A note under 25 words goes only in Your week, if you ask for it.",
-             "With no connection, it is tried again by itself, up to five times."],
-            ["Infographics and Your week, if you ask for them, use the same 30. They come back on the 1st of each month.",
-             "To stop, switch off Write debriefs online in Settings."],
-        ])
-    }
-
-    /// Only what is sent by the yes itself differs from one place to another.
-    @Test func whenItIsSentFitsWhereItIsAsked() {
-        func when(_ about: OnlineAsk.About) -> String { OnlineAsk.words(about, device: "iPhone", limit: 30).details[3].lines[0] }
-        #expect(when(.general).hasPrefix("No note you already have is sent by this yes. After it, each new note"))
-        #expect(when(.infographic).hasPrefix("This note's words are sent now, for its infographic. After that, each new note"))
-        for about in OnlineAsk.About.allCases {
-            let ask = OnlineAsk.words(about, device: "iPhone", limit: 30)
-            #expect(ask.details.enumerated().allSatisfy { index, group in
-                index == 3 || group == OnlineAsk.words(.note, device: "iPhone", limit: 30).details[index]
-            })
+    /// The press is the yes, so each line must name what goes, to whom, and that new notes follow.
+    @Test func theLineSaysWhatGoesToWhomAndWhatFollows() {
+        #expect(OnlineWords.line(.note) == "The words, not the recording, go online to Anthropic's Claude. New notes go too, until you switch it off in Settings.")
+        #expect(OnlineWords.line(.infographic) == "The words, not the recording, go online to Anthropic's Claude. New notes go too, for summaries, until you switch it off in Settings.")
+        #expect(OnlineWords.line(.general) == "When this is on, the words of new notes, not the recording, go online to Anthropic's Claude.")
+        for about in OnlineWords.About.allCases {
+            let line = OnlineWords.line(about)
+            #expect(line.contains("not the recording") && line.contains("online to Anthropic's Claude") && line.lowercased().contains("new notes"))
         }
     }
 
-    /// An infographic is not tried again, and its button says that it is made.
-    @Test func theInfographicQuestionPromisesARetryOfTheSummaryOnly() {
-        let ask = OnlineAsk.words(.infographic, device: "iPhone", limit: 30)
-        #expect(ask.yes == "Yes, make it, and get summaries")
-        #expect(ask.details[3].lines.last == "With no connection, a summary is tried again by itself, up to five times.")
+    @Test func detailsInOrder() {
+        let details = OnlineWords.details(.note, device: "iPhone", limit: 30)
+        #expect(details.map(\.heading) == ["What is sent", "Who receives it", "What is kept", "When it is sent", "Uses and switching off"])
+        #expect(details.map(\.lines) == [
+            ["The words as text, with the time of each line. The recording is not sent for this.",
+             "Any of Your words that are said in the note, so they are spelled right.",
+             "A random number made by the app, to count your uses. It goes to our service only."],
+            ["Our own service, which passes the text to Anthropic's Claude Haiku 5.5 through OpenRouter to write the summary. OpenRouter may run the model on another company's servers, such as Amazon's."],
+            ["The service keeps no copy of the text and is set to use providers that do not keep or train on it.",
+             "It keeps a count of your uses against that number, and a log of times and sizes.",
+             "The summary comes back and is kept with the note."],
+            ["The button sends this note now. After that, each new note with no summary is sent by itself.",
+             "An older note is sent only when you ask: with its button, or in Your week.",
+             "A voice note someone else sent you holds their words. If you share it into the app, it is sent the same way.",
+             "Not sent: a note you record for a person, or one you keep as transcript only. A note under 25 words goes only in Your week, if you ask for it.",
+             "With no connection, a summary is tried again by itself, up to five times."],
+            ["30 uses a month on this iPhone. A long note takes more than one. Infographics and Your week, if you ask for them, count too. They come back on the 1st of each month.",
+             "To stop, switch off Write debriefs online in Settings."],
+        ])
+        #expect(OnlineWords.details(.note, device: "iPad", limit: 50)[4].lines[0].hasPrefix("50 uses a month on this iPad."))
     }
 
-    @Test func theLimitIsTheOneGiven() {
-        let ask = OnlineAsk.words(.note, device: "iPhone", limit: 50)
-        #expect(ask.points[3].hasPrefix("50 uses a month"))
-        #expect(ask.details[4].lines[0].contains("use the same 50."))
-        #expect(OnlineAsk.whyAgain(limit: 30) == "The words changed: they now say that shared voice notes are sent too, and the 30 uses a month.")
+    /// Only what the press itself sends differs from one place to another.
+    @Test func whenItIsSentFitsWhereItIsSaid() {
+        func when(_ about: OnlineWords.About) -> String { OnlineWords.details(about, device: "iPhone", limit: 30)[3].lines[0] }
+        #expect(when(.general).hasPrefix("Switching it on sends no note you already have. After that, each new note"))
+        #expect(when(.infographic).hasPrefix("The button sends this note's words now, for its infographic. After that, each new note"))
+        let note = OnlineWords.details(.note, device: "iPhone", limit: 30)
+        for about in OnlineWords.About.allCases {
+            let other = OnlineWords.details(about, device: "iPhone", limit: 30)
+            #expect(other.count == note.count)
+            #expect(other.indices.allSatisfy { $0 == 3 ? other[$0].lines.dropFirst() == note[$0].lines.dropFirst() : other[$0] == note[$0] })
+        }
     }
 }
 
-/// A yes to earlier words: nothing goes by any route until the person has answered again.
+/// A yes to earlier words: nothing goes by any route until the person presses again.
 @Suite("A yes to earlier words")
 @MainActor
 struct LapsedYesTests {
@@ -257,32 +224,24 @@ struct LapsedYesTests {
         #expect(!OnlineDebriefConsent.isCurrent(world.defaults))
     }
 
-    /// Apple Intelligence switched off or still downloading: nothing is asked at launch, so the note asks.
-    @Test func aNoteSaysWhyAndOffersTheQuestionWhereAppleCannotWriteNow() throws {
+    /// Apple Intelligence switched off or still downloading: nothing opens at launch, so the note says it.
+    @Test func aNoteSaysWhyAndOffersTheButtonWhereAppleCannotWriteNow() throws {
         let world = World()
         let id = try world.note()
         let note = try #require(world.store.note(id))
         for reach in [DebriefReach.switchedOff, .downloading, .unavailable] {
-            #expect(WelcomeOpening.due(welcomed: true, reach: reach, world.defaults) == nil)
             #expect(DebriefOffer.make(note, reach: reach, consentSince: nil,
                                       lapsedYes: OnlineDebriefConsent.needsAskingAgain(world.defaults)) == .lapsed(reach))
             // Somebody who never answered sees the card as it was.
             #expect(DebriefOffer.make(note, reach: reach, consentSince: nil) == .unavailable(reach))
         }
-        #expect(NoSummaryCard.stopped.contains("have stopped until you agree to the new words"))
+        #expect(NoSummaryCard.stopped == "Your words are all here. Online summaries have stopped. Get a summary starts them again.")
         var forSomebody = note
         forSomebody.heldFor = "Maria (invented)"
         #expect(DebriefOffer.make(forSomebody, reach: .switchedOff, consentSince: nil, lapsedYes: true) == .unavailable(.switchedOff))
-        OnlineDebriefConsent.decline(world.defaults)
+        // Switched off in Settings: nothing is said to have stopped.
+        OnlineDebriefConsent.withdraw(world.defaults)
         #expect(!OnlineDebriefConsent.needsAskingAgain(world.defaults))
-    }
-
-    @Test func notNowIsAnAnswerAndIsNotAskedAgain() {
-        let world = World()
-        #expect(WelcomeOpening.due(welcomed: true, reach: .notOnThisDevice, world.defaults) == .askAgain)
-        OnlineDebriefConsent.decline(world.defaults)
-        #expect(WelcomeOpening.due(welcomed: true, reach: .notOnThisDevice, world.defaults) == nil)
-        #expect(!OnlineDebriefConsent.isCurrent(world.defaults))
     }
 
     @Test func aNewYesWritesThatNoteAndNoOlderOne() async throws {

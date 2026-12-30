@@ -7,7 +7,7 @@ extension HelpBook {
                    "Open the note, press Share, then Email. Choose what goes and who it is for, and press Open the draft, then send it in Mail. Without a Mail account, use the share sheet. Email has not yet been tried on a device.",
                    words: ["mail", "address", "draft", "pdf", "attach"], opens: .library, label: "Open Notes"),
         HelpAnswer("infographic", "Can a note be made into an infographic?",
-                   "On a note with a transcript, press Make an infographic. A model picks out figures, decisions and tasks. Where this device debriefs online and you said yes, it is made online, from the transcript's text. Check it against the audio. Not yet tried on a device.",
+                   "On a note with a transcript, press Make an infographic. A model picks out figures, decisions and tasks. Without Apple Intelligence it is made online, from the transcript's text, as the line under the button says. Check it against the audio. Not yet tried on a device.",
                    words: ["picture", "chart", "diagram", "timeline", "visual"], opens: .library, label: "Open Notes"),
         HelpAnswer("week", "How do I see my week on one page?",
                    "In Notes, press Your week, or This project's week on a project's page. It shows decisions, tasks and your days, with nothing sent. A button adds main points with a model; online, you see what goes and say yes each time. Not yet tried on a device.",

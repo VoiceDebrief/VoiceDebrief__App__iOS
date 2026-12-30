@@ -9,7 +9,8 @@ struct InfographicSection: View {
     let player: NotePlayer
     /// Nil when the recording is not there.
     let audio: URL?
-    @State private var askingOnline = false
+    /// The sample launch's stand-in for what the device can do.
+    var sampleReach: DebriefReach? = nil
     @State private var png: InfographicPNG?
     @State private var pdf: InfographicPDF?
     @Environment(\.colorScheme) private var scheme
@@ -46,37 +47,28 @@ struct InfographicSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .sheet(isPresented: $askingOnline) { question }
                 }
             }
-        }
-    }
-
-    private var question: some View {
-        OnlineAskView(about: .infographic) {
-            OnlineDebriefConsent.accept()
-            make(allowOnline: true)
-            askingOnline = false
-        } notNow: {
-            OnlineDebriefConsent.decline()
-            askingOnline = false
         }
     }
 
     private func offerNow(_ note: Note) -> InfographicOffer {
         _ = onlineOn
         _ = onlineVersion
-        return InfographicOffer.of(note, reach: DebriefReach.current, consentSince: OnlineDebriefConsent.since())
+        return InfographicOffer.of(note, reach: sampleReach ?? DebriefReach.current, consentSince: OnlineDebriefConsent.since())
     }
 
     private func make(allowOnline: Bool) {
         Task { await maker.make(noteId, session: session, allowOnline: allowOnline) }
     }
 
-    /// Only what the screen said under the button goes: nothing is sent unless it said so.
+    /// Only what the screen said under the button goes: nothing is sent unless it said so. Where online is not
+    /// switched on yet, the press is the yes, to what `OnlineLine` says under it.
     private func press(_ offer: InfographicOffer) {
         switch offer {
-        case .askOnline: askingOnline = true
+        case .askOnline:
+            OnlineDebriefConsent.accept()
+            make(allowOnline: true)
         case .make(let online): make(allowOnline: online)
         case .hidden, .refused, .unavailable: break
         }
@@ -154,7 +146,7 @@ struct InfographicSection: View {
         case .askOnline(let localModel):
             button(label, offer: offer)
             if localModel { small(InfographicMaker.localModelLeftOut) }
-            small("Online only on this \(device). " + InfographicWording.sends + " You are asked to agree first.")
+            OnlineLine(about: .infographic)
             OnlineUsesLine()
         case .refused(let why), .unavailable(let why):
             small(why)

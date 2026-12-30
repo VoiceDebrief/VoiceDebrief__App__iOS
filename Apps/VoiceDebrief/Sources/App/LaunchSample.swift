@@ -282,10 +282,10 @@ struct LaunchedScreen: View {
         switch sample.screen {
         case .noteFinished, .noteAlone, .noteTranscript, .noteInterrupted, .noteWorking, .noteQueued, .noteReceived:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)
-        case .noteNoSummary, .noteAsk, .noteAskDetails:
+        case .noteNoSummary, .noteOnlineDetails:
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book,
                            sampleReach: .notOnThisDevice,
-                           sampleAsk: sample.screen == .noteAsk ? .short : sample.screen == .noteAskDetails ? .details : nil)
+                           sampleDetails: sample.screen == .noteOnlineDetails)
         case .week, .weekBefore, .weekQuiet:
             WeekView(session: sample.session, day: SampleWeek.day, choice: sample.screen == .weekQuiet ? .last : .this,
                      sampleReach: .online, openBefore: sample.screen == .weekBefore)
@@ -328,6 +328,18 @@ struct LaunchedScreen: View {
                             .overlay(alignment: .topLeading) { LaunchMarker() }
                     }
                 }
+        case .settingsOnline:
+            // Settings' part about online debriefs on its own, as a device without Apple Intelligence has it.
+            List { OnlineDebriefSection() }
+                .readableWidth()
+                .navigationTitle("Settings")
+        case .noteInfographicOnline:
+            List {
+                InfographicSection(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session,
+                                   player: NotePlayer(), audio: nil, sampleReach: .notOnThisDevice)
+            }
+            .readableWidth()
+            .navigationTitle("Note")
         case .settingsVoice:
             ListenVoicesView(store: sample.store)
         case .noteEmail:

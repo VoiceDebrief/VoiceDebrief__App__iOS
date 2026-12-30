@@ -57,7 +57,7 @@ struct HelpDevice: Equatable, Sendable {
         case .debriefs:
             switch reach {
             case .ready: return "This \(word) has Apple's model, so it writes debriefs on the device."
-            case .online: return "This \(word) writes debriefs online: your yes is on. Only the transcript text is sent."
+            case .online: return "This \(word) writes debriefs online: it is switched on. Only the transcript text is sent."
             case .localModel: return "This \(word) writes debriefs with the local model you downloaded."
             case .notOnThisDevice: return "This \(word) has no Apple Intelligence, and online debriefs are off."
             case .switchedOff: return "Apple Intelligence is switched off on this \(word), and online debriefs are off."
@@ -90,7 +90,7 @@ struct HelpDevice: Equatable, Sendable {
         case .debriefs:
             switch reach {
             case .ready: return "Este \(word) tem o modelo da Apple e escreve os debriefs no próprio aparelho."
-            case .online: return "Este \(word) escreve os debriefs online: o seu sim está ligado. Só vai o texto da transcrição."
+            case .online: return "Este \(word) escreve os debriefs online: está ligado. Só vai o texto da transcrição."
             case .localModel: return "Este \(word) escreve os debriefs com o modelo local que descarregou."
             case .notOnThisDevice: return "Este \(word) não tem Apple Intelligence e o debrief online está desligado."
             case .switchedOff: return "A Apple Intelligence está desligada neste \(word) e o debrief online também."

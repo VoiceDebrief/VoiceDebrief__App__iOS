@@ -6,8 +6,8 @@ import Foundation
 struct ShareAppRecord: Codable, Equatable, Sendable {
     static let format = "voicedebrief.ai/share-app/v1"
     /// The version of the words of the online agreement (`OnlineDebriefFacts.consentVersion`). Kept here because
-    /// the share sheet has to tell a record written after a yes to earlier words. Raise it when the words or the
-    /// receivers change: everyone is asked again.
+    /// the share sheet has to tell a record written after a yes to earlier words. Raise it when what is sent or
+    /// who receives it changes: every yes then lapses.
     static let onlineWords = 4
 
     enum Debriefs: String, Codable, Sendable { case onDevice, online, cannot }
@@ -33,7 +33,7 @@ struct ShareAppRecord: Codable, Equatable, Sendable {
     var agreed: Int? = nil
 
     /// What the sheet says. A record that says online from a yes to earlier words no longer holds: nothing
-    /// goes until the person has been asked again.
+    /// goes until the person has pressed again.
     var told: ShareTold {
         if debriefs == .online, agreed != Self.onlineWords { return .askFirst }
         return ShareTold(debriefs)

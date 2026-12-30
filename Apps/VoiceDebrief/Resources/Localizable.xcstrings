@@ -222,6 +222,23 @@
         }
       }
     },
+    "%lld uses a month on this %@. A long note takes more than one. Infographics and Your week, if you ask for them, count too. They come back on the 1st of each month." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld uses a month on this %@. A long note takes more than one. Infographics and Your week, if you ask for them, count too. They come back on the 1st of each month."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$lld utilizações por mês neste %2$@. Uma nota longa gasta mais de uma. As infografias e A sua semana, se as pedir, também contam. Voltam no dia 1 de cada mês."
+          }
+        }
+      }
+    },
     "%lld words" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -443,6 +460,23 @@
         }
       }
     },
+    "A random number made by the app, to count your uses. It goes to our service only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A random number made by the app, to count your uses. It goes to our service only."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Um número aleatório criado pela app, para contar as utilizações. Só vai para o nosso serviço."
+          }
+        }
+      }
+    },
     "A suggestion from a model. Nothing is sent by itself." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -490,6 +524,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Um resumo, decisões e tarefas. São enviadas as palavras, não a gravação. Pode sair deste ecrã."
+          }
+        }
+      }
+    },
+    "A voice note someone else sent you holds their words. If you share it into the app, it is sent the same way." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A voice note someone else sent you holds their words. If you share it into the app, it is sent the same way."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Uma nota de voz que alguém lhe enviou contém as palavras dessa pessoa. Se a partilhar com a app, é enviada da mesma forma."
           }
         }
       }
@@ -613,6 +664,23 @@
         }
       }
     },
+    "An older note is sent only when you ask: with its button, or in Your week." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An older note is sent only when you ask: with its button, or in Your week."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Uma nota mais antiga só é enviada quando o pedir: com o botão da nota ou em A sua semana."
+          }
+        }
+      }
+    },
     "Another app (a call, FaceTime, Siri, the car) may be using it, or the microphone is covered." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -626,6 +694,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Outra app (uma chamada, o FaceTime, a Siri, o carro) pode estar a usá-lo, ou o microfone está tapado."
+          }
+        }
+      }
+    },
+    "Any of Your words that are said in the note, so they are spelled right." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any of Your words that are said in the note, so they are spelled right."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "As suas palavras guardadas em Your words que forem ditas na nota, para ficarem bem escritas."
           }
         }
       }
@@ -1565,6 +1650,23 @@
         }
       }
     },
+    "It keeps a count of your uses against that number, and a log of times and sizes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It keeps a count of your uses against that number, and a log of times and sizes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guarda a contagem das utilizações associada a esse número e um registo de horas e tamanhos."
+          }
+        }
+      }
+    },
     "Just me" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2483,6 +2585,23 @@
         }
       }
     },
+    "Not sent: a note you record for a person, or one you keep as transcript only. A note under %lld words goes only in Your week, if you ask for it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent: a note you record for a person, or one you keep as transcript only. A note under %lld words goes only in Your week, if you ask for it."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não são enviadas: uma nota que grave para uma pessoa ou uma que fique só com a transcrição. Uma nota com menos de %lld palavras só vai em A sua semana, se o pedir."
+          }
+        }
+      }
+    },
     "Not transcribed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2802,6 +2921,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Abre a nota nestas palavras"
+          }
+        }
+      }
+    },
+    "Our own service, which passes the text to %@'s %@ through %@ to write the summary. %@ may run the model on another company's servers, such as Amazon's." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Our own service, which passes the text to %@'s %@ through %@ to write the summary. %@ may run the model on another company's servers, such as Amazon's."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O nosso próprio serviço, que passa o texto ao %2$@, da %1$@, através de %3$@, para escrever o resumo. %4$@ pode usar o modelo em servidores de outra empresa, como os da Amazon."
           }
         }
       }
@@ -4200,6 +4336,23 @@
         }
       }
     },
+    "Switching it on sends no note you already have. After that, each new note with no summary is sent by itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching it on sends no note you already have. After that, each new note with no summary is sent by itself."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ligar isto não envia nenhuma nota que já tenha. Depois disso, cada nota nova sem resumo é enviada automaticamente."
+          }
+        }
+      }
+    },
     "Take a screenshot, tap its preview, then Copy (or Share, Copy), and paste here." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4387,6 +4540,40 @@
         }
       }
     },
+    "The button sends this note now. After that, each new note with no summary is sent by itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The button sends this note now. After that, each new note with no summary is sent by itself."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O botão envia esta nota agora. Depois disso, cada nota nova sem resumo é enviada automaticamente."
+          }
+        }
+      }
+    },
+    "The button sends this note's words now, for its infographic. After that, each new note with no summary is sent by itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The button sends this note's words now, for its infographic. After that, each new note with no summary is sent by itself."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O botão envia agora o texto desta nota, para a infografia. Depois disso, cada nota nova sem resumo é enviada automaticamente."
+          }
+        }
+      }
+    },
     "The other filters on Notes do not limit the asking." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4472,6 +4659,40 @@
         }
       }
     },
+    "The service keeps no copy of the text and is set to use providers that do not keep or train on it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service keeps no copy of the text and is set to use providers that do not keep or train on it."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O serviço não guarda cópia do texto e está configurado para usar fornecedores que não o guardam nem o usam para treinar modelos."
+          }
+        }
+      }
+    },
+    "The summary comes back and is kept with the note." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The summary comes back and is kept with the note."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O resumo volta e fica guardado com a nota."
+          }
+        }
+      }
+    },
     "The text style changes what is shown and shared, not the recording's own words." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4519,6 +4740,57 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "O texto da transcrição, não a gravação, é enviado para: %@."
+          }
+        }
+      }
+    },
+    "The words as text, with the time of each line. The recording is not sent for this." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The words as text, with the time of each line. The recording is not sent for this."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "As palavras em texto, com o tempo de cada frase. A gravação não é enviada para isto."
+          }
+        }
+      }
+    },
+    "The words, not the recording, go online to %@'s Claude. New notes go too, for summaries, until you switch it off in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The words, not the recording, go online to %@'s Claude. New notes go too, for summaries, until you switch it off in Settings."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O texto, não a gravação, vai online para o Claude, da %@. As notas novas também vão, para resumos, até desligar isto em Definições."
+          }
+        }
+      }
+    },
+    "The words, not the recording, go online to %@'s Claude. New notes go too, until you switch it off in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The words, not the recording, go online to %@'s Claude. New notes go too, until you switch it off in Settings."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O texto, não a gravação, vai online para o Claude, da %@. As notas novas também vão, até desligar isto em Definições."
           }
         }
       }
@@ -4774,6 +5046,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Título"
+          }
+        }
+      }
+    },
+    "To stop, switch off Write debriefs online in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To stop, switch off Write debriefs online in Settings."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Para parar, desligue Write debriefs online em Definições."
           }
         }
       }
@@ -5067,6 +5356,23 @@
         }
       }
     },
+    "Uses and switching off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses and switching off"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Utilizações e como desligar"
+          }
+        }
+      }
+    },
     "Uses the language chosen now (%@)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5186,6 +5492,91 @@
         }
       }
     },
+    "What goes online" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What goes online"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O que vai online"
+          }
+        }
+      }
+    },
+    "What is kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is kept"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O que é guardado"
+          }
+        }
+      }
+    },
+    "What is sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is sent"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O que é enviado"
+          }
+        }
+      }
+    },
+    "When it is sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When it is sent"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quando é enviado"
+          }
+        }
+      }
+    },
+    "When this is on, the words of new notes, not the recording, go online to %@'s Claude." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this is on, the words of new notes, not the recording, go online to %@'s Claude."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Com isto ligado, o texto das notas novas, não a gravação, vai online para o Claude, da %@."
+          }
+        }
+      }
+    },
     "Who it is for" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5216,6 +5607,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Para quem é: %@"
+          }
+        }
+      }
+    },
+    "Who receives it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who receives it"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quem recebe"
+          }
+        }
+      }
+    },
+    "With no connection, a summary is tried again by itself, up to five times." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With no connection, a summary is tried again by itself, up to five times."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sem ligação, o resumo é tentado de novo automaticamente, até cinco vezes."
           }
         }
       }
@@ -5437,23 +5862,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ontem"
-          }
-        }
-      }
-    },
-    "You are asked before anything is sent." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You are asked before anything is sent."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A app pergunta-lhe antes de enviar seja o que for."
           }
         }
       }
@@ -5747,36 +6155,36 @@
         }
       }
     },
-    "Your words are all here. Summaries sent online have stopped until you agree to the new words." : {
+    "Your words are all here. Online summaries have stopped. Get a summary starts them again." : {
       "extractionState" : "manual",
       "localizations" : {
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your words are all here. Summaries sent online have stopped until you agree to the new words."
+            "value" : "Your words are all here. Online summaries have stopped. Get a summary starts them again."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "As suas palavras estão todas aqui. Os resumos online estão parados até aceitar o novo texto."
+            "value" : "As suas palavras estão todas aqui. Os resumos online estão parados. O botão Obter um resumo volta a ligá-los."
           }
         }
       }
     },
-    "Your words are typed out on this %@. For a debrief, a short summary, the note asks you first." : {
+    "Your words are typed out on this %@. For a debrief, a short summary, the note has a button that writes it online." : {
       "extractionState" : "manual",
       "localizations" : {
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your words are typed out on this %@. For a debrief, a short summary, the note asks you first."
+            "value" : "Your words are typed out on this %@. For a debrief, a short summary, the note has a button that writes it online."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "As suas palavras são passadas a texto neste %@. Para um debrief, um resumo curto, a nota pergunta-lhe primeiro."
+            "value" : "As suas palavras são passadas a texto neste %@. Para um debrief, um resumo curto, a nota tem um botão que o escreve online."
           }
         }
       }
