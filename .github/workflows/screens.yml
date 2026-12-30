@@ -4,8 +4,9 @@ name: screens
 # a Mac (issue 016). The UI tests in Apps/VoiceDebrief/UITests launch the app once per screen with
 # invented sample data (-VDSampleData, -VDScreen) and keep a screenshot.
 #
-#   shoot     one Mac job per device (one iPhone, one iPad): build once, then run the tests in
-#             light and in dark, export the PNGs and make them upright, longest side 1600 px
+#   shoot     one Mac job per device and appearance (iPhone and iPad, light and dark: four): build,
+#             run the tests, export the PNGs and make them upright, longest side 1600 px. Light and
+#             dark on one Mac no longer fitted its time limit.
 #   collect   both devices in one artifact, screens-<commit sha>, with a contact sheet per set
 #             and an index; the index is also the job summary
 #
@@ -44,16 +45,17 @@ env:
 
 jobs:
   shoot:
-    name: Screens (${{ matrix.device }})
+    name: Screens (${{ matrix.device }}, ${{ matrix.appearance }})
     strategy:
       fail-fast: false
       matrix:
         device: [iPhone, iPad]
+        appearance: [light, dark]
     runs-on: macos-26
     timeout-minutes: 75
     # A started job is never cancelled; a newer push replaces one that is still waiting.
     concurrency:
-      group: screens-${{ matrix.device }}-${{ github.ref }}
+      group: screens-${{ matrix.device }}-${{ matrix.appearance }}-${{ github.ref }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -78,13 +80,13 @@ jobs:
 
       - name: Build the app and the screen tests
         run: |
-          .github/scripts/run-and-summarize.sh "Build for screens (${{ matrix.device }})" "$RUNNER_TEMP/logs/screens-build.log" -- \
+          .github/scripts/run-and-summarize.sh "Build for screens (${{ matrix.device }}, ${{ matrix.appearance }})" "$RUNNER_TEMP/logs/screens-build.log" -- \
             xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -configuration Debug \
               -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath "$RUNNER_TEMP/dd" \
               MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
-      - name: Take the screenshots, light then dark
+      - name: Take the screenshots
         timeout-minutes: 48
         run: |
           u="${{ steps.sim.outputs.udid }}"
@@ -94,17 +96,16 @@ jobs:
             --cellularMode active --cellularBars 4 --wifiBars 3 || true
           .github/scripts/export-screens.py --self-test
           status=0
-          for appearance in light dark; do
-            xcrun simctl ui "$u" appearance "$appearance"
-            result="$RUNNER_TEMP/Screens-$appearance.xcresult"
-            .github/scripts/run-and-summarize.sh "Screens (${{ matrix.device }}, $appearance)" "$RUNNER_TEMP/logs/screens-$appearance.log" -- \
-              xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -configuration Debug \
-                -destination "id=$u" -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$result" \
-                -parallel-testing-enabled NO \
-                CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO || status=1
-            # Export whatever was taken, even after a failed test: a missing picture is found below.
-            .github/scripts/export-screens.py "$result" "$RUNNER_TEMP/screens" "$device-$appearance" || status=1
-          done
+          appearance=${{ matrix.appearance }}
+          xcrun simctl ui "$u" appearance "$appearance"
+          result="$RUNNER_TEMP/Screens-$appearance.xcresult"
+          .github/scripts/run-and-summarize.sh "Screens (${{ matrix.device }}, $appearance)" "$RUNNER_TEMP/logs/screens-$appearance.log" -- \
+            xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -configuration Debug \
+              -destination "id=$u" -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$result" \
+              -parallel-testing-enabled NO \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO || status=1
+          # Export whatever was taken, even after a failed test: a missing picture is found below.
+          .github/scripts/export-screens.py "$result" "$RUNNER_TEMP/screens" "$device-$appearance" || status=1
           xcrun simctl shutdown "$u" 2>/dev/null || true
           exit $status
 
@@ -132,15 +133,15 @@ jobs:
           files=("$RUNNER_TEMP"/screens/*.png)
           if [ "${{ matrix.device }}" = iPad ]; then landscape=--landscape; else landscape=; fi
           if [ ${#files[@]} -gt 0 ]; then python3 .github/scripts/png-normalize.py $landscape "${files[@]}" || bad=1; fi
-          want=$(( $(echo "$SHOTS" | tr ',' '\n' | wc -l) * 2 ))
-          echo "${#files[@]} screenshots for ${{ matrix.device }} (expected $want)" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "${#files[@]}" -ne "$want" ]; then echo "::error::${#files[@]} screenshots for ${{ matrix.device }}, expected $want"; bad=1; fi
+          want=$(( $(echo "$SHOTS" | tr ',' '\n' | wc -l) ))
+          echo "${#files[@]} screenshots for ${{ matrix.device }}, ${{ matrix.appearance }} (expected $want)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "${#files[@]}" -ne "$want" ]; then echo "::error::${#files[@]} screenshots for ${{ matrix.device }}, ${{ matrix.appearance }}, expected $want"; bad=1; fi
           [ "$bad" = 0 ]
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens-part-${{ github.sha }}-${{ matrix.device }}
+          name: screens-part-${{ github.sha }}-${{ matrix.device }}-${{ matrix.appearance }}
           path: ${{ runner.temp }}/screens/
           if-no-files-found: warn
           retention-days: 1
@@ -149,7 +150,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screens-logs-${{ matrix.device }}
+          name: screens-logs-${{ matrix.device }}-${{ matrix.appearance }}
           path: ${{ runner.temp }}/logs/
           if-no-files-found: ignore
           retention-days: 7

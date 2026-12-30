@@ -41,7 +41,7 @@ Builds and tests are unsigned. The last step of `ios.yml` uploads to TestFlight 
 
 ## Seeing the screens
 
-Nobody who writes this app from a Linux container can run it, so CI takes a picture of every screen. `screens.yml` runs on a push to `dev` that touches the app's `UI/` or `App/` sources, the UI tests or the project file, and by hand on any branch (the `workflow_dispatch` button, or `actions_run_trigger` with `run_workflow`): a `work/` branch does not run it on every push, because it takes two Macs for half an hour from a queue every session shares. A job still waiting for a Mac when a newer push arrives is replaced by the newer one, so a version pushed in quick succession can be left without a full set.
+Nobody who writes this app from a Linux container can run it, so CI takes a picture of every screen. `screens.yml` runs on a push to `dev` that touches the app's `UI/` or `App/` sources, the UI tests or the project file, and by hand on any branch (the `workflow_dispatch` button, or `actions_run_trigger` with `run_workflow`): a `work/` branch does not run it on every push, because it takes four Macs (iPhone and iPad, light and dark) for about half an hour each from a queue every session shares. A job still waiting for a Mac when a newer push arrives is replaced by the newer one, so a version pushed in quick succession can be left without a full set.
 
 **How a picture is made.** `Apps/VoiceDebrief/UITests/ScreensTests.swift` has one test per picture. Each launches the app with two launch arguments, read by `Sources/App/LaunchOptions.swift` in debug builds only:
 
