@@ -1381,7 +1381,7 @@ final class DebriefSession {
             publish(finished: true)
             return
         }
-        // Nothing goes online that the consent sheet says does not. Read from the store now, not earlier.
+        // Nothing goes online that Details (`OnlineWords`) says does not. Read from the store now, not earlier.
         let askedAt = askedRuns[noteId]
         if choice.tier == .online, let why = onlineRefusal(noteId, askedAt: askedAt) {
             finish(&current, outcome: .degraded, since: started, note: why)

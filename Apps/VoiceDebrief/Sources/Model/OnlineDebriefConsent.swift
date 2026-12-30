@@ -91,7 +91,7 @@ enum OnlineWords {
         case .infographic:
             return String(localized: "The words, not the recording, go online to \(maker)'s Claude. New notes go too, for summaries, until you switch it off in Settings.")
         case .general:
-            return String(localized: "When this is on, the words of new notes, not the recording, go online to \(maker)'s Claude.")
+            return String(localized: "When this is on, the words of new notes and shared voice notes, not the recordings, go online to \(maker)'s Claude.")
         }
     }
 

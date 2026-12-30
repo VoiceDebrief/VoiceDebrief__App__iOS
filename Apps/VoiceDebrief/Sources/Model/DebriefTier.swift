@@ -17,7 +17,7 @@ enum DebriefTier: String, Codable, Sendable {
     }
 }
 
-/// The facts about the online debrief (issue 054, the opt-in text-only tier) that the consent sheet, the
+/// The facts about the online debrief (issue 054, the opt-in text-only tier) that the line beside each button, its Details, the
 /// request and the labels all read, so the words a person agreed to can never differ from what is sent.
 enum OnlineDebriefFacts {
     /// A Vercel function that holds the key, limits use and calls the model. Not a secret.

@@ -2937,7 +2937,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O nosso próprio serviço, que passa o texto ao %2$@, da %1$@, através de %3$@, para escrever o resumo. %4$@ pode usar o modelo em servidores de outra empresa, como os da Amazon."
+            "value" : "O nosso próprio serviço, que passa o texto ao %2$@, da %1$@, através do %3$@, para escrever o resumo. O %4$@ pode usar o modelo em servidores de outra empresa, como os da Amazon."
           }
         }
       }
@@ -4773,7 +4773,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O texto, não a gravação, vai online para o Claude, da %@. As notas novas também vão, para resumos, até desligar isto em Definições."
+            "value" : "O texto, não a gravação, vai online para o Claude, da %@. As notas novas também vão, para resumos, até o desligar nas Definições."
           }
         }
       }
@@ -4790,7 +4790,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O texto, não a gravação, vai online para o Claude, da %@. As notas novas também vão, até desligar isto em Definições."
+            "value" : "O texto, não a gravação, vai online para o Claude, da %@. As notas novas também vão, até o desligar nas Definições."
           }
         }
       }
@@ -5560,19 +5560,19 @@
         }
       }
     },
-    "When this is on, the words of new notes, not the recording, go online to %@'s Claude." : {
+    "When this is on, the words of new notes and shared voice notes, not the recordings, go online to %@'s Claude." : {
       "extractionState" : "manual",
       "localizations" : {
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When this is on, the words of new notes, not the recording, go online to %@'s Claude."
+            "value" : "When this is on, the words of new notes and shared voice notes, not the recordings, go online to %@'s Claude."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Com isto ligado, o texto das notas novas, não a gravação, vai online para o Claude, da %@."
+            "value" : "Com isto ligado, o texto das notas novas e das notas de voz partilhadas, não as gravações, vai online para o Claude, da %@."
           }
         }
       }

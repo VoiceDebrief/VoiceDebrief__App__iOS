@@ -18,7 +18,7 @@ struct OnlineAskTests {
     @Test func theLineSaysWhatGoesToWhomAndWhatFollows() {
         #expect(OnlineWords.line(.note) == "The words, not the recording, go online to Anthropic's Claude. New notes go too, until you switch it off in Settings.")
         #expect(OnlineWords.line(.infographic) == "The words, not the recording, go online to Anthropic's Claude. New notes go too, for summaries, until you switch it off in Settings.")
-        #expect(OnlineWords.line(.general) == "When this is on, the words of new notes, not the recording, go online to Anthropic's Claude.")
+        #expect(OnlineWords.line(.general) == "When this is on, the words of new notes and shared voice notes, not the recordings, go online to Anthropic's Claude.")
         for about in OnlineWords.About.allCases {
             let line = OnlineWords.line(about)
             #expect(line.contains("not the recording") && line.contains("online to Anthropic's Claude") && line.lowercased().contains("new notes"))

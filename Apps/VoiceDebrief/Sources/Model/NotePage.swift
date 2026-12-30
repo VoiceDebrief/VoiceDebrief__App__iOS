@@ -41,7 +41,7 @@ enum DebriefRetry {
     }
 }
 
-/// Whether a note's words may go to the online debrief. The consent sheet says a note sent to a person is not
+/// Whether a note's words may go to the online debrief. Details (`OnlineWords`) says a note sent to a person is not
 /// debriefed, and that an older note goes only when its button is pressed.
 enum OnlineRule {
     /// Why not, in plain words; nil when they may. `askedAt` is when the person pressed for it on this note.

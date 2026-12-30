@@ -145,7 +145,7 @@ struct InfographicSection: View {
             if online { OnlineUsesLine() }
         case .askOnline(let localModel):
             button(label, offer: offer)
-            if localModel { small(InfographicMaker.localModelLeftOut) }
+            if localModel { small(InfographicMaker.localModelLeftOut + " Once this is pressed, new summaries are written online too, not by the local model.") }
             OnlineLine(about: .infographic)
             OnlineUsesLine()
         case .refused(let why), .unavailable(let why):
