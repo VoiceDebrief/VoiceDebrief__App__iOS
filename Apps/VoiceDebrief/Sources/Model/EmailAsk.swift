@@ -478,7 +478,7 @@ enum EmailCheck {
         #"\#(day)(?:May|March)(?!\p{L})"#,
         #"(?<!\p{L})(?:in|of|by|until)\s(?:May|March)(?!\p{L})|(?<!\p{L})(?:May|March)\s\d{1,2}(?:st|nd|rd|th)?(?!\d)"#,
         #"(?<!\p{L})(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|(?:[Ss]egunda|[Tt]erça|[Qq]uarta|[Qq]uinta|[Ss]exta)-feira|[Ss]ábado|[Dd]omingo|[Tt]oday|[Tt]onight|[Tt]omorrow|[Nn]ext (?:week|month)|[Hh]oje|[Aa]manhã)(?!\p{L})"#,
-        #"[£€$]?\s?\d+(?:[.,:/h]\d+)*(?:st|nd|rd|th)?(?:\s?(?:%|€|£)|\s?(?:euros?|pounds?|dollars?|libras?|am|pm|per cent|por cento)(?!\p{L}))?"#,
+        #"(?:[£€$]\s?)?\d+(?:[.,:/h]\d+)*(?:st|nd|rd|th)?(?:\s?(?:%|€|£)|\s?(?:euros?|pounds?|dollars?|libras?|am|pm|per cent|por cento)(?!\p{L}))?"#,
     ].joined(separator: "|"))
 
     private static let figures = try? NSRegularExpression(pattern: #"\d+(?:[.,:/h]\d+)*"#)

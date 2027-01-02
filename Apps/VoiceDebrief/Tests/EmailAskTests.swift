@@ -174,6 +174,7 @@ struct EmailCheckTests {
         #expect(EmailCheck.toCheck("It comes to £2,400, and we can start in the last week of January. Call me on Tuesday at 9:30.")
                 == ["£2,400", "the last week of January", "Tuesday", "9:30"])
         #expect(EmailCheck.toCheck("São 240 euros, até 4 de dezembro.") == ["240 euros", "4 de dezembro"])
+        #expect(EmailCheck.toCheck("On 4 December it is € 50, or $60.") == ["4 December", "€ 50", "$60"])
         #expect(EmailCheck.toCheck("May I ask you to march on?").isEmpty)
     }
 
