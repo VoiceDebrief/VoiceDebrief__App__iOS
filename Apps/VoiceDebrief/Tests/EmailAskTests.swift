@@ -188,7 +188,7 @@ struct EmailPeopleTests {
     }
 }
 
-struct EmailOfferTests {
+struct EmailCardOfferTests {
     @Test func aNoteForAPersonIsNotWrittenOnline() {
         var held = note()
         held.heldFor = "Maria"
