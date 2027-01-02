@@ -167,7 +167,8 @@ struct EmailDraftSheet: View {
                 }
                 if card.before != nil {
                     Button("Go back to how it was") {
-                        // `onChange` of the draft puts it on the page.
+                        // What was typed a moment ago is kept first. `onChange` of the draft puts it on the page.
+                        keep()
                         session.store.setEmailCard(noteId, ask) { $0.goBack() }
                     }
                 }

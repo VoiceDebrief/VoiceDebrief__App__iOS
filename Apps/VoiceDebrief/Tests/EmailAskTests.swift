@@ -83,16 +83,29 @@ struct EmailCardStorageTests {
     }
 
     /// A name put right, or a new transcript, must not hide an email somebody has worked on.
-    @Test func aCardStaysWithItsAskWhenTheWordsChange() throws {
-        let before = try #require(EmailAskFinder.find(spoken(["Send Anna the quote."])).first)
-        var changed = note(spoken(["Send Ana the quote."]))
-        changed.emails = EmailCards(items: [EmailCard(id: before.id, name: "Anna", quote: before.quote, body: "Hi Ana, mine.")])
-        #expect(EmailAskFinder.find(in: changed, lines: spoken(["Send Ana the quote."])).map(\.id) == [before.id])
-        // Another time, the same name.
-        #expect(EmailAskFinder.find(in: changed, lines: spoken(["Well.", "Send Anna the quote."])).map(\.id) == [before.id])
-        // Nothing that fits: the email is still shown, beside the new one.
-        let both = EmailAskFinder.find(in: changed, lines: spoken(["Well.", "Email Rui."]))
-        #expect(both.map(\.name) == ["Rui", "Anna"])
+    @Test func anEmailStaysInSightWhenTheWordsChange() {
+        let held = EmailCards(items: [EmailCard(id: "0-anna", name: "Anna", quote: "Send Anna the quote", body: "Hi Ana, mine.")])
+        func asks(_ texts: [String]) -> [EmailAsk] {
+            var changed = note(spoken(texts))
+            changed.emails = held
+            return EmailAskFinder.find(in: changed, lines: spoken(texts))
+        }
+        // The same name at another time: the same card.
+        #expect(asks(["Well.", "Send Anna the quote."]).map(\.id) == ["0-anna"])
+        // Another name: a new card, and the email still there under its own.
+        #expect(asks(["Send Ana the quote."]).map(\.name) == ["Ana", "Anna"])
+        #expect(asks(["Well.", "Email Rui."]).map(\.name) == ["Rui", "Anna"])
+    }
+
+    @Test func theClosestOfTwoAsksTakesTheCard() {
+        let cards = EmailCards(items: [EmailCard(id: "5000-ana", name: "Ana", body: "Second")])
+        let asks = [EmailAsk(id: "40-ana", quote: "a", startMs: 40, name: "Ana"), EmailAsk(id: "5040-ana", quote: "b", startMs: 5040, name: "Ana")]
+        #expect(cards.joined(to: asks).map(\.id) == ["40-ana", "5000-ana"])
+    }
+
+    @Test func shortRequestsToTwoPeopleStayApart() {
+        let cards = EmailCards(items: [EmailCard(id: "0-rui", name: "Rui", quote: "Email Rui", body: "Hi Rui,")])
+        #expect(cards.joined(to: [EmailAsk(id: "0-ana", quote: "Email Ana", startMs: 0, name: "Ana")]).map(\.id) == ["0-ana", "0-rui"])
     }
 
     /// Rui's email must never turn up as Ana's, however close they were said.

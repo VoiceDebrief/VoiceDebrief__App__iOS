@@ -42,9 +42,11 @@ enum EmailAskFinder {
                 let words = (said as NSString).substring(with: NSRange(location: hit.range.location, length: end - hit.range.location))
                 let at = sentence.location + hit.range.location
                 let ms = starts.last { $0.offset <= at }?.ms ?? 0
-                let id = "\(ms)-" + (hit.name ?? "").lowercased()
+                let quote = cut(words)
+                // With nobody named, the words tell one from another.
+                let id = "\(ms)-" + (hit.name ?? quote).lowercased()
                 guard !out.contains(where: { $0.id == id }) else { continue }
-                out.append(EmailAsk(id: id, quote: cut(words), startMs: ms, name: hit.name))
+                out.append(EmailAsk(id: id, quote: quote, startMs: ms, name: hit.name))
                 if out.count == most { return out }
             }
         }
@@ -248,25 +250,27 @@ struct EmailCards: Codable, Equatable, Sendable {
         try container.encode(items)
     }
 
-    /// The asks, each with the id of the card kept for it. A corrected name or a new transcript gives an ask another
-    /// id: it takes the nearest card of the same name, else one whose words are the same but for the name. Never by
-    /// the time alone: the email would be somebody else's. A card that fits nothing and holds an email, or went, is
-    /// shown after them, so that nobody's words are lost from sight.
+    /// The asks, each with the id of the card kept for it. A new transcript gives an ask another id: it takes a card
+    /// of exactly the same name, or the same words where nobody is named, the closest pair first. Anything less
+    /// sure is never joined, a corrected name included: the email could be somebody else's. A card that fits
+    /// nothing and holds an email, or went, is shown after them, so that nobody's words are lost from sight.
     func joined(to found: [EmailAsk]) -> [EmailAsk] {
         var asks = found
         var left = items.filter { card in !found.contains { $0.id == card.id } }
-        func take(_ fits: (EmailAsk, EmailCard) -> Bool) {
-            for index in asks.indices where !items.contains(where: { $0.id == asks[index].id }) {
-                let ask = asks[index]
-                let nearest = left.indices.filter { fits(ask, left[$0]) }
-                    .min { abs(left[$0].startMs - ask.startMs) < abs(left[$1].startMs - ask.startMs) }
-                if let nearest { asks[index].id = left.remove(at: nearest).id }
+        var free = asks.indices.filter { index in !items.contains { $0.id == asks[index].id } }
+        while true {
+            var best: (ask: Int, card: Int, apart: Int)?
+            for index in free {
+                for (at, card) in left.enumerated() {
+                    let same = asks[index].name == nil ? card.name == nil && card.quote == asks[index].quote
+                        : card.name?.lowercased() == asks[index].name?.lowercased()
+                    let apart = abs(card.startMs - asks[index].startMs)
+                    if same, apart < best?.apart ?? .max { best = (index, at, apart) }
+                }
             }
-        }
-        take { ask, card in ask.name != nil && ask.name?.lowercased() == card.name?.lowercased() }
-        take { ask, card in
-            guard let name = ask.name, let old = card.name, let quote = card.quote else { return ask.name == card.name && ask.quote == card.quote }
-            return ask.quote.replacingOccurrences(of: name, with: "") == quote.replacingOccurrences(of: old, with: "")
+            guard let best else { break }
+            asks[best.ask].id = left.remove(at: best.card).id
+            free.removeAll { $0 == best.ask }
         }
         return asks + left.filter { $0.draft != nil || $0.outcome != nil }.map {
             EmailAsk(id: $0.id, quote: $0.quote ?? "", startMs: $0.startMs, name: $0.name)
