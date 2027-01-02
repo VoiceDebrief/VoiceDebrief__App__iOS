@@ -177,7 +177,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testTheListMatchesTheTestMethods() {
-        XCTAssertEqual(Self.shots.count, 80)
+        XCTAssertEqual(Self.shots.count, 82)
         XCTAssertEqual(Set(Self.shots).count, Self.shots.count)
     }
 
