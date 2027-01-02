@@ -27,7 +27,7 @@ struct EmailAskFinderTests {
         ("I'll email the quote to Ana.", "Ana"), ("I want to email Tom.", "Tom"),
         ("Tenho de mandar um email à Ana com o orçamento.", "Ana"), ("Enviar a fatura ao Rui amanhã.", "Rui"),
         ("Manda ao Rui o contrato.", "Rui"), ("Não me posso esquecer de enviar um email ao Pedro Silva.", "Pedro Silva"),
-        ("Escrever um mail para a Joana.", "Joana"),
+        ("Escrever um mail para a Joana.", "Joana"), ("He asked me to email Ana.", "Ana"),
     ])
     func findsWhoItIsFor(_ text: String, _ name: String) { #expect(names(text) == [name]) }
 
@@ -80,6 +80,26 @@ struct EmailCardStorageTests {
         var kept = note()
         kept.emails = EmailCards(items: [EmailCard(id: "0-ana", subject: "Quote", body: "Hi Ana,")])
         #expect(try decoder.decode(Note.self, from: encoder.encode(kept)).emails == kept.emails)
+    }
+
+    /// A name put right, or a new transcript, must not hide an email somebody has worked on.
+    @Test func aCardStaysWithItsAskWhenTheWordsChange() throws {
+        let before = try #require(EmailAskFinder.find(spoken(["Send Anna the quote."])).first)
+        var changed = note(spoken(["Send Ana the quote."]))
+        changed.emails = EmailCards(items: [EmailCard(id: before.id, name: "Anna", body: "Hi Ana, mine.")])
+        #expect(EmailAskFinder.find(in: changed, lines: spoken(["Send Ana the quote."])).map(\.id) == [before.id])
+        // Another time, the same name.
+        #expect(EmailAskFinder.find(in: changed, lines: spoken(["Well.", "Send Anna the quote."])).map(\.id) == [before.id])
+        // Nothing that fits: the email is still shown, beside the new one.
+        let both = EmailAskFinder.find(in: changed, lines: spoken(["Well.", "Email Rui."]))
+        #expect(both.map(\.name) == ["Rui", "Anna"])
+    }
+
+    @Test func aSubjectAloneIsNotAnEmailAndStays() {
+        var card = EmailCard(id: "a", subject: "Mine", body: "")
+        #expect(!card.isWritten)
+        card.take(EmailWords(subject: "Theirs", body: "Hi,"))
+        #expect(card.subject == "Mine" && card.isWritten)
     }
 
     @Test func onlyWhatWasHandedOnCountsAsDone() {
@@ -236,12 +256,16 @@ struct EmailWriterTests {
 
     @Test func aChangeSendsTheEmailAndNotTheNote() async throws {
         let (session, service, id, ask) = try setUp("vd.test.emailChange")
-        await EmailWriter().change(id, ask.id, from: EmailWords(subject: "S", body: "Hi Ana, mine."), .language("pt"),
+        await EmailWriter().change(id, ask, from: EmailWords(subject: "S", body: "Hi Ana, mine."), .language("pt"),
                                    session: session, allowOnline: true)
         #expect(service.sent.count == 1)
         #expect(service.sent.first?.contains("Hi Ana, mine.") == true)
         #expect(service.sent.first?.contains("call the bank") == false)
         #expect(card(session, id, ask).language == "pt")
+        // And back to the person's own words.
+        session.store.setEmailCard(id, ask) { $0.goBack() }
+        #expect(card(session, id, ask).draft == EmailWords(subject: "S", body: "Hi Ana, mine."))
+        #expect(card(session, id, ask).language == nil)
     }
 
     @Test func nothingGoesOnlineUnsaidOrForAPerson() async throws {
@@ -267,9 +291,9 @@ struct EmailWriterTests {
 
     @Test func aFailureKeepsTheEmailThatWasThere() async throws {
         let (session, _, id, ask) = try setUp("vd.test.emailEmpty", answer: "Subject: Only this")
-        session.store.setEmailCard(id, ask.id) { $0.body = "Mine." }
+        session.store.setEmailCard(id, ask) { $0.body = "Mine." }
         let writer = EmailWriter()
-        await writer.change(id, ask.id, from: EmailWords(subject: "", body: "Mine."), .shorter, session: session, allowOnline: true)
+        await writer.change(id, ask, from: EmailWords(subject: "", body: "Mine."), .shorter, session: session, allowOnline: true)
         #expect(card(session, id, ask).body == "Mine.")
         #expect(writer.problems[EmailWriter.key(id, ask.id)] != nil)
     }

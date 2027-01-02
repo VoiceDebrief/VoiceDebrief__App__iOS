@@ -14,8 +14,6 @@ struct EmailDraftSheet: View {
     @State private var person: EmailPerson?
     @State private var subject = ""
     @State private var text = ""
-    /// The email before the last change, to go back to.
-    @State private var before: EmailWords?
     @State private var files: [PickedFile] = []
     @State private var pickingFiles = false
     @State private var typing = false
@@ -66,7 +64,7 @@ struct EmailDraftSheet: View {
         let card = (note.emails ?? EmailCards())[ask.id]
         return Form {
             toSection
-            emailSection(note)
+            emailSection(card)
             if !words.isEmpty, !writing {
                 checkSection(note, card: card)
                 changeSection(note, card: card)
@@ -107,7 +105,7 @@ struct EmailDraftSheet: View {
     private func keep() {
         guard loaded, !writing else { return }
         let now = words
-        session.store.setEmailCard(noteId, ask.id) { card in
+        session.store.setEmailCard(noteId, ask) { card in
             guard card.draft != nil || !now.isEmpty || !now.subject.isEmpty else { return }
             card.subject = now.subject
             card.body = now.body
@@ -154,7 +152,7 @@ struct EmailDraftSheet: View {
         outcome = nil
     }
 
-    private func emailSection(_ note: Note) -> some View {
+    private func emailSection(_ card: EmailCard) -> some View {
         Section {
             if writing {
                 HStack(spacing: 12) {
@@ -167,18 +165,17 @@ struct EmailDraftSheet: View {
                 if let failed = writer.problems[key] {
                     Label(failed, systemImage: Icon.warning).font(.footnote).foregroundStyle(DS.Palette.amber)
                 }
-                if let before {
+                if card.before != nil {
                     Button("Go back to how it was") {
-                        subject = before.subject
-                        text = before.body
-                        self.before = nil
+                        // `onChange` of the draft puts it on the page.
+                        session.store.setEmailCard(noteId, ask) { $0.goBack() }
                     }
                 }
             }
         } header: {
             Text("The email")
         } footer: {
-            Text("You said: “\(ask.quote)”")
+            if !ask.quote.isEmpty { Text("You said: “\(ask.quote)”") }
         }
     }
 
@@ -228,8 +225,9 @@ struct EmailDraftSheet: View {
                 }
                 .scrollIndicators(.hidden)
                 switch offer {
-                case .write(let online): EmailCardWords.sends(online: online)
+                case .write(let online): EmailCardWords.sendsChange(online: online)
                 case .askOnline:
+                    Text("What goes is this email's text, with anything you typed in it.").font(.footnote).foregroundStyle(DS.Palette.soft)
                     OnlineLine(about: .email)
                     OnlineUsesLine()
                 case .cannot: EmptyView()
@@ -251,8 +249,7 @@ struct EmailDraftSheet: View {
         keep()
         let old = words
         Task {
-            await writer.change(noteId, ask.id, from: old, how, session: session, allowOnline: allowOnline)
-            if writer.problems[key] == nil { before = old }
+            await writer.change(noteId, ask, from: old, how, session: session, allowOnline: allowOnline)
         }
     }
 
@@ -331,7 +328,7 @@ struct EmailDraftSheet: View {
 
     private func finished(_ result: EmailOutcome) {
         outcome = result
-        session.store.setEmailCard(noteId, ask.id) { $0.finished(result) }
+        session.store.setEmailCard(noteId, ask) { $0.finished(result) }
     }
 
     private func openDraft(_ route: EmailRoute) {

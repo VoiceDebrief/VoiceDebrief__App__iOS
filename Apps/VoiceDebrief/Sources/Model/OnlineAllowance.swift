@@ -72,7 +72,7 @@ struct OnlineAllowance: Codable, Equatable, Sendable {
     /// only the number a month it last gave.
     static func line(_ data: Data, now: Date = Date()) -> String? {
         guard let held = read(data) else { return nil }
-        let shared = "Debriefs, infographics and your week share them, and a long note uses more than one."
+        let shared = "Debriefs, infographics, emails and your week share them, and a long note uses more than one."
         if held.month != month(now) { return "\(held.of) online uses a month on this device. \(shared)" }
         if held.left > 0 { return "\(held.left) of \(held.of) left this month for online uses. \(shared)" }
         return noneLeft(data, now: now)

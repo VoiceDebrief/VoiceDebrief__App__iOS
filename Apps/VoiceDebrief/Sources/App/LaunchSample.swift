@@ -59,7 +59,7 @@ final class SampleWorld {
             store.setInfographic(made.note.id, sample.infographic)
             if screen == .noteEmailWritten, let email = sample.email,
                let ask = EmailAskFinder.find(sample.run.transcript?.lines ?? []).first {
-                store.setEmailCard(made.note.id, ask.id) { card in
+                store.setEmailCard(made.note.id, ask) { card in
                     card.subject = email.subject
                     card.body = email.body
                 }

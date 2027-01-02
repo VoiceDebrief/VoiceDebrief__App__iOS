@@ -987,6 +987,23 @@
         }
       }
     },
+    "Changed on this %@. Nothing is sent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed on this %@. Nothing is sent."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alterado neste %@. Nada é enviado."
+          }
+        }
+      }
+    },
     "Check before you send" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3295,6 +3312,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Online: o texto, não a gravação, vai para o Claude, da %@, para o escrever. Conta como uma utilização."
+          }
+        }
+      }
+    },
+    "Online: this email's text, with anything you typed in it, goes to %@'s Claude. Each change counts as one use." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online: this email's text, with anything you typed in it, goes to %@'s Claude. Each change counts as one use."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Online: o texto deste email, com o que lá escreveu, vai para o Claude, da %@. Cada alteração conta como uma utilização."
           }
         }
       }
@@ -6151,6 +6185,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mais caloroso"
+          }
+        }
+      }
+    },
+    "What goes is this email's text, with anything you typed in it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What goes is this email's text, with anything you typed in it."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O que segue é o texto deste email, com o que lá escreveu."
           }
         }
       }

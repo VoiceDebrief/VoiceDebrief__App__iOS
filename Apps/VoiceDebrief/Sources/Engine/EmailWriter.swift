@@ -37,26 +37,30 @@ final class EmailWriter {
         let lines = InfographicWords.lines(of: note, words: WordRules(terms: terms))
         guard !lines.isEmpty else { return }
         let names = WordPrompt.relevant(terms, in: lines)
-        await run(noteId, ask.id, session: session, allowOnline: allowOnline, now: now, rules: EmailPrompt.rules,
+        await run(noteId, ask, session: session, allowOnline: allowOnline, now: now, rules: EmailPrompt.rules,
                   prompt: { WordPrompt.adding(names, to: EmailPrompt.write(ask, lines: lines, budget: $0)) }) { card in
             card.words = InfographicWords.fingerprint(lines)
             card.language = nil
+            card.before = nil
+            card.beforeLanguage = nil
         }
     }
 
     /// Writes the email again in another way, from the email as the person has it now.
-    func change(_ noteId: String, _ cardId: String, from email: EmailWords, _ how: EmailChange, session: DebriefSession,
+    func change(_ noteId: String, _ ask: EmailAsk, from email: EmailWords, _ how: EmailChange, session: DebriefSession,
                 allowOnline: Bool, now: Date = Date()) async {
         guard !email.isEmpty else { return }
-        await run(noteId, cardId, session: session, allowOnline: allowOnline, now: now, rules: EmailPrompt.changeRules,
+        await run(noteId, ask, session: session, allowOnline: allowOnline, now: now, rules: EmailPrompt.changeRules,
                   prompt: { _ in EmailPrompt.change(email, how) }) { card in
+            card.before = email
+            card.beforeLanguage = card.language
             if case .language(let code) = how { card.language = code }
         }
     }
 
-    private func run(_ noteId: String, _ cardId: String, session: DebriefSession, allowOnline: Bool, now: Date, rules: String,
+    private func run(_ noteId: String, _ ask: EmailAsk, session: DebriefSession, allowOnline: Bool, now: Date, rules: String,
                      prompt: (Int) -> String, finish: (inout EmailCard) -> Void) async {
-        let key = Self.key(noteId, cardId)
+        let key = Self.key(noteId, ask.id)
         guard !working.contains(key), session.workingText(for: noteId) == nil else { return }
         working.insert(key)
         problems[key] = nil
@@ -81,10 +85,9 @@ final class EmailWriter {
                 throw InfographicError.noModel(choice.reason)
             }
             guard let email = EmailPrompt.tidied(made) else { throw InfographicError.unreadable }
-            session.store.setEmailCard(noteId, cardId) { card in
-                card.subject = email.subject
-                card.body = email.body
+            session.store.setEmailCard(noteId, ask) { card in
                 finish(&card)
+                card.take(email)
             }
         } catch is CancellationError {
             return

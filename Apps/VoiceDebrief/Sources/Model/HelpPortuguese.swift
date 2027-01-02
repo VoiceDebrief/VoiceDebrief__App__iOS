@@ -116,7 +116,7 @@ enum HelpPortuguese {
                     "Na página da nota, toque em Share e escolha o que partilhar. Abre-se a folha de partilha do aparelho, para enviar por Mensagens, WhatsApp, Mail ou outra app que tenha.",
                     words: ["partilhar", "enviar", "whatsapp", "telegram", "correio", "exportar"]),
         HelpWording("emailcard", "O que é Pronto para si numa nota?",
-                    "Se disser que quer enviar um email a alguém, a nota mostra um cartão. Escrever o email faz um rascunho no aparelho, ou online se o cartão o disser. Leia, altere e toque em Abrir no Mail. Nada segue até tocar em Enviar. Ainda não foi experimentado num aparelho.",
+                    "Se disser que quer enviar um email a alguém, a nota mostra um cartão. Escrever o email faz um rascunho no aparelho, ou online se o cartão o disser. Leia, altere e toque em Abrir no Mail. Nenhum email segue até tocar em Enviar. Ainda não foi experimentado num aparelho.",
                     words: ["pronto", "cartão", "email", "escrever", "rascunho"]),
         HelpWording("email", "Como envio um debrief por email?",
                     "Abra a nota, toque em Share e depois em Email. Escolha o que vai e para quem, toque em Open the draft e envie no Mail. Sem conta no Mail, use a folha de partilha. O email ainda não foi experimentado num aparelho.",
@@ -187,9 +187,9 @@ enum HelpPortuguese {
                     "Abra o Guide, em Settings. Mostra a versão mais recente e tem as anteriores numa ligação. O número da versão aparece também em Settings e no topo de Notes.",
                     words: ["atualização", "mudanças", "versão", "novidades", "novo"]),
         HelpWording("cost", "Custa alguma coisa?",
-                    "Não há dinheiro verdadeiro. Credit mostra um saldo simulado que desce com o uso e nunca bloqueia. Os carregamentos também são simulados. Os debriefs, infografias e a semana feitos online partilham um limite mensal.",
+                    "Não há dinheiro verdadeiro. Credit mostra um saldo simulado que desce com o uso e nunca bloqueia. Os carregamentos também são simulados. Os debriefs, infografias, emails e a semana feitos online partilham um limite mensal.",
                     words: ["preço", "pagar", "grátis", "crédito", "dinheiro", "subscrição"],
-                    plain: "Nesta versão de teste não há dinheiro verdadeiro e nada é bloqueado. Os debriefs, infografias e a semana feitos online partilham um limite mensal."),
+                    plain: "Nesta versão de teste não há dinheiro verdadeiro e nada é bloqueado. Os debriefs, infografias, emails e a semana feitos online partilham um limite mensal."),
     ]
 
     private static let trouble: [HelpWording] = [

@@ -42,7 +42,7 @@ struct EmailCardSection: View {
             HStack {
                 Text("Not needed: \(EmailCardWords.title(ask))").foregroundStyle(DS.Palette.soft)
                 Spacer()
-                Button("Bring it back") { session.store.setEmailCard(noteId, ask.id) { $0.skipped = nil } }
+                Button("Bring it back") { session.store.setEmailCard(noteId, ask) { $0.skipped = nil } }
                     .buttonStyle(.borderless)
             }
             .font(.footnote)
@@ -60,15 +60,17 @@ struct EmailCardSection: View {
                             Label(done, systemImage: "checkmark")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(DS.Palette.strongGreen)
-                        } else if card.draft != nil {
+                        } else if card.isWritten {
                             Text("Written. Read it before it goes.").font(.subheadline).foregroundStyle(DS.Palette.soft)
                         }
                     }
                 }
-                Text("“\(ask.quote)”")
-                    .font(.footnote)
-                    .foregroundStyle(DS.Palette.soft)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !ask.quote.isEmpty {
+                    Text("“\(ask.quote)”")
+                        .font(.footnote)
+                        .foregroundStyle(DS.Palette.soft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 controls(ask, card: card, note: note)
             }
             .padding(.vertical, 6)
@@ -86,7 +88,7 @@ struct EmailCardSection: View {
             }
         } else if card.outcome != nil {
             Button("Open it again") { open = ask }.buttonStyle(.borderless)
-        } else if card.draft != nil {
+        } else if card.isWritten {
             buttons(ask, label: Text("Read the email")) { open = ask }
         } else {
             switch offer {
@@ -120,7 +122,7 @@ struct EmailCardSection: View {
             .buttonBorderShape(.capsule)
             .tint(DS.Palette.strongGreen)
             .disabled(off)
-            Button("Not this") { session.store.setEmailCard(noteId, ask.id) { $0.skipped = true } }
+            Button("Not this") { session.store.setEmailCard(noteId, ask) { $0.skipped = true } }
                 .buttonStyle(.borderless)
                 .foregroundStyle(DS.Palette.soft)
                 .frame(minHeight: 44)
@@ -170,6 +172,20 @@ enum EmailCardWords {
             OnlineUsesLine()
         } else {
             Text("Written on this \(device). Nothing is sent.")
+                .font(.footnote)
+                .foregroundStyle(DS.Palette.soft)
+        }
+    }
+
+    /// Under the ways to change an email: what goes then is the email as it stands, with what the person typed.
+    @MainActor @ViewBuilder static func sendsChange(online: Bool) -> some View {
+        if online {
+            Text("Online: this email's text, with anything you typed in it, goes to \(OnlineDebriefFacts.modelMaker)'s Claude. Each change counts as one use.")
+                .font(.footnote)
+                .foregroundStyle(DS.Palette.soft)
+            OnlineUsesLine()
+        } else {
+            Text("Changed on this \(device). Nothing is sent.")
                 .font(.footnote)
                 .foregroundStyle(DS.Palette.soft)
         }

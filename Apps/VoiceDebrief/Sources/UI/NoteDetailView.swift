@@ -78,7 +78,7 @@ struct NoteDetailView: View {
         return List {
             headerSection(note, making: making)
                 .listSectionSpacing(.compact)
-            if !making { EmailCardSection(noteId: noteId, session: session, sampleReach: sampleReach) }
+            EmailCardSection(noteId: noteId, session: session, sampleReach: sampleReach)
             debriefSections(note, making: making)
             // Under the debrief, which is what the person came for. Who it is from is also said at the top.
             if note.cameFromShare { ReceivedSection(noteId: noteId, session: session) }

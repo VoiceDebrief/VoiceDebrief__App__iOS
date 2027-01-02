@@ -7,7 +7,7 @@ extension HelpBook {
                    "Open the note, press Share, then Email. Choose what goes and who it is for, and press Open the draft, then send it in Mail. Without a Mail account, use the share sheet. Email has not yet been tried on a device.",
                    words: ["mail", "address", "draft", "pdf", "attach"], opens: .library, label: "Open Notes"),
         HelpAnswer("emailcard", "What is Ready for you on a note?",
-                   "If you say you want to email somebody, the note shows a card. Write the email makes a draft on the device, or online if the card says so. Change it, then press Open in Mail. Nothing goes until you press Send. Not yet tried on a device.",
+                   "Say you want to email somebody, and the note shows a card. Write the email makes a draft on the device, or online if the card says so. Change it, then press Open in Mail. No email goes until you press Send. Not yet tried on a device.",
                    words: ["ready", "card", "email", "write", "draft"], opens: .library, label: "Open Notes"),
         HelpAnswer("infographic", "Can a note be made into an infographic?",
                    "On a note with a transcript, press Make an infographic. A model picks out figures, decisions and tasks. The line under the button says whether it is made on the device or online, from the transcript's text. Check it against the audio. Not yet tried on a device.",

@@ -293,14 +293,16 @@ final class NoteStore {
     }
 
     /// Changes one of a note's email cards, from how it is on disk now.
-    func setEmailCard(_ noteId: String, _ cardId: String, _ change: (inout EmailCard) -> Void) {
+    func setEmailCard(_ noteId: String, _ ask: EmailAsk, _ change: (inout EmailCard) -> Void) {
         guard let index = notes.firstIndex(where: { $0.id == noteId }) else { return }
         var cards = notes[index].emails ?? EmailCards()
-        var card = cards[cardId]
+        var card = cards[ask.id]
         let before = card
         change(&card)
         guard card != before else { return }
-        cards[cardId] = card
+        card.name = ask.name
+        card.quote = ask.quote
+        cards[ask.id] = card
         notes[index].emails = cards
         write(notes[index])
     }

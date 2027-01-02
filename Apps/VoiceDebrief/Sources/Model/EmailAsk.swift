@@ -4,8 +4,8 @@ import Foundation
 /// is asked and nothing is sent to find one. English and European Portuguese. It can miss one or be wrong, which
 /// is why a card only ever offers.
 struct EmailAsk: Equatable, Sendable, Identifiable {
-    /// Stays the same while the note keeps its words: when the phrase starts, and who it names.
-    let id: String
+    /// When the phrase starts and who it names; or the id of the card already kept for it (`EmailCards.joined`).
+    var id: String
     /// The words it was found in, as the page shows them.
     let quote: String
     let startMs: Int
@@ -21,7 +21,7 @@ enum EmailAskFinder {
     /// it asks for is for them to say, not for the person.
     static func find(in note: Note, lines: [TranscriptLine]) -> [EmailAsk] {
         guard !note.processing, !note.isReceived else { return [] }
-        return find(lines)
+        return (note.emails ?? EmailCards()).joined(to: find(lines))
     }
 
     static func find(_ lines: [TranscriptLine]) -> [EmailAsk] {
@@ -124,7 +124,7 @@ enum EmailAskFinder {
     private static let refusal = expression(#"(?:don['’]t|do not|never|not|no need to|didn['’]t|won['’]t|without|não|nunca|já)\s(?:\p{L}+\s){0,2}$"#, anyCase: true)
     private static let forgetting = expression("forget|esque", anyCase: true)
     private static let someoneElse = expression(#"(?:(?<!\p{L})(?:[Hh]e|[Ss]he|[Tt]hey|[Yy]ou|[Ww]ho|[Ss]omeone|[Ee]l[ea]s?)|\p{Lu}\p{L}+)(?:['’](?:ll|d)|\s(?:will|should|must|can|could|would|may|might|has to|needs to|is going to|was going to|wants to|vai|deve|pode|podia|tem de|tem que|quer))\s(?:also\s|then\s)?$"#)
-    private static let askedOf = expression(#"(?<!\p{L})(?:ask(?:ed)?|tell|told|get|wants?|pedir|pede|dizer)\s(?:\p{L}+\s){1,3}(?:to|para|que)\s$"#, anyCase: true)
+    private static let askedOf = expression(#"(?<!\p{L})(?:ask(?:ed)?|tell|told|get|wants?|pedir|pede|dizer)\s(?!me\s)(?:\p{L}+\s){1,3}(?:to|para|que)\s$"#, anyCase: true)
     private static let didThey = expression(#"(?<!\p{L})did\s\p{L}+\s$"#, anyCase: true)
     private static let aNoun = expression(#"(?<!\p{L})(?:the|an?|that|this|her|his|their|my|your|our|from|by|of|last|first|no|any|every|per|via|in)\s$"#, anyCase: true)
     private static let theyDo = expression(#"(?:(?<!\p{L})[oOaA]\s\p{Lu}\p{L}+|(?<!\p{L})(?:ele|ela|que|quem))\s$"#)
@@ -153,7 +153,7 @@ enum EmailAskFinder {
 
 // MARK: What is kept of it
 
-struct EmailWords: Equatable, Sendable {
+struct EmailWords: Codable, Equatable, Sendable {
     var subject: String
     var body: String
 
@@ -165,6 +165,9 @@ struct EmailWords: Equatable, Sendable {
 struct EmailCard: Codable, Equatable, Sendable {
     /// The `EmailAsk` it belongs to.
     var id: String
+    /// Who and what it was for, so that it can still be shown if the note's words change under it.
+    var name: String? = nil
+    var quote: String? = nil
     /// "Not this".
     var skipped: Bool? = nil
     var subject: String? = nil
@@ -173,6 +176,9 @@ struct EmailCard: Codable, Equatable, Sendable {
     var words: String? = nil
     /// "en" or "pt" once it was asked for in the other language.
     var language: String? = nil
+    /// The email before the last change a model made, and its `language`, to go back to.
+    var before: EmailWords? = nil
+    var beforeLanguage: String? = nil
     /// "sent", "saved" or "shared", as `EmailOutcome` means them, and when.
     var outcome: String? = nil
     var at: Date? = nil
@@ -180,6 +186,24 @@ struct EmailCard: Codable, Equatable, Sendable {
     var draft: EmailWords? {
         guard let body else { return nil }
         return EmailWords(subject: subject ?? "", body: body)
+    }
+
+    /// There is an email to read. A subject alone is not one.
+    var isWritten: Bool { draft?.isEmpty == false }
+
+    /// Puts a model's email in. A subject the person typed before there was an email stays.
+    mutating func take(_ email: EmailWords) {
+        if isWritten || (subject ?? "").isEmpty { subject = email.subject }
+        body = email.body
+    }
+
+    mutating func goBack() {
+        guard let before else { return }
+        subject = before.subject
+        body = before.body
+        language = beforeLanguage
+        self.before = nil
+        beforeLanguage = nil
     }
 
     mutating func finished(_ result: EmailOutcome, now: Date = Date()) {
@@ -218,6 +242,29 @@ struct EmailCards: Codable, Equatable, Sendable {
     func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(items)
+    }
+
+    /// The asks, each with the id of the card kept for it. A corrected name or a new transcript gives an ask another
+    /// id: it is joined to its card by the name, else by the time if only one ask there has none. A card that fits
+    /// nothing and holds an email, or went, is shown after them, so that nobody's words are lost from sight.
+    func joined(to found: [EmailAsk]) -> [EmailAsk] {
+        var asks = found
+        var left = items.filter { card in !found.contains { $0.id == card.id } }
+        func isFree(_ ask: EmailAsk) -> Bool { !items.contains { $0.id == ask.id } }
+        for index in asks.indices where isFree(asks[index]) {
+            guard let name = asks[index].name?.lowercased(),
+                  let at = left.firstIndex(where: { $0.name?.lowercased() == name }) else { continue }
+            asks[index].id = left.remove(at: at).id
+        }
+        for index in asks.indices where isFree(asks[index]) {
+            let ms = asks[index].startMs
+            guard asks.filter({ $0.startMs == ms && isFree($0) }).count == 1,
+                  let at = left.firstIndex(where: { $0.id.hasPrefix("\(ms)-") }) else { continue }
+            asks[index].id = left.remove(at: at).id
+        }
+        return asks + left.filter { $0.isWritten || $0.outcome != nil }.map {
+            EmailAsk(id: $0.id, quote: $0.quote ?? "", startMs: Int($0.id.prefix { $0 != "-" }) ?? 0, name: $0.name)
+        }
     }
 
     subscript(id: String) -> EmailCard {
