@@ -292,6 +292,19 @@ final class NoteStore {
         write(notes[index])
     }
 
+    /// Changes one of a note's email cards, from how it is on disk now.
+    func setEmailCard(_ noteId: String, _ cardId: String, _ change: (inout EmailCard) -> Void) {
+        guard let index = notes.firstIndex(where: { $0.id == noteId }) else { return }
+        var cards = notes[index].emails ?? EmailCards()
+        var card = cards[cardId]
+        let before = card
+        change(&card)
+        guard card != before else { return }
+        cards[cardId] = card
+        notes[index].emails = cards
+        write(notes[index])
+    }
+
     /// Written before an online debrief is asked for, and taken off when anything at all comes back.
     func setOnlineUnanswered(_ id: String, _ on: Bool) {
         guard let index = notes.firstIndex(where: { $0.id == id }), notes[index].onlineUnanswered != (on ? true : nil) else { return }

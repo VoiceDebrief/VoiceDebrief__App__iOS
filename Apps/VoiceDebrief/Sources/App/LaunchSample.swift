@@ -57,6 +57,13 @@ final class SampleWorld {
             try? SampleData.silence(seconds: sample.recordedSeconds).write(to: made.audio)
             store.update(made.note.id, run: sample.run, processing: sample.processing)
             store.setInfographic(made.note.id, sample.infographic)
+            if screen == .noteEmailWritten, let email = sample.email,
+               let ask = EmailAskFinder.find(sample.run.transcript?.lines ?? []).first {
+                store.setEmailCard(made.note.id, ask.id) { card in
+                    card.subject = email.subject
+                    card.body = email.body
+                }
+            }
             if let received = sample.received { store.setReceived(made.note.id, received) }
             ids[sample.kind] = made.note.id
         }
@@ -342,6 +349,21 @@ struct LaunchedScreen: View {
             .navigationTitle("Note")
         case .settingsVoice:
             ListenVoicesView(store: sample.store)
+        case .noteEmailCard:
+            NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book,
+                           sampleReach: .ready)
+        case .noteEmailWritten:
+            // The email open over its note, for an invented person. Nothing is opened or sent from it.
+            NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book,
+                           sampleReach: .ready)
+                .sheet(isPresented: .constant(true)) {
+                    if let ask = EmailAskFinder.find(SampleData.emailAsk.run.transcript?.lines ?? []).first {
+                        EmailDraftSheet(noteId: sample.noteId(for: sample.screen) ?? "", ask: ask, session: sample.session,
+                                        sampleReach: .ready, person: EmailPerson(name: "Ana (invented)", address: "ana@example.com"),
+                                        mailReady: true)
+                            .overlay(alignment: .topLeading) { LaunchMarker() }
+                    }
+                }
         case .noteEmail:
             // The note with its Email sheet open, for an invented person. Nothing is opened or sent from it.
             NoteDetailView(noteId: sample.noteId(for: sample.screen) ?? "", session: sample.session, book: sample.book)

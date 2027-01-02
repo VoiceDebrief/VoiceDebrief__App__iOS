@@ -79,6 +79,9 @@ enum LaunchScreen: String, CaseIterable, Sendable {
     case noteWorking = "note.working"
     case noteQueued = "note.queued"
     case noteEmail = "note.email"
+    /// A note that asks for an email: its card, and the email open to be read.
+    case noteEmailCard = "note.email-card"
+    case noteEmailWritten = "note.email-written"
     /// A finished note with nobody added to send to: "Email this".
     case noteAlone = "note.alone"
     /// A note with words and no summary on a device without Apple Intelligence: its card, and
@@ -143,7 +146,7 @@ enum LaunchScreen: String, CaseIterable, Sendable {
         switch self {
         // A note that is still being made is where stopping a recording leaves it: on Record.
         case .record, .welcome, .recordRecording, .recordWorking, .recordSending, .noteWorking, .noteQueued, .shareSheet, .pictureSend: return .record
-        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteAlone, .noteNoSummary, .noteOnlineDetails, .noteInfographicOnline, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
+        case .library, .libraryTalking, .libraryReceived, .libraryProjects, .libraryTyping, .askAnswer, .askTodo, .askNothing, .projectPage, .week, .weekBefore, .weekQuiet, .noteFinished, .noteTranscript, .noteInterrupted, .noteEmail, .noteEmailCard, .noteEmailWritten, .noteAlone, .noteNoSummary, .noteOnlineDetails, .noteInfographicOnline, .noteReceived, .noteTranslated, .noteSendIn, .noteListen: return .library
         case .noteInfographicNumbers, .noteInfographicPlan, .noteInfographicMeeting, .noteInfographicIdeas: return .library
         case .vaults, .vaultDetail: return .vaults
         case .guide, .guideFeature, .guideCard: return .guide

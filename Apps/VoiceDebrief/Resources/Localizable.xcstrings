@@ -52,6 +52,23 @@
         }
       }
     },
+    "%@ could not be attached. It may be too large, or not on this device." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ could not be attached. It may be too large, or not on this device."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível anexar %@. Pode ser demasiado grande ou não estar neste aparelho."
+          }
+        }
+      }
+    },
     "%@ long" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -222,19 +239,19 @@
         }
       }
     },
-    "%lld uses a month on this %@. A long note takes more than one. Infographics and Your week, if you ask for them, count too. They come back on the 1st of each month." : {
+    "%lld uses a month on this %@. A long note takes more than one. Infographics, emails and Your week, if you ask for them, count too. They come back on the 1st of each month." : {
       "extractionState" : "manual",
       "localizations" : {
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld uses a month on this %@. A long note takes more than one. Infographics and Your week, if you ask for them, count too. They come back on the 1st of each month."
+            "value" : "%lld uses a month on this %@. A long note takes more than one. Infographics, emails and Your week, if you ask for them, count too. They come back on the 1st of each month."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%1$lld utilizações por mês neste %2$@. Uma nota longa gasta mais de uma. As infografias e A sua semana, se as pedir, também contam. Voltam no dia 1 de cada mês."
+            "value" : "%1$lld utilizações por mês neste %2$@. Uma nota longa gasta mais de uma. As infografias, os emails e A sua semana, se os pedir, também contam. Voltam no dia 1 de cada mês."
           }
         }
       }
@@ -388,6 +405,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Um tracejado marca uma palavra mudada por si ou por Your words."
+          }
+        }
+      }
+    },
+    "A file could not be prepared, so nothing was opened." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file could not be prepared, so nothing was opened."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível preparar um ficheiro, por isso nada foi aberto."
           }
         }
       }
@@ -732,6 +766,40 @@
         }
       }
     },
+    "Apple's model declined to write this email. You can write it yourself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's model declined to write this email. You can write it yourself."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modelo da Apple recusou escrever este email. Pode escrevê-lo."
+          }
+        }
+      }
+    },
+    "Apple's model is not available right now, so it cannot be written for you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's model is not available right now, so it cannot be written for you."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modelo da Apple não está disponível agora, por isso não pode ser escrito por si."
+          }
+        }
+      }
+    },
     "Apple's model is still downloading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -817,6 +885,23 @@
         }
       }
     },
+    "Attach a file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach a file"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Anexar um ficheiro"
+          }
+        }
+      }
+    },
     "Audio" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -830,6 +915,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Áudio"
+          }
+        }
+      }
+    },
+    "Bring it back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring it back"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Repor"
           }
         }
       }
@@ -881,6 +983,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Continuar a gravar"
+          }
+        }
+      }
+    },
+    "Check before you send" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check before you send"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verifique antes de enviar"
           }
         }
       }
@@ -1276,6 +1395,23 @@
         }
       }
     },
+    "Email %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Email: %@"
+          }
+        }
+      }
+    },
     "Email this" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1463,6 +1599,23 @@
         }
       }
     },
+    "From this note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From this note"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desta nota"
+          }
+        }
+      }
+    },
     "Get a summary" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1476,6 +1629,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Obter um resumo"
+          }
+        }
+      }
+    },
+    "Go back to how it was" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go back to how it was"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voltar a como estava"
           }
         }
       }
@@ -1548,6 +1718,40 @@
         }
       }
     },
+    "Handed to Mail, %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handed to Mail, %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entregue ao Mail, %@"
+          }
+        }
+      }
+    },
+    "Handed to another app, %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handed to another app, %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entregue a outra app, %@"
+          }
+        }
+      }
+    },
     "Hides the details" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1582,6 +1786,40 @@
         }
       }
     },
+    "In English" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In English"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Em inglês"
+          }
+        }
+      }
+    },
+    "In Portuguese" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Portuguese"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Em português"
+          }
+        }
+      }
+    },
     "Interrupted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1612,6 +1850,74 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Interrompida: abra-a para a processar de novo"
+          }
+        }
+      }
+    },
+    "It can be written for you when Apple's model has finished downloading." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can be written for you when Apple's model has finished downloading."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pode ser escrito por si quando o modelo da Apple acabar de ser descarregado."
+          }
+        }
+      }
+    },
+    "It is not written online for this note." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is not written online for this note."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não é escrito online para esta nota."
+          }
+        }
+      }
+    },
+    "It is not written online: this note is for %@, so its words are not sent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is not written online: this note is for %@, so its words are not sent."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não é escrito online: esta nota é para %@, por isso o texto não é enviado."
+          }
+        }
+      }
+    },
+    "It is not written online: you chose to keep only the transcript of this note." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is not written online: you chose to keep only the transcript of this note."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não é escrito online: escolheu ficar só com a transcrição desta nota."
           }
         }
       }
@@ -1663,6 +1969,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Guarda a contagem das utilizações associada a esse número e um registo de horas e tamanhos."
+          }
+        }
+      }
+    },
+    "It may speak of something attached, and nothing is attached yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It may speak of something attached, and nothing is attached yet."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pode falar de um anexo, e ainda não há nenhum."
           }
         }
       }
@@ -2024,6 +2347,23 @@
         }
       }
     },
+    "Make it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make it"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Torná-lo"
+          }
+        }
+      }
+    },
     "Make it again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2071,6 +2411,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mais ações para esta nota"
+          }
+        }
+      }
+    },
+    "More formal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More formal"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mais formal"
           }
         }
       }
@@ -2190,6 +2547,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ainda sem debrief"
+          }
+        }
+      }
+    },
+    "No email goes until you press Send in your mail app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No email goes until you press Send in your mail app."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nenhum email segue até tocar em Enviar na sua app de email."
           }
         }
       }
@@ -2517,6 +2891,40 @@
         }
       }
     },
+    "Not needed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not needed: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não é preciso: %@"
+          }
+        }
+      }
+    },
+    "Not said in the note: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not said in the note: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi dito na nota: %@"
+          }
+        }
+      }
+    },
     "Not saved to a vault: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2585,19 +2993,36 @@
         }
       }
     },
-    "Not sent: a note you record for a person, or one you keep as transcript only. A note under %lld words goes only in Your week, if you ask for it." : {
+    "Not sent: a note you record for a person, or one you keep as transcript only. A note under %lld words goes only if you ask: in Your week, or to write an email." : {
       "extractionState" : "manual",
       "localizations" : {
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not sent: a note you record for a person, or one you keep as transcript only. A note under %lld words goes only in Your week, if you ask for it."
+            "value" : "Not sent: a note you record for a person, or one you keep as transcript only. A note under %lld words goes only if you ask: in Your week, or to write an email."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Não são enviadas: uma nota que grave para uma pessoa ou uma que fique só com a transcrição. Uma nota com menos de %lld palavras só vai em A sua semana, se o pedir."
+            "value" : "Não são enviadas: uma nota que grave para uma pessoa ou uma que fique só com a transcrição. Uma nota com menos de %lld palavras só vai se o pedir: em A sua semana ou para escrever um email."
+          }
+        }
+      }
+    },
+    "Not this" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not this"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este não"
           }
         }
       }
@@ -2857,6 +3282,23 @@
         }
       }
     },
+    "Online: the words, not the recording, go to %@'s Claude to write it. It counts as one use." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online: the words, not the recording, go to %@'s Claude to write it. It counts as one use."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Online: o texto, não a gravação, vai para o Claude, da %@, para o escrever. Conta como uma utilização."
+          }
+        }
+      }
+    },
     "Only notes in the project %@." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2904,6 +3346,57 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Abrir"
+          }
+        }
+      }
+    },
+    "Open in Mail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Mail"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir no Mail"
+          }
+        }
+      }
+    },
+    "Open it again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open it again"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir de novo"
+          }
+        }
+      }
+    },
+    "Open the share sheet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the share sheet"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir a folha de partilha"
           }
         }
       }
@@ -3197,6 +3690,23 @@
         }
       }
     },
+    "Read the email" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the email"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ler o email"
+          }
+        }
+      }
+    },
     "Reading the file" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3210,6 +3720,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "A ler o ficheiro"
+          }
+        }
+      }
+    },
+    "Ready for you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready for you"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pronto para si"
           }
         }
       }
@@ -3384,6 +3911,23 @@
         }
       }
     },
+    "Remove %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remover %@"
+          }
+        }
+      }
+    },
     "Remove from this note" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3482,6 +4026,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Guardar num cofre"
+          }
+        }
+      }
+    },
+    "Saved as a draft in Mail, %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved as a draft in Mail, %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guardado como rascunho no Mail, %@"
           }
         }
       }
@@ -4064,6 +4625,23 @@
         }
       }
     },
+    "Shorter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorter"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mais curto"
+          }
+        }
+      }
+    },
     "Show" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4570,6 +5148,74 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "O botão envia agora o texto desta nota, para a infografia. Depois disso, cada nota nova sem resumo é enviada automaticamente."
+          }
+        }
+      }
+    },
+    "The button sends this note's words now, to write the email. Changing the email sends the email's text. After that, each new note with no summary is sent by itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The button sends this note's words now, to write the email. Changing the email sends the email's text. After that, each new note with no summary is sent by itself."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O botão envia agora o texto desta nota, para escrever o email. Alterar o email envia o texto do email. Depois disso, cada nota nova sem resumo é enviada automaticamente."
+          }
+        }
+      }
+    },
+    "The email" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The email"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O email"
+          }
+        }
+      }
+    },
+    "The local model cannot be relied on to write an email, so it is not used." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The local model cannot be relied on to write an email, so it is not used."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O modelo local não é fiável para escrever um email, por isso não é usado."
+          }
+        }
+      }
+    },
+    "The note's words have changed since this was written." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note's words have changed since this was written."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O texto da nota mudou desde que isto foi escrito."
           }
         }
       }
@@ -5492,6 +6138,23 @@
         }
       }
     },
+    "Warmer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warmer"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mais caloroso"
+          }
+        }
+      }
+    },
     "What goes online" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5662,6 +6325,40 @@
         }
       }
     },
+    "Write an email" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write an email"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escrever um email"
+          }
+        }
+      }
+    },
+    "Write it myself" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write it myself"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escrever eu"
+          }
+        }
+      }
+    },
     "Write the clean text again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5730,6 +6427,40 @@
         }
       }
     },
+    "Write the email" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write the email"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escrever o email"
+          }
+        }
+      }
+    },
+    "Writing it for you needs Apple Intelligence, which is switched off in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing it for you needs Apple Intelligence, which is switched off in Settings."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Para o escrever por si é preciso o Apple Intelligence, que está desligado nas Definições."
+          }
+        }
+      }
+    },
     "Writing the debrief" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5743,6 +6474,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "A escrever o debrief"
+          }
+        }
+      }
+    },
+    "Writing the email" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing the email"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A escrever o email"
           }
         }
       }
@@ -5815,6 +6563,23 @@
         }
       }
     },
+    "Written on this %@. Nothing is sent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Written on this %@. Nothing is sent."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escrito neste %@. Nada é enviado."
+          }
+        }
+      }
+    },
     "Written online by %@. Only the transcript text was sent." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5828,6 +6593,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Escrito online por %@. Só foi enviado o texto da transcrição."
+          }
+        }
+      }
+    },
+    "Written. Read it before it goes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Written. Read it before it goes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escrito. Leia antes de enviar."
           }
         }
       }
@@ -6015,6 +6797,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Tem a v%@. Abra o TestFlight para atualizar."
+          }
+        }
+      }
+    },
+    "You said: “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said: “%@”"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disse: “%@”"
           }
         }
       }
@@ -6478,6 +7277,159 @@
         }
       }
     },
+    "emailpage.access" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app does not ask for your contacts. It gets only the name and address you choose."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A app não pede acesso aos contactos. Recebe só o nome e o endereço que escolher."
+          }
+        }
+      }
+    },
+    "emailpage.contacts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from Contacts"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escolher dos Contactos"
+          }
+        }
+      }
+    },
+    "emailpage.keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep this address in the app"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guardar este endereço na app"
+          }
+        }
+      }
+    },
+    "emailpage.noAccount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Mail has no account here, so choose the mail app and the person there."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O Mail da Apple não tem conta aqui, por isso escolha lá a app de email e a pessoa."
+          }
+        }
+      }
+    },
+    "emailpage.otherApp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use another app"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usar outra app"
+          }
+        }
+      }
+    },
+    "emailpage.someoneElse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose someone else"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escolher outra pessoa"
+          }
+        }
+      }
+    },
+    "emailpage.subject" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subject"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Assunto"
+          }
+        }
+      }
+    },
+    "emailpage.to" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Para"
+          }
+        }
+      }
+    },
+    "emailpage.type" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type an address"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escrever um endereço"
+          }
+        }
+      }
+    },
     "names.and" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6678,6 +7630,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "A v%@ está no TestFlight"
+          }
+        }
+      }
+    },
+    "“%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@”"
           }
         }
       }

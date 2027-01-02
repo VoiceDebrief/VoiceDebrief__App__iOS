@@ -185,6 +185,15 @@ enum EmailText {
             + "<body style=\"font-family:-apple-system,sans-serif\">\n" + body.joined(separator: "\n") + "\n</body></html>"
     }
 
+    /// An email written as one: its own paragraphs, and nothing added.
+    static func letter(_ text: String) -> String {
+        let paragraphs = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .newlines) }.filter { !$0.isEmpty }
+            .map { "<p>\(escape($0).replacingOccurrences(of: "\n", with: "<br>"))</p>" }
+        return "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"></head>"
+            + "<body style=\"font-family:-apple-system,sans-serif\">\n" + paragraphs.joined(separator: "\n") + "\n</body></html>"
+    }
+
     /// For the share sheet, which has no subject line of ours: the title comes first.
     static func plain(title: String, debrief: String?, transcript: String?) -> String {
         var parts = [title]

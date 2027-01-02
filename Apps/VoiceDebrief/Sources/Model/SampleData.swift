@@ -12,7 +12,7 @@ enum SampleData {
 
     enum Kind: String, CaseIterable, Sendable {
         case finished, transcriptOnly, interrupted, working, waiting, recording, received
-        case infographicNumbers, infographicPlan, infographicMeeting, infographicIdeas
+        case infographicNumbers, infographicPlan, infographicMeeting, infographicIdeas, emailAsk
     }
 
     /// One invented note: how long ago it was made, its run, and whether it is still marked as in progress.
@@ -23,6 +23,7 @@ enum SampleData {
         let processing: Bool
         var infographic: Infographic? = nil
         var received: ReceivedNote? = nil
+        var email: EmailWords? = nil
         /// How long the silent recording written for this note is.
         var recordedSeconds: Double { run.audioSeconds ?? (kind == .interrupted ? 132 : 0.5) }
     }
@@ -69,6 +70,46 @@ enum SampleData {
             StepRecord(name: "Debrief", outcome: .done, seconds: 6.8, note: "One request"),
         ]
         return Sample(kind: .finished, secondsAgo: 25 * 60, run: run, processing: false)
+    }
+
+    /// A note that asks for an email, and the email typed by hand for it: no model wrote it.
+    static var emailAsk: Sample {
+        var run = DebriefRun(source: source, localeId: localeId)
+        run.audioSeconds = 31
+        run.transcript = Transcript(localeId: localeId, lines: lines([
+            (0, "Invented sample note, typed for a screenshot."),
+            (5, "Send Ana the quote for the kitchen."),
+            (10, "Tell her it comes to £2,400 and we can start in the last week of January."),
+            (18, "Then call the bank on Tuesday, and book a table for lunch with Rui."),
+        ], last: 31))
+        run.debrief = """
+            ## Key points
+            - Invented sample, made up for screenshots.
+            - The kitchen quote is £2,400, with a start in the last week of January.
+
+            ## Actions
+            - [me] Send Ana the quote.
+            - [me] Call the bank on Tuesday.
+            - [me] Book lunch with Rui.
+
+            ## In one sentence
+            Invented sample: Ana gets the kitchen quote, then the bank and lunch with Rui.
+            """
+        run.sections = 1
+        run.debriefHasAllSections = true
+        run.steps = [StepRecord(name: "Transcript", outcome: .done, seconds: 1.1, note: "4 lines"),
+                     StepRecord(name: "Debrief", outcome: .done, seconds: 5.2, note: "One request")]
+        var sample = Sample(kind: .emailAsk, secondsAgo: 3 * 60, run: run, processing: false)
+        sample.email = EmailWords(subject: "Quote for the kitchen", body: """
+            Hi Ana,
+
+            Here is the quote for the kitchen. It comes to £2,400, and we can start in the last week of January.
+
+            Let me know if you have any questions.
+
+            Best wishes
+            """)
+        return sample
     }
 
     /// A voice note from another app, from an invented person, with the debrief such a note gets.
@@ -212,6 +253,7 @@ enum SampleData {
         switch screen {
         case .library, .recordWorking, .noteWorking, .noteQueued: out += [working, waiting]
         case .recordRecording, .libraryTalking: out.append(recording)
+        case .noteEmailCard, .noteEmailWritten: out.append(emailAsk)
         case .noteInfographicNumbers: out.append(infographicSample(.numbers))
         case .noteInfographicPlan: out.append(infographicSample(.plan))
         case .noteInfographicMeeting: out.append(infographicSample(.meeting))
@@ -228,6 +270,7 @@ enum SampleData {
         switch screen {
         case .noteFinished, .noteEmail, .noteAlone, .noteNoSummary, .noteOnlineDetails, .noteInfographicOnline, .noteSendIn, .noteListen: return .finished
         case .noteTranscript: return .transcriptOnly
+        case .noteEmailCard, .noteEmailWritten: return .emailAsk
         case .noteReceived, .noteTranslated: return .received
         case .noteInterrupted: return .interrupted
         case .noteWorking, .noteQueued: return .working

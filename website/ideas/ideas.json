@@ -29,7 +29,7 @@
  ],
  "counts": {
   "seen-working": 37,
-  "built-untried": 181,
+  "built-untried": 182,
   "in-progress": 45,
   "proposed": 63,
   "parked": 8
@@ -3072,6 +3072,27 @@
    "detail": [
     "Model/Infographic.swift, Model/InfographicDraft.swift, Model/InfographicCheck.swift, Model/SpokenNumbers.swift, Engine/InfographicModel.swift, Engine/InfographicMaker.swift, UI/InfographicSection.swift, UI/InfographicView.swift, UI/InfographicExport.swift: on a note with words, under the debrief, Make an infographic. A model answers with structured data (Apple's on-device model; without it, the online service, where the press is also the yes to online debriefs and the line under the button says so, with the transcript text, not the recording, sent to our service, which passes it to the model maker's model through the provider, and counted against the month's online uses). The app keeps a number only if the transcript holds it, or works out a percentage or difference itself; a day of a month only if the note has the two next to each other, in one line or across two neighbouring lines (a...",
     "Unit tests with invented transcripts and invented model answers: reading numbers, the check in English, Portuguese and Spanish, reading a badly made or cut answer, parts, layouts, refusals, older notes. Run in CI on a simulator; not tried on a device, and no real model has answered it"
+   ],
+   "places": [
+    "Notes, then a note",
+    "The repository: CI"
+   ],
+   "issues": [],
+   "url": "https://ios.app.voicedebrief.ai/built/index.html",
+   "source": "The reality file",
+   "versions": []
+  },
+  {
+   "id": "feature.ready.for.you.an.email.card.on.a.note",
+   "kind": "feature",
+   "app": "VoiceDebrief",
+   "title": "\"Ready for you\": an email card on a note",
+   "status": "built-untried",
+   "why": "The reality file, Built: unverified: written, not yet proven by a run.",
+   "summary": "Model/EmailAsk.swift, Engine/EmailWriter.swift, UI/EmailCardSection.swift, UI/EmailDraftSheet.swift, Tests/EmailAskTests.swift: when a note's words say the person wants to email somebody (\"Send Ana the quote\", \"enviar um email ao Rui\"), its page shows a card at the top, at most three. The words are found by plain rules on the device, in English and Portuguese; no model is asked and nothing is sent...",
+   "detail": [
+    "Model/EmailAsk.swift, Engine/EmailWriter.swift, UI/EmailCardSection.swift, UI/EmailDraftSheet.swift, Tests/EmailAskTests.swift: when a note's words say the person wants to email somebody (\"Send Ana the quote\", \"enviar um email ao Rui\"), its page shows a card at the top, at most three. The words are found by plain rules on the device, in English and Portuguese; no model is asked and nothing is sent to show a card. It can miss one or be wrong. No card on a voice note from somebody else, and none for a request said to go another way (WhatsApp, a text message). \"Write the email\" writes a draft from the note's lines, once: Apple's model on the device, or online where that is how this device writes summaries, as the line under the button says; where online is not on yet, the press is the yes, as for Get a summary. One online draft is one use. A note recorded for a person, or kept as transcript...",
+    "Unit tests with invented notes and invented model answers, run in CI on a simulator. Not tried on a device, and no real model has written one"
    ],
    "places": [
     "Notes, then a note",

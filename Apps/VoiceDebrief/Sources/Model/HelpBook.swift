@@ -175,7 +175,7 @@ enum HelpBook {
                    "Open Settings, then Vaults, and press Create a vault. A vault on this device needs no account or token. A token is only needed to push it to a server.",
                    words: ["new", "make", "start", "create", "token", "server"], opens: .vaults, label: "Open Vaults"),
         HelpAnswer("privacy", "Does my voice leave this device?",
-                   "Transcripts are made here. Audio leaves if you send, share or email it, a vault holding it reaches a server, or through device backup. Notes save into your vault unless switched off in Settings. Online debriefs and infographics send transcript text; an online week sends debriefs, infographic facts or transcripts.",
+                   "Transcripts are made here. Audio leaves if you send, share or email it, a vault holding it reaches a server, or through device backup. Notes save into your vault unless switched off in Settings. Online debriefs, infographics and emails send transcript text; online weeks send debriefs, infographic facts or transcripts.",
                    words: ["private", "cloud", "upload", "online", "safe", "secret", "data", "server", "internet", "see", "notes", "keep", "audio"]),
         HelpAnswer("online", "Does it work offline, without internet?",
                    "Recording, the transcript and Notes work offline, as do debriefs from Apple's model or a local model. The online debrief, sending, server vaults and first downloads of a language or model need a connection.",

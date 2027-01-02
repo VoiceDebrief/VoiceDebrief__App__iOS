@@ -72,7 +72,7 @@ enum OnlineDebriefConsent {
 /// receivers are named from `OnlineDebriefFacts`.
 enum OnlineWords {
     /// Where it is said, which changes only what is true there: what the press itself sends.
-    enum About: CaseIterable, Sendable { case note, general, infographic }
+    enum About: CaseIterable, Sendable { case note, general, infographic, email }
 
     struct Group: Equatable, Identifiable, Sendable {
         let heading: String
@@ -88,7 +88,7 @@ enum OnlineWords {
         switch about {
         case .note:
             return String(localized: "The words, not the recording, go online to \(maker)'s Claude. New notes go too, until you switch it off in Settings.")
-        case .infographic:
+        case .infographic, .email:
             return String(localized: "The words, not the recording, go online to \(maker)'s Claude. New notes go too, for summaries, until you switch it off in Settings.")
         case .general:
             return String(localized: "When this is on, the words of new notes and shared voice notes, not the recordings, go online to \(maker)'s Claude.")
@@ -106,6 +106,7 @@ enum OnlineWords {
         case .note: now = String(localized: "The button sends this note now. After that, each new note with no summary is sent by itself.")
         case .general: now = String(localized: "Switching it on sends no note you already have. After that, each new note with no summary is sent by itself.")
         case .infographic: now = String(localized: "The button sends this note's words now, for its infographic. After that, each new note with no summary is sent by itself.")
+        case .email: now = String(localized: "The button sends this note's words now, to write the email. Changing the email sends the email's text. After that, each new note with no summary is sent by itself.")
         }
         return [
             Group(heading: String(localized: "What is sent"), lines: [
@@ -125,11 +126,11 @@ enum OnlineWords {
                 now,
                 String(localized: "An older note is sent only when you ask: with its button, or in Your week."),
                 String(localized: "A voice note someone else sent you holds their words. If you share it into the app, it is sent the same way."),
-                String(localized: "Not sent: a note you record for a person, or one you keep as transcript only. A note under \(shortest) words goes only in Your week, if you ask for it."),
+                String(localized: "Not sent: a note you record for a person, or one you keep as transcript only. A note under \(shortest) words goes only if you ask: in Your week, or to write an email."),
                 String(localized: "With no connection, a summary is tried again by itself, up to five times."),
             ]),
             Group(heading: String(localized: "Uses and switching off"), lines: [
-                String(localized: "\(limit) uses a month on this \(device). A long note takes more than one. Infographics and Your week, if you ask for them, count too. They come back on the 1st of each month."),
+                String(localized: "\(limit) uses a month on this \(device). A long note takes more than one. Infographics, emails and Your week, if you ask for them, count too. They come back on the 1st of each month."),
                 String(localized: "To stop, switch off Write debriefs online in Settings."),
             ]),
         ]

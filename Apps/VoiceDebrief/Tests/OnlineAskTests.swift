@@ -18,6 +18,7 @@ struct OnlineAskTests {
     @Test func theLineSaysWhatGoesToWhomAndWhatFollows() {
         #expect(OnlineWords.line(.note) == "The words, not the recording, go online to Anthropic's Claude. New notes go too, until you switch it off in Settings.")
         #expect(OnlineWords.line(.infographic) == "The words, not the recording, go online to Anthropic's Claude. New notes go too, for summaries, until you switch it off in Settings.")
+        #expect(OnlineWords.line(.email) == OnlineWords.line(.infographic))
         #expect(OnlineWords.line(.general) == "When this is on, the words of new notes and shared voice notes, not the recordings, go online to Anthropic's Claude.")
         for about in OnlineWords.About.allCases {
             let line = OnlineWords.line(about)
@@ -39,9 +40,9 @@ struct OnlineAskTests {
             ["The button sends this note now. After that, each new note with no summary is sent by itself.",
              "An older note is sent only when you ask: with its button, or in Your week.",
              "A voice note someone else sent you holds their words. If you share it into the app, it is sent the same way.",
-             "Not sent: a note you record for a person, or one you keep as transcript only. A note under 25 words goes only in Your week, if you ask for it.",
+             "Not sent: a note you record for a person, or one you keep as transcript only. A note under 25 words goes only if you ask: in Your week, or to write an email.",
              "With no connection, a summary is tried again by itself, up to five times."],
-            ["30 uses a month on this iPhone. A long note takes more than one. Infographics and Your week, if you ask for them, count too. They come back on the 1st of each month.",
+            ["30 uses a month on this iPhone. A long note takes more than one. Infographics, emails and Your week, if you ask for them, count too. They come back on the 1st of each month.",
              "To stop, switch off Write debriefs online in Settings."],
         ])
         #expect(OnlineWords.details(.note, device: "iPad", limit: 50)[4].lines[0].hasPrefix("50 uses a month on this iPad."))
@@ -52,6 +53,7 @@ struct OnlineAskTests {
         func when(_ about: OnlineWords.About) -> String { OnlineWords.details(about, device: "iPhone", limit: 30)[3].lines[0] }
         #expect(when(.general).hasPrefix("Switching it on sends no note you already have. After that, each new note"))
         #expect(when(.infographic).hasPrefix("The button sends this note's words now, for its infographic. After that, each new note"))
+        #expect(when(.email).hasPrefix("The button sends this note's words now, to write the email. Changing the email sends the email's text."))
         let note = OnlineWords.details(.note, device: "iPhone", limit: 30)
         for about in OnlineWords.About.allCases {
             let other = OnlineWords.details(about, device: "iPhone", limit: 30)

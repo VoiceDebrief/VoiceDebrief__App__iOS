@@ -56,6 +56,8 @@ struct Note: Codable, Identifiable, Equatable, Sendable {
     var onlineUnanswered: Bool? = nil
     /// The infographic made on the person's press. It stays on this device: not in vaults or sends.
     var infographic: Infographic? = nil
+    /// What came of the emails this note asks for (`EmailAsk`). On this device only: not in vaults or sends.
+    var emails: EmailCards? = nil
     /// Set for a voice note that came through the share sheet. Optional, so older notes still read.
     var received: ReceivedNote? = nil
     /// The projects the person put this note in, by id, never by name. An id of a removed project counts for
