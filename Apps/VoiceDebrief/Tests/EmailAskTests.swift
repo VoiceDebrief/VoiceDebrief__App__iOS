@@ -86,13 +86,35 @@ struct EmailCardStorageTests {
     @Test func aCardStaysWithItsAskWhenTheWordsChange() throws {
         let before = try #require(EmailAskFinder.find(spoken(["Send Anna the quote."])).first)
         var changed = note(spoken(["Send Ana the quote."]))
-        changed.emails = EmailCards(items: [EmailCard(id: before.id, name: "Anna", body: "Hi Ana, mine.")])
+        changed.emails = EmailCards(items: [EmailCard(id: before.id, name: "Anna", quote: before.quote, body: "Hi Ana, mine.")])
         #expect(EmailAskFinder.find(in: changed, lines: spoken(["Send Ana the quote."])).map(\.id) == [before.id])
         // Another time, the same name.
         #expect(EmailAskFinder.find(in: changed, lines: spoken(["Well.", "Send Anna the quote."])).map(\.id) == [before.id])
         // Nothing that fits: the email is still shown, beside the new one.
         let both = EmailAskFinder.find(in: changed, lines: spoken(["Well.", "Email Rui."]))
         #expect(both.map(\.name) == ["Rui", "Anna"])
+    }
+
+    /// Rui's email must never turn up as Ana's, however close they were said.
+    @Test func aCardNeverGoesToSomebodyElse() {
+        let now = spoken(["Mail Rui and send Ana the quote."])
+        var changed = note(now)
+        changed.emails = EmailCards(items: [EmailCard(id: "0-rui", name: "Rui", quote: "Email Rui and", body: "Hi Rui,", outcome: "sent", at: Date())])
+        let asks = EmailAskFinder.find(in: changed, lines: now)
+        #expect(asks.first { $0.name == "Ana" }?.id == "0-ana")
+        #expect(asks.first { $0.id == "0-rui" }?.name == "Rui")
+    }
+
+    @Test func twoEmailsToOnePersonKeepTheirOwn() {
+        let cards = EmailCards(items: [EmailCard(id: "5000-ana", name: "Ana", body: "Second"), EmailCard(id: "0-ana", name: "Ana", body: "First")])
+        let asks = [EmailAsk(id: "40-ana", quote: "a", startMs: 40, name: "Ana"), EmailAsk(id: "5040-ana", quote: "b", startMs: 5040, name: "Ana")]
+        #expect(cards.joined(to: asks).map(\.id) == ["0-ana", "5000-ana"])
+    }
+
+    /// Or its page would close while the person empties it to start again.
+    @Test func anEmptiedEmailWithNoAskIsStillShown() {
+        let cards = EmailCards(items: [EmailCard(id: "0-ana", name: "Ana", body: "")])
+        #expect(cards.joined(to: []).map(\.id) == ["0-ana"])
     }
 
     @Test func aSubjectAloneIsNotAnEmailAndStays() {
@@ -266,6 +288,9 @@ struct EmailWriterTests {
         session.store.setEmailCard(id, ask) { $0.goBack() }
         #expect(card(session, id, ask).draft == EmailWords(subject: "S", body: "Hi Ana, mine."))
         #expect(card(session, id, ask).language == nil)
+        // Pressed again, the change is back: nothing is lost either way.
+        session.store.setEmailCard(id, ask) { $0.goBack() }
+        #expect(card(session, id, ask).language == "pt" && card(session, id, ask).draft?.subject == "The kitchen")
     }
 
     @Test func nothingGoesOnlineUnsaidOrForAPerson() async throws {

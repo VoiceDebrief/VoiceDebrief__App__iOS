@@ -188,6 +188,8 @@ struct EmailCard: Codable, Equatable, Sendable {
         return EmailWords(subject: subject ?? "", body: body)
     }
 
+    var startMs: Int { Int(id.prefix { $0 != "-" }) ?? 0 }
+
     /// There is an email to read. A subject alone is not one.
     var isWritten: Bool { draft?.isEmpty == false }
 
@@ -197,13 +199,15 @@ struct EmailCard: Codable, Equatable, Sendable {
         body = email.body
     }
 
+    /// The two change places, so that pressing again brings back what was there.
     mutating func goBack() {
-        guard let before else { return }
+        guard let before, let now = draft else { return }
+        let nowLanguage = language
         subject = before.subject
         body = before.body
         language = beforeLanguage
-        self.before = nil
-        beforeLanguage = nil
+        self.before = now
+        beforeLanguage = nowLanguage
     }
 
     mutating func finished(_ result: EmailOutcome, now: Date = Date()) {
@@ -245,25 +249,27 @@ struct EmailCards: Codable, Equatable, Sendable {
     }
 
     /// The asks, each with the id of the card kept for it. A corrected name or a new transcript gives an ask another
-    /// id: it is joined to its card by the name, else by the time if only one ask there has none. A card that fits
-    /// nothing and holds an email, or went, is shown after them, so that nobody's words are lost from sight.
+    /// id: it takes the nearest card of the same name, else one whose words are the same but for the name. Never by
+    /// the time alone: the email would be somebody else's. A card that fits nothing and holds an email, or went, is
+    /// shown after them, so that nobody's words are lost from sight.
     func joined(to found: [EmailAsk]) -> [EmailAsk] {
         var asks = found
         var left = items.filter { card in !found.contains { $0.id == card.id } }
-        func isFree(_ ask: EmailAsk) -> Bool { !items.contains { $0.id == ask.id } }
-        for index in asks.indices where isFree(asks[index]) {
-            guard let name = asks[index].name?.lowercased(),
-                  let at = left.firstIndex(where: { $0.name?.lowercased() == name }) else { continue }
-            asks[index].id = left.remove(at: at).id
+        func take(_ fits: (EmailAsk, EmailCard) -> Bool) {
+            for index in asks.indices where !items.contains(where: { $0.id == asks[index].id }) {
+                let ask = asks[index]
+                let nearest = left.indices.filter { fits(ask, left[$0]) }
+                    .min { abs(left[$0].startMs - ask.startMs) < abs(left[$1].startMs - ask.startMs) }
+                if let nearest { asks[index].id = left.remove(at: nearest).id }
+            }
         }
-        for index in asks.indices where isFree(asks[index]) {
-            let ms = asks[index].startMs
-            guard asks.filter({ $0.startMs == ms && isFree($0) }).count == 1,
-                  let at = left.firstIndex(where: { $0.id.hasPrefix("\(ms)-") }) else { continue }
-            asks[index].id = left.remove(at: at).id
+        take { ask, card in ask.name != nil && ask.name?.lowercased() == card.name?.lowercased() }
+        take { ask, card in
+            guard let name = ask.name, let old = card.name, let quote = card.quote else { return ask.name == card.name && ask.quote == card.quote }
+            return ask.quote.replacingOccurrences(of: name, with: "") == quote.replacingOccurrences(of: old, with: "")
         }
-        return asks + left.filter { $0.isWritten || $0.outcome != nil }.map {
-            EmailAsk(id: $0.id, quote: $0.quote ?? "", startMs: Int($0.id.prefix { $0 != "-" }) ?? 0, name: $0.name)
+        return asks + left.filter { $0.draft != nil || $0.outcome != nil }.map {
+            EmailAsk(id: $0.id, quote: $0.quote ?? "", startMs: $0.startMs, name: $0.name)
         }
     }
 
